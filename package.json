@@ -14,12 +14,14 @@
     "dev:mobile": "turbo dev --filter=@onetool/mobile",
     "dev:convex": "turbo dev --filter=@onetool/backend",
     "build": "turbo build",
-    "lint": "turbo lint",
+    "lint": "biome check . && turbo lint",
     "test": "turbo test",
     "test:once": "turbo test:once",
-    "test:coverage": "turbo test:coverage"
+    "test:coverage": "turbo test:coverage",
+    "format": "biome check --write ."
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "turbo": "^2.5.0"
   },
   "packageManager": "pnpm@10.34.10",
