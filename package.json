@@ -1,6 +1,13 @@
 {
   "name": "onetool-monorepo",
   "private": true,
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "24.24.0",
+      "onFail": "download"
+    }
+  },
   "scripts": {
     "dev": "turbo dev",
     "dev:web": "turbo dev --filter=@onetool/web",
@@ -15,7 +22,7 @@
   "devDependencies": {
     "turbo": "^2.5.0"
   },
-  "packageManager": "pnpm@10.12.1",
+  "packageManager": "pnpm@10.34.10",
   "pnpm": {
     "overrides": {
       "react": "19.2.3",
