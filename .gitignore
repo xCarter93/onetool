@@ -63,6 +63,8 @@ src/app/(workspace)/settings/debug/
 /.planning
 skills-lock.json
 /.playwright-mcp
+packages/backend/convex/_generated/ai/
+posthog.json
 
 # App Store pre-submission runbook (contains config/credential locations — never commit)
 apps/mobile/APP-STORE-SUBMISSION.md
