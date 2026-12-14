@@ -200,6 +200,7 @@ function ReportsPageContent() {
 		() =>
 			createReportColumns(
 				duplicatingId,
+				// eslint-disable-next-line react-hooks/refs -- the columns call this only from click handlers, never during render
 				handleDuplicate,
 				handleDeleteClick,
 				savedCapReason,
