@@ -2,11 +2,12 @@
 // QUOTE-04 decline path + QUOTE-06 event emission. Also asserts the
 // REVIEWS-mandated decline-without-terms semantics (termsAcceptedAt is
 // NEVER set on decline rows).
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 const TEST_ATTESTATION = "test-portal-attestation-0123456789";
@@ -223,7 +224,9 @@ describe("portal.quotes.decline", () => {
 
 		await t.run(async (ctx) => {
 			const audit = (await ctx.db.query("quoteApprovals").collect())[0]!;
-			expect("termsAcceptedAt" in audit ? audit.termsAcceptedAt : undefined).toBeUndefined();
+			expect(
+				"termsAcceptedAt" in audit ? audit.termsAcceptedAt : undefined,
+			).toBeUndefined();
 		});
 	});
 
@@ -281,8 +284,8 @@ describe("portal.quotes.decline", () => {
 			}),
 		).rejects.toThrow();
 
-		const auditCount = await t.run(async (ctx) =>
-			(await ctx.db.query("quoteApprovals").collect()).length,
+		const auditCount = await t.run(
+			async (ctx) => (await ctx.db.query("quoteApprovals").collect()).length,
 		);
 		expect(auditCount).toBe(0);
 	});
@@ -338,6 +341,8 @@ describe("portal.quotes.decline", () => {
 		expect(typeof r.auditId).toBe("string");
 		expect(typeof r.createdAt).toBe("number");
 		// signatureStorageId is not part of the decline receipt (omitted entirely).
-		expect((r as unknown as { signatureStorageId?: unknown }).signatureStorageId).toBeUndefined();
+		expect(
+			(r as unknown as { signatureStorageId?: unknown }).signatureStorageId,
+		).toBeUndefined();
 	});
 });

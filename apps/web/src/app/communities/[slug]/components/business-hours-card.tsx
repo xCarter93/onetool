@@ -51,18 +51,15 @@ export function BusinessHoursCard({
 									"flex items-center justify-between text-sm",
 									isToday
 										? "font-bold text-foreground"
-										: "text-muted-foreground"
+										: "text-muted-foreground",
 								)}
 							>
 								<span>{entry.day}</span>
 								{entry.isClosed ? (
-									<span className="text-muted-foreground italic">
-										Closed
-									</span>
+									<span className="text-muted-foreground italic">Closed</span>
 								) : (
 									<span>
-										{formatTime12h(entry.open)} -{" "}
-										{formatTime12h(entry.close)}
+										{formatTime12h(entry.open)} - {formatTime12h(entry.close)}
 									</span>
 								)}
 							</div>

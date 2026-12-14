@@ -34,7 +34,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 	return (defaultResolveRequest ?? context.resolveRequest)(
 		context,
 		moduleName,
-		platform
+		platform,
 	);
 };
 

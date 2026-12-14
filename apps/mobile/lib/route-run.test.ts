@@ -3,26 +3,29 @@ import {
 	appleMapsUrl,
 	applyRouteOverlay,
 	applyStopOverlay,
-	legForStop,
 	boundsFor,
 	decodePolyline,
 	formatDistance,
 	formatDuration,
 	googleMapsRouteUrl,
 	googleMapsUrl,
+	legForStop,
 	nextPendingStop,
+	type RouteOverlayOp,
+	type RouteRun,
+	type RouteStop,
 	remainingFromLegs,
 	routeLineFeature,
 	routeOverlay,
 	runProgress,
 	stopsInOrder,
-	type RouteOverlayOp,
-	type RouteRun,
-	type RouteStop,
 } from "./route-run";
 
 // Reference encoder (Google polyline algorithm) to build round-trip fixtures.
-function encodePolyline(latLngs: [number, number][], precision: number): string {
+function encodePolyline(
+	latLngs: [number, number][],
+	precision: number,
+): string {
 	const factor = 10 ** precision;
 	let out = "";
 	let prevLat = 0;
@@ -307,7 +310,7 @@ describe("googleMapsRouteUrl", () => {
 		expect(r!.url).toContain(`origin=${encodeURIComponent("42.1,-71.1")}`);
 		expect(r!.url).toContain(`destination=${encodeURIComponent("42.1,-71.1")}`);
 		expect(r!.url).toContain(
-			`waypoints=${encodeURIComponent("42,-71|43,-72")}`
+			`waypoints=${encodeURIComponent("42,-71|43,-72")}`,
 		);
 		expect(r!.included).toBe(2);
 		expect(r!.dropped).toBe(0);
@@ -324,13 +327,11 @@ describe("googleMapsRouteUrl", () => {
 		const r = googleMapsRouteUrl(
 			start,
 			[stop(0, "visited"), stop(1), stop(2, "skipped")],
-			false
+			false,
 		);
 		expect(r!.url).not.toContain("waypoints=");
 		expect(r!.url).toContain(`destination=${encodeURIComponent("43,-72")}`);
-		expect(
-			googleMapsRouteUrl(start, [stop(0, "visited")], true)
-		).toBeNull();
+		expect(googleMapsRouteUrl(start, [stop(0, "visited")], true)).toBeNull();
 	});
 
 	it("caps waypoints at 9 and reports the overflow", () => {
@@ -387,8 +388,16 @@ describe("routeOverlay", () => {
 	it("setStopStatus records the queued status per stop order", () => {
 		const overlay = routeOverlay(
 			[
-				op(1, "r1", "routes.setStopStatus", { routeId: "r1", order: 0, status: "visited" }),
-				op(2, "r1", "routes.setStopStatus", { routeId: "r1", order: 1, status: "skipped" }),
+				op(1, "r1", "routes.setStopStatus", {
+					routeId: "r1",
+					order: 0,
+					status: "visited",
+				}),
+				op(2, "r1", "routes.setStopStatus", {
+					routeId: "r1",
+					order: 1,
+					status: "skipped",
+				}),
 			],
 			"r1",
 		);
@@ -400,11 +409,21 @@ describe("routeOverlay", () => {
 
 	it("applies ops in id order regardless of array order", () => {
 		const ops = [
-			op(2, "r1", "routes.setStopStatus", { routeId: "r1", order: 0, status: "pending" }),
-			op(1, "r1", "routes.setStopStatus", { routeId: "r1", order: 0, status: "visited" }),
+			op(2, "r1", "routes.setStopStatus", {
+				routeId: "r1",
+				order: 0,
+				status: "pending",
+			}),
+			op(1, "r1", "routes.setStopStatus", {
+				routeId: "r1",
+				order: 0,
+				status: "visited",
+			}),
 		];
 		const stops = [stop({ order: 0, status: "pending" })];
-		expect(applyStopOverlay(stops, routeOverlay(ops, "r1"))[0].status).toBe("pending");
+		expect(applyStopOverlay(stops, routeOverlay(ops, "r1"))[0].status).toBe(
+			"pending",
+		);
 	});
 
 	it("a queued restart after a queued finish resolves to started", () => {
@@ -422,9 +441,19 @@ describe("routeOverlay", () => {
 
 describe("applyStopOverlay", () => {
 	it("overrides matching stops and leaves others untouched", () => {
-		const stops = [stop({ order: 0, status: "pending" }), stop({ order: 1, status: "pending" })];
+		const stops = [
+			stop({ order: 0, status: "pending" }),
+			stop({ order: 1, status: "pending" }),
+		];
 		const overlay = routeOverlay(
-			[{ id: 1, chainKey: "route:r1", operation: "routes.setStopStatus", args: { order: 0, status: "visited" } }],
+			[
+				{
+					id: 1,
+					chainKey: "route:r1",
+					operation: "routes.setStopStatus",
+					args: { order: 0, status: "visited" },
+				},
+			],
 			"r1",
 		);
 		const result = applyStopOverlay(stops, overlay);
@@ -440,7 +469,14 @@ describe("applyStopOverlay", () => {
 			stop({ ...cedar, order: 1, status: "pending" }),
 		];
 		const overlay = routeOverlay(
-			[{ id: 1, chainKey: "route:r1", operation: "routes.setStopStatus", args: { order: 0, status: "visited", stopRef: cedar } }],
+			[
+				{
+					id: 1,
+					chainKey: "route:r1",
+					operation: "routes.setStopStatus",
+					args: { order: 0, status: "visited", stopRef: cedar },
+				},
+			],
 			"r1",
 		);
 		const result = applyStopOverlay(stops, overlay);
@@ -451,9 +487,28 @@ describe("applyStopOverlay", () => {
 	});
 
 	it("drops a queued status whose stop left the route", () => {
-		const stops = [stop({ label: "Oak", latitude: 2, longitude: 2, order: 0, status: "pending" })];
+		const stops = [
+			stop({
+				label: "Oak",
+				latitude: 2,
+				longitude: 2,
+				order: 0,
+				status: "pending",
+			}),
+		];
 		const overlay = routeOverlay(
-			[{ id: 1, chainKey: "route:r1", operation: "routes.setStopStatus", args: { order: 0, status: "visited", stopRef: { label: "Cedar", latitude: 1, longitude: 1 } } }],
+			[
+				{
+					id: 1,
+					chainKey: "route:r1",
+					operation: "routes.setStopStatus",
+					args: {
+						order: 0,
+						status: "visited",
+						stopRef: { label: "Cedar", latitude: 1, longitude: 1 },
+					},
+				},
+			],
 			"r1",
 		);
 		expect(applyStopOverlay(stops, overlay)[0].status).toBe("pending");
@@ -478,7 +533,14 @@ describe("applyRouteOverlay", () => {
 	it("a queued start marks the route started and clears completedAt", () => {
 		const started = { ...route, completedAt: 100 };
 		const overlay = routeOverlay(
-			[{ id: 1, chainKey: "route:r1", operation: "routes.startRoute", args: {} }],
+			[
+				{
+					id: 1,
+					chainKey: "route:r1",
+					operation: "routes.startRoute",
+					args: {},
+				},
+			],
 			"r1",
 		);
 		const result = applyRouteOverlay(started, overlay);
@@ -488,7 +550,14 @@ describe("applyRouteOverlay", () => {
 
 	it("a queued finish marks the route completed", () => {
 		const overlay = routeOverlay(
-			[{ id: 1, chainKey: "route:r1", operation: "routes.completeRoute", args: {} }],
+			[
+				{
+					id: 1,
+					chainKey: "route:r1",
+					operation: "routes.completeRoute",
+					args: {},
+				},
+			],
 			"r1",
 		);
 		const result = applyRouteOverlay(route, overlay);
@@ -497,7 +566,14 @@ describe("applyRouteOverlay", () => {
 
 	it("carries queued stop statuses through", () => {
 		const overlay = routeOverlay(
-			[{ id: 1, chainKey: "route:r1", operation: "routes.setStopStatus", args: { order: 0, status: "visited" } }],
+			[
+				{
+					id: 1,
+					chainKey: "route:r1",
+					operation: "routes.setStopStatus",
+					args: { order: 0, status: "visited" },
+				},
+			],
 			"r1",
 		);
 		expect(applyRouteOverlay(route, overlay).stops[0].status).toBe("visited");

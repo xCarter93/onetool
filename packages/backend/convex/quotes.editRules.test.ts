@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestInvoice,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // Quote content is editable in DRAFT ONLY (lib/editLocks.ts): sent/expired say
 // "revert it to draft", approved/declined are frozen forever. validUntil is the
@@ -37,7 +37,7 @@ describe("quote edit rules", () => {
 				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 				const clientId = await createTestClient(ctx, orgId);
 				return { orgId, clientId, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
@@ -82,7 +82,7 @@ describe("quote edit rules", () => {
 			return rows.filter(
 				(row) =>
 					row.eventType === "entity.status_changed" &&
-					row.eventSource === eventSource
+					row.eventSource === eventSource,
 			);
 		});
 	}
@@ -98,7 +98,7 @@ describe("quote edit rules", () => {
 					unit: "each",
 					rate: 50,
 					sortOrder: 1,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 		});
 
@@ -108,7 +108,7 @@ describe("quote edit rules", () => {
 				asUser.mutation(api.quoteLineItems.update, {
 					id: lineItemId,
 					rate: 90,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 		});
 
@@ -122,13 +122,13 @@ describe("quote edit rules", () => {
 					unit: "each",
 					rate: 50,
 					sortOrder: 1,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 			await expect(
 				asUser.mutation(api.quoteLineItems.update, {
 					id: lineItemId,
 					rate: 90,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 		});
 
@@ -138,7 +138,7 @@ describe("quote edit rules", () => {
 				sent.asUser.mutation(api.quoteLineItems.update, {
 					id: sent.lineItemId,
 					rate: 90,
-				})
+				}),
 			).rejects.toThrow(/revert it to draft/);
 
 			const approved = await seed("approved");
@@ -146,7 +146,7 @@ describe("quote edit rules", () => {
 				approved.asUser.mutation(api.quoteLineItems.update, {
 					id: approved.lineItemId,
 					rate: 90,
-				})
+				}),
 			).rejects.toThrow(/can no longer be edited/);
 		});
 
@@ -166,7 +166,9 @@ describe("quote edit rules", () => {
 				id: lineItemId,
 				rate: 90,
 			});
-			const item = await asUser.query(api.quoteLineItems.get, { id: lineItemId });
+			const item = await asUser.query(api.quoteLineItems.get, {
+				id: lineItemId,
+			});
 			expect(item?.rate).toBe(90);
 		});
 	});
@@ -175,10 +177,10 @@ describe("quote edit rules", () => {
 		it("blocks patching title or terms on a sent quote", async () => {
 			const { asUser, quoteId } = await seed("sent");
 			await expect(
-				asUser.mutation(api.quotes.update, { id: quoteId, title: "Renamed" })
+				asUser.mutation(api.quotes.update, { id: quoteId, title: "Renamed" }),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 			await expect(
-				asUser.mutation(api.quotes.update, { id: quoteId, terms: "Net 15" })
+				asUser.mutation(api.quotes.update, { id: quoteId, terms: "Net 15" }),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 		});
 
@@ -200,7 +202,10 @@ describe("quote edit rules", () => {
 			const { asUser, quoteId } = await seed("sent");
 			expect(typeof (await rawQuote(quoteId))?.sentAt).toBe("number");
 
-			await asUser.mutation(api.quotes.update, { id: quoteId, status: "draft" });
+			await asUser.mutation(api.quotes.update, {
+				id: quoteId,
+				status: "draft",
+			});
 
 			const quote = await rawQuote(quoteId);
 			expect(quote?.status).toBe("draft");
@@ -218,7 +223,7 @@ describe("quote edit rules", () => {
 				asUser.mutation(api.quotes.update, {
 					id: quoteId,
 					validUntil: futureDate(30),
-				})
+				}),
 			).rejects.toThrow(/extendValidUntil/);
 
 			const quote = await rawQuote(quoteId);
@@ -231,7 +236,7 @@ describe("quote edit rules", () => {
 				asUser.mutation(api.quotes.update, {
 					id: quoteId,
 					validUntil: futureDate(30),
-				})
+				}),
 			).rejects.toThrow(/extendValidUntil/);
 		});
 	});
@@ -281,7 +286,7 @@ describe("quote edit rules", () => {
 				asUser.mutation(api.quotes.extendValidUntil, {
 					id: quoteId,
 					validUntil: Date.now() - 2 * DAY,
-				})
+				}),
 			).rejects.toThrow(/past/i);
 		});
 
@@ -291,7 +296,7 @@ describe("quote edit rules", () => {
 				asUser.mutation(api.quotes.extendValidUntil, {
 					id: quoteId,
 					validUntil: futureDate(45),
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 		});
 
@@ -301,7 +306,7 @@ describe("quote edit rules", () => {
 				asUser.mutation(api.quotes.extendValidUntil, {
 					id: quoteId,
 					validUntil: futureDate(45),
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 		});
 
@@ -318,12 +323,14 @@ describe("quote edit rules", () => {
 				(await ctx.db.query("domainEvents").collect()).filter(
 					(row) =>
 						row.eventType === "entity.record_updated" &&
-						row.eventSource === "quotes.extendValidUntil"
-				)
+						row.eventSource === "quotes.extendValidUntil",
+				),
 			);
 			expect(events.length).toBe(1);
 			expect(events[0]!.payload.entityId).toBe(quoteId);
-			expect(events[0]!.payload.metadata?.changedFields).toContain("validUntil");
+			expect(events[0]!.payload.metadata?.changedFields).toContain(
+				"validUntil",
+			);
 		});
 	});
 
@@ -331,15 +338,19 @@ describe("quote edit rules", () => {
 	// bills, not offers — field corrections before money settles are legitimate.
 	describe("invoice asymmetry", () => {
 		it("still allows adding a line item to a SENT invoice", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					status: "sent",
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						status: "sent",
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -376,7 +387,7 @@ describe("quotes.create project binding", () => {
 					companyName: "Other Co",
 				});
 				return { clientId, clerkUserId, clerkOrgId, otherClientId };
-			}
+			},
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
@@ -394,7 +405,7 @@ describe("quotes.create project binding", () => {
 				status: "draft",
 				subtotal: 0,
 				total: 0,
-			})
+			}),
 		).rejects.toThrow(/does not belong to the selected client/);
 	});
 
@@ -420,7 +431,7 @@ describe("quotes.create project binding", () => {
 				status: "draft",
 				subtotal: 0,
 				total: 0,
-			})
+			}),
 		).resolves.toBeDefined();
 	});
 });

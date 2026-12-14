@@ -9,13 +9,17 @@
 // onboarding. sendNotificationPush / pruneToken are internal-only (not
 // client-callable).
 
-import { internalQuery, internalAction, type MutationCtx } from "./_generated/server";
-import { mutation, internalMutation } from "./lib/triggers";
-import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { getCurrentUserOrThrow } from "./lib/auth";
+import {
+	internalAction,
+	internalQuery,
+	type MutationCtx,
+} from "./_generated/server";
 import { externalIoPool } from "./externalIoPool";
+import { getCurrentUserOrThrow } from "./lib/auth";
+import { internalMutation, mutation } from "./lib/triggers";
 import { categoryForNotificationType } from "./notificationPreferences";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
@@ -111,7 +115,7 @@ export const sendNotificationPush = internalAction({
 		if (category) {
 			const prefs = await ctx.runQuery(
 				internal.notificationPreferences.effectiveForUserOrg,
-				{ userId: args.taggedUserId, clerkOrgId: args.orgId }
+				{ userId: args.taggedUserId, clerkOrgId: args.orgId },
 			);
 			if (!prefs[category]) return;
 		}
@@ -148,7 +152,7 @@ export const sendNotificationPush = internalAction({
 			});
 			if (!response.ok) {
 				console.error(
-					`Expo push failed: ${response.status} ${response.statusText}`
+					`Expo push failed: ${response.status} ${response.statusText}`,
 				);
 				continue;
 			}
@@ -200,7 +204,7 @@ export async function enqueuePush(
 		url: string;
 		notificationId: Id<"notifications">;
 		orgId: string;
-	}
+	},
 ) {
 	if (!PUSHABLE_TYPES.has(args.notificationType)) return;
 	await ctx.scheduler.runAfter(0, internal.push.sendNotificationPush, {
@@ -221,7 +225,10 @@ export async function enqueuePush(
 // enqueue many recipients per run and would otherwise burst the deployment's
 // scheduled-function slots. Other enqueuePush callers are unaffected.
 export async function enqueuePushViaPool(
-	ctx: { runMutation: MutationCtx["runMutation"]; runQuery: MutationCtx["runQuery"] },
+	ctx: {
+		runMutation: MutationCtx["runMutation"];
+		runQuery: MutationCtx["runQuery"];
+	},
 	args: {
 		notificationType: string;
 		taggedUserId: Id<"users">;
@@ -230,7 +237,7 @@ export async function enqueuePushViaPool(
 		url: string;
 		notificationId: Id<"notifications">;
 		orgId: string;
-	}
+	},
 ) {
 	if (!PUSHABLE_TYPES.has(args.notificationType)) return;
 	await externalIoPool.enqueueAction(ctx, internal.push.sendNotificationPush, {

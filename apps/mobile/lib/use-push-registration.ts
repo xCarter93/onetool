@@ -1,7 +1,7 @@
-import { useCallback } from "react";
 import { useAuth } from "@clerk/expo";
-import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
+import * as Notifications from "expo-notifications";
+import { useCallback } from "react";
 
 // EAS projectId literal (app.json extra.eas.projectId) — required by
 // getExpoPushTokenAsync; passed directly to avoid an expo-constants dep.
@@ -28,28 +28,28 @@ export function usePushRegistration(): {
 	// the pre-prompt/affordance can decide whether to show.
 	const getPushPermissionStatus =
 		useCallback(async (): Promise<PushPermissionStatus> => {
-			const { status, canAskAgain } =
-				await Notifications.getPermissionsAsync();
+			const { status, canAskAgain } = await Notifications.getPermissionsAsync();
 			return { status, canAskAgain };
 		}, []);
 
 	// EXPLICIT: the ONLY caller of requestPermissionsAsync. Wired to the Enable
 	// button so the soft pre-prompt never silently fires the system prompt.
-	const enablePushNotifications =
-		useCallback(async (): Promise<string | null> => {
-			if (!Device.isDevice) return null; // simulator / Expo Go cannot receive push
-			if (!userId) return null;
+	const enablePushNotifications = useCallback(async (): Promise<
+		string | null
+	> => {
+		if (!Device.isDevice) return null; // simulator / Expo Go cannot receive push
+		if (!userId) return null;
 
-			const { status } = await Notifications.requestPermissionsAsync();
-			if (status !== "granted") return null;
+		const { status } = await Notifications.requestPermissionsAsync();
+		if (status !== "granted") return null;
 
-			if (cachedToken) return cachedToken;
-			const token = await Notifications.getExpoPushTokenAsync({
-				projectId: EAS_PROJECT_ID,
-			});
-			cachedToken = token.data;
-			return cachedToken; // "ExponentPushToken[...]"
-		}, [userId]);
+		if (cachedToken) return cachedToken;
+		const token = await Notifications.getExpoPushTokenAsync({
+			projectId: EAS_PROJECT_ID,
+		});
+		cachedToken = token.data;
+		return cachedToken; // "ExponentPushToken[...]"
+	}, [userId]);
 
 	return { getPushPermissionStatus, enablePushNotifications };
 }

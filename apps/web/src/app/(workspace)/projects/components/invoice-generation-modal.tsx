@@ -1,21 +1,21 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useRouter } from "next/navigation";
-import { useToast } from "@/hooks/use-toast";
-import Modal from "@/components/ui/modal";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { RadioGroup } from "@headlessui/react";
 import { CheckCircleIcon } from "@heroicons/react/24/solid";
-import { Loader2, Receipt } from "lucide-react";
+import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { ApprovedQuote } from "@/types/quote";
-import { formatCurrency } from "@/lib/money";
-import { localDateToUtcMidnightMs } from "@/lib/dates";
+import { useMutation } from "convex/react";
+import { Loader2, Receipt } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import Modal from "@/components/ui/modal";
+import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { localDateToUtcMidnightMs } from "@/lib/dates";
+import { formatCurrency } from "@/lib/money";
+import { ApprovedQuote } from "@/types/quote";
 
 interface InvoiceGenerationModalProps {
 	isOpen: boolean;
@@ -39,7 +39,7 @@ export function InvoiceGenerationModal({
 	const router = useRouter();
 	const toast = useToast();
 	const [selectedQuoteId, setSelectedQuoteId] = useState<Id<"quotes"> | null>(
-		approvedQuotes.length > 0 ? approvedQuotes[0]._id : null
+		approvedQuotes.length > 0 ? approvedQuotes[0]._id : null,
 	);
 	const [isCreating, setIsCreating] = useState(false);
 
@@ -49,7 +49,7 @@ export function InvoiceGenerationModal({
 		if (!selectedQuoteId) {
 			toast.error(
 				"No Quote Selected",
-				"Please select a quote to generate an invoice from."
+				"Please select a quote to generate an invoice from.",
 			);
 			return;
 		}
@@ -58,7 +58,7 @@ export function InvoiceGenerationModal({
 		try {
 			const loadingId = toast.loading(
 				"Creating Invoice",
-				"Converting quote to invoice..."
+				"Converting quote to invoice...",
 			);
 
 			// Create invoice with default dates (issued today, due in 30 days) as UTC-midnight calendar days
@@ -72,15 +72,14 @@ export function InvoiceGenerationModal({
 			toast.removeToast(loadingId);
 			toast.success(
 				"Invoice Created",
-				"Quote converted to invoice successfully"
+				"Quote converted to invoice successfully",
 			);
 
 			// Close modal and navigate to the new invoice
 			onClose();
 			router.push(`/invoices/${invoiceId}`);
 		} catch (error) {
-			const message =
-				convexErrorMessage(error, "Failed to create invoice");
+			const message = convexErrorMessage(error, "Failed to create invoice");
 			toast.error("Invoice Creation Failed", message);
 		} finally {
 			setIsCreating(false);
@@ -147,17 +146,18 @@ export function InvoiceGenerationModal({
 													</div>
 													<div className="flex-1">
 														<div className="flex items-center gap-3">
-													<p className="font-semibold text-gray-900 dark:text-white">
-														Quote #
-														{quote.quoteNumber || quote._id.slice(-6)}
-													</p>
-													<Badge variant="default" className="text-xs">
-														Approved
-													</Badge>
-												</div>
-												<p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
-													Created on {formatDate(quote._creationTime || Date.now())}
-												</p>
+															<p className="font-semibold text-gray-900 dark:text-white">
+																Quote #
+																{quote.quoteNumber || quote._id.slice(-6)}
+															</p>
+															<Badge variant="default" className="text-xs">
+																Approved
+															</Badge>
+														</div>
+														<p className="text-sm text-gray-600 dark:text-gray-400 mt-1">
+															Created on{" "}
+															{formatDate(quote._creationTime || Date.now())}
+														</p>
 													</div>
 												</div>
 												<div className="text-right">

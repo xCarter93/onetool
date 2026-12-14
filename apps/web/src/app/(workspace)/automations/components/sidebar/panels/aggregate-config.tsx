@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
+import { PickerChip } from "@/components/shared/picker-chip";
 import {
 	Select,
 	SelectContent,
@@ -10,16 +12,14 @@ import {
 } from "@/components/ui/select";
 import {
 	AGGREGATE_OPERATIONS,
-	OBJECT_TYPE_LABELS,
-	getFilterableFields,
 	type AggregateNodeConfig,
 	type AggregateOperation,
+	getFilterableFields,
+	OBJECT_TYPE_LABELS,
 	type WorkflowNode,
 } from "../../../lib/node-types";
 import { getUpstreamFetchNodes } from "../../../lib/variables";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
-import { PickerChip } from "@/components/shared/picker-chip";
 
 const OPERATION_LABELS: Record<AggregateOperation, string> = {
 	sum: "Sum",
@@ -43,9 +43,13 @@ export function AggregateConfigPanel({
 		);
 	}
 
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 	const upstreamFetchNodes = getUpstreamFetchNodes(workflowNodes, nodeId);
-	const config: AggregateNodeConfig = (node.config as AggregateNodeConfig | undefined) ?? {
+	const config: AggregateNodeConfig = (node.config as
+		| AggregateNodeConfig
+		| undefined) ?? {
 		kind: "aggregate",
 		sourceNodeId: "",
 		field: "",
@@ -54,11 +58,11 @@ export function AggregateConfigPanel({
 
 	// The fetched object type of the selected source drives the numeric-field list.
 	const sourceObjectType = upstreamFetchNodes.find(
-		(fetchNode) => fetchNode.id === config.sourceNodeId
+		(fetchNode) => fetchNode.id === config.sourceNodeId,
 	)?.objectType;
 	const numericFields = sourceObjectType
 		? getFilterableFields(sourceObjectType).filter(
-				(field) => field.type === "number" || field.type === "currency"
+				(field) => field.type === "number" || field.type === "currency",
 			)
 		: [];
 
@@ -68,7 +72,6 @@ export function AggregateConfigPanel({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
 					{upstreamFetchNodes.length === 0 ? (
@@ -107,12 +110,14 @@ export function AggregateConfigPanel({
 								<Select
 									value={config.field}
 									disabled={!sourceObjectType}
-									onValueChange={(field) => field && commit({ ...config, field })}
+									onValueChange={(field) =>
+										field && commit({ ...config, field })
+									}
 								>
 									<SelectTrigger>
 										{(() => {
 											const selected = numericFields.find(
-												(f) => f.key === config.field
+												(f) => f.key === config.field,
 											);
 											return selected ? (
 												<PickerChip label={selected.label} />
@@ -158,7 +163,6 @@ export function AggregateConfigPanel({
 					)}
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }

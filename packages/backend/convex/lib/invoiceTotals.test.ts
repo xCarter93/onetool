@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { resolveInvoicePricingMode } from "./invoiceTotals";
 
 describe("resolveInvoicePricingMode", () => {
@@ -10,7 +10,7 @@ describe("resolveInvoicePricingMode", () => {
 				discountType: undefined,
 				taxEnabled: undefined,
 				taxRate: undefined,
-			})
+			}),
 		).toBe("legacy");
 	});
 

@@ -6,8 +6,8 @@
  */
 
 import { ConvexError } from "convex/values";
+import { Doc, Id } from "../_generated/dataModel";
 import { MutationCtx, QueryCtx } from "../_generated/server";
-import { Id, Doc } from "../_generated/dataModel";
 import { getCurrentUserOrgId } from "./auth";
 import { calculateLineItemAmount, sumMoney } from "./money";
 
@@ -60,7 +60,7 @@ export interface LineItemStats {
  */
 export function validateBaseLineItemFields(
 	data: Partial<BaseLineItemData>,
-	context: { isUpdate?: boolean; prefix?: string } = {}
+	context: { isUpdate?: boolean; prefix?: string } = {},
 ): void {
 	const { isUpdate = false, prefix = "" } = context;
 
@@ -70,7 +70,7 @@ export function validateBaseLineItemFields(
 			throw new Error(
 				isUpdate
 					? `${prefix}Description cannot be empty`
-					: `${prefix}Description is required`
+					: `${prefix}Description is required`,
 			);
 		}
 	}
@@ -95,7 +95,7 @@ export function validateBaseLineItemFields(
  */
 export function validateQuoteLineItemFields(
 	data: Partial<QuoteLineItemData>,
-	context: { isUpdate?: boolean; prefix?: string } = {}
+	context: { isUpdate?: boolean; prefix?: string } = {},
 ): void {
 	const { isUpdate = false, prefix = "" } = context;
 
@@ -105,19 +105,23 @@ export function validateQuoteLineItemFields(
 	// Unit validation
 	if (data.unit !== undefined && !data.unit.trim()) {
 		throw new Error(
-			isUpdate
-				? `${prefix}Unit cannot be empty`
-				: `${prefix}Unit is required`
+			isUpdate ? `${prefix}Unit cannot be empty` : `${prefix}Unit is required`,
 		);
 	}
 
 	// Rate validation
-	if (data.rate !== undefined && (!Number.isFinite(data.rate) || data.rate < 0)) {
+	if (
+		data.rate !== undefined &&
+		(!Number.isFinite(data.rate) || data.rate < 0)
+	) {
 		throw new Error(`${prefix}Rate must be a non-negative number`);
 	}
 
 	// Cost validation
-	if (data.cost !== undefined && (!Number.isFinite(data.cost) || data.cost < 0)) {
+	if (
+		data.cost !== undefined &&
+		(!Number.isFinite(data.cost) || data.cost < 0)
+	) {
 		throw new Error(`${prefix}Cost must be a non-negative number`);
 	}
 }
@@ -127,7 +131,7 @@ export function validateQuoteLineItemFields(
  */
 export function validateInvoiceLineItemFields(
 	data: Partial<InvoiceLineItemData>,
-	context: { isUpdate?: boolean; prefix?: string } = {}
+	context: { isUpdate?: boolean; prefix?: string } = {},
 ): void {
 	const { prefix = "" } = context;
 
@@ -152,7 +156,7 @@ export function validateInvoiceLineItemFields(
  */
 export function calculateQuoteLineItemAmount(
 	quantity: number,
-	rate: number
+	rate: number,
 ): number {
 	return calculateLineItemAmount(quantity, rate);
 }
@@ -162,7 +166,7 @@ export function calculateQuoteLineItemAmount(
  */
 export function calculateInvoiceLineItemTotal(
 	quantity: number,
-	unitPrice: number
+	unitPrice: number,
 ): number {
 	return calculateLineItemAmount(quantity, unitPrice);
 }
@@ -171,11 +175,11 @@ export function calculateInvoiceLineItemTotal(
  * Recalculate line item total based on updated fields
  */
 export function recalculateLineItemTotal<
-	T extends { quantity?: number; rate?: number; unitPrice?: number }
+	T extends { quantity?: number; rate?: number; unitPrice?: number },
 >(
 	updates: T,
 	currentItem: { quantity: number; rate?: number; unitPrice?: number },
-	type: "quote" | "invoice"
+	type: "quote" | "invoice",
 ): number {
 	const quantity = updates.quantity ?? currentItem.quantity;
 	const priceField = type === "quote" ? "rate" : "unitPrice";
@@ -197,7 +201,7 @@ export function recalculateLineItemTotal<
  * Get next sort order for a new line item
  */
 export function getNextLineItemSortOrder(
-	items: Array<{ sortOrder: number }>
+	items: Array<{ sortOrder: number }>,
 ): number {
 	if (items.length === 0) return 0;
 	return Math.max(...items.map((item) => item.sortOrder)) + 1;
@@ -206,7 +210,9 @@ export function getNextLineItemSortOrder(
 /**
  * Sort line items by sortOrder
  */
-export function sortLineItems<T extends { sortOrder: number }>(items: T[]): T[] {
+export function sortLineItems<T extends { sortOrder: number }>(
+	items: T[],
+): T[] {
 	return [...items].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
@@ -214,14 +220,14 @@ export function sortLineItems<T extends { sortOrder: number }>(items: T[]): T[] 
  * Calculate line items statistics
  */
 export function calculateLineItemStats<
-	T extends { quantity: number; total?: number; amount?: number }
+	T extends { quantity: number; total?: number; amount?: number },
 >(items: T[], totalField: "total" | "amount" = "total"): LineItemStats {
 	return {
 		totalItems: items.length,
 		totalAmount: sumMoney(
 			items.map(
-				(item) => (item as Record<string, number | undefined>)[totalField] ?? 0
-			)
+				(item) => (item as Record<string, number | undefined>)[totalField] ?? 0,
+			),
 		),
 		totalQuantity: items.reduce((sum, item) => sum + item.quantity, 0),
 	};
@@ -237,7 +243,7 @@ export function calculateLineItemStats<
 export async function validateInvoiceAccess(
 	ctx: QueryCtx | MutationCtx,
 	invoiceId: Id<"invoices">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<Doc<"invoices">> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 	const invoice = await ctx.db.get(invoiceId);
@@ -259,7 +265,7 @@ export async function validateInvoiceAccess(
 export async function validateQuoteAccess(
 	ctx: QueryCtx | MutationCtx,
 	quoteId: Id<"quotes">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<Doc<"quotes">> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 	const quote = await ctx.db.get(quoteId);
@@ -282,7 +288,7 @@ export async function validateQuoteAccess(
 export async function validateLineItemSku(
 	ctx: QueryCtx | MutationCtx,
 	skuId: Id<"skus">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<Doc<"skus">> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 	const sku = await ctx.db.get(skuId);
@@ -307,7 +313,7 @@ export async function validateLineItemSku(
  */
 export function validateBulkLineItems<T extends BaseLineItemData>(
 	items: T[],
-	type: "quote" | "invoice"
+	type: "quote" | "invoice",
 ): void {
 	for (let i = 0; i < items.length; i++) {
 		const prefix = `Item ${i + 1}: `;
@@ -315,12 +321,12 @@ export function validateBulkLineItems<T extends BaseLineItemData>(
 		if (type === "quote") {
 			validateQuoteLineItemFields(
 				items[i] as unknown as Partial<QuoteLineItemData>,
-				{ prefix }
+				{ prefix },
 			);
 		} else {
 			validateInvoiceLineItemFields(
 				items[i] as unknown as Partial<InvoiceLineItemData>,
-				{ prefix }
+				{ prefix },
 			);
 		}
 	}

@@ -6,7 +6,7 @@
  * knockout plates carrying the real content, exactly one OneTool mark, cast
  * shadows, a few motes. Accent hue only (celebrate is reserved for wins).
  */
-import { isoGrid, ISO_T } from "../iso";
+import { ISO_T, isoGrid } from "../iso";
 import { OneToolMark } from "../mark";
 import { Beacon } from "./celebration";
 
@@ -368,12 +368,18 @@ function DocumentsScene({ hero }: { hero: boolean }) {
 				])}
 				className="illo-face-right"
 			/>
-			<path d={g.ground(-2.85, -2.05, floorH, 5.7, 4.1)} className="illo-knock" />
+			<path
+				d={g.ground(-2.85, -2.05, floorH, 5.7, 4.1)}
+				className="illo-knock"
+			/>
 			<path
 				d={g.ground(-2.85, -2.05, floorH, 5.7, 4.1)}
 				className="illo-outline"
 			/>
-			<path d={g.ground(-2.85, -2.05, rim, 5.7, 4.1)} className="illo-outline" />
+			<path
+				d={g.ground(-2.85, -2.05, rim, 5.7, 4.1)}
+				className="illo-outline"
+			/>
 			<path d={tray.outline} className="illo-outline" />
 
 			{/* shadow of the stack on the well floor */}
@@ -892,11 +898,7 @@ function Bubble({
 	return (
 		<g transform={g.topMatrix(a, b, h)}>
 			<path d={d} className={accent ? "illo-accent" : "illo-knock"} />
-			<path
-				d={d}
-				className="illo-outline"
-				vectorEffect="non-scaling-stroke"
-			/>
+			<path d={d} className="illo-outline" vectorEffect="non-scaling-stroke" />
 			{bars.map((w, i) => (
 				<rect
 					key={i}
@@ -1256,7 +1258,12 @@ function CommunityPageScene({ hero }: { hero: boolean }) {
 
 			{/* motes */}
 			<circle cx={72 * s} cy={16 * s} r={2 * s} className="illo-mote" />
-			<circle cx={176 * s} cy={86 * s} r={2.2 * s} className="illo-accent-soft" />
+			<circle
+				cx={176 * s}
+				cy={86 * s}
+				r={2.2 * s}
+				className="illo-accent-soft"
+			/>
 			<circle cx={148 * s} cy={104 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>
@@ -1442,7 +1449,12 @@ function RouteNoneScene({ hero }: { hero: boolean }) {
 
 			{/* motes */}
 			<circle cx={168 * s} cy={24 * s} r={2 * s} className="illo-mote" />
-			<circle cx={44 * s} cy={22 * s} r={1.7 * s} className="illo-accent-soft" />
+			<circle
+				cx={44 * s}
+				cy={22 * s}
+				r={1.7 * s}
+				className="illo-accent-soft"
+			/>
 			<circle cx={176 * s} cy={96 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>
@@ -1485,10 +1497,7 @@ export function RouteNoneSm() {
 			<path d={slab.right} className="illo-face-right" />
 			<path d={slab.top} className="illo-outline" />
 			<path d={slab.outline} className="illo-outline" />
-			<path
-				d={g.ground(0.4, -0.1, top, 1, 1)}
-				className="illo-accent-soft"
-			/>
+			<path d={g.ground(0.4, -0.1, top, 1, 1)} className="illo-accent-soft" />
 			<path
 				d={routePath(g, top, [
 					[-1.6, 1.2],
@@ -1695,14 +1704,7 @@ function SelectConversationScene({ hero }: { hero: boolean }) {
 	return (
 		<>
 			<path d={g.ground(-4, -3, 0, 8, 6)} className="illo-cast" />
-			<HandsetPlate
-				g={g}
-				h={deck}
-				half={3.4}
-				depth={2.4}
-				screen={0.4}
-				detail
-			/>
+			<HandsetPlate g={g} h={deck} half={3.4} depth={2.4} screen={0.4} detail />
 			<EnvelopePlate
 				g={g}
 				a={0}
@@ -1718,7 +1720,12 @@ function SelectConversationScene({ hero }: { hero: boolean }) {
 
 			{/* motes */}
 			<circle cx={168 * s} cy={26 * s} r={2 * s} className="illo-mote" />
-			<circle cx={34 * s} cy={30 * s} r={1.7 * s} className="illo-accent-soft" />
+			<circle
+				cx={34 * s}
+				cy={30 * s}
+				r={1.7 * s}
+				className="illo-accent-soft"
+			/>
 			<circle cx={162 * s} cy={96 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>

@@ -106,6 +106,8 @@ describe("local picker boundary", () => {
 	});
 
 	it("maps a late-evening local pick to the same calendar day", () => {
-		expect(dateIdFromLocalDate(new Date(2026, 6, 25, 23, 30))).toBe("2026-07-25");
+		expect(dateIdFromLocalDate(new Date(2026, 6, 25, 23, 30))).toBe(
+			"2026-07-25",
+		);
 	});
 });

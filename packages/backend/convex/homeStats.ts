@@ -1,21 +1,21 @@
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
-import { DateUtils } from "./lib/shared";
+import {
+	clientCountsAggregate,
+	invoiceRevenueAggregate,
+	projectCountsAggregate,
+	quoteCountsAggregate,
+} from "./aggregates";
+import { optionalUserQuery } from "./lib/factories";
+import { sumMoney } from "./lib/money";
+import { requireOrgWideView } from "./lib/orgWideView";
+import { filterActiveScheduledItems } from "./lib/projectSchedule";
 import {
 	getDateRangeBounds,
 	getMonthComparisonPeriods,
 	getWeekRange,
 } from "./lib/queries";
-import { optionalUserQuery } from "./lib/factories";
-import {
-	clientCountsAggregate,
-	projectCountsAggregate,
-	quoteCountsAggregate,
-	invoiceRevenueAggregate,
-} from "./aggregates";
-import { requireOrgWideView } from "./lib/orgWideView";
-import { sumMoney } from "./lib/money";
-import { filterActiveScheduledItems } from "./lib/projectSchedule";
+import { DateUtils } from "./lib/shared";
 
 /**
  * Home dashboard statistics queries
@@ -31,7 +31,7 @@ import { filterActiveScheduledItems } from "./lib/projectSchedule";
 const statusRange = (
 	status: string,
 	from: number,
-	to: number = Number.MAX_SAFE_INTEGER
+	to: number = Number.MAX_SAFE_INTEGER,
 ) => ({
 	lower: { key: [status, from] as [string, number], inclusive: true },
 	upper: { key: [status, to] as [string, number], inclusive: true },
@@ -150,7 +150,7 @@ export const getHomeStats = optionalUserQuery({
 			"projects",
 			"quotes",
 			"invoices",
-			"tasks"
+			"tasks",
 		);
 
 		const { thisMonthStart, lastMonthStart, lastMonthEnd } =
@@ -226,7 +226,7 @@ export const getHomeStats = optionalUserQuery({
 			ctx.db
 				.query("projects")
 				.withIndex("by_status", (q) =>
-					q.eq("orgId", userOrgId).eq("status", "completed")
+					q.eq("orgId", userOrgId).eq("status", "completed"),
 				)
 				.collect(),
 			ctx.db
@@ -260,7 +260,7 @@ export const getHomeStats = optionalUserQuery({
 		const completedProjectIds = new Set(
 			completedProjects
 				.filter((p) => p.completedAt && p.completedAt >= thisMonthStart)
-				.map((p) => p._id)
+				.map((p) => p._id),
 		);
 		const projectsValue = sumMoney(
 			orgInvoices
@@ -269,9 +269,9 @@ export const getHomeStats = optionalUserQuery({
 						invoice.status !== "draft" &&
 						invoice.status !== "cancelled" &&
 						invoice.projectId &&
-						completedProjectIds.has(invoice.projectId)
+						completedProjectIds.has(invoice.projectId),
 				)
-				.map((invoice) => invoice.total)
+				.map((invoice) => invoice.total),
 		);
 
 		const outstandingInvoices = sentValue + overdueValue;
@@ -286,22 +286,22 @@ export const getHomeStats = optionalUserQuery({
 		// always has — which also keeps the divisions below non-zero.
 		const monthlyTarget = organization?.monthlyRevenueTarget || 50000;
 		const currentPercentage = Math.round(
-			(currentRevenue / monthlyTarget) * 100
+			(currentRevenue / monthlyTarget) * 100,
 		);
 		const lastMonthPercentage = Math.round(
-			(lastMonthRevenue / monthlyTarget) * 100
+			(lastMonthRevenue / monthlyTarget) * 100,
 		);
 		const revenuePercentageChange = currentPercentage - lastMonthPercentage;
 
 		const pendingTasks = allTasks.filter(
-			(task) => task.status === "pending" || task.status === "in-progress"
+			(task) => task.status === "pending" || task.status === "in-progress",
 		);
 		const activeScheduledTasks = await filterActiveScheduledItems(
 			ctx,
-			pendingTasks
+			pendingTasks,
 		);
 		const tasksThisWeek = activeScheduledTasks.filter(
-			(task) => task.date >= weekRange.start && task.date < weekRange.end
+			(task) => task.date >= weekRange.start && task.date < weekRange.end,
 		).length;
 
 		return {
@@ -359,7 +359,7 @@ export const getClientsCreatedByDateRange = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		baselineCount: number;
 		totalInRange: number;
@@ -394,7 +394,7 @@ export const getClientsCreatedByDateRange = optionalUserQuery({
 				q
 					.eq("orgId", userOrgId)
 					.gte("_creationTime", start)
-					.lte("_creationTime", end)
+					.lte("_creationTime", end),
 			)
 			.collect();
 
@@ -434,7 +434,7 @@ export const getProjectsCompletedByDateRange = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		baselineCount: number;
 		totalInRange: number;
@@ -465,19 +465,19 @@ export const getProjectsCompletedByDateRange = optionalUserQuery({
 		const completed = await ctx.db
 			.query("projects")
 			.withIndex("by_status", (q) =>
-				q.eq("orgId", userOrgId).eq("status", "completed")
+				q.eq("orgId", userOrgId).eq("status", "completed"),
 			)
 			.collect();
 
 		const projectsThisMonthWithCompletedAt = completed.filter(
 			(
-				project
+				project,
 			): project is (typeof completed)[number] & {
 				completedAt: number;
 			} =>
 				typeof project.completedAt === "number" &&
 				project.completedAt >= start &&
-				project.completedAt <= end
+				project.completedAt <= end,
 		);
 
 		// Baseline is a count only; the aggregate's lower bound of 1 drops rows
@@ -520,7 +520,7 @@ export const getRevenueByDateRange = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<
 		Array<{
 			date: string; // YYYY-MM-DD format
@@ -541,7 +541,7 @@ export const getRevenueByDateRange = optionalUserQuery({
 		const paidInvoices = await ctx.db
 			.query("invoices")
 			.withIndex("by_status", (q) =>
-				q.eq("orgId", userOrgId).eq("status", "paid")
+				q.eq("orgId", userOrgId).eq("status", "paid"),
 			)
 			.collect();
 
@@ -550,7 +550,7 @@ export const getRevenueByDateRange = optionalUserQuery({
 				(invoice) =>
 					invoice.paidAt != null &&
 					invoice.paidAt >= start &&
-					invoice.paidAt <= end
+					invoice.paidAt <= end,
 			)
 			.map((invoice) => ({
 				date: DateUtils.toLocalDateString(invoice.paidAt!, timezone),
@@ -634,7 +634,7 @@ export const getJourneyProgress = optionalUserQuery({
 				ctx.db
 					.query("documents")
 					.withIndex("by_org_boldsign", (q) =>
-						q.eq("orgId", userOrgId).gte("boldsignDocumentId", "")
+						q.eq("orgId", userOrgId).gte("boldsignDocumentId", ""),
 					)
 					.first(),
 
@@ -648,7 +648,7 @@ export const getJourneyProgress = optionalUserQuery({
 				ctx.db
 					.query("invoices")
 					.withIndex("by_status", (q) =>
-						q.eq("orgId", userOrgId).eq("status", "paid")
+						q.eq("orgId", userOrgId).eq("status", "paid"),
 					)
 					.first(),
 			]);

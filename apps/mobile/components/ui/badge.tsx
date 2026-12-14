@@ -1,6 +1,13 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { badgeTone, fontFamily, radii, STATUS, type, type BadgeTone } from "@/lib/theme";
+import {
+	type BadgeTone,
+	badgeTone,
+	fontFamily,
+	radii,
+	STATUS,
+	type,
+} from "@/lib/theme";
 
 interface BadgeProps {
 	status: string;

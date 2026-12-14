@@ -1,5 +1,5 @@
-import { useSyncExternalStore } from "react";
 import type { Ticket } from "posthog-js";
+import { useSyncExternalStore } from "react";
 import { getSupportTickets, waitForSupportAvailable } from "@/lib/support";
 
 /**
@@ -9,11 +9,7 @@ import { getSupportTickets, waitForSupportAvailable } from "@/lib/support";
  */
 
 export type SupportTicketsStatus =
-	| "idle"
-	| "loading"
-	| "ready"
-	| "unavailable"
-	| "error";
+	"idle" | "loading" | "ready" | "unavailable" | "error";
 
 export interface SupportTicketsState {
 	status: SupportTicketsStatus;
@@ -94,13 +90,15 @@ export function supportTicketsSnapshot(): SupportTicketsState {
 
 /** Reflect a markAsRead immediately without a refetch. */
 export function markTicketReadLocally(ticketId: string) {
-	if (!state.tickets.some((t) => t.id === ticketId && (t.unread_count ?? 0) > 0)) {
+	if (
+		!state.tickets.some((t) => t.id === ticketId && (t.unread_count ?? 0) > 0)
+	) {
 		return;
 	}
 	emit({
 		...state,
 		tickets: state.tickets.map((t) =>
-			t.id === ticketId ? { ...t, unread_count: 0 } : t
+			t.id === ticketId ? { ...t, unread_count: 0 } : t,
 		),
 	});
 }
@@ -114,7 +112,7 @@ export function useSupportTickets(): SupportTicketsState {
 	return useSyncExternalStore(
 		subscribe,
 		() => state,
-		() => INITIAL_STATE
+		() => INITIAL_STATE,
 	);
 }
 

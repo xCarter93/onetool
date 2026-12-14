@@ -1,16 +1,20 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity, addMemberToOrg } from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { projectCountsAggregate } from "./aggregates";
 import {
 	hydrateRelations,
 	isFatalExecutionError,
 	scanOrgRows,
 } from "./automationExecutor";
-import { projectCountsAggregate } from "./aggregates";
-import { LOOP_FETCH_ONLY_ERROR } from "./lib/workflowTypes";
 import { consumeMeter } from "./lib/entitlements";
-import type { Id } from "./_generated/dataModel";
+import { LOOP_FETCH_ONLY_ERROR } from "./lib/workflowTypes";
+import {
+	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Executor coverage for Slice 1 of workflow-automations-v2:
@@ -28,9 +32,11 @@ function updateFieldActionNode(
 	field: string,
 	value: string | number | boolean,
 	opts: {
-		target?: "self" | { related: "client" | "project" | "quote" | "invoice" | "task" };
+		target?:
+			| "self"
+			| { related: "client" | "project" | "quote" | "invoice" | "task" };
 		nextNodeId?: string;
-	} = {}
+	} = {},
 ) {
 	return {
 		id,
@@ -69,7 +75,7 @@ function conditionNode(
 	field: string,
 	operator: string,
 	value: string | number | boolean,
-	opts: { nextNodeId?: string; elseNodeId?: string; mergeNodeId?: string } = {}
+	opts: { nextNodeId?: string; elseNodeId?: string; mergeNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -101,7 +107,7 @@ function conditionNode(
 function eventNewValueConditionNode(
 	id: string,
 	field: string,
-	opts: { nextNodeId?: string; elseNodeId?: string } = {}
+	opts: { nextNodeId?: string; elseNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -154,7 +160,7 @@ describe("automationExecutor (v2 engine)", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		return { ...setup, asUser };
 	}
@@ -203,7 +209,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.notes).toBe("Welcomed!");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -233,9 +239,7 @@ describe("automationExecutor (v2 engine)", () => {
 					objectType: "project",
 					fields: ["title"],
 				},
-				nodes: [
-					updateFieldActionNode("act-1", "description", "Auto-updated"),
-				],
+				nodes: [updateFieldActionNode("act-1", "description", "Auto-updated")],
 				isActive: true,
 			});
 
@@ -272,9 +276,7 @@ describe("automationExecutor (v2 engine)", () => {
 					objectType: "project",
 					fields: ["title"],
 				},
-				nodes: [
-					updateFieldActionNode("act-1", "description", "Auto-updated"),
-				],
+				nodes: [updateFieldActionNode("act-1", "description", "Auto-updated")],
 				isActive: true,
 			});
 
@@ -327,7 +329,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.notes).toBe("test@example.com");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].triggeredBy).toMatch(/^actor:/);
@@ -425,7 +427,7 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 			await t.mutation(internal.automationExecutor.executeAutomation, {
 				orgId,
@@ -501,7 +503,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].snapshotVersion).toBe(1);
@@ -532,7 +534,7 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 			const invoke = () =>
 				t.mutation(internal.automationExecutor.executeAutomation, {
@@ -594,7 +596,7 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 			const invoke = () =>
 				t.mutation(internal.automationExecutor.executeAutomation, {
@@ -659,18 +661,18 @@ describe("automationExecutor (v2 engine)", () => {
 					createdBy: userId,
 					createdAt: Date.now(),
 					updatedAt: Date.now(),
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.dispatchScheduledAutomations,
-				{}
+				{},
 			);
 			expect(result.due).toBe(1);
 			expect(result.dispatched).toBe(0);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("failed");
@@ -752,7 +754,7 @@ describe("automationExecutor (v2 engine)", () => {
 			const client = await t.run(async (ctx) => ctx.db.get(clientId));
 			expect(client?.notes).toBeUndefined();
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(0);
 		});
@@ -873,7 +875,7 @@ describe("automationExecutor (v2 engine)", () => {
 					},
 					nodes: [stampNode],
 					isActive: false,
-				})
+				}),
 			).rejects.toThrow(/unknown field/i);
 		});
 	});
@@ -950,7 +952,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.companyDescription).toBe("Merge ran");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].nodesExecuted.map((n) => n.nodeId)).toEqual([
@@ -1008,7 +1010,7 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 
 			await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -1037,7 +1039,9 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const client = await t.run(async (ctx) => ctx.db.get(clientId));
 			expect(client?.companyDescription).toBe("Merge ran");
-			const finalExecution = await t.run(async (ctx) => ctx.db.get(executionId));
+			const finalExecution = await t.run(async (ctx) =>
+				ctx.db.get(executionId),
+			);
 			expect(finalExecution?.status).toBe("completed");
 			expect(finalExecution?.nodesExecuted.map((n) => n.nodeId)).toEqual([
 				"cond-1",
@@ -1076,7 +1080,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.companyDescription).toBe("Merge ran");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].nodesExecuted.map((n) => n.nodeId)).toEqual([
@@ -1113,7 +1117,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.companyDescription).toBeUndefined();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -1167,10 +1171,10 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db
 					.query("domainEvents")
 					.filter((q) => q.eq(q.field("eventType"), "entity.status_changed"))
-					.collect()
+					.collect(),
 			);
 			const projectCascade = cascadeEvents.find(
-				(e) => e.payload.entityId === projectId
+				(e) => e.payload.entityId === projectId,
 			);
 			expect(projectCascade).toBeDefined();
 			expect(projectCascade?.payload.oldValue).toBe("planned");
@@ -1184,9 +1188,12 @@ describe("automationExecutor (v2 engine)", () => {
 					namespace: orgId,
 					bounds: {
 						lower: { key: ["completed", 0], inclusive: true },
-						upper: { key: ["completed", Number.MAX_SAFE_INTEGER], inclusive: true },
+						upper: {
+							key: ["completed", Number.MAX_SAFE_INTEGER],
+							inclusive: true,
+						},
 					},
-				})
+				}),
 			);
 			expect(completedCount).toBe(1);
 		});
@@ -1231,7 +1238,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.companyDescription).toBe("B ran");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(2);
 			expect(executions.map((e) => e.status)).toEqual([
@@ -1247,14 +1254,14 @@ describe("automationExecutor (v2 engine)", () => {
 							q.eq(q.field("eventType"), "entity.record_updated"),
 							q.eq(
 								q.field("eventSource"),
-								"automationExecutor.executeActionNodeV2"
-							)
-						)
+								"automationExecutor.executeActionNodeV2",
+							),
+						),
 					)
-					.collect()
+					.collect(),
 			);
 			const notesCascade = cascadeEvents.find(
-				(e) => e.payload.field === "notes"
+				(e) => e.payload.field === "notes",
 			);
 			expect(notesCascade).toBeDefined();
 			expect(notesCascade?.payload.oldValue).toBeUndefined();
@@ -1286,7 +1293,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			// The action ran \u2014 it just had nothing to announce.
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -1299,11 +1306,11 @@ describe("automationExecutor (v2 engine)", () => {
 							q.eq(q.field("eventType"), "entity.record_updated"),
 							q.eq(
 								q.field("eventSource"),
-								"automationExecutor.executeActionNodeV2"
-							)
-						)
+								"automationExecutor.executeActionNodeV2",
+							),
+						),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(cascadeEvents).toHaveLength(0);
 		});
@@ -1313,7 +1320,7 @@ describe("automationExecutor (v2 engine)", () => {
 		function updateFieldsActionNode(
 			id: string,
 			fields: Array<{ field: string; value: string | number | boolean }>,
-			opts: { nextNodeId?: string } = {}
+			opts: { nextNodeId?: string } = {},
 		) {
 			return {
 				id,
@@ -1356,11 +1363,11 @@ describe("automationExecutor (v2 engine)", () => {
 							q.eq(q.field("eventType"), "entity.record_updated"),
 							q.eq(
 								q.field("eventSource"),
-								"automationExecutor.executeActionNodeV2"
-							)
-						)
+								"automationExecutor.executeActionNodeV2",
+							),
+						),
 					)
-					.collect()
+					.collect(),
 			);
 		}
 
@@ -1401,7 +1408,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(project?.title).toBe("B ran");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(2);
 			expect(executions.every((e) => e.status === "completed")).toBe(true);
@@ -1410,7 +1417,7 @@ describe("automationExecutor (v2 engine)", () => {
 			const multi = cascadeEvents.find(
 				(e) =>
 					// eslint-disable-next-line @typescript-eslint/no-explicit-any
-					((e.payload.metadata as any)?.changedFields ?? []).length === 2
+					((e.payload.metadata as any)?.changedFields ?? []).length === 2,
 			);
 			expect(multi).toBeDefined();
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1449,10 +1456,10 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db
 					.query("domainEvents")
 					.filter((q) => q.eq(q.field("eventType"), "entity.status_changed"))
-					.collect()
+					.collect(),
 			);
 			const projectStatus = statusEvents.filter(
-				(e) => e.payload.entityId === projectId
+				(e) => e.payload.entityId === projectId,
 			);
 			expect(projectStatus).toHaveLength(1);
 			expect(projectStatus[0].payload.oldValue).toBe("planned");
@@ -1462,9 +1469,9 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(updatedEvents).toHaveLength(1);
 			// Status rides its own status_changed event, never record_updated.
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			expect((updatedEvents[0].payload.metadata as any)?.changedFields).toEqual([
-				"description",
-			]);
+			expect((updatedEvents[0].payload.metadata as any)?.changedFields).toEqual(
+				["description"],
+			);
 
 			// Aggregate replace fired: the project now counts as "completed".
 			const completedCount = await t.run(async (ctx) =>
@@ -1477,7 +1484,7 @@ describe("automationExecutor (v2 engine)", () => {
 							inclusive: true,
 						},
 					},
-				})
+				}),
 			);
 			expect(completedCount).toBe(1);
 		});
@@ -1506,7 +1513,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(project?.endDate).toBeUndefined();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("failed");
@@ -1541,9 +1548,9 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(cascadeEvents[0].payload.oldValue).toBeUndefined();
 			expect(cascadeEvents[0].payload.newValue).toBe("hello");
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			expect((cascadeEvents[0].payload.metadata as any)?.changedFields).toEqual([
-				"notes",
-			]);
+			expect((cascadeEvents[0].payload.metadata as any)?.changedFields).toEqual(
+				["notes"],
+			);
 		});
 
 		it("rows whose value already matches are left out of the emit", async () => {
@@ -1574,9 +1581,9 @@ describe("automationExecutor (v2 engine)", () => {
 			// Only the real change is announced — and with exactly one change the
 			// event names it, same as a single-field write.
 			// eslint-disable-next-line @typescript-eslint/no-explicit-any
-			expect((cascadeEvents[0].payload.metadata as any)?.changedFields).toEqual([
-				"companyDescription",
-			]);
+			expect((cascadeEvents[0].payload.metadata as any)?.changedFields).toEqual(
+				["companyDescription"],
+			);
 			expect(cascadeEvents[0].payload.field).toBe("companyDescription");
 		});
 	});
@@ -1673,7 +1680,7 @@ describe("automationExecutor (v2 engine)", () => {
 		it("evaluates TODAY() in the org timezone", async () => {
 			const { orgId, asUser } = await setupUser();
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { timezone: "America/New_York" })
+				ctx.db.patch(orgId, { timezone: "America/New_York" }),
 			);
 			// 02:00 UTC on Jul 4 is still Jul 3 in New York — the two clocks
 			// disagree about the calendar day.
@@ -1757,7 +1764,7 @@ describe("automationExecutor (v2 engine)", () => {
 					| ReturnType<typeof updateFieldActionNode>[]
 					| ReturnType<typeof notifyNode>[];
 				isActive?: boolean;
-			} = {}
+			} = {},
 		) {
 			return {
 				name: overrides.name ?? "Scheduled automation",
@@ -1782,7 +1789,7 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db.patch(orgId, {
 					clerkPlanSlug: "onetool_business_plan_org",
 					subscriptionStatus: "active",
-				})
+				}),
 			);
 		}
 
@@ -1795,11 +1802,11 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const activeId = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
 			const draftId = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ name: "Draft scheduled" })
+				scheduledAutomation({ name: "Draft scheduled" }),
 			);
 
 			const active = await t.run(async (ctx) => ctx.db.get(activeId));
@@ -1815,7 +1822,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const id = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
 			const beforePause = await t.run(async (ctx) => ctx.db.get(id));
 			expect(beforePause?.nextRunAt).toBeTypeOf("number");
@@ -1836,11 +1843,11 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const id = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
-			expect((await t.run(async (ctx) => ctx.db.get(id)))?.nextRunAt).toBeTypeOf(
-				"number"
-			);
+			expect(
+				(await t.run(async (ctx) => ctx.db.get(id)))?.nextRunAt,
+			).toBeTypeOf("number");
 
 			// Editing the working copy to a non-scheduled trigger does NOT change
 			// nextRunAt — the published scheduled snapshot still governs dispatch.
@@ -1850,7 +1857,7 @@ describe("automationExecutor (v2 engine)", () => {
 				nodes: [conditionNode("cond-1", "companyName", "contains", "Acme")],
 			});
 			expect(
-				(await t.run(async (ctx) => ctx.db.get(id)))?.nextRunAt
+				(await t.run(async (ctx) => ctx.db.get(id)))?.nextRunAt,
 			).toBeTypeOf("number");
 
 			// Publishing the non-scheduled trigger clears nextRunAt.
@@ -1864,7 +1871,11 @@ describe("automationExecutor (v2 engine)", () => {
 				id,
 				trigger: {
 					type: "scheduled",
-					schedule: { frequency: "daily" as const, timezone: "UTC", time: "09:00" },
+					schedule: {
+						frequency: "daily" as const,
+						timezone: "UTC",
+						time: "09:00",
+					},
 				},
 				nodes: [notifyNode("notify-1")],
 			});
@@ -1879,14 +1890,14 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const id = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
 			const past = Date.now() - 1000;
 			await t.run(async (ctx) => ctx.db.patch(id, { nextRunAt: past }));
 
 			const result = await t.mutation(
 				internal.automationExecutor.dispatchScheduledAutomations,
-				{}
+				{},
 			);
 			expect(result.due).toBe(1);
 			expect(result.dispatched).toBe(1);
@@ -1898,7 +1909,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainScheduled();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].triggeredBy).toBe("schedule");
@@ -1911,7 +1922,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const id = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
 			// Downgrade after publishing — how production reaches "free org with a
 			// published automation".
@@ -1921,14 +1932,17 @@ describe("automationExecutor (v2 engine)", () => {
 				await ctx.db.patch(id, { nextRunAt: past });
 			});
 
-			await t.mutation(internal.automationExecutor.dispatchScheduledAutomations, {});
+			await t.mutation(
+				internal.automationExecutor.dispatchScheduledAutomations,
+				{},
+			);
 			await drainScheduled();
 
 			const automation = await t.run(async (ctx) => ctx.db.get(id));
 			expect(automation?.nextRunAt).toBeGreaterThan(Date.now());
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("skipped");
@@ -1942,20 +1956,25 @@ describe("automationExecutor (v2 engine)", () => {
 			// skipped while the UI showed the user as fully premium.
 			const { asUser, orgId } = await setupUser();
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: true })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: true }),
 			);
 
 			const id = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
-			await t.run(async (ctx) => ctx.db.patch(id, { nextRunAt: Date.now() - 1000 }));
+			await t.run(async (ctx) =>
+				ctx.db.patch(id, { nextRunAt: Date.now() - 1000 }),
+			);
 
-			await t.mutation(internal.automationExecutor.dispatchScheduledAutomations, {});
+			await t.mutation(
+				internal.automationExecutor.dispatchScheduledAutomations,
+				{},
+			);
 			await drainScheduled();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -1966,12 +1985,12 @@ describe("automationExecutor (v2 engine)", () => {
 			// itself stays non-premium.
 			const { asUser, orgId, userId } = await setupUser();
 			await t.run(async (ctx) =>
-				ctx.db.patch(userId, { hasPremiumFeatureAccess: true })
+				ctx.db.patch(userId, { hasPremiumFeatureAccess: true }),
 			);
 
 			const id = await asUser.mutation(
 				api.automations.create,
-				scheduledAutomation({ isActive: true })
+				scheduledAutomation({ isActive: true }),
 			);
 			// Org drops back to free once published; only the creator override remains.
 			await t.run(async (ctx) => {
@@ -1979,11 +1998,14 @@ describe("automationExecutor (v2 engine)", () => {
 				await ctx.db.patch(id, { nextRunAt: Date.now() - 1000 });
 			});
 
-			await t.mutation(internal.automationExecutor.dispatchScheduledAutomations, {});
+			await t.mutation(
+				internal.automationExecutor.dispatchScheduledAutomations,
+				{},
+			);
 			await drainScheduled();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -2005,7 +2027,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const result = await t.mutation(
 				internal.automationExecutor.dispatchScheduledAutomations,
-				{}
+				{},
 			);
 			expect(result.due).toBe(1);
 			expect(result.dispatched).toBe(0);
@@ -2014,7 +2036,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(automation?.nextRunAt).toBeUndefined();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(0);
 		});
@@ -2028,8 +2050,8 @@ describe("automationExecutor (v2 engine)", () => {
 					scheduledAutomation({
 						isActive: true,
 						nodes: [updateFieldActionNode("act-1", "notes", "Should not run")],
-					})
-				)
+					}),
+				),
 			).rejects.toThrow(/no record to update/i);
 		});
 
@@ -2071,11 +2093,14 @@ describe("automationExecutor (v2 engine)", () => {
 				});
 			});
 
-			await t.mutation(internal.automationExecutor.dispatchScheduledAutomations, {});
+			await t.mutation(
+				internal.automationExecutor.dispatchScheduledAutomations,
+				{},
+			);
 			await drainScheduled();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("failed");
@@ -2110,18 +2135,18 @@ describe("automationExecutor (v2 engine)", () => {
 					status: "pending",
 					attemptCount: 0,
 					createdAt: Date.now(),
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.handleRecordEvent,
-				{ eventId, orgId }
+				{ eventId, orgId },
 			);
 
 			expect(result).toEqual({ triggered: 0, recursionLimited: true });
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(0);
 		});
@@ -2131,7 +2156,7 @@ describe("automationExecutor (v2 engine)", () => {
 		function filterGroup(
 			field: string,
 			operator: string,
-			value: string | number | boolean
+			value: string | number | boolean,
 		) {
 			return {
 				logic: "and" as const,
@@ -2164,8 +2189,11 @@ describe("automationExecutor (v2 engine)", () => {
 		function fetchNode(
 			id: string,
 			objectType: "client" | "project" | "quote" | "invoice" | "task",
-			filters: (ReturnType<typeof filterGroup> | ReturnType<typeof varFilterGroup>)[] = [],
-			opts: { nextNodeId?: string; limit?: number } = {}
+			filters: (
+				| ReturnType<typeof filterGroup>
+				| ReturnType<typeof varFilterGroup>
+			)[] = [],
+			opts: { nextNodeId?: string; limit?: number } = {},
 		) {
 			return {
 				id,
@@ -2187,7 +2215,7 @@ describe("automationExecutor (v2 engine)", () => {
 				bodyStartNodeId?: string;
 				nextNodeId?: string;
 				onItemError?: "continue" | "abort";
-			} = {}
+			} = {},
 		) {
 			return {
 				id,
@@ -2211,7 +2239,7 @@ describe("automationExecutor (v2 engine)", () => {
 			id: string,
 			field: string,
 			path: string,
-			opts: { nextNodeId?: string } = {}
+			opts: { nextNodeId?: string } = {},
 		) {
 			return {
 				id,
@@ -2243,7 +2271,7 @@ describe("automationExecutor (v2 engine)", () => {
 				nextNodeId?: string;
 				elseNodeId?: string;
 				mergeNodeId?: string;
-			} = {}
+			} = {},
 		) {
 			return {
 				id,
@@ -2267,7 +2295,7 @@ describe("automationExecutor (v2 engine)", () => {
 				dueInDays?: number;
 				linkToRecord?: boolean;
 				nextNodeId?: string;
-			}
+			},
 		) {
 			return {
 				id,
@@ -2307,7 +2335,7 @@ describe("automationExecutor (v2 engine)", () => {
 						};
 				  },
 			message: string,
-			opts: { nextNodeId?: string; channels?: ("in_app" | "push")[] } = {}
+			opts: { nextNodeId?: string; channels?: ("in_app" | "push")[] } = {},
 		) {
 			return {
 				id,
@@ -2330,7 +2358,7 @@ describe("automationExecutor (v2 engine)", () => {
 			recipients: "all_members" | "admins" | { userIds: string[] },
 			title: string,
 			message: string,
-			opts: { nextNodeId?: string } = {}
+			opts: { nextNodeId?: string } = {},
 		) {
 			return {
 				id,
@@ -2354,7 +2382,7 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db.patch(orgId, {
 					clerkPlanSlug: "onetool_business_plan_org",
 					subscriptionStatus: "active",
-				})
+				}),
 			);
 		}
 
@@ -2368,9 +2396,12 @@ describe("automationExecutor (v2 engine)", () => {
 		 */
 		async function runScheduledOnce(automationId: Id<"workflowAutomations">) {
 			await t.run(async (ctx) =>
-				ctx.db.patch(automationId, { nextRunAt: Date.now() - 1000 })
+				ctx.db.patch(automationId, { nextRunAt: Date.now() - 1000 }),
 			);
-			await t.mutation(internal.automationExecutor.dispatchScheduledAutomations, {});
+			await t.mutation(
+				internal.automationExecutor.dispatchScheduledAutomations,
+				{},
+			);
 			await drainScheduled();
 		}
 
@@ -2418,7 +2449,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"project",
 						[filterGroup("status", "equals", "planned")],
-						{ nextNodeId: "loop-1" }
+						{ nextNodeId: "loop-1" },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "body-act",
@@ -2435,19 +2466,19 @@ describe("automationExecutor (v2 engine)", () => {
 			await runScheduledOnce(automationId);
 
 			const [pp1, pp2, pp3] = await t.run(async (ctx) =>
-				Promise.all([ctx.db.get(p1), ctx.db.get(p2), ctx.db.get(p3)])
+				Promise.all([ctx.db.get(p1), ctx.db.get(p2), ctx.db.get(p3)]),
 			);
 			expect(pp1?.status).toBe("in-progress");
 			expect(pp2?.status).toBe("in-progress");
 			expect(pp3?.status).toBe("completed");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
 			const loopEntry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "loop-1"
+				(n) => n.nodeId === "loop-1",
 			);
 			expect(loopEntry?.recordsProcessed).toBe(2);
 		});
@@ -2485,7 +2516,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"project",
 						[filterGroup("status", "equals", "planned")],
-						{ nextNodeId: "loop-1" }
+						{ nextNodeId: "loop-1" },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "cond-1",
@@ -2506,18 +2537,18 @@ describe("automationExecutor (v2 engine)", () => {
 			await runScheduledOnce(automationId);
 
 			const [keep, skip] = await t.run(async (ctx) =>
-				Promise.all([ctx.db.get(keepId), ctx.db.get(skipId)])
+				Promise.all([ctx.db.get(keepId), ctx.db.get(skipId)]),
 			);
 			expect(keep?.status).toBe("in-progress");
 			expect(skip?.status).toBe("planned");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
 			const loopEntry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "loop-1"
+				(n) => n.nodeId === "loop-1",
 			);
 			expect(loopEntry?.recordsProcessed).toBe(2);
 		});
@@ -2561,7 +2592,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"project",
 						[filterGroup("status", "equals", "planned")],
-						{ nextNodeId: "loop-1" }
+						{ nextNodeId: "loop-1" },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "cond-1",
@@ -2591,7 +2622,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db.get(keep1Id),
 					ctx.db.get(keep2Id),
 					ctx.db.get(skipId),
-				])
+				]),
 			);
 			// body-act only ran for the matching items.
 			expect(keep1?.status).toBe("in-progress");
@@ -2603,25 +2634,25 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(skip?.description).toBe("merged");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			const execution = executions[0];
 			expect(execution.status).toBe("completed");
 			const loopEntry = execution.nodesExecuted.find(
-				(n) => n.nodeId === "loop-1"
+				(n) => n.nodeId === "loop-1",
 			);
 			expect(loopEntry?.recordsProcessed).toBe(3);
 			expect(
-				execution.nodesExecuted.filter((n) => n.nodeId === "body-act")
+				execution.nodesExecuted.filter((n) => n.nodeId === "body-act"),
 			).toHaveLength(2);
 			expect(
-				execution.nodesExecuted.filter((n) => n.nodeId === "merge-act")
+				execution.nodesExecuted.filter((n) => n.nodeId === "merge-act"),
 			).toHaveLength(3);
 			// The dangling merge chain never escapes the loop body: the run still
 			// reaches the post-loop end node exactly once.
 			expect(
-				execution.nodesExecuted.filter((n) => n.nodeId === "end-1")
+				execution.nodesExecuted.filter((n) => n.nodeId === "end-1"),
 			).toHaveLength(1);
 		});
 
@@ -2672,7 +2703,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"task",
 						[varFilterGroup("clientId", "equals", "trigger.record._id")],
-						{ nextNodeId: "loop-1" }
+						{ nextNodeId: "loop-1" },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "body-act",
@@ -2697,19 +2728,19 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db.get(task1),
 					ctx.db.get(task2),
 					ctx.db.get(otherTask),
-				])
+				]),
 			);
 			expect(t1?.status).toBe("cancelled");
 			expect(t2?.status).toBe("cancelled");
 			expect(t3?.status).toBe("pending");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
 			const loopEntry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "loop-1"
+				(n) => n.nodeId === "loop-1",
 			);
 			expect(loopEntry?.recordsProcessed).toBe(2);
 		});
@@ -2762,7 +2793,7 @@ describe("automationExecutor (v2 engine)", () => {
 			// task-created activity is attributed to the automation's creator
 			// rather than throwing via getCurrentUserOrThrow.
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions.every((e) => e.status !== "failed")).toBe(true);
 
@@ -2770,9 +2801,9 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db
 					.query("activities")
 					.withIndex("by_entity", (q) =>
-						q.eq("entityType", "task").eq("entityId", task._id)
+						q.eq("entityType", "task").eq("entityId", task._id),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(activities).toHaveLength(1);
 			expect(activities[0].activityType).toBe("task_created");
@@ -2811,7 +2842,7 @@ describe("automationExecutor (v2 engine)", () => {
 			const aggNode = (
 				id: string,
 				op: "sum" | "avg" | "min" | "max",
-				next: string
+				next: string,
 			) => ({
 				id,
 				type: "aggregate" as const,
@@ -2844,7 +2875,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await runScheduledOnce(automationId);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -2868,7 +2899,7 @@ describe("automationExecutor (v2 engine)", () => {
 			const aggNode = (
 				id: string,
 				op: "sum" | "avg" | "min" | "max",
-				next: string
+				next: string,
 			) => ({
 				id,
 				type: "aggregate" as const,
@@ -2901,7 +2932,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await runScheduledOnce(automationId);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -2923,7 +2954,7 @@ describe("automationExecutor (v2 engine)", () => {
 				id: string,
 				objectType: "quote_line_item" | "invoice_line_item",
 				filters: ReturnType<typeof filterGroup>[] = [],
-				opts: { nextNodeId?: string } = {}
+				opts: { nextNodeId?: string } = {},
 			) {
 				return {
 					id,
@@ -2942,7 +2973,7 @@ describe("automationExecutor (v2 engine)", () => {
 				sourceNodeId: string,
 				field: string,
 				op: "sum" | "avg" | "min" | "max",
-				next?: string
+				next?: string,
 			) {
 				return {
 					id,
@@ -3019,7 +3050,7 @@ describe("automationExecutor (v2 engine)", () => {
 							"fetch-1",
 							"quote_line_item",
 							[filterGroup("quoteId", "equals", targetQuoteId)],
-							{ nextNodeId: "sum" }
+							{ nextNodeId: "sum" },
 						),
 						lineItemAggNode("sum", "fetch-1", "amount", "sum", "end-1"),
 						endNode("end-1"),
@@ -3030,16 +3061,16 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				expect(executions[0].status).toBe("completed");
 				const fetchEntry = executions[0].nodesExecuted.find(
-					(n) => n.nodeId === "fetch-1"
+					(n) => n.nodeId === "fetch-1",
 				);
 				expect(fetchEntry?.recordsProcessed).toBe(3);
 				const sumOutput = executions[0].nodesExecuted.find(
-					(n) => n.nodeId === "sum"
+					(n) => n.nodeId === "sum",
 				)?.output as { result: number } | undefined;
 				expect(sumOutput?.result).toBe(0.3);
 			});
@@ -3064,7 +3095,7 @@ describe("automationExecutor (v2 engine)", () => {
 						issuedDate: Date.now(),
 						dueDate: Date.now(),
 						publicToken: crypto.randomUUID(),
-					})
+					}),
 				);
 
 				await t.run(async (ctx) => {
@@ -3094,7 +3125,7 @@ describe("automationExecutor (v2 engine)", () => {
 							"fetch-1",
 							"invoice_line_item",
 							[filterGroup("invoiceId", "equals", invoiceId)],
-							{ nextNodeId: "sum" }
+							{ nextNodeId: "sum" },
 						),
 						lineItemAggNode("sum", "fetch-1", "total", "sum", "end-1"),
 						endNode("end-1"),
@@ -3105,12 +3136,12 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				expect(executions[0].status).toBe("completed");
 				const sumOutput = executions[0].nodesExecuted.find(
-					(n) => n.nodeId === "sum"
+					(n) => n.nodeId === "sum",
 				)?.output as { result: number } | undefined;
 				expect(sumOutput?.result).toBe(0.3);
 			});
@@ -3184,40 +3215,46 @@ describe("automationExecutor (v2 engine)", () => {
 				});
 
 				// No filter — every quote_line_item in the caller's org, unscoped by quote.
-				const automationId = await orgA.asUser.mutation(api.automations.create, {
-					name: "Org A line item total",
-					trigger: {
-						type: "scheduled",
-						schedule: { frequency: "daily", timezone: "UTC", time: "09:00" },
+				const automationId = await orgA.asUser.mutation(
+					api.automations.create,
+					{
+						name: "Org A line item total",
+						trigger: {
+							type: "scheduled",
+							schedule: { frequency: "daily", timezone: "UTC", time: "09:00" },
+						},
+						nodes: [
+							lineItemFetchNode("fetch-1", "quote_line_item", [], {
+								nextNodeId: "sum",
+							}),
+							lineItemAggNode("sum", "fetch-1", "amount", "sum", "end-1"),
+							endNode("end-1"),
+						],
+						isActive: true,
 					},
-					nodes: [
-						lineItemFetchNode("fetch-1", "quote_line_item", [], {
-							nextNodeId: "sum",
-						}),
-						lineItemAggNode("sum", "fetch-1", "amount", "sum", "end-1"),
-						endNode("end-1"),
-					],
-					isActive: true,
-				});
+				);
 
 				await t.run(async (ctx) =>
-					ctx.db.patch(automationId, { nextRunAt: Date.now() - 1000 })
+					ctx.db.patch(automationId, { nextRunAt: Date.now() - 1000 }),
 				);
-				await t.mutation(internal.automationExecutor.dispatchScheduledAutomations, {});
+				await t.mutation(
+					internal.automationExecutor.dispatchScheduledAutomations,
+					{},
+				);
 				await t.finishAllScheduledFunctions(vi.runAllTimers);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				expect(executions[0].status).toBe("completed");
 				const fetchEntry = executions[0].nodesExecuted.find(
-					(n) => n.nodeId === "fetch-1"
+					(n) => n.nodeId === "fetch-1",
 				);
 				// Only org A's 2 items — org B's 999-amount item is excluded.
 				expect(fetchEntry?.recordsProcessed).toBe(2);
 				const sumOutput = executions[0].nodesExecuted.find(
-					(n) => n.nodeId === "sum"
+					(n) => n.nodeId === "sum",
 				)?.output as { result: number } | undefined;
 				expect(sumOutput?.result).toBe(30);
 			});
@@ -3251,7 +3288,7 @@ describe("automationExecutor (v2 engine)", () => {
 							endNode("end-1"),
 						],
 						isActive: false,
-					})
+					}),
 				).rejects.toThrow(LOOP_FETCH_ONLY_ERROR);
 			});
 		});
@@ -3263,7 +3300,7 @@ describe("automationExecutor (v2 engine)", () => {
 				path: string,
 				operator: string,
 				value: number,
-				opts: { nextNodeId?: string; elseNodeId?: string } = {}
+				opts: { nextNodeId?: string; elseNodeId?: string } = {},
 			) {
 				return {
 					id,
@@ -3294,7 +3331,7 @@ describe("automationExecutor (v2 engine)", () => {
 			async function seedInvoices(
 				orgId: Id<"organizations">,
 				clientId: Id<"clients">,
-				totals: number[]
+				totals: number[],
 			) {
 				await t.run(async (ctx) => {
 					for (let i = 0; i < totals.length; i++) {
@@ -3351,13 +3388,13 @@ describe("automationExecutor (v2 engine)", () => {
 							"node.agg-1.result",
 							"greater_than",
 							10000,
-							{ nextNodeId: "notify-1", elseNodeId: "end-1" }
+							{ nextNodeId: "notify-1", elseNodeId: "end-1" },
 						),
 						sendNotificationActionNode(
 							"notify-1",
 							"org_admins",
 							"Unpaid invoices are over $10k",
-							{ nextNodeId: "end-1" }
+							{ nextNodeId: "end-1" },
 						),
 						endNode("end-1"),
 					],
@@ -3367,13 +3404,13 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				expect(executions[0].status).toBe("completed");
 
 				const notifications = await t.run(async (ctx) =>
-					ctx.db.query("notifications").collect()
+					ctx.db.query("notifications").collect(),
 				);
 				expect(notifications).toHaveLength(1);
 				expect(notifications[0].message).toMatch(/over \$10k/);
@@ -3414,13 +3451,13 @@ describe("automationExecutor (v2 engine)", () => {
 							"node.agg-1.result",
 							"greater_than",
 							10000,
-							{ nextNodeId: "notify-1", elseNodeId: "end-1" }
+							{ nextNodeId: "notify-1", elseNodeId: "end-1" },
 						),
 						sendNotificationActionNode(
 							"notify-1",
 							"org_admins",
 							"Unpaid invoices are over $10k",
-							{ nextNodeId: "end-1" }
+							{ nextNodeId: "end-1" },
 						),
 						endNode("end-1"),
 					],
@@ -3430,11 +3467,11 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions[0].status).toBe("completed");
 				const notifications = await t.run(async (ctx) =>
-					ctx.db.query("notifications").collect()
+					ctx.db.query("notifications").collect(),
 				);
 				expect(notifications).toHaveLength(0);
 			});
@@ -3460,8 +3497,8 @@ describe("automationExecutor (v2 engine)", () => {
 							title,
 							status: "planned",
 							projectType: "one-off",
-						})
-					)
+						}),
+					),
 				);
 
 				const automationId = await asUser.mutation(api.automations.create, {
@@ -3485,12 +3522,12 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions[0].status).toBe("completed");
 
 				const projects = await t.run(async (ctx) =>
-					Promise.all(projectIds.map((id) => ctx.db.get(id)))
+					Promise.all(projectIds.map((id) => ctx.db.get(id))),
 				);
 				for (const project of projects) {
 					expect(project?.status).toBe("in-progress");
@@ -3517,12 +3554,12 @@ describe("automationExecutor (v2 engine)", () => {
 				const stored = await t.run(async (ctx) => ctx.db.get(automationId));
 				expect(stored?.trigger).not.toHaveProperty("objectType");
 				expect(stored?.publishedSnapshot?.trigger).not.toHaveProperty(
-					"objectType"
+					"objectType",
 				);
 
 				await runScheduledOnce(automationId);
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions[0].status).toBe("completed");
 				expect(executions[0].triggerRecord).toBeUndefined();
@@ -3551,7 +3588,7 @@ describe("automationExecutor (v2 engine)", () => {
 					asUser.mutation(api.automationExecutor.startTestRun, {
 						automationId,
 						record: { entityType: "client", entityId: clientId },
-					})
+					}),
 				).rejects.toThrow(/without a triggering record/);
 			});
 		});
@@ -3566,7 +3603,7 @@ describe("automationExecutor (v2 engine)", () => {
 				direction: "add" | "subtract",
 				amount: number,
 				unit: "minutes" | "hours" | "days" | "weeks",
-				next: string
+				next: string,
 			) => ({
 				id,
 				type: "adjust_time" as const,
@@ -3597,7 +3634,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await runScheduledOnce(automationId);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -3653,7 +3690,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await runScheduledOnce(automationId);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -3678,7 +3715,7 @@ describe("automationExecutor (v2 engine)", () => {
 					sendNotificationActionNode(
 						"notify-1",
 						"org_admins",
-						"New client: {{trigger.record.companyName}}"
+						"New client: {{trigger.record.companyName}}",
 					),
 				],
 				isActive: true,
@@ -3696,10 +3733,10 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_org", (q) => q.eq("orgId", orgId))
-					.collect()
+					.collect(),
 			);
 			const autoNotifs = notifications.filter(
-				(n) => n.notificationType === "automation_message"
+				(n) => n.notificationType === "automation_message",
 			);
 			expect(autoNotifs).toHaveLength(1);
 			expect(autoNotifs[0].title).toBe("Notify admins on new client");
@@ -3709,10 +3746,10 @@ describe("automationExecutor (v2 engine)", () => {
 		it("send_notification recipient all_members: one bell per member, deduped (B6-4)", async () => {
 			const { asUser, orgId, userId: ownerId } = await setupUser();
 			const m1 = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, orgId, { role: "member" })
+				addMemberToOrg(ctx, orgId, { role: "member" }),
 			);
 			const m2 = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, orgId, { role: "member" })
+				addMemberToOrg(ctx, orgId, { role: "member" }),
 			);
 
 			await asUser.mutation(api.automations.create, {
@@ -3722,7 +3759,7 @@ describe("automationExecutor (v2 engine)", () => {
 					sendNotificationActionNode(
 						"notify-1",
 						"all_members",
-						"Everyone: {{trigger.record.companyName}}"
+						"Everyone: {{trigger.record.companyName}}",
 					),
 				],
 				isActive: true,
@@ -3741,7 +3778,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("notifications")
 						.withIndex("by_org", (q) => q.eq("orgId", orgId))
-						.collect()
+						.collect(),
 				)
 			).filter((n) => n.notificationType === "automation_message");
 			const notifiedUserIds = autoNotifs.map((n) => n.userId);
@@ -3776,7 +3813,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("notifications")
 						.withIndex("by_org", (q) => q.eq("orgId", orgId))
-						.collect()
+						.collect(),
 				)
 			).filter((n) => n.notificationType === "automation_message");
 			expect(autoNotifs).toHaveLength(1);
@@ -3790,7 +3827,7 @@ describe("automationExecutor (v2 engine)", () => {
 						ctx.db
 							.query("notifications")
 							.withIndex("by_org", (q) => q.eq("orgId", orgId))
-							.collect()
+							.collect(),
 					)
 				).filter((n) => n.notificationType === "automation_message");
 			}
@@ -3798,7 +3835,7 @@ describe("automationExecutor (v2 engine)", () => {
 			it("self single field (task.assigneeUserId) notifies that user", async () => {
 				const { asUser, orgId } = await setupUser();
 				const m1 = await t.run(async (ctx) =>
-					addMemberToOrg(ctx, orgId, { role: "member" })
+					addMemberToOrg(ctx, orgId, { role: "member" }),
 				);
 				await asUser.mutation(api.automations.create, {
 					name: "Notify assignee",
@@ -3807,7 +3844,7 @@ describe("automationExecutor (v2 engine)", () => {
 						sendNotificationActionNode(
 							"n1",
 							{ recordField: { target: "self", field: "assigneeUserId" } },
-							"task ping"
+							"task ping",
 						),
 					],
 					isActive: true,
@@ -3834,10 +3871,10 @@ describe("automationExecutor (v2 engine)", () => {
 			it("self array field (project.assignedUserIds) notifies all assigned, deduped", async () => {
 				const { asUser, orgId } = await setupUser();
 				const m1 = await t.run(async (ctx) =>
-					addMemberToOrg(ctx, orgId, { role: "member" })
+					addMemberToOrg(ctx, orgId, { role: "member" }),
 				);
 				const m2 = await t.run(async (ctx) =>
-					addMemberToOrg(ctx, orgId, { role: "member" })
+					addMemberToOrg(ctx, orgId, { role: "member" }),
 				);
 				await asUser.mutation(api.automations.create, {
 					name: "Notify team",
@@ -3846,7 +3883,7 @@ describe("automationExecutor (v2 engine)", () => {
 						sendNotificationActionNode(
 							"n1",
 							{ recordField: { target: "self", field: "assignedUserIds" } },
-							"proj ping"
+							"proj ping",
 						),
 					],
 					isActive: true,
@@ -3873,7 +3910,7 @@ describe("automationExecutor (v2 engine)", () => {
 			it("related (quote → project.assignedUserIds) notifies the linked project team", async () => {
 				const { asUser, orgId } = await setupUser();
 				const m1 = await t.run(async (ctx) =>
-					addMemberToOrg(ctx, orgId, { role: "member" })
+					addMemberToOrg(ctx, orgId, { role: "member" }),
 				);
 				await asUser.mutation(api.automations.create, {
 					name: "Notify quote project team",
@@ -3887,7 +3924,7 @@ describe("automationExecutor (v2 engine)", () => {
 									field: "assignedUserIds",
 								},
 							},
-							"quote ping"
+							"quote ping",
 						),
 					],
 					isActive: true,
@@ -3933,7 +3970,7 @@ describe("automationExecutor (v2 engine)", () => {
 									field: "assignedUserIds",
 								},
 							},
-							"x"
+							"x",
 						),
 					],
 					isActive: true,
@@ -3963,7 +4000,7 @@ describe("automationExecutor (v2 engine)", () => {
 						({
 							ok: true,
 							json: async () => ({ data: [{ status: "ok", id: "r1" }] }),
-						}) as unknown as Response
+						}) as unknown as Response,
 				);
 				vi.stubGlobal("fetch", fetchSpy);
 			});
@@ -3980,7 +4017,7 @@ describe("automationExecutor (v2 engine)", () => {
 						token: "ExponentPushToken[N]",
 						platform: "ios",
 						lastSeenAt: Date.now(),
-					})
+					}),
 				);
 				await asUser.mutation(api.automations.create, {
 					name: "Notify me",
@@ -3990,7 +4027,7 @@ describe("automationExecutor (v2 engine)", () => {
 							"notify-1",
 							{ userId: ownerId },
 							"ping",
-							channels ? { channels } : {}
+							channels ? { channels } : {},
 						),
 					],
 					isActive: true,
@@ -4006,7 +4043,7 @@ describe("automationExecutor (v2 engine)", () => {
 						ctx.db
 							.query("notifications")
 							.withIndex("by_org", (q) => q.eq("orgId", orgId))
-							.collect()
+							.collect(),
 					)
 				).filter((n) => n.notificationType === "automation_message");
 				return { bells };
@@ -4050,7 +4087,7 @@ describe("automationExecutor (v2 engine)", () => {
 						token: "ExponentPushToken[EMPTY]",
 						platform: "ios",
 						lastSeenAt: Date.now(),
-					})
+					}),
 				);
 				const automationId = await t.run(async (ctx) =>
 					ctx.db.insert("workflowAutomations", {
@@ -4066,13 +4103,13 @@ describe("automationExecutor (v2 engine)", () => {
 								"notify-1",
 								{ userId: ownerId },
 								"ping",
-								{ channels: [] }
+								{ channels: [] },
 							),
 						],
 						createdBy: ownerId,
 						createdAt: Date.now(),
 						updatedAt: Date.now(),
-					})
+					}),
 				);
 
 				await asUser.mutation(api.clients.create, {
@@ -4087,23 +4124,23 @@ describe("automationExecutor (v2 engine)", () => {
 						ctx.db
 							.query("notifications")
 							.withIndex("by_org", (q) => q.eq("orgId", orgId))
-							.collect()
+							.collect(),
 					)
 				).filter((n) => n.notificationType === "automation_message");
 				expect(bells).toHaveLength(0);
 				expect(fetchSpy).not.toHaveBeenCalled();
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				const execution = executions.find(
-					(e) => e.automationId === automationId
+					(e) => e.automationId === automationId,
 				);
 				// Skip returns success:true/skipped:true (pushEntry maps that combo to
 				// "success", same as every other skipped-notification case in this
 				// file) — the error text is the reliable skip signal here.
 				expect(execution?.nodesExecuted[0]?.error).toBe(
-					"No delivery channels configured"
+					"No delivery channels configured",
 				);
 			});
 		});
@@ -4111,13 +4148,13 @@ describe("automationExecutor (v2 engine)", () => {
 		it("send_team_message with recipients.userIds: only in-org members are notified", async () => {
 			const { asUser, orgId } = await setupUser();
 			const { userId: memberId } = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, orgId, { role: "member" })
+				addMemberToOrg(ctx, orgId, { role: "member" }),
 			);
 			const otherOrg = await t.run(async (ctx) =>
 				createTestOrg(ctx, {
 					clerkUserId: "user_other_org_msg",
 					clerkOrgId: "org_other_org_msg",
-				})
+				}),
 			);
 			const nonMemberId = otherOrg.userId;
 
@@ -4129,7 +4166,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"msg-1",
 						{ userIds: [memberId, nonMemberId] },
 						"New client",
-						"New client: {{trigger.record.companyName}}"
+						"New client: {{trigger.record.companyName}}",
 					),
 				],
 				isActive: true,
@@ -4147,13 +4184,13 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db
 					.query("notifications")
 					.filter((q) => q.eq(q.field("userId"), memberId))
-					.collect()
+					.collect(),
 			);
 			const nonMemberNotifs = await t.run(async (ctx) =>
 				ctx.db
 					.query("notifications")
 					.filter((q) => q.eq(q.field("userId"), nonMemberId))
-					.collect()
+					.collect(),
 			);
 			expect(memberNotifs).toHaveLength(1);
 			expect(memberNotifs[0].notificationType).toBe("automation_message");
@@ -4208,17 +4245,17 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db
 					.query("notifications")
 					.filter((q) => q.eq(q.field("userId"), userId))
-					.collect()
+					.collect(),
 			);
 			const teamMsgNotifs = creatorNotifs.filter(
-				(n) => n.notificationType === "automation_message"
+				(n) => n.notificationType === "automation_message",
 			);
 			expect(teamMsgNotifs).toHaveLength(1);
 			expect(teamMsgNotifs[0].message).toBe("A task was created");
 
 			// No feed post is written for a feedless (task) target.
 			const posts = await t.run(async (ctx) =>
-				ctx.db.query("teamMessages").collect()
+				ctx.db.query("teamMessages").collect(),
 			);
 			expect(posts).toHaveLength(0);
 		});
@@ -4272,7 +4309,7 @@ describe("automationExecutor (v2 engine)", () => {
 						nodesExecuted: [],
 						executionChain: [automationId],
 						recursionDepth: 0,
-					})
+					}),
 				);
 
 				await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -4290,13 +4327,14 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(midClient?.notes).toBe("before delay");
 
 				const midExecution = await t.run(async (ctx) =>
-					ctx.db.get(executionId)
+					ctx.db.get(executionId),
 				);
 				expect(midExecution?.status).toBe("running");
 				expect(midExecution?.resumeState?.resumeNodeId).toBe("act-2");
-				expect(
-					midExecution?.nodesExecuted.map((n) => n.nodeId)
-				).toEqual(["act-1", "delay-1"]);
+				expect(midExecution?.nodesExecuted.map((n) => n.nodeId)).toEqual([
+					"act-1",
+					"delay-1",
+				]);
 
 				// Resume directly (bypassing the scheduled runAt hop).
 				await t.mutation(internal.automationExecutor.resumeExecution, {
@@ -4309,7 +4347,7 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(finalClient?.notes).toBe("after delay");
 
 				const finalExecution = await t.run(async (ctx) =>
-					ctx.db.get(executionId)
+					ctx.db.get(executionId),
 				);
 				expect(finalExecution?.status).toBe("completed");
 				expect(finalExecution?.resumeState).toBeUndefined();
@@ -4384,7 +4422,7 @@ describe("automationExecutor (v2 engine)", () => {
 						nodesExecuted: [],
 						executionChain: [automationId],
 						recursionDepth: 0,
-					})
+					}),
 				);
 
 				await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -4399,7 +4437,9 @@ describe("automationExecutor (v2 engine)", () => {
 
 				// Parked at the delay: the pre-delay adjust_time result is
 				// checkpointed into resumeState.nodeResults so it survives the wait.
-				const midExecution = await t.run(async (ctx) => ctx.db.get(executionId));
+				const midExecution = await t.run(async (ctx) =>
+					ctx.db.get(executionId),
+				);
 				expect(midExecution?.status).toBe("running");
 				expect(midExecution?.resumeState?.resumeNodeId).toBe("act-2");
 				expect(midExecution?.resumeState?.nodeResults).toEqual([
@@ -4421,7 +4461,7 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(finalClient?.notes).toBe(String(expected));
 
 				const finalExecution = await t.run(async (ctx) =>
-					ctx.db.get(executionId)
+					ctx.db.get(executionId),
 				);
 				expect(finalExecution?.status).toBe("completed");
 				expect(finalExecution?.resumeState).toBeUndefined();
@@ -4468,7 +4508,7 @@ describe("automationExecutor (v2 engine)", () => {
 						nodesExecuted: [],
 						executionChain: [automationId],
 						recursionDepth: 0,
-					})
+					}),
 				);
 
 				await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -4481,7 +4521,9 @@ describe("automationExecutor (v2 engine)", () => {
 					recursionDepth: 1,
 				});
 
-				const midExecution = await t.run(async (ctx) => ctx.db.get(executionId));
+				const midExecution = await t.run(async (ctx) =>
+					ctx.db.get(executionId),
+				);
 				expect(midExecution?.resumeState?.resumeNodeId).toBe("act-2");
 
 				// Edit the working copy to drop "act-2" (the parked resume target),
@@ -4511,7 +4553,9 @@ describe("automationExecutor (v2 engine)", () => {
 					automationId,
 				});
 
-				const finalExecution = await t.run(async (ctx) => ctx.db.get(executionId));
+				const finalExecution = await t.run(async (ctx) =>
+					ctx.db.get(executionId),
+				);
 				expect(finalExecution?.status).toBe("failed");
 				expect(finalExecution?.error).toMatch(/next step no longer exists/i);
 				expect(finalExecution?.resumeState).toBeUndefined();
@@ -4583,7 +4627,7 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 
 			await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -4635,7 +4679,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.notes).toBeUndefined();
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -4648,7 +4692,7 @@ describe("automationExecutor (v2 engine)", () => {
 			async function insertTasks(
 				orgId: Id<"organizations">,
 				count: number,
-				titlePrefix = "Task"
+				titlePrefix = "Task",
 			) {
 				await t.run(async (ctx) => {
 					for (let i = 0; i < count; i++) {
@@ -4667,7 +4711,7 @@ describe("automationExecutor (v2 engine)", () => {
 				await insertTasks(orgId, 7);
 
 				const result = await t.run(async (ctx) =>
-					scanOrgRows(ctx, "task", orgId, { batchSize: 2, maxScan: 100 })
+					scanOrgRows(ctx, "task", orgId, { batchSize: 2, maxScan: 100 }),
 				);
 
 				expect(result.scanned).toBe(7);
@@ -4692,7 +4736,7 @@ describe("automationExecutor (v2 engine)", () => {
 						batchSize: 2,
 						stopAfterMatches: 3,
 						maxScan: 100,
-					})
+					}),
 				);
 
 				expect(result.matches).toHaveLength(3);
@@ -4705,7 +4749,7 @@ describe("automationExecutor (v2 engine)", () => {
 				await insertTasks(orgId, 5);
 
 				const result = await t.run(async (ctx) =>
-					scanOrgRows(ctx, "task", orgId, { batchSize: 2, maxScan: 5 })
+					scanOrgRows(ctx, "task", orgId, { batchSize: 2, maxScan: 5 }),
 				);
 
 				expect(result.scanned).toBe(5);
@@ -4718,7 +4762,7 @@ describe("automationExecutor (v2 engine)", () => {
 				await insertTasks(orgId, 7);
 
 				const result = await t.run(async (ctx) =>
-					scanOrgRows(ctx, "task", orgId, { batchSize: 2, maxScan: 5 })
+					scanOrgRows(ctx, "task", orgId, { batchSize: 2, maxScan: 5 }),
 				);
 
 				expect(result.scanned).toBe(5);
@@ -4742,9 +4786,12 @@ describe("automationExecutor (v2 engine)", () => {
 						schedule: { frequency: "daily", timezone: "UTC", time: "09:00" },
 					},
 					nodes: [
-						fetchNode("fetch-1", "task", [
-							filterGroup("title", "contains", "Ancient"),
-						], { nextNodeId: "end-1" }),
+						fetchNode(
+							"fetch-1",
+							"task",
+							[filterGroup("title", "contains", "Ancient")],
+							{ nextNodeId: "end-1" },
+						),
 						endNode("end-1"),
 					],
 					isActive: true,
@@ -4753,14 +4800,14 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				const execution = executions[0];
 				expect(execution.status).toBe("completed");
 				expect(execution.dataTruncated).toBeFalsy();
 				const fetchEntry = execution.nodesExecuted.find(
-					(n) => n.nodeId === "fetch-1"
+					(n) => n.nodeId === "fetch-1",
 				);
 				expect(fetchEntry?.recordsProcessed).toBe(3);
 				expect(fetchEntry?.truncated).toBeFalsy();
@@ -4781,9 +4828,12 @@ describe("automationExecutor (v2 engine)", () => {
 						schedule: { frequency: "daily", timezone: "UTC", time: "09:00" },
 					},
 					nodes: [
-						fetchNode("fetch-1", "task", [
-							filterGroup("title", "contains", "no-such-needle"),
-						], { nextNodeId: "end-1" }),
+						fetchNode(
+							"fetch-1",
+							"task",
+							[filterGroup("title", "contains", "no-such-needle")],
+							{ nextNodeId: "end-1" },
+						),
 						endNode("end-1"),
 					],
 					isActive: true,
@@ -4792,14 +4842,14 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				const execution = executions[0];
 				expect(execution.status).toBe("completed");
 				expect(execution.dataTruncated).toBe(true);
 				const fetchEntry = execution.nodesExecuted.find(
-					(n) => n.nodeId === "fetch-1"
+					(n) => n.nodeId === "fetch-1",
 				);
 				expect(fetchEntry?.truncated).toBe(true);
 				expect(fetchEntry?.recordsProcessed).toBe(0);
@@ -4826,14 +4876,14 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				const execution = executions[0];
 				expect(execution.status).toBe("completed");
 				expect(execution.dataTruncated).toBeFalsy();
 				const fetchEntry = execution.nodesExecuted.find(
-					(n) => n.nodeId === "fetch-1"
+					(n) => n.nodeId === "fetch-1",
 				);
 				expect(fetchEntry?.truncated).toBeFalsy();
 			});
@@ -4887,7 +4937,7 @@ describe("automationExecutor (v2 engine)", () => {
 							"fetch-1",
 							"project",
 							[filterGroup("status", "equals", "planned")],
-							{ nextNodeId: "loop-1" }
+							{ nextNodeId: "loop-1" },
 						),
 						loopNode("loop-1", "fetch-1", {
 							bodyStartNodeId: "cond-1",
@@ -4909,28 +4959,28 @@ describe("automationExecutor (v2 engine)", () => {
 				await runScheduledOnce(automationId);
 
 				const [keep, skip] = await t.run(async (ctx) =>
-					Promise.all([ctx.db.get(keepId), ctx.db.get(skipId)])
+					Promise.all([ctx.db.get(keepId), ctx.db.get(skipId)]),
 				);
 				expect(keep?.status).toBe("in-progress");
 				expect(skip?.status).toBe("planned");
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				const execution = executions[0];
 				expect(execution.status).toBe("completed");
 				const loopEntry = execution.nodesExecuted.find(
-					(n) => n.nodeId === "loop-1"
+					(n) => n.nodeId === "loop-1",
 				);
 				expect(loopEntry?.recordsProcessed).toBe(2);
 				// next_item logged once for the skipped record, and post-loop ran.
 				expect(
-					execution.nodesExecuted.filter((n) => n.nodeId === "skip-1")
+					execution.nodesExecuted.filter((n) => n.nodeId === "skip-1"),
 				).toHaveLength(1);
-				expect(
-					execution.nodesExecuted.some((n) => n.nodeId === "end-1")
-				).toBe(true);
+				expect(execution.nodesExecuted.some((n) => n.nodeId === "end-1")).toBe(
+					true,
+				);
 			});
 
 			it("legacy published end-in-loop still halts the entire run (pinned semantics)", async () => {
@@ -4962,7 +5012,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"project",
 						[filterGroup("status", "equals", "planned")],
-						{ nextNodeId: "loop-1" }
+						{ nextNodeId: "loop-1" },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "end-body",
@@ -4987,13 +5037,13 @@ describe("automationExecutor (v2 engine)", () => {
 						createdBy: userId,
 						createdAt: Date.now(),
 						updatedAt: Date.now(),
-					})
+					}),
 				);
 
 				await runScheduledOnce(automationId);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				const execution = executions[0];
@@ -5001,11 +5051,11 @@ describe("automationExecutor (v2 engine)", () => {
 				// end-body entry, and the post-loop end-2 never runs.
 				expect(execution.status).toBe("completed");
 				expect(
-					execution.nodesExecuted.filter((n) => n.nodeId === "end-body")
+					execution.nodesExecuted.filter((n) => n.nodeId === "end-body"),
 				).toHaveLength(1);
-				expect(
-					execution.nodesExecuted.some((n) => n.nodeId === "end-2")
-				).toBe(false);
+				expect(execution.nodesExecuted.some((n) => n.nodeId === "end-2")).toBe(
+					false,
+				);
 			});
 
 			it("save-time validation rejects an End step inside a loop", async () => {
@@ -5020,7 +5070,7 @@ describe("automationExecutor (v2 engine)", () => {
 							endNode("end-body"),
 						],
 						isActive: false,
-					})
+					}),
 				).rejects.toThrow(/End step inside a loop/);
 			});
 
@@ -5032,7 +5082,7 @@ describe("automationExecutor (v2 engine)", () => {
 						trigger: dailyTrigger,
 						nodes: [nextItemNode("skip-1")],
 						isActive: false,
-					})
+					}),
 				).rejects.toThrow(/only works inside a loop/);
 			});
 		});
@@ -5053,7 +5103,9 @@ describe("automationExecutor (v2 engine)", () => {
 					expect(isFatalExecutionError(new Error(message)), message).toBe(true);
 				}
 				expect(
-					isFatalExecutionError(new Error("Status bogus is not valid for project"))
+					isFatalExecutionError(
+						new Error("Status bogus is not valid for project"),
+					),
 				).toBe(false);
 			});
 
@@ -5068,7 +5120,7 @@ describe("automationExecutor (v2 engine)", () => {
 			 */
 			async function createProjects(
 				asUser: ReturnType<typeof t.withIdentity>,
-				titles: string[]
+				titles: string[],
 			) {
 				const clientId = await asUser.mutation(api.clients.create, {
 					portalAccessId: crypto.randomUUID(),
@@ -5092,7 +5144,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"project",
 						[filterGroup("status", "equals", "planned")],
-						{ nextNodeId: "loop-1", limit: 100 }
+						{ nextNodeId: "loop-1", limit: 100 },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "body-act",
@@ -5102,7 +5154,7 @@ describe("automationExecutor (v2 engine)", () => {
 					updateFieldFromVarNode(
 						"body-act",
 						"status",
-						"loop.loop-1.item.title"
+						"loop.loop-1.item.title",
 					),
 					endNode("end-1"),
 				];
@@ -5110,7 +5162,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			async function runPoisonedLoop(
 				titles: string[],
-				onItemError?: "continue" | "abort"
+				onItemError?: "continue" | "abort",
 			) {
 				const { asUser, orgId } = await setupUser();
 				await makeOrgPremium(orgId);
@@ -5133,7 +5185,7 @@ describe("automationExecutor (v2 engine)", () => {
 					return rows[0];
 				});
 				const projects = await t.run(async (ctx) =>
-					ctx.db.query("projects").collect()
+					ctx.db.query("projects").collect(),
 				);
 				return { execution, projects };
 			}
@@ -5142,7 +5194,7 @@ describe("automationExecutor (v2 engine)", () => {
 				// 5 items: three advance, one is poisoned, one advances after it.
 				const { execution, projects } = await runPoisonedLoop(
 					["in-progress", "in-progress", "bogus", "in-progress", "completed"],
-					"continue"
+					"continue",
 				);
 
 				expect(execution.status).toBe("completed_with_errors");
@@ -5151,12 +5203,12 @@ describe("automationExecutor (v2 engine)", () => {
 				// The poisoned record is untouched; every other record was written.
 				const advanced = projects.filter((p) => p.status !== "planned");
 				expect(advanced).toHaveLength(4);
-				expect(
-					projects.find((p) => p.title === "bogus")?.status
-				).toBe("planned");
+				expect(projects.find((p) => p.title === "bogus")?.status).toBe(
+					"planned",
+				);
 
 				const summary = execution.loopSummary?.find(
-					(l) => l.nodeId === "loop-1"
+					(l) => l.nodeId === "loop-1",
 				);
 				expect(summary).toBeDefined();
 				expect(summary).toMatchObject({
@@ -5174,11 +5226,11 @@ describe("automationExecutor (v2 engine)", () => {
 			it("stamps loop identity on body entries so a failure traces to its record", async () => {
 				const { execution } = await runPoisonedLoop(
 					["in-progress", "bogus", "in-progress"],
-					"continue"
+					"continue",
 				);
 
 				const bodyEntries = execution.nodesExecuted.filter(
-					(n) => n.nodeId === "body-act"
+					(n) => n.nodeId === "body-act",
 				);
 				expect(bodyEntries).toHaveLength(3);
 				expect(bodyEntries.map((e) => e.loopIndex)).toEqual([0, 1, 2]);
@@ -5191,7 +5243,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 				// The loop node's own entries carry no iteration identity.
 				const loopEntry = execution.nodesExecuted.find(
-					(n) => n.nodeId === "loop-1"
+					(n) => n.nodeId === "loop-1",
 				);
 				expect(loopEntry?.loopIndex).toBeUndefined();
 			});
@@ -5207,13 +5259,13 @@ describe("automationExecutor (v2 engine)", () => {
 
 				expect(execution.status).toBe("failed");
 				// Item 0 was written (its chunk committed); item 2 never ran.
-				expect(
-					projects.filter((p) => p.status === "in-progress")
-				).toHaveLength(1);
+				expect(projects.filter((p) => p.status === "in-progress")).toHaveLength(
+					1,
+				);
 				// Even a failed run reports what got through before it stopped, and
 				// names the record it died on.
 				const summary = execution.loopSummary?.find(
-					(l) => l.nodeId === "loop-1"
+					(l) => l.nodeId === "loop-1",
 				);
 				expect(summary).toMatchObject({ total: 3, succeeded: 1, failed: 1 });
 				expect(summary!.errors).toHaveLength(1);
@@ -5223,7 +5275,7 @@ describe("automationExecutor (v2 engine)", () => {
 			it('"abort" set explicitly behaves the same as the legacy absent field', async () => {
 				const { execution } = await runPoisonedLoop(
 					["in-progress", "bogus", "in-progress"],
-					"abort"
+					"abort",
 				);
 				expect(execution.status).toBe("failed");
 			});
@@ -5232,20 +5284,18 @@ describe("automationExecutor (v2 engine)", () => {
 				// 12 poisoned records, none of which can ever succeed.
 				const { execution, projects } = await runPoisonedLoop(
 					Array.from({ length: 12 }, () => "bogus"),
-					"continue"
+					"continue",
 				);
 
 				expect(execution.status).toBe("failed");
 				expect(execution.error).toContain("configuration problem");
 				// It stopped at 10 rather than grinding through all 12.
 				const summary = execution.loopSummary?.find(
-					(l) => l.nodeId === "loop-1"
+					(l) => l.nodeId === "loop-1",
 				);
 				expect(summary).toMatchObject({ total: 12, succeeded: 0, failed: 10 });
 				// Nothing was written.
-				expect(
-					projects.every((p) => p.status === "planned")
-				).toBe(true);
+				expect(projects.every((p) => p.status === "planned")).toBe(true);
 			});
 
 			it("one success disarms the circuit breaker — later failures don't trip it", async () => {
@@ -5259,7 +5309,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 				expect(execution.status).toBe("completed_with_errors");
 				expect(
-					execution.loopSummary?.find((l) => l.nodeId === "loop-1")
+					execution.loopSummary?.find((l) => l.nodeId === "loop-1"),
 				).toMatchObject({ total: 13, succeeded: 1, failed: 12 });
 			});
 
@@ -5268,22 +5318,22 @@ describe("automationExecutor (v2 engine)", () => {
 				// the end. Without compaction the failure is exactly the kind of entry
 				// the 400-entry cap eats.
 				const titles = Array.from({ length: 60 }, (_, i) =>
-					i === 55 ? "bogus" : "in-progress"
+					i === 55 ? "bogus" : "in-progress",
 				);
 				const { execution } = await runPoisonedLoop(titles, "continue");
 
 				expect(execution.status).toBe("completed_with_errors");
 				expect(
-					execution.loopSummary?.find((l) => l.nodeId === "loop-1")
+					execution.loopSummary?.find((l) => l.nodeId === "loop-1"),
 				).toMatchObject({ total: 60, succeeded: 59, failed: 1 });
 
 				const bodyEntries = execution.nodesExecuted.filter(
-					(n) => n.nodeId === "body-act"
+					(n) => n.nodeId === "body-act",
 				);
 				// The first 50 iterations are logged in full; later successes are
 				// dropped from the log (their outcome lives in loopSummary).
 				expect(bodyEntries.filter((e) => e.result === "success")).toHaveLength(
-					50
+					50,
 				);
 				// The late failure survives regardless — that's the whole point.
 				const failures = bodyEntries.filter((e) => e.result === "failed");
@@ -5294,15 +5344,15 @@ describe("automationExecutor (v2 engine)", () => {
 				// The log never hit the global truncation cap.
 				expect(
 					execution.nodesExecuted.some((e) =>
-						e.error?.includes("Execution log truncated")
-					)
+						e.error?.includes("Execution log truncated"),
+					),
 				).toBe(false);
 
 				// Exactly one note explains why the log stops short of the tally.
 				const notes = execution.nodesExecuted.filter((e) =>
 					String(
-						(e.output as { note?: string } | undefined)?.note ?? ""
-					).includes("Step-by-step log covers")
+						(e.output as { note?: string } | undefined)?.note ?? "",
+					).includes("Step-by-step log covers"),
 				);
 				expect(notes).toHaveLength(1);
 			});
@@ -5311,21 +5361,21 @@ describe("automationExecutor (v2 engine)", () => {
 				// 30 items (> LOOP_CHUNK_SIZE of 25) with poison on both sides of the
 				// boundary — the tally has to survive the checkpoint/resume hop.
 				const titles = Array.from({ length: 30 }, (_, i) =>
-					i === 3 || i === 27 ? "bogus" : "in-progress"
+					i === 3 || i === 27 ? "bogus" : "in-progress",
 				);
 				const { execution, projects } = await runPoisonedLoop(
 					titles,
-					"continue"
+					"continue",
 				);
 
 				expect(execution.status).toBe("completed_with_errors");
 				expect(execution.resumeState).toBeUndefined();
-				expect(
-					projects.filter((p) => p.status === "in-progress")
-				).toHaveLength(28);
+				expect(projects.filter((p) => p.status === "in-progress")).toHaveLength(
+					28,
+				);
 
 				const summary = execution.loopSummary?.find(
-					(l) => l.nodeId === "loop-1"
+					(l) => l.nodeId === "loop-1",
 				);
 				expect(summary).toMatchObject({
 					total: 30,
@@ -5342,7 +5392,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			async function createPlannedProjects(
 				asUser: ReturnType<typeof t.withIdentity>,
-				count: number
+				count: number,
 			) {
 				const clientId = await asUser.mutation(api.clients.create, {
 					portalAccessId: crypto.randomUUID(),
@@ -5357,7 +5407,7 @@ describe("automationExecutor (v2 engine)", () => {
 							title: `P${i}`,
 							status: "planned",
 							projectType: "one-off",
-						})
+						}),
 					);
 				}
 				return ids;
@@ -5369,7 +5419,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"fetch-1",
 						"project",
 						[filterGroup("status", "equals", "planned")],
-						{ nextNodeId: "loop-1", limit: 50 }
+						{ nextNodeId: "loop-1", limit: 50 },
 					),
 					loopNode("loop-1", "fetch-1", {
 						bodyStartNodeId: "body-act",
@@ -5409,22 +5459,22 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(await countInProgress()).toBe(CHUNK + 5);
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				const execution = executions[0];
 				expect(execution.status).toBe("completed");
 				expect(execution.resumeState).toBeUndefined();
 				const loopEntry = execution.nodesExecuted.find(
-					(n) => n.nodeId === "loop-1"
+					(n) => n.nodeId === "loop-1",
 				);
 				expect(loopEntry?.recordsProcessed).toBe(CHUNK + 5);
 				expect(
-					execution.nodesExecuted.filter((n) => n.nodeId === "body-act")
+					execution.nodesExecuted.filter((n) => n.nodeId === "body-act"),
 				).toHaveLength(CHUNK + 5);
-				expect(
-					execution.nodesExecuted.some((n) => n.nodeId === "end-1")
-				).toBe(true);
+				expect(execution.nodesExecuted.some((n) => n.nodeId === "end-1")).toBe(
+					true,
+				);
 			});
 
 			it("checkpoints at the chunk boundary with earlier iterations committed (commit-per-chunk)", async () => {
@@ -5456,7 +5506,7 @@ describe("automationExecutor (v2 engine)", () => {
 						nodesExecuted: [],
 						executionChain: [automationId],
 						recursionDepth: 0,
-					})
+					}),
 				);
 				await t.mutation(internal.automationExecutor.executeAutomation, {
 					orgId,
@@ -5512,7 +5562,7 @@ describe("automationExecutor (v2 engine)", () => {
 						nodesExecuted: [],
 						executionChain: [automationId],
 						recursionDepth: 0,
-					})
+					}),
 				);
 				await t.mutation(internal.automationExecutor.executeAutomation, {
 					orgId,
@@ -5527,7 +5577,7 @@ describe("automationExecutor (v2 engine)", () => {
 					const mid = await ctx.db.get(executionId);
 					const goneId = ctx.db.normalizeId(
 						"projects",
-						mid!.resumeState!.loop!.remainingItemIds[0]
+						mid!.resumeState!.loop!.remainingItemIds[0],
 					);
 					await ctx.db.delete(goneId!);
 				});
@@ -5591,12 +5641,12 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(client?.notes).toBe("condition passed");
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
 			expect(executions[0].nodesExecuted.map((n) => n.nodeId)).toContain(
-				"act-1"
+				"act-1",
 			);
 		});
 
@@ -5622,7 +5672,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await expect(
 				orgB.asUser.mutation(api.automationExecutor.startManualRun, {
 					automationId,
-				})
+				}),
 			).rejects.toThrow(/Automation not found/);
 		});
 
@@ -5646,7 +5696,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await expect(
 				orgB.asUser.mutation(api.automationExecutor.startTestRun, {
 					automationId,
-				})
+				}),
 			).rejects.toThrow(/Automation not found/);
 		});
 
@@ -5669,7 +5719,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 			const executionId = await orgA.asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId }
+				{ automationId },
 			);
 
 			const before = await t.run(async (ctx) => ctx.db.get(executionId));
@@ -5721,7 +5771,7 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 
 			// Org B drives execution of org A's run: the org guard makes it a no-op.
@@ -5755,7 +5805,7 @@ describe("automationExecutor (v2 engine)", () => {
 				}>;
 				linkToScope?: boolean;
 				nextNodeId?: string;
-			}
+			},
 		) {
 			return {
 				id,
@@ -5778,17 +5828,17 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db.patch(orgId, {
 					clerkPlanSlug: "onetool_business_plan_org",
 					subscriptionStatus: "active",
-				})
+				}),
 			);
 		}
 
 		async function runScheduledOnce(automationId: Id<"workflowAutomations">) {
 			await t.run(async (ctx) =>
-				ctx.db.patch(automationId, { nextRunAt: Date.now() - 1000 })
+				ctx.db.patch(automationId, { nextRunAt: Date.now() - 1000 }),
 			);
 			await t.mutation(
 				internal.automationExecutor.dispatchScheduledAutomations,
-				{}
+				{},
 			);
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 		}
@@ -5804,7 +5854,10 @@ describe("automationExecutor (v2 engine)", () => {
 						objectType: "project",
 						linkToScope: true,
 						fields: [
-							{ field: "title", value: { kind: "static", value: "Onboarding" } },
+							{
+								field: "title",
+								value: { kind: "static", value: "Onboarding" },
+							},
 						],
 					}),
 				],
@@ -5820,7 +5873,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const projects = await t.run(async (ctx) =>
-				ctx.db.query("projects").collect()
+				ctx.db.query("projects").collect(),
 			);
 			expect(projects).toHaveLength(1);
 			const project = projects[0];
@@ -5841,31 +5894,32 @@ describe("automationExecutor (v2 engine)", () => {
 							inclusive: true,
 						},
 					},
-				})
+				}),
 			);
 			expect(count).toBe(1);
 
 			// Activity logged.
 			const activities = await t.run(async (ctx) =>
-				ctx.db.query("activities").collect()
+				ctx.db.query("activities").collect(),
 			);
 			expect(
 				activities.some(
-					(a) => a.activityType === "project_created" && a.entityId === project._id
-				)
+					(a) =>
+						a.activityType === "project_created" && a.entityId === project._id,
+				),
 			).toBe(true);
 
 			// record_created emitted for the new project so cascades can fire.
 			const events = await t.run(async (ctx) =>
-				ctx.db.query("domainEvents").collect()
+				ctx.db.query("domainEvents").collect(),
 			);
 			expect(
 				events.some(
 					(e) =>
 						e.eventType === "entity.record_created" &&
 						e.payload.entityType === "project" &&
-						e.payload.entityId === project._id
-				)
+						e.payload.entityId === project._id,
+				),
 			).toBe(true);
 		});
 
@@ -5902,7 +5956,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(task.date % 86_400_000).toBe(0);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -5951,7 +6005,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const clients = await t.run(async (ctx) =>
-				ctx.db.query("clients").collect()
+				ctx.db.query("clients").collect(),
 			);
 			// The stock cap is gone: create_record writes the 11th client
 			// (planCaps reads clients free:null as unlimited).
@@ -5959,7 +6013,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(clients.some((c) => c.companyName === "Eleventh")).toBe(true);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
@@ -5994,7 +6048,7 @@ describe("automationExecutor (v2 engine)", () => {
 			// Downgrade after publishing — how production reaches "free org with a
 			// published automation". The run gate, not the client cap, is what stops it.
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 			);
 
 			await asUser.mutation(api.projects.create, {
@@ -6006,17 +6060,17 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const clients = await t.run(async (ctx) =>
-				ctx.db.query("clients").collect()
+				ctx.db.query("clients").collect(),
 			);
 			expect(clients).toHaveLength(1);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("skipped");
 			expect(executions[0].error).toBe(
-				"Skipped: automations require a premium plan"
+				"Skipped: automations require a premium plan",
 			);
 			expect(executions[0].nodesExecuted).toEqual([]);
 		});
@@ -6069,7 +6123,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(tasks).toHaveLength(0);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions[0].status).toBe("failed");
 			expect(executions[0].error ?? "").toMatch(/client.*not found/i);
@@ -6090,7 +6144,7 @@ describe("automationExecutor (v2 engine)", () => {
 						}),
 					],
 					isActive: true,
-				})
+				}),
 			).rejects.toThrow(/client is required/i);
 		});
 
@@ -6109,7 +6163,7 @@ describe("automationExecutor (v2 engine)", () => {
 						}),
 					],
 					isActive: true,
-				})
+				}),
 			).rejects.toThrow(/isn't supported/i);
 		});
 
@@ -6132,7 +6186,7 @@ describe("automationExecutor (v2 engine)", () => {
 						}),
 					],
 					isActive: true,
-				})
+				}),
 			).rejects.toThrow(/completedAt.*can't be set/i);
 
 			await expect(
@@ -6152,7 +6206,7 @@ describe("automationExecutor (v2 engine)", () => {
 						}),
 					],
 					isActive: true,
-				})
+				}),
 			).rejects.toThrow(/not a valid value/i);
 		});
 
@@ -6161,10 +6215,10 @@ describe("automationExecutor (v2 engine)", () => {
 			await makeOrgPremium(orgId);
 
 			const member1 = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, orgId, { userName: "Alice" })
+				addMemberToOrg(ctx, orgId, { userName: "Alice" }),
 			);
 			const member2 = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, orgId, { userName: "Bob" })
+				addMemberToOrg(ctx, orgId, { userName: "Bob" }),
 			);
 
 			const clientId = await asUser.mutation(api.clients.create, {
@@ -6220,7 +6274,11 @@ describe("automationExecutor (v2 engine)", () => {
 							},
 						],
 					}),
-					{ id: "end-1", type: "end" as const, config: { kind: "end" as const } },
+					{
+						id: "end-1",
+						type: "end" as const,
+						config: { kind: "end" as const },
+					},
 				],
 				isActive: true,
 			});
@@ -6235,7 +6293,7 @@ describe("automationExecutor (v2 engine)", () => {
 			expect(tasks[0].assigneeUserId).toBe(member1.userId);
 
 			const executions = await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 			expect(executions[0].status).toBe("completed");
 		});
@@ -6267,7 +6325,7 @@ describe("automationExecutor (v2 engine)", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/fallback/i);
 		});
 
@@ -6304,7 +6362,7 @@ describe("automationExecutor (v2 engine)", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/fallback/i);
 		});
 	});
@@ -6315,7 +6373,7 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db.patch(orgId, {
 					clerkPlanSlug: "onetool_business_plan_org",
 					subscriptionStatus: "active",
-				})
+				}),
 			);
 		}
 
@@ -6348,7 +6406,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 				const firstId = await asUser.mutation(
 					api.automations.create,
-					scheduledAutomationArgs("Batch seed")
+					scheduledAutomationArgs("Batch seed"),
 				);
 				const past = Date.now() - 1000;
 				await t.run(async (ctx) => {
@@ -6370,7 +6428,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 				const result = await t.mutation(
 					internal.automationExecutor.dispatchScheduledAutomations,
-					{}
+					{},
 				);
 				expect(result.due).toBe(50);
 
@@ -6378,7 +6436,7 @@ describe("automationExecutor (v2 engine)", () => {
 				await drainScheduled();
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(52);
 				expect(executions.every((e) => e.status === "skipped")).toBe(true);
@@ -6388,7 +6446,7 @@ describe("automationExecutor (v2 engine)", () => {
 						.query("workflowAutomations")
 						.collect();
 					return automations.filter(
-						(a) => (a.nextRunAt ?? Infinity) <= Date.now()
+						(a) => (a.nextRunAt ?? Infinity) <= Date.now(),
 					);
 				});
 				expect(unclaimed).toHaveLength(0);
@@ -6407,10 +6465,7 @@ describe("automationExecutor (v2 engine)", () => {
 				// a global oldest-first FIFO would fill the whole 50-event batch
 				// with org A and leave org B waiting behind the burst.
 				const base = Date.now() - 60_000;
-				const burstEvent = (
-					orgId: Id<"organizations">,
-					createdAt: number
-				) => ({
+				const burstEvent = (orgId: Id<"organizations">, createdAt: number) => ({
 					orgId,
 					eventType: "automation.completed",
 					eventSource: "test.fairness",
@@ -6423,12 +6478,12 @@ describe("automationExecutor (v2 engine)", () => {
 					for (let i = 0; i < 60; i++) {
 						await ctx.db.insert(
 							"domainEvents",
-							burstEvent(orgA.orgId, base + i)
+							burstEvent(orgA.orgId, base + i),
 						);
 					}
 					return ctx.db.insert(
 						"domainEvents",
-						burstEvent(orgB.orgId, base + 10_000)
+						burstEvent(orgB.orgId, base + 10_000),
 					);
 				});
 
@@ -6444,7 +6499,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("domainEvents")
 						.withIndex("by_status", (q) => q.eq("status", "pending"))
-						.collect()
+						.collect(),
 				);
 				expect(leftoverPending).toHaveLength(0);
 			});
@@ -6455,10 +6510,10 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId } = await setupUser();
 				const id = await asUser.mutation(
 					api.automations.create,
-					scheduledAutomationArgs("Stats automation")
+					scheduledAutomationArgs("Stats automation"),
 				);
 				await t.run(async (ctx) =>
-					ctx.db.patch(id, { triggerCount: 5, lastTriggeredAt: 1_000 })
+					ctx.db.patch(id, { triggerCount: 5, lastTriggeredAt: 1_000 }),
 				);
 
 				const at = Date.now();
@@ -6478,7 +6533,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("automationRunStats")
 						.withIndex("by_automation", (q) => q.eq("automationId", id))
-						.unique()
+						.unique(),
 				);
 				expect(stats?.triggerCount).toBe(7);
 				expect(stats?.lastTriggeredAt).toBe(at);
@@ -6497,7 +6552,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("automationRunStats")
 						.withIndex("by_automation", (q) => q.eq("automationId", id))
-						.unique()
+						.unique(),
 				);
 				expect(orphan).toBeNull();
 			});
@@ -6509,7 +6564,7 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId } = await setupUser();
 				const id = await asUser.mutation(
 					api.automations.create,
-					scheduledAutomationArgs("Deleted before bump")
+					scheduledAutomationArgs("Deleted before bump"),
 				);
 				await asUser.mutation(api.automations.remove, { id });
 
@@ -6523,7 +6578,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("automationRunStats")
 						.withIndex("by_automation", (q) => q.eq("automationId", id))
-						.unique()
+						.unique(),
 				);
 				expect(orphan).toBeNull();
 			});
@@ -6534,19 +6589,19 @@ describe("automationExecutor (v2 engine)", () => {
 
 				const id = await asUser.mutation(
 					api.automations.create,
-					scheduledAutomationArgs("Completed run stats")
+					scheduledAutomationArgs("Completed run stats"),
 				);
 				await t.run(async (ctx) =>
-					ctx.db.patch(id, { nextRunAt: Date.now() - 1000 })
+					ctx.db.patch(id, { nextRunAt: Date.now() - 1000 }),
 				);
 				await t.mutation(
 					internal.automationExecutor.dispatchScheduledAutomations,
-					{}
+					{},
 				);
 				await drainScheduled();
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				expect(executions[0].status).toBe("completed");
@@ -6555,7 +6610,7 @@ describe("automationExecutor (v2 engine)", () => {
 					ctx.db
 						.query("automationRunStats")
 						.withIndex("by_automation", (q) => q.eq("automationId", id))
-						.unique()
+						.unique(),
 				);
 				expect(stats?.triggerCount).toBe(1);
 				expect(stats?.lastTriggeredAt).toBeTypeOf("number");
@@ -6571,7 +6626,7 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId } = await setupUser();
 				const id = await asUser.mutation(
 					api.automations.create,
-					scheduledAutomationArgs("Cleanup automation")
+					scheduledAutomationArgs("Cleanup automation"),
 				);
 
 				const old = Date.now() - 40 * 24 * 60 * 60 * 1000;
@@ -6583,7 +6638,7 @@ describe("automationExecutor (v2 engine)", () => {
 						| "failed"
 						| "skipped"
 						| "cancelled",
-					triggeredAt: number
+					triggeredAt: number,
 				) => ({
 					orgId,
 					automationId: id,
@@ -6594,43 +6649,52 @@ describe("automationExecutor (v2 engine)", () => {
 					nodesExecuted: [],
 				});
 				await t.run(async (ctx) => {
-					await ctx.db.insert("workflowExecutions", executionRow("completed", old));
-					await ctx.db.insert("workflowExecutions", executionRow("failed", old + 1));
 					await ctx.db.insert(
 						"workflowExecutions",
-						executionRow("completed_with_errors", old + 2)
+						executionRow("completed", old),
+					);
+					await ctx.db.insert(
+						"workflowExecutions",
+						executionRow("failed", old + 1),
+					);
+					await ctx.db.insert(
+						"workflowExecutions",
+						executionRow("completed_with_errors", old + 2),
 					);
 					// Stuck old running row: watchdog territory, cleanup must skip it.
-					await ctx.db.insert("workflowExecutions", executionRow("running", old + 3));
+					await ctx.db.insert(
+						"workflowExecutions",
+						executionRow("running", old + 3),
+					);
 					// Recent terminal row: inside retention.
 					await ctx.db.insert(
 						"workflowExecutions",
-						executionRow("completed", Date.now() - 1000)
+						executionRow("completed", Date.now() - 1000),
 					);
 				});
 
 				const limited = await t.mutation(
 					internal.automationExecutor.cleanupOldExecutions,
-					{ batchSize: 1 }
+					{ batchSize: 1 },
 				);
 				expect(limited.deleted).toBe(1);
 				expect(limited.hasMore).toBe(true);
 
 				const rest = await t.mutation(
 					internal.automationExecutor.cleanupOldExecutions,
-					{}
+					{},
 				);
 				expect(rest.deleted).toBe(2);
 
 				const remaining = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(remaining).toHaveLength(2);
 				const statuses = remaining.map((e) => e.status).sort();
 				expect(statuses).toEqual(["completed", "running"]);
-				expect(
-					remaining.find((e) => e.status === "running")?.triggeredAt
-				).toBe(old + 3);
+				expect(remaining.find((e) => e.status === "running")?.triggeredAt).toBe(
+					old + 3,
+				);
 			});
 		});
 
@@ -6711,23 +6775,23 @@ describe("automationExecutor (v2 engine)", () => {
 				});
 
 				await t.run(async (ctx) =>
-					ctx.db.patch(id, { nextRunAt: Date.now() - 1000 })
+					ctx.db.patch(id, { nextRunAt: Date.now() - 1000 }),
 				);
 				await t.mutation(
 					internal.automationExecutor.dispatchScheduledAutomations,
-					{}
+					{},
 				);
 				await drainScheduled();
 
 				const executions = await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
+					ctx.db.query("workflowExecutions").collect(),
 				);
 				expect(executions).toHaveLength(1);
 				expect(executions[0].status).toBe("completed");
 				expect(executions[0].dataTruncated).toBeFalsy();
 				for (const nodeId of ["fetch-1", "fetch-2"]) {
 					const entry = executions[0].nodesExecuted.find(
-						(n) => n.nodeId === nodeId
+						(n) => n.nodeId === nodeId,
 					);
 					expect(entry?.result).toBe("success");
 					expect(entry?.recordsProcessed).toBe(5);
@@ -6742,7 +6806,7 @@ describe("automationExecutor (v2 engine)", () => {
 			id: string,
 			field: string,
 			path: string,
-			fallback: string
+			fallback: string,
 		) {
 			return {
 				id,
@@ -6770,7 +6834,7 @@ describe("automationExecutor (v2 engine)", () => {
 					value: { kind: "static"; value: string };
 				}[];
 			}[],
-			opts: { nextNodeId?: string } = {}
+			opts: { nextNodeId?: string } = {},
 		) {
 			return {
 				id,
@@ -6783,7 +6847,7 @@ describe("automationExecutor (v2 engine)", () => {
 		async function createClientWithProject(
 			asUser: ReturnType<typeof t.withIdentity>,
 			companyName: string,
-			clientStatus: "lead" | "active" = "active"
+			clientStatus: "lead" | "active" = "active",
 		) {
 			const clientId = await asUser.mutation(api.clients.create, {
 				portalAccessId: crypto.randomUUID(),
@@ -6817,10 +6881,10 @@ describe("automationExecutor (v2 engine)", () => {
 					cache,
 					() => {
 						fetches += 1;
-					}
+					},
 				);
 				expect(
-					(first?.client as Record<string, unknown> | null)?.companyName
+					(first?.client as Record<string, unknown> | null)?.companyName,
 				).toBe("Shared Co");
 				expect(fetches).toBe(1);
 
@@ -6835,10 +6899,10 @@ describe("automationExecutor (v2 engine)", () => {
 					cache,
 					() => {
 						throw new Error("budget exhausted");
-					}
+					},
 				);
 				expect(
-					(second?.client as Record<string, unknown> | null)?.companyName
+					(second?.client as Record<string, unknown> | null)?.companyName,
 				).toBe("Shared Co");
 			});
 		});
@@ -6867,11 +6931,11 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const notifications = await t.run(async (ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
-			expect(
-				notifications.some((n) => n.message === "Client: Acme Co")
-			).toBe(true);
+			expect(notifications.some((n) => n.message === "Client: Acme Co")).toBe(
+				true,
+			);
 		});
 
 		it("condition nodes branch on dotted relation fields", async () => {
@@ -6906,10 +6970,10 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const acmeProject = await t.run(async (ctx) =>
-				ctx.db.get(acme.projectId)
+				ctx.db.get(acme.projectId),
 			);
 			const otherProject = await t.run(async (ctx) =>
-				ctx.db.get(other.projectId)
+				ctx.db.get(other.projectId),
 			);
 			expect(acmeProject?.description).toBe("client active");
 			expect(otherProject?.description).toBeUndefined();
@@ -6957,10 +7021,10 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const acmeProject = await t.run(async (ctx) =>
-				ctx.db.get(acme.projectId)
+				ctx.db.get(acme.projectId),
 			);
 			const otherProject = await t.run(async (ctx) =>
-				ctx.db.get(other.projectId)
+				ctx.db.get(other.projectId),
 			);
 			expect(acmeProject?.description).toBe("matched");
 			expect(otherProject?.description).toBeUndefined();
@@ -7001,7 +7065,7 @@ describe("automationExecutor (v2 engine)", () => {
 								],
 							},
 						],
-						{ nextNodeId: "act-1" }
+						{ nextNodeId: "act-1" },
 					),
 					notifyNode("act-1", "Found {{node.fetch-1.count}}"),
 				],
@@ -7015,7 +7079,7 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const notifications = await t.run(async (ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
 			expect(notifications.some((n) => n.message === "Found 2")).toBe(true);
 		});
@@ -7042,7 +7106,7 @@ describe("automationExecutor (v2 engine)", () => {
 					},
 					notifyNode(
 						"body-1",
-						"Owner: {{loop.loop-1.item.client.companyName}}"
+						"Owner: {{loop.loop-1.item.client.companyName}}",
 					),
 				],
 				isActive: true,
@@ -7080,10 +7144,7 @@ describe("automationExecutor (v2 engine)", () => {
 					fields: ["title"],
 				},
 				nodes: [
-					notifyNode(
-						"act-1",
-						"Task for {{trigger.record.client.companyName}}"
-					),
+					notifyNode("act-1", "Task for {{trigger.record.client.companyName}}"),
 				],
 				isActive: true,
 			});
@@ -7095,11 +7156,11 @@ describe("automationExecutor (v2 engine)", () => {
 			await drainEvents();
 
 			const notifications = await t.run(async (ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
-			expect(
-				notifications.some((n) => n.message === "Task for Acme Co")
-			).toBe(true);
+			expect(notifications.some((n) => n.message === "Task for Acme Co")).toBe(
+				true,
+			);
 		});
 
 		it("a missing relation resolves to the ref fallback", async () => {
@@ -7124,7 +7185,7 @@ describe("automationExecutor (v2 engine)", () => {
 						"act-1",
 						"description",
 						"trigger.record.client.companyName",
-						"(no client)"
+						"(no client)",
 					),
 				],
 				isActive: true,
@@ -7150,7 +7211,7 @@ describe("automationExecutor (v2 engine)", () => {
 
 		async function executions() {
 			return await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 		}
 
@@ -7160,7 +7221,7 @@ describe("automationExecutor (v2 engine)", () => {
 		async function publishThenSetPlan(
 			trigger: Record<string, unknown>,
 			plan: Record<string, unknown>,
-			overrides?: { clerkUserId?: string; clerkOrgId?: string }
+			overrides?: { clerkUserId?: string; clerkOrgId?: string },
 		) {
 			const setup = await setupUser(overrides);
 			const automationId = await setup.asUser.mutation(api.automations.create, {
@@ -7174,7 +7235,7 @@ describe("automationExecutor (v2 engine)", () => {
 				ctx.db.patch(setup.orgId, {
 					hasPremiumFeatureAccess: false,
 					...plan,
-				})
+				}),
 			);
 			return { ...setup, automationId };
 		}
@@ -7183,7 +7244,7 @@ describe("automationExecutor (v2 engine)", () => {
 			it("status_changed: records a skipped run and writes nothing", async () => {
 				const { asUser, orgId } = await publishThenSetPlan(
 					{ type: "status_changed", objectType: "client", toStatus: "active" },
-					{}
+					{},
 				);
 				void orgId;
 
@@ -7203,14 +7264,15 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(rows[0].status).toBe("skipped");
 				expect(rows[0].error).toBe(SKIP_ERROR);
 				expect(rows[0].nodesExecuted).toEqual([]);
-				expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes)
-					.toBeUndefined();
+				expect(
+					(await t.run(async (ctx) => ctx.db.get(clientId)))?.notes,
+				).toBeUndefined();
 			});
 
 			it("record_created: records a skipped run and writes nothing", async () => {
 				const { asUser } = await publishThenSetPlan(
 					{ type: "record_created", objectType: "client" },
-					{}
+					{},
 				);
 
 				const clientId = await asUser.mutation(api.clients.create, {
@@ -7224,8 +7286,9 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(rows).toHaveLength(1);
 				expect(rows[0].status).toBe("skipped");
 				expect(rows[0].error).toBe(SKIP_ERROR);
-				expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes)
-					.toBeUndefined();
+				expect(
+					(await t.run(async (ctx) => ctx.db.get(clientId)))?.notes,
+				).toBeUndefined();
 			});
 
 			it("record_updated: records a skipped run and writes nothing", async () => {
@@ -7246,7 +7309,7 @@ describe("automationExecutor (v2 engine)", () => {
 					isActive: true,
 				});
 				await t.run(async (ctx) =>
-					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 				);
 
 				await asUser.mutation(api.clients.update, {
@@ -7259,8 +7322,9 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(rows).toHaveLength(1);
 				expect(rows[0].status).toBe("skipped");
 				expect(rows[0].error).toBe(SKIP_ERROR);
-				expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes)
-					.toBeUndefined();
+				expect(
+					(await t.run(async (ctx) => ctx.db.get(clientId)))?.notes,
+				).toBeUndefined();
 			});
 		});
 
@@ -7268,7 +7332,10 @@ describe("automationExecutor (v2 engine)", () => {
 			const premiumStates: Array<[string, Record<string, unknown>]> = [
 				["org-level override", { hasPremiumFeatureAccess: true }],
 				["an unlapsed trial", { trialEndsAt: Date.now() + 60_000 }],
-				["the post-cancel grace window", { planGraceUntil: Date.now() + 60_000 }],
+				[
+					"the post-cancel grace window",
+					{ planGraceUntil: Date.now() + 60_000 },
+				],
 				[
 					"an active subscription",
 					{
@@ -7282,7 +7349,7 @@ describe("automationExecutor (v2 engine)", () => {
 				it(`runs for an org premium via ${label}`, async () => {
 					const { asUser } = await publishThenSetPlan(
 						{ type: "record_created", objectType: "client" },
-						plan
+						plan,
 					);
 
 					const clientId = await asUser.mutation(api.clients.create, {
@@ -7295,19 +7362,19 @@ describe("automationExecutor (v2 engine)", () => {
 					const rows = await executions();
 					expect(rows).toHaveLength(1);
 					expect(rows[0].status).toBe("completed");
-					expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes).toBe(
-						"Touched"
-					);
+					expect(
+						(await t.run(async (ctx) => ctx.db.get(clientId)))?.notes,
+					).toBe("Touched");
 				});
 			}
 
 			it("runs when only the automation's creator holds a user-level override", async () => {
 				const { asUser, userId } = await publishThenSetPlan(
 					{ type: "record_created", objectType: "client" },
-					{}
+					{},
 				);
 				await t.run(async (ctx) =>
-					ctx.db.patch(userId, { hasPremiumFeatureAccess: true })
+					ctx.db.patch(userId, { hasPremiumFeatureAccess: true }),
 				);
 
 				const clientId = await asUser.mutation(api.clients.create, {
@@ -7321,7 +7388,7 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(rows).toHaveLength(1);
 				expect(rows[0].status).toBe("completed");
 				expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes).toBe(
-					"Touched"
+					"Touched",
 				);
 			});
 		});
@@ -7347,18 +7414,18 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId } = await setupUser();
 				const id = await asUser.mutation(
 					api.automations.create,
-					scheduledArgs("Nightly")
+					scheduledArgs("Nightly"),
 				);
 				expect(
-					(await t.run(async (ctx) => ctx.db.get(id)))?.nextRunAt
+					(await t.run(async (ctx) => ctx.db.get(id)))?.nextRunAt,
 				).toBeGreaterThan(0);
 
 				await t.run(async (ctx) =>
-					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 				);
 				await t.mutation(
 					internal.automationExecutor.reclassifyAutomationsForOrg,
-					{ orgId }
+					{ orgId },
 				);
 
 				const automation = await t.run(async (ctx) => ctx.db.get(id));
@@ -7372,7 +7439,7 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId } = await setupUser();
 				const id = await asUser.mutation(
 					api.automations.create,
-					scheduledArgs("Nightly")
+					scheduledArgs("Nightly"),
 				);
 				// The sweep is scheduled on a downgrade but re-resolves the plan when
 				// it fires; this org bought a subscription meanwhile.
@@ -7381,13 +7448,13 @@ describe("automationExecutor (v2 engine)", () => {
 						hasPremiumFeatureAccess: false,
 						clerkPlanSlug: "onetool_business_plan_org",
 						subscriptionStatus: "active",
-					})
+					}),
 				);
 
 				const before = await t.run(async (ctx) => ctx.db.get(id));
 				await t.mutation(
 					internal.automationExecutor.reclassifyAutomationsForOrg,
-					{ orgId }
+					{ orgId },
 				);
 				const after = await t.run(async (ctx) => ctx.db.get(id));
 				expect(after?.status).toBe("active");
@@ -7398,7 +7465,7 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId, userId } = await setupUser();
 				const ownerAutomationId = await asUser.mutation(
 					api.automations.create,
-					scheduledArgs("Owner nightly")
+					scheduledArgs("Owner nightly"),
 				);
 
 				const overrideAutomationId = await t.run(async (ctx) => {
@@ -7421,16 +7488,16 @@ describe("automationExecutor (v2 engine)", () => {
 				void userId;
 
 				await t.run(async (ctx) =>
-					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 				);
 				await t.mutation(
 					internal.automationExecutor.reclassifyAutomationsForOrg,
-					{ orgId }
+					{ orgId },
 				);
 
 				const owner = await t.run(async (ctx) => ctx.db.get(ownerAutomationId));
 				const override = await t.run(async (ctx) =>
-					ctx.db.get(overrideAutomationId)
+					ctx.db.get(overrideAutomationId),
 				);
 				expect(owner?.status).toBe("paused_plan");
 				expect(override?.status).toBe("active");
@@ -7440,7 +7507,7 @@ describe("automationExecutor (v2 engine)", () => {
 				const { asUser, orgId } = await setupUser();
 				const activeId = await asUser.mutation(
 					api.automations.create,
-					scheduledArgs("Nightly")
+					scheduledArgs("Nightly"),
 				);
 				const draftId = await asUser.mutation(api.automations.create, {
 					...scheduledArgs("Draft"),
@@ -7448,31 +7515,31 @@ describe("automationExecutor (v2 engine)", () => {
 				});
 				const pausedId = await asUser.mutation(
 					api.automations.create,
-					scheduledArgs("Manually paused")
+					scheduledArgs("Manually paused"),
 				);
 				await asUser.mutation(api.automations.toggleActive, { id: pausedId });
 
 				await t.run(async (ctx) =>
-					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+					ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 				);
 				await t.mutation(
 					internal.automationExecutor.reclassifyAutomationsForOrg,
-					{ orgId }
+					{ orgId },
 				);
 				const first = await t.run(async (ctx) => ctx.db.get(activeId));
 				await t.mutation(
 					internal.automationExecutor.reclassifyAutomationsForOrg,
-					{ orgId }
+					{ orgId },
 				);
 				const second = await t.run(async (ctx) => ctx.db.get(activeId));
 
 				expect(second?.status).toBe("paused_plan");
 				expect(second?.updatedAt).toBe(first?.updatedAt);
 				expect((await t.run(async (ctx) => ctx.db.get(draftId)))?.status).toBe(
-					"draft"
+					"draft",
 				);
 				expect((await t.run(async (ctx) => ctx.db.get(pausedId)))?.status).toBe(
-					"paused"
+					"paused",
 				);
 			});
 		});
@@ -7483,7 +7550,7 @@ describe("automationExecutor (v2 engine)", () => {
 					const rows = await ctx.db
 						.query("planUsage")
 						.withIndex("by_org_meter_period", (q) =>
-							q.eq("orgId", orgId).eq("meter", "clientSends")
+							q.eq("orgId", orgId).eq("meter", "clientSends"),
 						)
 						.collect();
 					return rows[0] ?? null;
@@ -7553,9 +7620,9 @@ describe("automationExecutor (v2 engine)", () => {
 				expect(rows).toHaveLength(1);
 				expect(rows[0].status).toBe("failed");
 				expect(
-					rows[0].nodesExecuted.find((n) => n.nodeId === "act-1")?.error
+					rows[0].nodesExecuted.find((n) => n.nodeId === "act-1")?.error,
 				).toBe(
-					"Send limit reached for this month. The record was not moved to sent."
+					"Send limit reached for this month. The record was not moved to sent.",
 				);
 			});
 		});

@@ -12,7 +12,7 @@ describe("project recurrence calendar", () => {
 		expect(addCalendarDays("2026-03-07", 2)).toBe("2026-03-09");
 		expect(calendarDayDifference("2026-03-07", "2026-03-09")).toBe(2);
 		expect(
-			dateKeyFromTimestamp(Date.UTC(2026, 2, 9, 3, 59), "America/New_York")
+			dateKeyFromTimestamp(Date.UTC(2026, 2, 9, 3, 59), "America/New_York"),
 		).toBe("2026-03-08");
 	});
 
@@ -20,7 +20,7 @@ describe("project recurrence calendar", () => {
 		expect(addCalendarDays("0001-01-01", 1)).toBe("0001-01-02");
 		expect(calendarDayDifference("0001-01-01", "9999-12-31")).toBe(3_652_058);
 		expect(() => addCalendarDays("0001-01-01", -1)).toThrow(
-			/Invalid calendar date/
+			/Invalid calendar date/,
 		);
 		expect(() => addCalendarDays("9999-12-31", 1)).toThrow(/Invalid/);
 	});
@@ -37,7 +37,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-01",
 				through: "2026-01-10",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-01-01", "2026-01-03", "2026-01-05"]);
 		expect(
 			listRecurrenceDates({
@@ -50,7 +50,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-02",
 				through: "2026-01-10",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-01-02", "2026-01-03"]);
 	});
 
@@ -62,7 +62,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-06",
 				through: "2026-02-02",
 				limit: 20,
-			})
+			}),
 		).toEqual([
 			"2026-01-06",
 			"2026-01-07",
@@ -82,7 +82,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-07",
 				through: "2026-01-14",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-01-11", "2026-01-12"]);
 	});
 
@@ -94,7 +94,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-03-31",
 				through: "2026-04-03",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-04-01", "2026-04-02", "2026-04-03"]);
 		expect(
 			listRecurrenceDates({
@@ -108,7 +108,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-03-31",
 				through: "2026-04-14",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-04-06", "2026-04-13"]);
 	});
 
@@ -120,7 +120,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-31",
 				through: "2026-04-30",
 				limit: 20,
-			})
+			}),
 		).toEqual([
 			"2026-01-31",
 			"2026-02-28",
@@ -142,7 +142,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-06",
 				through: "2026-04-30",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-03-30"]);
 	});
 
@@ -158,7 +158,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-02",
 				through: "2026-03-31",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-01-30", "2026-02-27", "2026-03-27"]);
 	});
 
@@ -176,7 +176,7 @@ describe("project recurrence calendar", () => {
 				through: "2030-12-31",
 				limit: 20,
 				includeNext: true,
-			})
+			}),
 		).toEqual([]);
 	});
 
@@ -188,7 +188,7 @@ describe("project recurrence calendar", () => {
 				from: "2024-02-29",
 				through: "2028-03-01",
 				limit: 20,
-			})
+			}),
 		).toEqual([
 			"2024-02-29",
 			"2025-02-28",
@@ -208,7 +208,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-11",
 				through: "2027-12-31",
 				limit: 20,
-			})
+			}),
 		).toEqual(["2026-04-15", "2026-10-15", "2027-04-15", "2027-10-15"]);
 	});
 
@@ -221,7 +221,7 @@ describe("project recurrence calendar", () => {
 				through: "1001-03-31",
 				limit: 100,
 				includeNext: true,
-			})
+			}),
 		).toEqual(["1500-06-01"]);
 		expect(
 			listRecurrenceDates({
@@ -231,7 +231,7 @@ describe("project recurrence calendar", () => {
 				through: "2026-03-31",
 				limit: 100,
 				includeNext: true,
-			})
+			}),
 		).toEqual(["2026-06-01"]);
 	});
 
@@ -248,7 +248,7 @@ describe("project recurrence calendar", () => {
 				through: "2026-03-01",
 				limit: 20,
 				includeNext: true,
-			})
+			}),
 		).toEqual([]);
 		expect(
 			listRecurrenceDates({
@@ -262,19 +262,19 @@ describe("project recurrence calendar", () => {
 				through: "2026-03-01",
 				limit: 20,
 				includeNext: true,
-			})
+			}),
 		).toEqual([]);
 	});
 
 	it("rejects malformed and contradictory rules", () => {
 		expect(
-			validateRecurrenceRule({ frequency: "daily", interval: 0 }, "2026-01-01")
+			validateRecurrenceRule({ frequency: "daily", interval: 0 }, "2026-01-01"),
 		).toMatch(/Interval/);
 		expect(
 			validateRecurrenceRule(
 				{ frequency: "monthly", interval: 1, monthDays: [0] },
-				"2026-01-01"
-			)
+				"2026-01-01",
+			),
 		).toMatch(/Month days/);
 		expect(
 			validateRecurrenceRule(
@@ -284,8 +284,8 @@ describe("project recurrence calendar", () => {
 					monthDays: [1],
 					ordinalWeekday: { ordinal: -1, weekday: 1 },
 				},
-				"2026-01-01"
-			)
+				"2026-01-01",
+			),
 		).toMatch(/not both/);
 		expect(() =>
 			listRecurrenceDates({
@@ -294,7 +294,7 @@ describe("project recurrence calendar", () => {
 				from: "2026-01-01",
 				through: "2026-01-02",
 				limit: 2,
-			})
+			}),
 		).toThrow(/Invalid calendar date/);
 		expect(
 			validateRecurrenceRule(
@@ -303,8 +303,8 @@ describe("project recurrence calendar", () => {
 					interval: 1,
 					weekdays: Array.from({ length: 8 }, () => 1),
 				},
-				"2026-01-01"
-			)
+				"2026-01-01",
+			),
 		).toMatch(/at most 7/);
 		expect(
 			validateRecurrenceRule(
@@ -313,8 +313,8 @@ describe("project recurrence calendar", () => {
 					interval: 1,
 					months: Array.from({ length: 13 }, () => 1),
 				},
-				"2026-01-01"
-			)
+				"2026-01-01",
+			),
 		).toMatch(/at most 12/);
 	});
 });

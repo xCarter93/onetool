@@ -5,12 +5,12 @@ import {
 	DAY_MS,
 	eventDayKey,
 	isMultiDayProject,
+	type ProjectEvent,
 	projectsOnDay,
 	sameLocalDay,
+	type TaskEvent,
 	tasksOnDay,
 	weekRowSpans,
-	type ProjectEvent,
-	type TaskEvent,
 } from "./dateUtils";
 
 // Real events store dates as UTC-midnight (Date.UTC — see lib/date.ts).
@@ -22,7 +22,7 @@ const dayKey = (y: number, m: number, d: number) =>
 const makeProject = (
 	id: string,
 	startDate: number,
-	endDate?: number
+	endDate?: number,
 ): ProjectEvent => ({
 	id,
 	type: "project",
@@ -93,10 +93,12 @@ describe("cellDayKey / eventDayKey", () => {
 
 describe("sameLocalDay", () => {
 	it("compares local y/m/d", () => {
-		expect(sameLocalDay(new Date(2026, 5, 7, 1), new Date(2026, 5, 7, 23))).toBe(
-			true
+		expect(
+			sameLocalDay(new Date(2026, 5, 7, 1), new Date(2026, 5, 7, 23)),
+		).toBe(true);
+		expect(sameLocalDay(new Date(2026, 5, 7), new Date(2026, 5, 8))).toBe(
+			false,
 		);
-		expect(sameLocalDay(new Date(2026, 5, 7), new Date(2026, 5, 8))).toBe(false);
 	});
 });
 
@@ -132,14 +134,16 @@ describe("isMultiDayProject", () => {
 	it("is false when endDate is the same UTC day as startDate", () => {
 		expect(
 			isMultiDayProject(
-				makeProject("p1", utcTs(2026, 5, 7), Date.UTC(2026, 5, 7, 18))
-			)
+				makeProject("p1", utcTs(2026, 5, 7), Date.UTC(2026, 5, 7, 18)),
+			),
 		).toBe(false);
 	});
 
 	it("is true for a project spanning multiple UTC days", () => {
 		expect(
-			isMultiDayProject(makeProject("p1", utcTs(2026, 5, 7), utcTs(2026, 5, 9)))
+			isMultiDayProject(
+				makeProject("p1", utcTs(2026, 5, 7), utcTs(2026, 5, 9)),
+			),
 		).toBe(true);
 	});
 });

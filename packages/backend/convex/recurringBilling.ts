@@ -1,9 +1,8 @@
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { internal } from "./_generated/api";
-import { internalMutation } from "./lib/triggers";
-import { userMutation, userQuery, type UserQueryCtx } from "./lib/factories";
+import { type UserQueryCtx, userMutation, userQuery } from "./lib/factories";
 import { dateKeyFromTimestamp } from "./lib/projectRecurrence";
 import {
 	hasCurrentQuoteApprovalEvidence,
@@ -11,11 +10,12 @@ import {
 	visitBillingContext,
 } from "./lib/recurringBilling";
 import { writeRecurringInvoiceDraft } from "./lib/recurringInvoiceDraft";
-import { recurringPaymentRuleKey } from "./lib/recurringPaymentRules";
 import {
 	activateMonthlyPaymentSchedule,
 	monthlyRuleForPeriod,
 } from "./lib/recurringPaymentChanges";
+import { recurringPaymentRuleKey } from "./lib/recurringPaymentRules";
+import { internalMutation } from "./lib/triggers";
 
 async function requireBillingAccess(ctx: UserQueryCtx, modify = false) {
 	await ctx.requireLevel("projects", "view");

@@ -1,5 +1,8 @@
 import { ChartArea } from "lucide-react";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
 import { formatCurrency } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { PanelBar } from "./feature";
@@ -36,7 +39,8 @@ const POINTS: Point[] = MONTHS.map((month, index) => ({
 function monotonePath(points: Point[]) {
 	const step = points[1].x - points[0].x;
 	const last = points.length - 1;
-	const slope = (index: number) => (points[index + 1].y - points[index].y) / step;
+	const slope = (index: number) =>
+		(points[index + 1].y - points[index].y) / step;
 	const tangents = points.map((_, index) => {
 		if (index === 0 || index === last) return 0;
 		const before = slope(index - 1);
@@ -50,18 +54,21 @@ function monotonePath(points: Point[]) {
 	tangents[last] = (3 * slope(last - 1) - tangents[last - 1]) / 2;
 	const round = (value: number) => Math.round(value * 100) / 100;
 	const third = step / 3;
-	return points.slice(1).reduce((path, point, index) => {
-		const from = points[index];
-		const controls = [
-			from.x + third,
-			from.y + third * tangents[index],
-			point.x - third,
-			point.y - third * tangents[index + 1],
-			point.x,
-			point.y,
-		].map(round);
-		return `${path} C${controls.join(" ")}`;
-	}, `M${points[0].x} ${round(points[0].y)}`);
+	return points.slice(1).reduce(
+		(path, point, index) => {
+			const from = points[index];
+			const controls = [
+				from.x + third,
+				from.y + third * tangents[index],
+				point.x - third,
+				point.y - third * tangents[index + 1],
+				point.x,
+				point.y,
+			].map(round);
+			return `${path} C${controls.join(" ")}`;
+		},
+		`M${points[0].x} ${round(points[0].y)}`,
+	);
 }
 
 const LINE = monotonePath(POINTS);
@@ -73,7 +80,7 @@ function labelVisibility(index: number) {
 	return cn(
 		fromEnd % 3 === 0 ? "block" : "hidden",
 		fromEnd % 2 === 0 ? "@sm:block" : "@sm:hidden",
-		"@2xl:block"
+		"@2xl:block",
 	);
 }
 
@@ -83,8 +90,13 @@ export function ReportsCell() {
 		<div className="flex h-full flex-col">
 			<PanelBar>
 				<span className="flex min-w-0 items-center gap-2">
-					<ChartArea aria-hidden="true" className="size-4 shrink-0 text-(--accent-ink)" />
-					<span className="truncate text-sm font-semibold text-(--ink)">Revenue by month</span>
+					<ChartArea
+						aria-hidden="true"
+						className="size-4 shrink-0 text-(--accent-ink)"
+					/>
+					<span className="truncate text-sm font-semibold text-(--ink)">
+						Revenue by month
+					</span>
 				</span>
 				<span className="shrink-0 rounded-sm border border-(--rule-2) px-2 py-0.5 text-xs font-medium text-(--ink-2)">
 					This Year
@@ -113,17 +125,33 @@ export function ReportsCell() {
 
 				<div className="relative">
 					<svg className="absolute inset-0 size-full overflow-visible">
-						<ChartStripeDefs idPrefix={STRIPES} colors={["var(--accent-ink)"]} />
+						<ChartStripeDefs
+							idPrefix={STRIPES}
+							colors={["var(--accent-ink)"]}
+						/>
 						<clipPath id={AREA_CLIP} clipPathUnits="objectBoundingBox">
 							<path d={AREA} transform="scale(0.01)" />
 						</clipPath>
 						{TICKS.map((tick) => {
 							const y = `${(1 - tick / TICKS[0]) * 100}%`;
 							return (
-								<line key={tick} x1="0" x2="100%" y1={y} y2={y} strokeDasharray="3 3" className="stroke-(--rule-2)" />
+								<line
+									key={tick}
+									x1="0"
+									x2="100%"
+									y1={y}
+									y2={y}
+									strokeDasharray="3 3"
+									className="stroke-(--rule-2)"
+								/>
 							);
 						})}
-						<rect width="100%" height="100%" fill={`url(#${stripeId(STRIPES, 0)})`} clipPath={`url(#${AREA_CLIP})`} />
+						<rect
+							width="100%"
+							height="100%"
+							fill={`url(#${stripeId(STRIPES, 0)})`}
+							clipPath={`url(#${AREA_CLIP})`}
+						/>
 						<line
 							x1={`${peak.x}%`}
 							x2={`${peak.x}%`}
@@ -132,7 +160,11 @@ export function ReportsCell() {
 							strokeDasharray="3 3"
 							className="stroke-(--accent-ink)"
 						/>
-						<svg viewBox="0 0 100 100" preserveAspectRatio="none" className="overflow-visible">
+						<svg
+							viewBox="0 0 100 100"
+							preserveAspectRatio="none"
+							className="overflow-visible"
+						>
 							<path
 								d={LINE}
 								fill="none"
@@ -177,7 +209,7 @@ export function ReportsCell() {
 							key={month.label}
 							className={cn(
 								"absolute top-0 -translate-x-1/2 whitespace-nowrap text-2xs text-(--ink-3)",
-								labelVisibility(index)
+								labelVisibility(index),
 							)}
 							style={{ left: `${POINTS[index].x}%` }}
 						>

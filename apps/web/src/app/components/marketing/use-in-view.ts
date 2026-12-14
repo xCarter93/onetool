@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { type RefObject, useEffect, useState } from "react";
 
 type InViewOptions = {
 	/** Stay true after the first entry. */
@@ -12,7 +12,10 @@ type InViewOptions = {
 };
 
 /** True while the element intersects the viewport; mirrors motion's `useInView`. */
-export function useInView(ref: RefObject<Element | null>, { once = false, amount = 0, margin }: InViewOptions = {}) {
+export function useInView(
+	ref: RefObject<Element | null>,
+	{ once = false, amount = 0, margin }: InViewOptions = {},
+) {
 	const [inView, setInView] = useState(false);
 
 	useEffect(() => {

@@ -1,6 +1,6 @@
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * One-shot backfill (Team Communication cutover): copies legacy mention
@@ -94,7 +94,7 @@ export const backfillTeamMessagesFromNotifications = internalMutation({
 			const existing = await ctx.db
 				.query("teamMessages")
 				.withIndex("by_migrated_from", (q) =>
-					q.eq("migratedFromNotificationId", notification._id)
+					q.eq("migratedFromNotificationId", notification._id),
 				)
 				.first();
 			if (existing) {
@@ -110,7 +110,7 @@ export const backfillTeamMessagesFromNotifications = internalMutation({
 					const attachments = await ctx.db
 						.query("messageAttachments")
 						.withIndex("by_notification", (q) =>
-							q.eq("notificationId", notification._id)
+							q.eq("notificationId", notification._id),
 						)
 						.collect();
 					attachmentsRelinked += attachments.length;
@@ -120,7 +120,7 @@ export const backfillTeamMessagesFromNotifications = internalMutation({
 			}
 
 			const { authorUserId, message } = parseAuthorComposite(
-				notification.message
+				notification.message,
 			);
 
 			const teamMessageId = await ctx.db.insert("teamMessages", {
@@ -141,7 +141,7 @@ export const backfillTeamMessagesFromNotifications = internalMutation({
 				const attachments = await ctx.db
 					.query("messageAttachments")
 					.withIndex("by_notification", (q) =>
-						q.eq("notificationId", notification._id)
+						q.eq("notificationId", notification._id),
 					)
 					.collect();
 				for (const attachment of attachments) {
@@ -164,7 +164,7 @@ export const backfillTeamMessagesFromNotifications = internalMutation({
 			cursor: page.continueCursor,
 		};
 		console.log(
-			`[backfillTeamMessagesFromNotifications] ${JSON.stringify(result)}`
+			`[backfillTeamMessagesFromNotifications] ${JSON.stringify(result)}`,
 		);
 		return result;
 	},

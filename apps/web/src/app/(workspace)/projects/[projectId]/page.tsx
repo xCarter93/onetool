@@ -1,24 +1,24 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { useCreateRecord } from "@/components/domain/create-record-provider";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useQuery, useMutation } from "convex/react";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { useParams, useRouter } from "next/navigation";
-import { TaskSheet } from "@/components/shared/task-sheet";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import { useState } from "react";
 import { InvoiceGenerationModal } from "@/app/(workspace)/projects/components/invoice-generation-modal";
 import { ProjectDetailHeader } from "@/app/(workspace)/projects/components/project-detail-header";
 import { ProjectDetailTabs } from "@/app/(workspace)/projects/components/project-detail-tabs";
-import { useState } from "react";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import {
 	ProjectEditScopeControl,
 	ProjectEditScopeProvider,
 } from "@/app/(workspace)/projects/components/recurrence/project-edit-scope";
+import { useCreateRecord } from "@/components/domain/create-record-provider";
+import { PermissionGate } from "@/components/domain/permission-gate";
+import { TaskSheet } from "@/components/shared/task-sheet";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePermissions } from "@/hooks/use-permissions";
 
 function ProjectDetailPageContent() {
 	const params = useParams();

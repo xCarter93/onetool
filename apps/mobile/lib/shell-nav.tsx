@@ -1,7 +1,7 @@
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { createContext, useContext } from "react";
 import type { RecordRef } from "@/lib/selection-context";
 import type { WorkKind } from "@/lib/work-search";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 
 // Provided by IpadShell so detail bodies + list screens rendered INSIDE the shell
 // navigate between surfaces WITHOUT router.push. A push to a (tabs) sibling

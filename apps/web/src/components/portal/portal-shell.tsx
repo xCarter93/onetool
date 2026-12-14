@@ -1,18 +1,18 @@
 "use client";
 
+import { useConvex } from "convex/react";
+import { FileText, Home, LogOut, ReceiptText } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTransition } from "react";
-import { useConvex } from "convex/react";
-import { FileText, Home, ReceiptText, LogOut } from "lucide-react";
 import { BrandHeader } from "./brand-header";
-import { PoweredByOneTool } from "./powered-by-onetool";
 import { MobileTabBar } from "./mobile-tab-bar";
 import {
-	PortalThemeSwitcher,
 	PortalThemeIconButton,
+	PortalThemeSwitcher,
 } from "./portal-theme-switcher";
+import { PoweredByOneTool } from "./powered-by-onetool";
 
 const NAV_ITEMS = [
 	{ key: "home", label: "Home", icon: Home, segment: "" },
@@ -143,7 +143,10 @@ export function PortalShell({
 						disabled={pending}
 						className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50 transition-colors"
 					>
-						<LogOut className="h-[18px] w-[18px] opacity-80" aria-hidden="true" />
+						<LogOut
+							className="h-[18px] w-[18px] opacity-80"
+							aria-hidden="true"
+						/>
 						Sign out
 					</button>
 				</div>

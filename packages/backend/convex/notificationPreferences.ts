@@ -8,11 +8,11 @@
 // `effectiveForUserOrg`, which takes a CLERK org id because that is what the
 // push payload carries; it resolves to the Convex organizations id internally.
 
-import { internalQuery } from "./_generated/server";
-import { userQuery, userMutation } from "./lib/factories";
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { internalQuery } from "./_generated/server";
+import { userMutation, userQuery } from "./lib/factories";
 
 /** All three categories resolved to concrete booleans. */
 export interface EffectivePushPreferences {
@@ -30,7 +30,7 @@ export type PushPreferenceCategory = keyof EffectivePushPreferences;
  * newly added pushable type is never muted by an unrelated toggle.
  */
 export function categoryForNotificationType(
-	notificationType: string
+	notificationType: string,
 ): PushPreferenceCategory | null {
 	switch (notificationType) {
 		case "client_mention":
@@ -50,7 +50,7 @@ export function categoryForNotificationType(
 async function readEffective(
 	ctx: QueryCtx,
 	userId: Id<"users">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<EffectivePushPreferences> {
 	const row = await ctx.db
 		.query("notificationPreferences")
@@ -96,7 +96,7 @@ export const set = userMutation({
 		const existing = await ctx.db
 			.query("notificationPreferences")
 			.withIndex("by_user_org", (q) =>
-				q.eq("userId", ctx.user._id).eq("orgId", ctx.orgId)
+				q.eq("userId", ctx.user._id).eq("orgId", ctx.orgId),
 			)
 			.unique();
 
@@ -126,7 +126,7 @@ export const effectiveForUserOrg = internalQuery({
 		const org = await ctx.db
 			.query("organizations")
 			.withIndex("by_clerk_org", (q) =>
-				q.eq("clerkOrganizationId", args.clerkOrgId)
+				q.eq("clerkOrganizationId", args.clerkOrgId),
 			)
 			.unique();
 		if (!org) {

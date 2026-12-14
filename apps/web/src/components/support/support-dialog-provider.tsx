@@ -19,7 +19,7 @@ export function useSupportDialog(): (intent: SupportIntent) => void {
 	const ctx = React.useContext(SupportDialogContext);
 	if (!ctx) {
 		throw new Error(
-			"useSupportDialog must be used within SupportDialogProvider"
+			"useSupportDialog must be used within SupportDialogProvider",
 		);
 	}
 	return ctx;

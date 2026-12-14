@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
+
 import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -14,10 +15,17 @@ describe("SearchHelpRenderer", () => {
 				input={{ query: "import clients" }}
 				output={{
 					results: [
-						{ ref: "clients/importing-clients", title: "Importing clients", url: "/help/clients/importing-clients", subtitle: "", category: "Clients", availability: "all" },
+						{
+							ref: "clients/importing-clients",
+							title: "Importing clients",
+							url: "/help/clients/importing-clients",
+							subtitle: "",
+							category: "Clients",
+							availability: "all",
+						},
 					],
 				}}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("Read 1 help article")).toBeInTheDocument();
@@ -33,7 +41,7 @@ describe("SearchHelpRenderer", () => {
 					title: "Importing clients",
 					markdown: "# Importing clients",
 				}}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("Read 1 help article")).toBeInTheDocument();
@@ -44,7 +52,7 @@ describe("SearchHelpRenderer", () => {
 			<SearchHelpRenderer
 				input={{ query: "quantum teleportation" }}
 				output={{ results: [], note: "No matching help articles." }}
-			/>
+			/>,
 		);
 
 		expect(screen.queryByText(/^Read /)).not.toBeInTheDocument();

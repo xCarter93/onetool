@@ -41,7 +41,7 @@ async function loadKey(): Promise<CryptoKey | null> {
 	const keyBytes = fromBase64(raw);
 	if (keyBytes.length !== 32) {
 		throw new Error(
-			"QUICKBOOKS_TOKEN_ENC_KEY must be 32 bytes, base64-encoded (openssl rand -base64 32)"
+			"QUICKBOOKS_TOKEN_ENC_KEY must be 32 bytes, base64-encoded (openssl rand -base64 32)",
 		);
 	}
 	return crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, [
@@ -63,13 +63,13 @@ export async function encryptToken(plaintext: string): Promise<string> {
 	if (!key) {
 		if (!plaintextFallbackAllowed()) {
 			throw new Error(
-				"QUICKBOOKS_TOKEN_ENC_KEY is not set; refusing to store QuickBooks tokens unencrypted outside sandbox/test"
+				"QUICKBOOKS_TOKEN_ENC_KEY is not set; refusing to store QuickBooks tokens unencrypted outside sandbox/test",
 			);
 		}
 		if (!warnedMissingKey) {
 			warnedMissingKey = true;
 			console.warn(
-				"QUICKBOOKS_TOKEN_ENC_KEY is not set; QuickBooks tokens are stored unencrypted"
+				"QUICKBOOKS_TOKEN_ENC_KEY is not set; QuickBooks tokens are stored unencrypted",
 			);
 		}
 		return plaintext;
@@ -79,8 +79,8 @@ export async function encryptToken(plaintext: string): Promise<string> {
 		await crypto.subtle.encrypt(
 			{ name: "AES-GCM", iv },
 			key,
-			new TextEncoder().encode(plaintext)
-		)
+			new TextEncoder().encode(plaintext),
+		),
 	);
 	return `${PREFIX}${toBase64(iv)}:${toBase64(ciphertext)}`;
 }
@@ -90,7 +90,7 @@ export async function decryptToken(stored: string): Promise<string> {
 	const key = await loadKey();
 	if (!key) {
 		throw new Error(
-			"Stored QuickBooks tokens are encrypted but QUICKBOOKS_TOKEN_ENC_KEY is not set"
+			"Stored QuickBooks tokens are encrypted but QUICKBOOKS_TOKEN_ENC_KEY is not set",
 		);
 	}
 	const [ivB64, ctB64] = stored.slice(PREFIX.length).split(":");
@@ -100,7 +100,7 @@ export async function decryptToken(stored: string): Promise<string> {
 	const plaintext = await crypto.subtle.decrypt(
 		{ name: "AES-GCM", iv: fromBase64(ivB64) },
 		key,
-		fromBase64(ctB64)
+		fromBase64(ctB64),
 	);
 	return new TextDecoder().decode(plaintext);
 }

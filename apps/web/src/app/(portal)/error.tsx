@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
 import Image from "next/image";
+import { useEffect } from "react";
 import { Illustration } from "@/components/illustrations";
 import { SecuredByOneTool } from "@/components/portal/powered-by-onetool";
 

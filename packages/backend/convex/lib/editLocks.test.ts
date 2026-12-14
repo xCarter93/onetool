@@ -5,16 +5,16 @@
  * client has already acted on, and adding quote-style pricing to invoices must
  * not move a single stored total on a legacy invoice.
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
-import { setupConvexTest } from "../test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestQuote,
-	createTestInvoice,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestQuote,
 } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 describe("edit locks", () => {
 	// NOTE: type from setupConvexTest, not `convexTest` — the bare
@@ -43,7 +43,7 @@ describe("edit locks", () => {
 			return { orgId, clerkUserId, clerkOrgId, clientId, quoteId, invoiceId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(ids.clerkUserId, ids.clerkOrgId)
+			createTestIdentity(ids.clerkUserId, ids.clerkOrgId),
 		);
 		return { ...ids, asUser };
 	}
@@ -72,7 +72,7 @@ describe("edit locks", () => {
 				asUser.mutation(api.quoteLineItems.update, {
 					id: itemId,
 					quantity: 5,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 
 			await expect(
@@ -83,11 +83,11 @@ describe("edit locks", () => {
 					unit: "item",
 					rate: 50,
 					sortOrder: 1,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 
 			await expect(
-				asUser.mutation(api.quoteLineItems.remove, { id: itemId })
+				asUser.mutation(api.quoteLineItems.remove, { id: itemId }),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 
 			// The blocked writes must not have landed.
@@ -105,7 +105,7 @@ describe("edit locks", () => {
 					discountEnabled: true,
 					discountAmount: 10,
 					discountType: "percentage",
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED/);
 
 			// Status transitions stay open on a locked quote.
@@ -141,7 +141,7 @@ describe("edit locks", () => {
 				asUser.mutation(api.quoteLineItems.update, {
 					id: itemId,
 					quantity: 3,
-				})
+				}),
 			).rejects.toThrow(/QUOTE_LOCKED.*revert it to draft/);
 
 			// Reverting to draft is the unlock.
@@ -185,7 +185,7 @@ describe("edit locks", () => {
 
 			const derivedInvoiceId = await asUser.mutation(
 				api.invoices.createFromQuote,
-				{ quoteId }
+				{ quoteId },
 			);
 			return { ...ctxIds, derivedInvoiceId };
 		}
@@ -198,7 +198,7 @@ describe("edit locks", () => {
 				ctx.db
 					.query("payments")
 					.withIndex("by_invoice", (q) => q.eq("invoiceId", derivedInvoiceId))
-					.collect()
+					.collect(),
 			);
 			expect(pending).toHaveLength(1);
 			expect(pending[0].status).toBe("pending");
@@ -209,7 +209,7 @@ describe("edit locks", () => {
 				ctx.db
 					.query("invoiceLineItems")
 					.withIndex("by_invoice", (q) => q.eq("invoiceId", derivedInvoiceId))
-					.collect()
+					.collect(),
 			);
 			expect(lineItems).toHaveLength(1);
 
@@ -229,27 +229,27 @@ describe("edit locks", () => {
 				ctx.db
 					.query("payments")
 					.withIndex("by_invoice", (q) => q.eq("invoiceId", derivedInvoiceId))
-					.collect()
+					.collect(),
 			);
 			await t.run((ctx) =>
 				ctx.db.patch(paymentRows[0]._id, {
 					status: "paid",
 					paidAt: Date.now(),
-				})
+				}),
 			);
 
 			const lineItems = await t.run(async (ctx) =>
 				ctx.db
 					.query("invoiceLineItems")
 					.withIndex("by_invoice", (q) => q.eq("invoiceId", derivedInvoiceId))
-					.collect()
+					.collect(),
 			);
 
 			await expect(
 				asUser.mutation(api.invoiceLineItems.update, {
 					id: lineItems[0]._id,
 					quantity: 9,
-				})
+				}),
 			).rejects.toThrow(/INVOICE_LOCKED/);
 
 			await expect(
@@ -259,7 +259,7 @@ describe("edit locks", () => {
 					quantity: 1,
 					unitPrice: 25,
 					sortOrder: 5,
-				})
+				}),
 			).rejects.toThrow(/INVOICE_LOCKED/);
 		});
 
@@ -273,7 +273,7 @@ describe("edit locks", () => {
 					discountEnabled: true,
 					discountAmount: 10,
 					discountType: "percentage",
-				})
+				}),
 			).rejects.toThrow(/INVOICE_LOCKED/);
 
 			await asUser.mutation(api.invoices.update, {
@@ -314,7 +314,7 @@ describe("edit locks", () => {
 			const { asUser, invoiceId } = await setup();
 			// Legacy shape: ONLY the pre-computed dollar fields, none of the new ones.
 			await t.run((ctx) =>
-				ctx.db.patch(invoiceId, { discountAmount: 100, taxAmount: 50 })
+				ctx.db.patch(invoiceId, { discountAmount: 100, taxAmount: 50 }),
 			);
 
 			await asUser.mutation(api.invoiceLineItems.bulkCreate, {

@@ -9,9 +9,9 @@
  * both are found without a table scan.
  */
 import { internal } from "./_generated/api";
-import { internalMutation } from "./lib/triggers";
-import { externalIoPool, EXTERNAL_FETCH_RETRY } from "./externalIoPool";
 import { notifySignedPdfDownloadFailed } from "./boldsign";
+import { EXTERNAL_FETCH_RETRY, externalIoPool } from "./externalIoPool";
+import { internalMutation } from "./lib/triggers";
 
 /** A pending attachment older than this has lost its job, not just its turn. */
 const STUCK_PENDING_MS = 60 * 60 * 1000; // 1 hour
@@ -70,14 +70,14 @@ export const reconcileStuckAttachments = internalMutation({
 					retry: EXTERNAL_FETCH_RETRY,
 					onComplete: internal.resendReceiving.onAttachmentDownloadComplete,
 					context: { attachmentRowId: row._id },
-				}
+				},
 			);
 			requeued++;
 		}
 
 		if (requeued > 0) {
 			console.warn(
-				`[reconcile] re-enqueued ${requeued} stuck attachment download(s)`
+				`[reconcile] re-enqueued ${requeued} stuck attachment download(s)`,
 			);
 		}
 	},
@@ -101,7 +101,7 @@ export const reconcileFailedSignedPdfs = internalMutation({
 			.withIndex("by_signed_pdf_unnotified", (q) =>
 				q
 					.eq("signedPdfDownload.notifiedAt", undefined)
-					.gt("signedPdfDownload.failedAt", 0)
+					.gt("signedPdfDownload.failedAt", 0),
 			)
 			.take(SWEEP_LIMIT);
 
@@ -115,7 +115,7 @@ export const reconcileFailedSignedPdfs = internalMutation({
 
 		if (notified > 0) {
 			console.warn(
-				`[reconcile] surfaced ${notified} signed PDF download failure(s) the completion hook missed`
+				`[reconcile] surfaced ${notified} signed PDF download failure(s) the completion hook missed`,
 			);
 		}
 	},

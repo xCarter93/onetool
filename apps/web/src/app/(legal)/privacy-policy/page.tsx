@@ -9,11 +9,11 @@ export default function PrivacyPolicyPage() {
 						1. Introduction
 					</h2>
 					<p className="text-muted-foreground leading-relaxed">
-						OneTool (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;) provides
-						a business management platform for small field-service businesses.
-						This Privacy Policy describes what information we collect through
-						our web and mobile applications and related services (the
-						&quot;Service&quot;), how we use it, and the choices you have.
+						OneTool (&quot;we,&quot; &quot;our,&quot; or &quot;us&quot;)
+						provides a business management platform for small field-service
+						businesses. This Privacy Policy describes what information we
+						collect through our web and mobile applications and related services
+						(the &quot;Service&quot;), how we use it, and the choices you have.
 					</p>
 					<p className="text-muted-foreground leading-relaxed mt-4">
 						Two different kinds of personal information flow through OneTool,
@@ -82,11 +82,11 @@ export default function PrivacyPolicyPage() {
 							tamper-evident approval record.
 						</li>
 						<li>
-							<strong>Payment Records:</strong> We store payment amounts, status,
-							and limited card details (brand and last four digits only) and, for
-							payout accounts, the bank name and last four digits of the account.
-							Full card numbers and bank credentials are collected and held by
-							Stripe, never by OneTool.
+							<strong>Payment Records:</strong> We store payment amounts,
+							status, and limited card details (brand and last four digits only)
+							and, for payout accounts, the bank name and last four digits of
+							the account. Full card numbers and bank credentials are collected
+							and held by Stripe, never by OneTool.
 						</li>
 					</ul>
 
@@ -121,8 +121,8 @@ export default function PrivacyPolicyPage() {
 							analytics identifiers (see Section 10).
 						</li>
 						<li>
-							<strong>Location:</strong> We do not collect GPS location from your
-							device. Map coordinates in the Service come from geocoding
+							<strong>Location:</strong> We do not collect GPS location from
+							your device. Map coordinates in the Service come from geocoding
 							addresses you type in. The IP address recorded at quote signing
 							implies an approximate location.
 						</li>
@@ -151,9 +151,7 @@ export default function PrivacyPolicyPage() {
 						2.4 Information from Third Parties
 					</h3>
 					<ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
-						<li>
-							Account and organization membership information from Clerk.
-						</li>
+						<li>Account and organization membership information from Clerk.</li>
 						<li>
 							Payment, payout, and dispute status from Stripe (including card
 							brand/last four and bank name/last four).
@@ -406,8 +404,7 @@ export default function PrivacyPolicyPage() {
 						</li>
 						<li>
 							<strong>Internal system logs:</strong> Automation execution logs
-							are deleted after 30 days and internal change events after 7
-							days.
+							are deleted after 30 days and internal change events after 7 days.
 						</li>
 						<li>
 							<strong>Data held by service providers:</strong> Our service
@@ -415,8 +412,8 @@ export default function PrivacyPolicyPage() {
 							Stripe retains transaction records to meet its legal obligations,
 							BoldSign retains signed documents, Resend retains email logs, and
 							analytics events already sent to PostHog are retained under
-							PostHog&apos;s retention settings and are not automatically
-							erased when you delete your account.
+							PostHog&apos;s retention settings and are not automatically erased
+							when you delete your account.
 						</li>
 					</ul>
 					<p className="text-muted-foreground leading-relaxed mt-4">
@@ -445,8 +442,8 @@ export default function PrivacyPolicyPage() {
 						<li>
 							<strong>Copy of Your Data:</strong> The Service does not currently
 							include a self-serve bulk export. If you need a copy of your data,
-							contact us and we will provide it in a commonly used format
-							within a reasonable time.
+							contact us and we will provide it in a commonly used format within
+							a reasonable time.
 						</li>
 						<li>
 							<strong>Notifications:</strong> You can disable mobile push
@@ -457,8 +454,8 @@ export default function PrivacyPolicyPage() {
 							<strong>Analytics:</strong> You can block analytics using browser
 							tools or content blockers without affecting core functionality.
 							Our web app honors the &quot;Do Not Track&quot; browser signal:
-							when it is enabled, analytics and session replay are disabled
-							(see Section 2.2).
+							when it is enabled, analytics and session replay are disabled (see
+							Section 2.2).
 						</li>
 					</ul>
 					<p className="text-muted-foreground leading-relaxed mt-4">
@@ -538,8 +535,12 @@ export default function PrivacyPolicyPage() {
 						in Section 8 to all users, and:
 					</p>
 					<ul className="list-disc list-inside space-y-2 text-muted-foreground ml-4">
-						<li>We do not sell or share personal information for advertising.</li>
-						<li>We do not use personal information for targeted advertising.</li>
+						<li>
+							We do not sell or share personal information for advertising.
+						</li>
+						<li>
+							We do not use personal information for targeted advertising.
+						</li>
 						<li>
 							We will not discriminate against you for exercising any privacy
 							right.
@@ -559,8 +560,7 @@ export default function PrivacyPolicyPage() {
 						regions, and we do not claim compliance with the GDPR or similar
 						non-US regimes. If you access the Service from outside the United
 						States, you do so understanding that your data will be processed in
-						the United States, and the rights in Section 8 are available to
-						you.
+						the United States, and the rights in Section 8 are available to you.
 					</p>
 				</section>
 
@@ -587,11 +587,11 @@ export default function PrivacyPolicyPage() {
 					</h2>
 					<p className="text-muted-foreground leading-relaxed">
 						We may update this Privacy Policy as the Service or our practices
-						change. We will post updates on this page with a new effective
-						date, and for material changes we will make reasonable efforts to
-						notify you (for example, by email or an in-app notice). Your
-						continued use of the Service after changes take effect constitutes
-						acceptance of the updated policy.
+						change. We will post updates on this page with a new effective date,
+						and for material changes we will make reasonable efforts to notify
+						you (for example, by email or an in-app notice). Your continued use
+						of the Service after changes take effect constitutes acceptance of
+						the updated policy.
 					</p>
 				</section>
 

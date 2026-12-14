@@ -3,11 +3,12 @@
 import {
 	Folder,
 	Forward,
+	type LucideIcon,
 	MoreHorizontal,
 	Trash2,
-	type LucideIcon,
 } from "lucide-react";
-
+import type { Route } from "next";
+import Link from "next/link";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -24,8 +25,6 @@ import {
 	SidebarMenuItem,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import type { Route } from "next";
-import Link from "next/link";
 
 export function NavProjects({
 	projects,

@@ -1,57 +1,48 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
 import { useOrganization } from "@clerk/nextjs";
-import { useRouter } from "next/navigation";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { ColumnDef, SortingState, useTable } from "@tanstack/react-table";
 import { useQuery } from "convex/react";
-import {
-	ColumnDef,
-	SortingState,
-	useTable,
-} from "@tanstack/react-table";
-import { Lock, ShieldCheck, Trash2, Loader2 } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { Loader2, Lock, ShieldCheck, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
-import {
-	Avatar,
-	AvatarImage,
-	AvatarFallback,
-} from "@/components/ui/avatar";
 import { Badge } from "@/components/reui/badge";
-import {
-	Frame,
-	FrameHeader,
-	FrameTitle,
-	FrameDescription,
-	FramePanel,
-	FrameFooter,
-} from "@/components/reui/frame";
 import {
 	DataGrid,
 	DataGridContainer,
-	dataGridFeatures,
 	type DataGridFeatures,
+	dataGridFeatures,
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import {
+	Frame,
+	FrameDescription,
+	FrameFooter,
+	FrameHeader,
+	FramePanel,
+	FrameTitle,
+} from "@/components/reui/frame";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
 	Select,
-	SelectTrigger,
-	SelectValue,
 	SelectContent,
 	SelectItem,
+	SelectTrigger,
+	SelectValue,
 } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
-import { api } from "@onetool/backend/convex/_generated/api";
+import { useToast } from "@/hooks/use-toast";
 import {
 	ADMIN_ROLE,
-	ROLE_OPTIONS,
-	MEMBERSHIPS_PARAMS,
-	roleLabel,
-	getInitials,
-	memberDisplayName,
 	clerkErr,
+	getInitials,
+	MEMBERSHIPS_PARAMS,
+	memberDisplayName,
+	ROLE_OPTIONS,
+	roleLabel,
 } from "../_lib/org-members";
 
 /**
@@ -132,7 +123,9 @@ export function TeamMembersTable({ readOnly = false }: { readOnly?: boolean }) {
 
 	const members = memberships?.data ?? [];
 
-	const memberColumns = useMemo<ColumnDef<DataGridFeatures, MemberRow>[]>(() => {
+	const memberColumns = useMemo<
+		ColumnDef<DataGridFeatures, MemberRow>[]
+	>(() => {
 		const base: ColumnDef<DataGridFeatures, MemberRow>[] = [
 			{
 				id: "member",
@@ -220,7 +213,9 @@ export function TeamMembersTable({ readOnly = false }: { readOnly?: boolean }) {
 					}
 					return (
 						<Badge
-							variant={member.role === ADMIN_ROLE ? "primary-light" : "secondary"}
+							variant={
+								member.role === ADMIN_ROLE ? "primary-light" : "secondary"
+							}
 							radius="full"
 							size="lg"
 						>
@@ -295,9 +290,7 @@ export function TeamMembersTable({ readOnly = false }: { readOnly?: boolean }) {
 									variant="outline"
 									size="sm"
 									onClick={() =>
-										router.push(
-											`/organization/profile/members/${convexUserId}`,
-										)
+										router.push(`/organization/profile/members/${convexUserId}`)
 									}
 								>
 									<ShieldCheck className="h-4 w-4" />
@@ -364,9 +357,7 @@ export function TeamMembersTable({ readOnly = false }: { readOnly?: boolean }) {
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() =>
-								router.push("/organization/profile?tab=team")
-							}
+							onClick={() => router.push("/organization/profile?tab=team")}
 						>
 							Manage team
 						</Button>

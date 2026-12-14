@@ -1,10 +1,14 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { fadeUp, pop, progress } from "../lib/anim";
 import { usd } from "../lib/format";
 import { themed } from "../lib/themed";
 import { HEADER_ACTION_RIGHT, headerCenterY } from "../ui/app-frame";
-import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 import {
 	Avatar,
 	Cursor,
@@ -14,6 +18,7 @@ import {
 	StatusBadge,
 	useTheme,
 } from "../ui/primitives";
+import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 
 export { QUOTE_BUILD_DURATION } from "../durations";
 
@@ -68,7 +73,11 @@ const QuoteBuildHeader: React.FC = () => {
 			<PrimaryButton
 				pressed={pressAt(frame)}
 				size={SEND_SIZE}
-				style={{ width: SEND_BUTTON_W, justifyContent: "center", whiteSpace: "nowrap" }}
+				style={{
+					width: SEND_BUTTON_W,
+					justifyContent: "center",
+					whiteSpace: "nowrap",
+				}}
 			>
 				Send to client
 			</PrimaryButton>
@@ -151,7 +160,9 @@ export const QuoteBuildContent: React.FC = () => {
 				>
 					<Avatar initials="HR" size={52} />
 					<div>
-						<div style={{ fontWeight: 700, fontSize: 26 }}>Henderson Residence</div>
+						<div style={{ fontWeight: 700, fontSize: 26 }}>
+							Henderson Residence
+						</div>
 						<div style={{ color: t.mutedFg, fontSize: 19 }}>
 							42 Maple Street · Fairfield, CT
 						</div>
@@ -189,7 +200,9 @@ export const QuoteBuildContent: React.FC = () => {
 								}}
 							>
 								<span style={{ fontWeight: 500 }}>{item.name}</span>
-								<span style={{ marginLeft: "auto", color: t.mutedFg, width: 110 }}>
+								<span
+									style={{ marginLeft: "auto", color: t.mutedFg, width: 110 }}
+								>
 									{item.qty}
 								</span>
 								<span
@@ -250,7 +263,14 @@ export const QuoteBuildContent: React.FC = () => {
 					translate: `${(1 - toast) * 34}px 0`,
 				}}
 			>
-				<Panel style={{ padding: "16px 22px", display: "flex", alignItems: "center", gap: 14 }}>
+				<Panel
+					style={{
+						padding: "16px 22px",
+						display: "flex",
+						alignItems: "center",
+						gap: 14,
+					}}
+				>
 					<span
 						style={{
 							width: 32,
@@ -272,7 +292,9 @@ export const QuoteBuildContent: React.FC = () => {
 						</svg>
 					</span>
 					<div>
-						<div style={{ fontWeight: 700, fontSize: 20 }}>Sent to Paul Henderson</div>
+						<div style={{ fontWeight: 700, fontSize: 20 }}>
+							Sent to Paul Henderson
+						</div>
 						<div style={{ color: t.mutedFg, fontSize: 16 }}>
 							paul@hendersonres.com · view link included
 						</div>

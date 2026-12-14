@@ -3,19 +3,20 @@
 // needs an action, not a mutation — then hands the rendered HTML back to a
 // mutation that runs it through the outbound seam, so the send is suppressed,
 // deduped and recorded in the client's inbox thread like every other send.
-import { internalAction, internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
-import { v } from "convex/values";
+
 import { render } from "@react-email/render";
-import { QuoteReadyEmail } from "../emails/quoteReady";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { formatCurrency } from "../lib/money";
-import { formatEmailFrom } from "../lib/emailFrom";
-import { optionalPortalQuoteUrl } from "./quoteUrl";
-import { deliverOutbound } from "../email/deliver";
+import { internalAction, internalQuery } from "../_generated/server";
 import { outboundAttachmentValidator } from "../email/attachments";
 import { resolveFromEmail, resolveReplyToEmail } from "../email/branding";
+import { deliverOutbound } from "../email/deliver";
 import { plusTagAddress } from "../email/threads";
+import { QuoteReadyEmail } from "../emails/quoteReady";
+import { formatEmailFrom } from "../lib/emailFrom";
+import { formatCurrency } from "../lib/money";
+import { internalMutation } from "../lib/triggers";
+import { optionalPortalQuoteUrl } from "./quoteUrl";
 
 type QuoteEmailLookupResult =
 	| {
@@ -56,7 +57,7 @@ export const _loadQuoteEmailData = internalQuery({
 			contactEmail: v.string(),
 			contactName: v.string(),
 		}),
-		v.object({ ok: v.literal(false), reason: v.string() })
+		v.object({ ok: v.literal(false), reason: v.string() }),
 	),
 	handler: async (ctx, { quoteId }): Promise<QuoteEmailLookupResult> => {
 		const quote = await ctx.db.get(quoteId);
@@ -77,7 +78,7 @@ export const _loadQuoteEmailData = internalQuery({
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", quote.clientId).eq("isPrimary", true)
+				q.eq("clientId", quote.clientId).eq("isPrimary", true),
 			)
 			.first();
 		if (!primaryContact || !primaryContact.email) {
@@ -96,7 +97,8 @@ export const _loadQuoteEmailData = internalQuery({
 			orgPhone: org.phone,
 			portalAccessId: client.portalAccessId,
 			contactEmail: primaryContact.email,
-			contactName: `${primaryContact.firstName} ${primaryContact.lastName}`.trim(),
+			contactName:
+				`${primaryContact.firstName} ${primaryContact.lastName}`.trim(),
 		};
 	},
 });
@@ -139,10 +141,7 @@ export const _recordQuoteSend = internalMutation({
 				cc: args.cc,
 				bcc: args.bcc,
 				replyTo: [
-					plusTagAddress(
-						resolveReplyToEmail(organization),
-						args.threadDocId
-					),
+					plusTagAddress(resolveReplyToEmail(organization), args.threadDocId),
 				],
 				subject: args.subject,
 				html: args.html,
@@ -187,23 +186,23 @@ export const sendQuoteReadyEmail = internalAction({
 	handler: async (ctx, args): Promise<null> => {
 		const data = await ctx.runQuery(
 			internal.portal.quoteEmail._loadQuoteEmailData,
-			{ quoteId: args.quoteId }
+			{ quoteId: args.quoteId },
 		);
 
 		if (!data.ok) {
 			console.warn(
-				`sendQuoteReadyEmail: skipping send for quote ${args.quoteId} (${data.reason})`
+				`sendQuoteReadyEmail: skipping send for quote ${args.quoteId} (${data.reason})`,
 			);
 			return null;
 		}
 
 		const portalLink = optionalPortalQuoteUrl(
 			data.portalAccessId,
-			args.quoteId
+			args.quoteId,
 		);
 		if (!portalLink) {
 			console.warn(
-				`sendQuoteReadyEmail: skipping send for quote ${args.quoteId} (portal url unavailable)`
+				`sendQuoteReadyEmail: skipping send for quote ${args.quoteId} (portal url unavailable)`,
 			);
 			return null;
 		}
@@ -235,7 +234,7 @@ export const sendQuoteReadyEmail = internalAction({
 				validUntilFormatted,
 				portalUrl: portalLink,
 				clientName: data.contactName,
-			})
+			}),
 		);
 
 		// [Review fix WR-05, mirrored from portal/email.ts] Resend's test
@@ -248,7 +247,7 @@ export const sendQuoteReadyEmail = internalAction({
 			throw new Error(
 				"RESEND_API_KEY is set to 'test-key' outside a test runner — " +
 					"refusing to silently drop quote-ready emails. Set a real key " +
-					"or unset RESEND_API_KEY in this environment."
+					"or unset RESEND_API_KEY in this environment.",
 			);
 		}
 

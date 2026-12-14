@@ -1,10 +1,10 @@
 "use client";
 
-import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
-import { useUser, useOrganization } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
+import { useOrganization, useUser } from "@clerk/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { usePathname, useRouter } from "next/navigation";
+import * as React from "react";
 
 import { CreateRecordDialog } from "@/components/domain/create-record-dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -14,9 +14,9 @@ import { useToast } from "@/hooks/use-toast";
 import {
 	isSupportAvailable,
 	rememberTicketIntent,
-	sendSupportMessage,
 	SUPPORT_INTENT_PREFIX,
 	type SupportIntent,
+	sendSupportMessage,
 	waitForSupportAvailable,
 } from "@/lib/support";
 import { refreshSupportTickets } from "@/lib/support-tickets";
@@ -140,12 +140,7 @@ export function SupportDialog({
 			intent === "bug"
 				? `Trying to: ${tryingTo.trim()}\nWhat happened: ${detail.trim()}`
 				: detail.trim();
-		const context = [
-			organization?.name,
-			entitlements?.plan,
-			pathname,
-			"web",
-		]
+		const context = [organization?.name, entitlements?.plan, pathname, "web"]
 			.filter(Boolean)
 			.join(" · ");
 		const message = `${SUPPORT_INTENT_PREFIX[intent]}\n\n${body}\n\n— ${context}`;
@@ -158,7 +153,7 @@ export function SupportDialog({
 
 		if (!ticketId) {
 			setSubmitError(
-				"That didn't go through. Try again, or email support@onetool.biz."
+				"That didn't go through. Try again, or email support@onetool.biz.",
 			);
 			return;
 		}
@@ -244,8 +239,8 @@ export function SupportDialog({
 				</>
 			) : (
 				<p className="text-sm text-muted-foreground">
-					Support chat couldn&apos;t load — this is usually an ad blocker.
-					Email us instead at{" "}
+					Support chat couldn&apos;t load — this is usually an ad blocker. Email
+					us instead at{" "}
 					<a
 						href="mailto:support@onetool.biz"
 						className="font-medium text-primary underline-offset-4 hover:underline"

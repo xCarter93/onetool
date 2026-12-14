@@ -1,6 +1,6 @@
 import { Stack } from "expo-router";
-import { frame } from "@/lib/theme";
 import { ScreenBoundary } from "@/components/screen-boundary";
+import { frame } from "@/lib/theme";
 
 // Cold links (push, deep link) land in the first group alphabetically; the
 // anchor gives each tab's stack its root screen underneath.

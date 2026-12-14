@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import type {
@@ -25,7 +25,10 @@ export const REVERT_TO_DRAFT_REASON =
 
 // Exhaustive over every non-draft status, so a new quote status fails the build
 // here instead of silently locking the grid without a reason.
-const LOCKED_REASON: Record<Exclude<Doc<"quotes">["status"], "draft">, string> = {
+const LOCKED_REASON: Record<
+	Exclude<Doc<"quotes">["status"], "draft">,
+	string
+> = {
 	sent: REVERT_TO_DRAFT_REASON,
 	expired: REVERT_TO_DRAFT_REASON,
 	approved:
@@ -98,7 +101,7 @@ export function useQuoteLineItemsController({
 		() => () => {
 			if (settleRef.current) clearTimeout(settleRef.current);
 		},
-		[]
+		[],
 	);
 
 	/**
@@ -107,9 +110,9 @@ export function useQuoteLineItemsController({
 	 * like reorder) must still read as success to callers.
 	 */
 	const run = useCallback(
-		async <T,>(
+		async <T>(
 			label: string,
-			fn: () => Promise<T>
+			fn: () => Promise<T>,
 		): Promise<{ ok: true; value: T } | null> => {
 			pendingRef.current += 1;
 			if (settleRef.current) {
@@ -134,7 +137,7 @@ export function useQuoteLineItemsController({
 				return null;
 			}
 		},
-		[toast]
+		[toast],
 	);
 
 	const serverItems: GridLineItem[] = useMemo(() => {
@@ -187,11 +190,11 @@ export function useQuoteLineItemsController({
 				return false;
 			}
 			const result = await run("Couldn't save the line", () =>
-				updateLineItem({ id: id as Id<"quoteLineItems">, ...patch })
+				updateLineItem({ id: id as Id<"quoteLineItems">, ...patch }),
 			);
 			return result !== null;
 		},
-		[run, toast, updateLineItem]
+		[run, toast, updateLineItem],
 	);
 
 	const addItem = useCallback(async (): Promise<string | null> => {
@@ -204,7 +207,7 @@ export function useQuoteLineItemsController({
 				rate: 0,
 				cost: 0,
 				sortOrder: itemCount,
-			})
+			}),
 		);
 		return result ? String(result.value) : null;
 	}, [createLineItem, itemCount, quoteId, run]);
@@ -217,7 +220,7 @@ export function useQuoteLineItemsController({
 				}
 			});
 		},
-		[removeLineItem, run]
+		[removeLineItem, run],
 	);
 
 	const duplicateItems = useCallback(
@@ -228,7 +231,7 @@ export function useQuoteLineItemsController({
 				}
 			});
 		},
-		[duplicateLineItem, run]
+		[duplicateLineItem, run],
 	);
 
 	const reorderItems = useCallback(
@@ -238,14 +241,14 @@ export function useQuoteLineItemsController({
 				reorderLineItems({
 					quoteId,
 					lineItemIds: orderedIds as Id<"quoteLineItems">[],
-				})
+				}),
 			);
 			// Convex has already applied the write to the local query state by
 			// the time the mutation resolves, so dropping the override here
 			// either reconciles (success) or reverts (failure, already toasted).
 			setPendingOrder(null);
 		},
-		[quoteId, reorderLineItems, run]
+		[quoteId, reorderLineItems, run],
 	);
 
 	const applySku = useCallback(
@@ -258,11 +261,11 @@ export function useQuoteLineItemsController({
 					rate: sku.rate,
 					cost: sku.cost ?? 0,
 					skuId: sku.id as Id<"skus">,
-				})
+				}),
 			);
 			return result !== null;
 		},
-		[run, updateLineItem]
+		[run, updateLineItem],
 	);
 
 	const bulkAddRows = useCallback(
@@ -278,16 +281,16 @@ export function useQuoteLineItemsController({
 			}));
 			if (payload.length === 0) return;
 			const created = await run("Couldn't paste the rows", () =>
-				bulkCreateLineItems({ quoteId, lineItems: payload })
+				bulkCreateLineItems({ quoteId, lineItems: payload }),
 			);
 			if (created) {
 				toast.success(
 					"Rows added",
-					`${payload.length} ${payload.length === 1 ? "line" : "lines"} pasted from your clipboard.`
+					`${payload.length} ${payload.length === 1 ? "line" : "lines"} pasted from your clipboard.`,
 				);
 			}
 		},
-		[bulkCreateLineItems, itemCount, quoteId, run, toast]
+		[bulkCreateLineItems, itemCount, quoteId, run, toast],
 	);
 
 	return useMemo(
@@ -318,6 +321,6 @@ export function useQuoteLineItemsController({
 			reorderItems,
 			applySku,
 			bulkAddRows,
-		]
+		],
 	);
 }

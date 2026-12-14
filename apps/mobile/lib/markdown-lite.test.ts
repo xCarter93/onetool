@@ -7,7 +7,9 @@ describe("parseMarkdownLite", () => {
 		expect(blocks).toEqual([
 			{
 				type: "paragraph",
-				inline: [{ type: "text", text: "Just a plain sentence with no markup." }],
+				inline: [
+					{ type: "text", text: "Just a plain sentence with no markup." },
+				],
 			},
 		]);
 	});
@@ -16,7 +18,11 @@ describe("parseMarkdownLite", () => {
 		const blocks = parseMarkdownLite("# Title\n\n## Subtitle\n\n### Small");
 		expect(blocks).toEqual([
 			{ type: "heading", level: 1, inline: [{ type: "text", text: "Title" }] },
-			{ type: "heading", level: 2, inline: [{ type: "text", text: "Subtitle" }] },
+			{
+				type: "heading",
+				level: 2,
+				inline: [{ type: "text", text: "Subtitle" }],
+			},
 			{ type: "heading", level: 3, inline: [{ type: "text", text: "Small" }] },
 		]);
 	});
@@ -67,7 +73,9 @@ describe("parseMarkdownLite", () => {
 	});
 
 	it("parses fenced code blocks with a language tag", () => {
-		const blocks = parseMarkdownLite('```ts\nconst x = 1;\nconsole.log(x);\n```');
+		const blocks = parseMarkdownLite(
+			"```ts\nconst x = 1;\nconsole.log(x);\n```",
+		);
 		expect(blocks).toEqual([
 			{ type: "code", language: "ts", code: "const x = 1;\nconsole.log(x);" },
 		]);
@@ -75,7 +83,9 @@ describe("parseMarkdownLite", () => {
 
 	it("parses fenced code blocks with no language tag", () => {
 		const blocks = parseMarkdownLite("```\nplain block\n```");
-		expect(blocks).toEqual([{ type: "code", language: undefined, code: "plain block" }]);
+		expect(blocks).toEqual([
+			{ type: "code", language: undefined, code: "plain block" },
+		]);
 	});
 
 	it("handles an unterminated fence gracefully", () => {
@@ -85,7 +95,7 @@ describe("parseMarkdownLite", () => {
 
 	it("parses combined inline bold, italic, code, and link in one paragraph", () => {
 		const blocks = parseMarkdownLite(
-			"This is **bold**, this is *italic*, this is `code`, and this is [a link](https://example.com)."
+			"This is **bold**, this is *italic*, this is `code`, and this is [a link](https://example.com).",
 		);
 		expect(blocks).toEqual([
 			{
@@ -122,8 +132,14 @@ describe("parseMarkdownLite", () => {
 	it("separates multiple paragraphs on blank lines", () => {
 		const blocks = parseMarkdownLite("First paragraph.\n\nSecond paragraph.");
 		expect(blocks).toEqual([
-			{ type: "paragraph", inline: [{ type: "text", text: "First paragraph." }] },
-			{ type: "paragraph", inline: [{ type: "text", text: "Second paragraph." }] },
+			{
+				type: "paragraph",
+				inline: [{ type: "text", text: "First paragraph." }],
+			},
+			{
+				type: "paragraph",
+				inline: [{ type: "text", text: "Second paragraph." }],
+			},
 		]);
 	});
 

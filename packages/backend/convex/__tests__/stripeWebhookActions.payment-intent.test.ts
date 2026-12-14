@@ -2,15 +2,16 @@
 // Task 1 lands four gauntlet bodies that hit the mutation directly; Task 2
 // lands the remaining two bodies (cardBrand extraction + idempotent dedupe)
 // once handleEvent's new case + DI seam are wired.
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+
 import { convexTest } from "convex-test";
-import { internal } from "../_generated/api";
-import { setupConvexTest } from "../test.setup";
-import { createTestOrg } from "../test.helpers";
-import { buildStripeEvent } from "./fixtures/stripeEvents";
-import { __setStripeClientForTests } from "../stripeWebhookActions";
-import type { Id } from "../_generated/dataModel";
 import type Stripe from "stripe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { internal } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import { __setStripeClientForTests } from "../stripeWebhookActions";
+import { createTestOrg } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
+import { buildStripeEvent } from "./fixtures/stripeEvents";
 
 async function seedConnectedOrg(
 	t: ReturnType<typeof convexTest>,
@@ -270,11 +271,9 @@ describe("stripeWebhookActions: payment_intent.succeeded", () => {
 		expect(result.orgFound).toBe(true);
 
 		expect(chargesRetrieve).toHaveBeenCalledTimes(1);
-		expect(chargesRetrieve).toHaveBeenCalledWith(
-			"ch_extract_1",
-			undefined,
-			{ stripeAccount: accountId },
-		);
+		expect(chargesRetrieve).toHaveBeenCalledWith("ch_extract_1", undefined, {
+			stripeAccount: accountId,
+		});
 
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.status).toBe("paid");

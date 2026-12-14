@@ -1,12 +1,12 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Favorites", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -52,7 +52,7 @@ describe("Favorites", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const favorites = await asUser.query(api.favorites.list, {});
@@ -90,7 +90,7 @@ describe("Favorites", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const favorites = await asUser.query(api.favorites.list, {});
@@ -151,7 +151,7 @@ describe("Favorites", () => {
 			});
 
 			const asCurrentUser = t.withIdentity(
-				createTestIdentity("user_current_no_favs", clerkOrgId)
+				createTestIdentity("user_current_no_favs", clerkOrgId),
 			);
 
 			const favorites = await asCurrentUser.query(api.favorites.list, {});

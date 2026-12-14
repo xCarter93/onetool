@@ -1,41 +1,21 @@
-import { internalQuery } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { v } from "convex/values";
-import { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { Doc, Id } from "./_generated/dataModel";
+import { internalQuery } from "./_generated/server";
 import { ENTITY_PERMISSION_OBJECT } from "./activities";
 import {
 	requireDefinitionObjectAccess,
 	requireExecutionReadAccess,
 } from "./lib/automationExec/authz";
 import {
-	systemMutation,
-	userMutation,
-	userQuery,
-	type ActorScope,
-	type RecordScopeRef,
-	type UserMutationCtx,
-} from "./lib/factories";
-import { computeNextRunAt } from "./lib/schedule";
-import {
-	entitlementsFromDocs,
-	isFeatureAllowed,
-	requireFeature,
-} from "./lib/entitlements";
-import { rateLimiter } from "./rateLimits";
-import {
-	evaluateConditionGroups,
-	type VariableScope,
-} from "./lib/conditionEval";
-import {
-	collectRelationRefs,
-	dottedRuleFieldCandidates,
-} from "./lib/relationRefs";
-import {
-	triggerableObjectTypeValidator,
-	triggerRecordObjectType,
-	type AutomationTrigger,
-} from "./lib/workflowTypes";
+	getObject,
+	hydrateRelations,
+	hydrateTriggerRelations,
+	type OrgRow,
+	sampleRecordLabel,
+	takeOrgPage,
+	WALK_SCAN_BUDGET,
+} from "./lib/automationExec/fetch";
 import type {
 	AutomationDoc,
 	ObjectType,
@@ -43,47 +23,71 @@ import type {
 	WalkEnv,
 } from "./lib/automationExec/types";
 import {
-	WALK_SCAN_BUDGET,
-	takeOrgPage,
-	type OrgRow,
-	getObject,
-	hydrateRelations,
-	hydrateTriggerRelations,
-	sampleRecordLabel,
-} from "./lib/automationExec/fetch";
+	evaluateConditionGroups,
+	type VariableScope,
+} from "./lib/conditionEval";
+import {
+	entitlementsFromDocs,
+	isFeatureAllowed,
+	requireFeature,
+} from "./lib/entitlements";
+import {
+	type ActorScope,
+	type RecordScopeRef,
+	systemMutation,
+	type UserMutationCtx,
+	userMutation,
+	userQuery,
+} from "./lib/factories";
+import {
+	collectRelationRefs,
+	dottedRuleFieldCandidates,
+} from "./lib/relationRefs";
+import { computeNextRunAt } from "./lib/schedule";
+import { internalMutation } from "./lib/triggers";
+import {
+	type AutomationTrigger,
+	triggerableObjectTypeValidator,
+	triggerRecordObjectType,
+} from "./lib/workflowTypes";
+import { rateLimiter } from "./rateLimits";
+
 // Re-exported: automationExecutor.test.ts imports these from this module.
-export { scanOrgRows, hydrateRelations } from "./lib/automationExec/fetch";
+export { hydrateRelations, scanOrgRows } from "./lib/automationExec/fetch";
+
 import {
 	notifyAutomationFailure,
 	resolveMemberUserIds,
 } from "./lib/automationExec/actions";
 import {
-	executableDefinition,
 	automationFormulaTz,
-	deriveTriggerEventValues,
 	buildGlobalsScope,
-	runMetadata,
-	matchAndScheduleAutomations,
-	SCHEDULED_DISPATCH_BATCH,
-	RATE_LIMIT_WINDOW_MS,
+	deriveTriggerEventValues,
+	executableDefinition,
 	MAX_EXECUTIONS_PER_WINDOW,
 	type MatchAndScheduleResult,
+	matchAndScheduleAutomations,
+	RATE_LIMIT_WINDOW_MS,
+	runMetadata,
+	SCHEDULED_DISPATCH_BATCH,
 } from "./lib/automationExec/matching";
 import {
-	MAX_EXECUTED_ENTRIES,
-	loopSummaryPatch,
 	finishWalk,
-	runWalk,
-	runLoopNode,
+	loopSummaryPatch,
+	MAX_EXECUTED_ENTRIES,
 	mergeContinuationFor,
+	runLoopNode,
+	runWalk,
 	type WalkOutcome,
 } from "./lib/automationExec/walk";
+
 // Re-exported: automationExecutor.test.ts imports this from this module.
 export { isFatalExecutionError } from "./lib/automationExec/walk";
+
 import {
-	TEST_STEP_INTERVAL_MS,
-	STALE_TEST_RUN_MS,
 	buildDryPlan,
+	STALE_TEST_RUN_MS,
+	TEST_STEP_INTERVAL_MS,
 } from "./lib/automationExec/dryRun";
 
 /**
@@ -100,8 +104,6 @@ import {
  * See: https://stack.convex.dev/event-driven-programming
  */
 
-
-
 /**
  * Find all active automations that match a trigger event.
  *
@@ -117,12 +119,12 @@ export const findMatchingAutomations = internalQuery({
 			v.literal("project"),
 			v.literal("quote"),
 			v.literal("invoice"),
-			v.literal("task")
+			v.literal("task"),
 		),
 		triggerType: v.union(
 			v.literal("status_changed"),
 			v.literal("record_created"),
-			v.literal("record_updated")
+			v.literal("record_updated"),
 		),
 		fromStatus: v.optional(v.string()),
 		toStatus: v.optional(v.string()),
@@ -138,7 +140,7 @@ export const findMatchingAutomations = internalQuery({
 		const automations = await ctx.db
 			.query("workflowAutomations")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", args.orgId).eq("status", "active")
+				q.eq("orgId", args.orgId).eq("status", "active"),
 			)
 			.collect();
 
@@ -171,26 +173,19 @@ export const findMatchingAutomations = internalQuery({
 		for (const automation of automations) {
 			const definition = executableDefinition(automation);
 			const trigger = definition.trigger;
-			const triggerType =
-				"type" in trigger ? trigger.type : "status_changed";
+			const triggerType = "type" in trigger ? trigger.type : "status_changed";
 
 			if (triggerType !== args.triggerType) {
 				continue;
 			}
-			if (
-				"objectType" in trigger &&
-				trigger.objectType !== args.objectType
-			) {
+			if ("objectType" in trigger && trigger.objectType !== args.objectType) {
 				continue;
 			}
 
 			const shapeMatches = ((): boolean => {
 				switch (args.triggerType) {
 					case "status_changed": {
-						if (
-							"toStatus" in trigger &&
-							trigger.toStatus !== args.toStatus
-						) {
+						if ("toStatus" in trigger && trigger.toStatus !== args.toStatus) {
 							return false;
 						}
 						if (
@@ -249,7 +244,7 @@ export const findMatchingAutomations = internalQuery({
 							args.objectType,
 							record,
 							refs.trigger,
-							relationCache
+							relationCache,
 						)
 					: undefined;
 			const scope: VariableScope = {
@@ -278,7 +273,7 @@ export const findMatchingAutomations = internalQuery({
 					record,
 					scope,
 					args.objectType,
-					related
+					related,
 				)
 			) {
 				matched.push(automation);
@@ -347,13 +342,13 @@ export const handleRecordEvent = systemMutation({
 		const event = await ctx.db.get(args.eventId);
 		if (!event) {
 			console.warn(
-				`[AutomationExecutor] handleRecordEvent: event ${args.eventId} not found`
+				`[AutomationExecutor] handleRecordEvent: event ${args.eventId} not found`,
 			);
 			return { triggered: 0 };
 		}
 		if (event.orgId !== ctx.orgId) {
 			console.warn(
-				`[AutomationExecutor] Cross-org event access blocked: event ${args.eventId} does not belong to org ${ctx.orgId}`
+				`[AutomationExecutor] Cross-org event access blocked: event ${args.eventId} does not belong to org ${ctx.orgId}`,
 			);
 			return { triggered: 0 };
 		}
@@ -366,7 +361,7 @@ export const handleRecordEvent = systemMutation({
 					: null;
 		if (!triggerType) {
 			console.warn(
-				`[AutomationExecutor] handleRecordEvent: unexpected event type ${event.eventType}`
+				`[AutomationExecutor] handleRecordEvent: unexpected event type ${event.eventType}`,
 			);
 			return { triggered: 0 };
 		}
@@ -415,7 +410,7 @@ export const dispatchScheduledAutomations = internalMutation({
 			.query("workflowAutomations")
 			.withIndex("by_status_nextRunAt", (q) =>
 				// gt(0) keeps rows with no nextRunAt (sorted first) out of the range.
-				q.eq("status", "active").gt("nextRunAt", 0).lte("nextRunAt", now)
+				q.eq("status", "active").gt("nextRunAt", 0).lte("nextRunAt", now),
 			)
 			.take(SCHEDULED_DISPATCH_BATCH);
 
@@ -443,7 +438,7 @@ export const dispatchScheduledAutomations = internalMutation({
 				const creator = await ctx.db.get(automation.createdBy);
 				const premium = isFeatureAllowed(
 					entitlementsFromDocs(org, creator).plan,
-					"scheduledAutomationRuns"
+					"scheduledAutomationRuns",
 				);
 				if (!premium) {
 					await ctx.db.insert("workflowExecutions", {
@@ -502,13 +497,13 @@ export const dispatchScheduledAutomations = internalMutation({
 						automationId: automation._id,
 						executionChain: [automation._id],
 						recursionDepth: 1,
-					}
+					},
 				);
 				dispatched++;
 			} catch (error) {
 				console.error(
 					`[AutomationExecutor] Scheduled dispatch failed for automation ${automation._id}`,
-					error
+					error,
 				);
 				// Surface the failure as a visible run row, and clear nextRunAt:
 				// a row that fails before its claim patch would otherwise come
@@ -544,7 +539,7 @@ export const dispatchScheduledAutomations = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.automationExecutor.dispatchScheduledAutomations,
-				{}
+				{},
 			);
 		}
 
@@ -581,7 +576,7 @@ export const reclassifyAutomationsForOrg = internalMutation({
 		const page = await ctx.db
 			.query("workflowAutomations")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", args.orgId).eq("status", "active")
+				q.eq("orgId", args.orgId).eq("status", "active"),
 			)
 			.paginate({ numItems: RECLASSIFY_BATCH, cursor: args.cursor ?? null });
 		const now = Date.now();
@@ -602,7 +597,7 @@ export const reclassifyAutomationsForOrg = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.automationExecutor.reclassifyAutomationsForOrg,
-				{ orgId: args.orgId, cursor: page.continueCursor }
+				{ orgId: args.orgId, cursor: page.continueCursor },
 			);
 		}
 		return null;
@@ -636,8 +631,8 @@ export const executeAutomation = systemMutation({
 				v.literal("project"),
 				v.literal("quote"),
 				v.literal("invoice"),
-				v.literal("task")
-			)
+				v.literal("task"),
+			),
 		),
 		objectId: v.optional(v.string()),
 		// trigger.event.oldValue/newValue for variable resolution
@@ -663,7 +658,7 @@ export const executeAutomation = systemMutation({
 			execution.nodesExecuted.length > 0
 		) {
 			console.warn(
-				`[AutomationExecutor] executeAutomation skipped: execution ${args.executionId} already started or finished`
+				`[AutomationExecutor] executeAutomation skipped: execution ${args.executionId} already started or finished`,
 			);
 			return;
 		}
@@ -693,7 +688,10 @@ export const executeAutomation = systemMutation({
 		if (!execution.triggeredBy.startsWith("manual:")) {
 			const orgDoc = await ctx.db.get(execution.orgId);
 			if (
-				!isFeatureAllowed(entitlementsFromDocs(orgDoc).plan, "automationPublish")
+				!isFeatureAllowed(
+					entitlementsFromDocs(orgDoc).plan,
+					"automationPublish",
+				)
 			) {
 				const creator = await ctx.db.get(automation.createdBy);
 				const { plan } = entitlementsFromDocs(orgDoc, creator);
@@ -721,7 +719,7 @@ export const executeAutomation = systemMutation({
 				executionId: args.executionId,
 				totalNodes: definition.nodes.length,
 				recursionDepth: args.recursionDepth,
-			}
+			},
 		);
 
 		// Get the triggering object. Scheduled runs have none: conditions
@@ -733,7 +731,7 @@ export const executeAutomation = systemMutation({
 				ctx,
 				args.objectType,
 				args.objectId,
-				automation.orgId
+				automation.orgId,
 			);
 			if (!object) {
 				await ctx.db.patch(args.executionId, {
@@ -746,7 +744,7 @@ export const executeAutomation = systemMutation({
 						ctx,
 						automation,
 						"Triggering object not found",
-						args.executionId
+						args.executionId,
 					);
 				}
 				return;
@@ -765,7 +763,7 @@ export const executeAutomation = systemMutation({
 			execution.triggeredAt,
 			definition.trigger,
 			execution.triggeredBy,
-			runMetadata(automation, args.executionId, definition.trigger)
+			runMetadata(automation, args.executionId, definition.trigger),
 		);
 
 		const env: WalkEnv = {
@@ -779,8 +777,7 @@ export const executeAutomation = systemMutation({
 				trigger: {
 					record: triggerObject,
 					event:
-						args.eventOldValue !== undefined ||
-						args.eventNewValue !== undefined
+						args.eventOldValue !== undefined || args.eventNewValue !== undefined
 							? {
 									oldValue: args.eventOldValue,
 									newValue: args.eventNewValue,
@@ -799,7 +796,7 @@ export const executeAutomation = systemMutation({
 			relationRefs: collectRelationRefs(
 				definition.nodes,
 				definition.trigger,
-				definition.formulas
+				definition.formulas,
 			),
 			relationCache: new Map(),
 			trigger: { objectType: args.objectType, objectId: args.objectId },
@@ -823,7 +820,7 @@ export const executeAutomation = systemMutation({
 				ctx,
 				env,
 				definition.nodes[0].id,
-				scopeRecord
+				scopeRecord,
 			);
 			await finishWalk(ctx, env, outcome);
 		} catch (error) {
@@ -841,7 +838,7 @@ export const executeAutomation = systemMutation({
 					ctx,
 					automation,
 					message,
-					args.executionId
+					args.executionId,
 				);
 			}
 		}
@@ -937,7 +934,7 @@ export const resumeExecution = systemMutation({
 					ctx,
 					automation,
 					message,
-					args.executionId
+					args.executionId,
 				);
 			}
 			return;
@@ -950,7 +947,7 @@ export const resumeExecution = systemMutation({
 				ctx,
 				resume.objectType,
 				resume.objectId,
-				automation.orgId
+				automation.orgId,
 			);
 			if (!object) {
 				await ctx.db.patch(args.executionId, {
@@ -965,7 +962,7 @@ export const resumeExecution = systemMutation({
 						ctx,
 						automation,
 						"Trigger record was deleted while the run was waiting",
-						args.executionId
+						args.executionId,
 					);
 				}
 				return;
@@ -991,7 +988,7 @@ export const resumeExecution = systemMutation({
 			execution.triggeredAt,
 			definition.trigger,
 			execution.triggeredBy,
-			runMetadata(automation, args.executionId, definition.trigger)
+			runMetadata(automation, args.executionId, definition.trigger),
 		);
 
 		const env: WalkEnv = {
@@ -1031,7 +1028,7 @@ export const resumeExecution = systemMutation({
 			relationRefs: collectRelationRefs(
 				definition.nodes,
 				definition.trigger,
-				definition.formulas
+				definition.formulas,
 			),
 			relationCache: new Map(),
 			trigger: { objectType: resume.objectType, objectId: resume.objectId },
@@ -1046,7 +1043,7 @@ export const resumeExecution = systemMutation({
 					ctx,
 					output.objectType,
 					recordId,
-					automation.orgId
+					automation.orgId,
 				);
 				if (doc) records.push(doc);
 			}
@@ -1086,7 +1083,7 @@ export const resumeExecution = systemMutation({
 					ctx,
 					automation,
 					message,
-					args.executionId
+					args.executionId,
 				);
 			}
 			return;
@@ -1117,7 +1114,7 @@ export const resumeExecution = systemMutation({
 							ctx,
 							automation,
 							message,
-							args.executionId
+							args.executionId,
 						);
 					}
 					return;
@@ -1132,7 +1129,7 @@ export const resumeExecution = systemMutation({
 						env,
 						loopNode.nextNodeId ??
 							mergeContinuationFor(env.nodesById, loopNode.id),
-						scopeRecord
+						scopeRecord,
 					);
 				}
 			} else {
@@ -1156,7 +1153,7 @@ export const resumeExecution = systemMutation({
 					ctx,
 					automation,
 					message,
-					args.executionId
+					args.executionId,
 				);
 			}
 		}
@@ -1179,7 +1176,7 @@ export const bumpTriggerStats = internalMutation({
 		const existing = await ctx.db
 			.query("automationRunStats")
 			.withIndex("by_automation", (q) =>
-				q.eq("automationId", args.automationId)
+				q.eq("automationId", args.automationId),
 			)
 			.unique();
 		if (existing) {
@@ -1198,7 +1195,7 @@ export const bumpTriggerStats = internalMutation({
 			automationId: args.automationId,
 			lastTriggeredAt: Math.max(
 				automation?.lastTriggeredAt ?? 0,
-				args.triggeredAt
+				args.triggeredAt,
 			),
 			triggerCount: (automation?.triggerCount ?? 0) + 1,
 		});
@@ -1223,7 +1220,7 @@ export const cleanupOldExecutions = internalMutation({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ deleted: number; hasMore: boolean }> => {
 		const retentionDays = args.olderThanDays ?? EXECUTION_LOG_RETENTION_DAYS;
 		const batchSize = args.batchSize ?? 500;
@@ -1248,7 +1245,7 @@ export const cleanupOldExecutions = internalMutation({
 				const oldExecutions = await ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_status_triggeredAt", (q) =>
-						q.eq("status", status).lt("triggeredAt", cutoffTime)
+						q.eq("status", status).lt("triggeredAt", cutoffTime),
 					)
 					.take(Math.min(100, batchSize - deleted));
 
@@ -1272,22 +1269,21 @@ export const cleanupOldExecutions = internalMutation({
 					olderThanDays: args.olderThanDays,
 					batchSize: args.batchSize,
 					pass: pass + 1,
-				}
+				},
 			);
 		} else if (deleted >= batchSize) {
 			console.warn(
-				`cleanupOldExecutions hit the ${MAX_CLEANUP_PASSES}-pass cap with rows still pending`
+				`cleanupOldExecutions hit the ${MAX_CLEANUP_PASSES}-pass cap with rows still pending`,
 			);
 		}
 
 		console.log(
-			`Cleaned up ${deleted} old automation execution logs (older than ${retentionDays} days, pass ${pass})`
+			`Cleaned up ${deleted} old automation execution logs (older than ${retentionDays} days, pass ${pass})`,
 		);
 
 		return { deleted, hasMore };
 	},
 });
-
 
 /** Bounded paging for the run picker; 5 x 100 rows is ample to find 10. */
 const SAMPLE_RECORD_PASSES = 5;
@@ -1309,7 +1305,7 @@ type TriggerableObjectType = Extract<
 async function requireTargetRecordAccess(
 	ctx: UserMutationCtx,
 	objectType: TriggerableObjectType,
-	record: Record<string, unknown>
+	record: Record<string, unknown>,
 ): Promise<void> {
 	const permissionObject = ENTITY_PERMISSION_OBJECT[objectType];
 	if (!permissionObject) {
@@ -1318,7 +1314,7 @@ async function requireTargetRecordAccess(
 	await ctx.requireLevel(permissionObject, "view");
 	await ctx.requireRecordScope(
 		permissionObject,
-		targetRecordScopeArg(objectType, record, ctx.user._id)
+		targetRecordScopeArg(objectType, record, ctx.user._id),
 	);
 }
 
@@ -1326,7 +1322,7 @@ async function requireTargetRecordAccess(
 function targetRecordScopeArg(
 	objectType: TriggerableObjectType,
 	record: Record<string, unknown>,
-	userId: Id<"users">
+	userId: Id<"users">,
 ): RecordScopeRef | (() => boolean) {
 	switch (objectType) {
 		case "client":
@@ -1340,7 +1336,7 @@ function targetRecordScopeArg(
 		case "project":
 			return () =>
 				(record.assignedUserIds as Id<"users">[] | undefined)?.includes(
-					userId
+					userId,
 				) ?? false;
 		case "task":
 			return () => record.assigneeUserId === userId;
@@ -1352,7 +1348,7 @@ function inActorScope(
 	objectType: TriggerableObjectType,
 	record: Record<string, unknown>,
 	scope: ActorScope,
-	userId: Id<"users">
+	userId: Id<"users">,
 ): boolean {
 	switch (objectType) {
 		case "client":
@@ -1360,7 +1356,7 @@ function inActorScope(
 		case "project":
 			return (
 				(record.assignedUserIds as Id<"users">[] | undefined)?.includes(
-					userId
+					userId,
 				) ?? false
 			);
 		case "quote":
@@ -1384,7 +1380,7 @@ export const startTestRun = userMutation({
 			v.object({
 				entityType: triggerableObjectTypeValidator,
 				entityId: v.string(),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<Id<"workflowExecutions">> => {
@@ -1404,12 +1400,12 @@ export const startTestRun = userMutation({
 			ctx,
 			automation.trigger as AutomationTrigger,
 			automation.nodes,
-			automation.formulas
+			automation.formulas,
 		);
 
 		const trigger = automation.trigger;
 		const triggerObjectType = triggerRecordObjectType(
-			trigger as AutomationTrigger
+			trigger as AutomationTrigger,
 		) as ObjectType | undefined;
 
 		let triggerObject: Record<string, unknown> = {};
@@ -1422,19 +1418,19 @@ export const startTestRun = userMutation({
 			// make the dry run lie about production behavior.
 			if ("type" in trigger && trigger.type === "scheduled") {
 				throw new Error(
-					"Scheduled automations run without a triggering record — test without one"
+					"Scheduled automations run without a triggering record — test without one",
 				);
 			}
 			if (triggerObjectType && args.record.entityType !== triggerObjectType) {
 				throw new Error(
-					`This automation runs on ${triggerObjectType} records — pick a ${triggerObjectType} to test with`
+					`This automation runs on ${triggerObjectType} records — pick a ${triggerObjectType} to test with`,
 				);
 			}
 			const obj = await getObject(
 				ctx,
 				args.record.entityType,
 				args.record.entityId,
-				ctx.orgId
+				ctx.orgId,
 			);
 			if (!obj) {
 				throw new Error("The selected record could not be found");
@@ -1442,7 +1438,7 @@ export const startTestRun = userMutation({
 			await requireTargetRecordAccess(
 				ctx,
 				args.record.entityType,
-				obj as Record<string, unknown>
+				obj as Record<string, unknown>,
 			);
 			triggerObject = obj as Record<string, unknown>;
 			// Simulate a status change so status_changed conditions/variables
@@ -1460,7 +1456,7 @@ export const startTestRun = userMutation({
 				entityId: args.record.entityId,
 				label: sampleRecordLabel(
 					args.record.entityType,
-					obj as Record<string, unknown>
+					obj as Record<string, unknown>,
 				),
 			};
 		}
@@ -1490,7 +1486,7 @@ export const startTestRun = userMutation({
 			triggerObject,
 			eventOldValue,
 			eventNewValue,
-			globals
+			globals,
 		);
 
 		const failed = plan.some((e) => e.result === "failed");
@@ -1532,7 +1528,7 @@ export const startTestRun = userMutation({
 			await ctx.scheduler.runAfter(
 				TEST_STEP_INTERVAL_MS,
 				internal.automationExecutor.executeTestStep,
-				{ orgId: ctx.orgId, executionId }
+				{ orgId: ctx.orgId, executionId },
 			);
 		}
 		return executionId;
@@ -1585,7 +1581,7 @@ export const executeTestStep = systemMutation({
 			await ctx.scheduler.runAfter(
 				TEST_STEP_INTERVAL_MS,
 				internal.automationExecutor.executeTestStep,
-				{ orgId: ctx.orgId, executionId: args.executionId }
+				{ orgId: ctx.orgId, executionId: args.executionId },
 			);
 			return;
 		}
@@ -1634,7 +1630,7 @@ export const startManualRun = userMutation({
 			v.object({
 				entityType: triggerableObjectTypeValidator,
 				entityId: v.string(),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<Id<"workflowExecutions">> => {
@@ -1664,13 +1660,13 @@ export const startManualRun = userMutation({
 			ctx,
 			publishedTrigger as AutomationTrigger,
 			publishedNodes,
-			publishedFormulas
+			publishedFormulas,
 		);
 
 		const trigger = publishedTrigger;
-		const objectType = triggerRecordObjectType(
-			trigger as AutomationTrigger
-		) as ObjectType | undefined;
+		const objectType = triggerRecordObjectType(trigger as AutomationTrigger) as
+			| ObjectType
+			| undefined;
 
 		let triggerRecord:
 			| { entityType: string; entityId: string; label?: string }
@@ -1686,19 +1682,19 @@ export const startManualRun = userMutation({
 			// exactly as startTestRun does.
 			if ("type" in trigger && trigger.type === "scheduled") {
 				throw new Error(
-					"Scheduled automations run without a triggering record — run it without one"
+					"Scheduled automations run without a triggering record — run it without one",
 				);
 			}
 			if (objectType && args.record.entityType !== objectType) {
 				throw new Error(
-					`This automation runs on ${objectType} records — pick a ${objectType} to run it against`
+					`This automation runs on ${objectType} records — pick a ${objectType} to run it against`,
 				);
 			}
 			const obj = await getObject(
 				ctx,
 				args.record.entityType,
 				args.record.entityId,
-				ctx.orgId
+				ctx.orgId,
 			);
 			if (!obj) {
 				throw new Error("The selected record could not be found");
@@ -1706,7 +1702,7 @@ export const startManualRun = userMutation({
 			await requireTargetRecordAccess(
 				ctx,
 				args.record.entityType,
-				obj as Record<string, unknown>
+				obj as Record<string, unknown>,
 			);
 			objType = args.record.entityType;
 			objectId = args.record.entityId;
@@ -1724,12 +1720,12 @@ export const startManualRun = userMutation({
 		const recent = await ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_org_triggeredAt", (q) =>
-				q.eq("orgId", ctx.orgId).gte("triggeredAt", now - RATE_LIMIT_WINDOW_MS)
+				q.eq("orgId", ctx.orgId).gte("triggeredAt", now - RATE_LIMIT_WINDOW_MS),
 			)
 			.take(MAX_EXECUTIONS_PER_WINDOW);
 		if (recent.length >= MAX_EXECUTIONS_PER_WINDOW) {
 			throw new Error(
-				"Too many automation runs in the last minute — try again shortly"
+				"Too many automation runs in the last minute — try again shortly",
 			);
 		}
 
@@ -1764,7 +1760,7 @@ export const startManualRun = userMutation({
 				eventNewValue,
 				executionChain: [args.automationId],
 				recursionDepth: 1,
-			}
+			},
 		);
 
 		return executionId;
@@ -1805,7 +1801,7 @@ export const getSampleRecords = userQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ entityType: ObjectType; entityId: string; label: string }[]> => {
 		await ctx.requireLevel("automations", "view");
 		let objectType = args.objectType;
@@ -1833,7 +1829,11 @@ export const getSampleRecords = userQuery({
 		// with no way to test against a record they do own.
 		const rows: OrgRow[] = [];
 		let before: number | undefined;
-		for (let pass = 0; pass < SAMPLE_RECORD_PASSES && rows.length < 10; pass++) {
+		for (
+			let pass = 0;
+			pass < SAMPLE_RECORD_PASSES && rows.length < 10;
+			pass++
+		) {
 			const page = await takeOrgPage(ctx, objectType, ctx.orgId, before, 100);
 			if (page.length === 0) break;
 			const visible = await ctx.applyReadScope(
@@ -1844,8 +1844,8 @@ export const getSampleRecords = userQuery({
 						objectType as TriggerableObjectType,
 						row,
 						scope,
-						ctx.user._id
-					)
+						ctx.user._id,
+					),
 			);
 			rows.push(...visible.slice(0, 10 - rows.length));
 			before = page[page.length - 1]._creationTime;
@@ -1884,7 +1884,7 @@ export const failStaleTestRuns = internalMutation({
 				q
 					.eq("status", "running")
 					.gt("triggeredAt", args.cursorTriggeredAt ?? -1)
-					.lt("triggeredAt", cutoff)
+					.lt("triggeredAt", cutoff),
 			)
 			.take(WATCHDOG_BATCH_SIZE);
 
@@ -1915,7 +1915,7 @@ export const failStaleTestRuns = internalMutation({
 				{
 					cursorTriggeredAt: candidates[candidates.length - 1].triggeredAt,
 					pass: pass + 1,
-				}
+				},
 			);
 		}
 		return { failed };
@@ -1956,7 +1956,7 @@ export const failStaleProductionRuns = internalMutation({
 				q
 					.eq("status", "running")
 					.gt("triggeredAt", args.cursorTriggeredAt ?? -1)
-					.lt("triggeredAt", cutoff)
+					.lt("triggeredAt", cutoff),
 			)
 			.take(WATCHDOG_BATCH_SIZE);
 
@@ -1985,7 +1985,7 @@ export const failStaleProductionRuns = internalMutation({
 						orgId: execution.orgId,
 						executionId: execution._id,
 						automationId: execution.automationId,
-					}
+					},
 				);
 				continue;
 			}
@@ -2022,7 +2022,7 @@ export const failStaleProductionRuns = internalMutation({
 						],
 						// Row stores the pre-increment depth; the original schedule passed +1.
 						recursionDepth: (execution.recursionDepth ?? 0) + 1,
-					}
+					},
 				);
 				continue;
 			}
@@ -2071,7 +2071,7 @@ export const failStaleProductionRuns = internalMutation({
 				{
 					cursorTriggeredAt: candidates[candidates.length - 1].triggeredAt,
 					pass: pass + 1,
-				}
+				},
 			);
 		}
 		return { failed };

@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestIdentity,
-	addMemberToOrg,
-} from "./test.helpers";
 import { Id } from "./_generated/dataModel";
+import {
+	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Notifications", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -21,10 +21,12 @@ describe("Notifications", () => {
 			const { userId, orgId, clerkUserId, clerkOrgId } = await t.run(
 				async (ctx) => {
 					return await createTestOrg(ctx);
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -57,7 +59,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.notifications.create, {
@@ -65,7 +69,7 @@ describe("Notifications", () => {
 					notificationType: "task_reminder",
 					title: "   ",
 					message: "Valid message",
-				})
+				}),
 			).rejects.toThrowError("Notification title is required");
 		});
 
@@ -74,7 +78,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.notifications.create, {
@@ -82,7 +88,7 @@ describe("Notifications", () => {
 					notificationType: "task_reminder",
 					title: "Valid Title",
 					message: "",
-				})
+				}),
 			).rejects.toThrowError("Notification message is required");
 		});
 
@@ -91,7 +97,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.notifications.create, {
@@ -100,7 +108,7 @@ describe("Notifications", () => {
 					title: "Valid Title",
 					message: "Valid message",
 					scheduledFor: Date.now() - 1000, // 1 second in the past
-				})
+				}),
 			).rejects.toThrowError("Scheduled time must be in the future");
 		});
 	});
@@ -111,7 +119,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -138,7 +148,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -165,7 +177,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -183,7 +197,7 @@ describe("Notifications", () => {
 			await expect(
 				asUser.mutation(api.notifications.markRead, {
 					id: notificationId,
-				})
+				}),
 			).rejects.toThrowError("Notification is already read");
 		});
 	});
@@ -194,7 +208,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -226,7 +242,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -239,7 +257,7 @@ describe("Notifications", () => {
 			await expect(
 				asUser.mutation(api.notifications.markUnread, {
 					id: notificationId,
-				})
+				}),
 			).rejects.toThrowError("Notification is already unread");
 		});
 	});
@@ -250,7 +268,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const id1 = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -296,7 +316,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -327,7 +349,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create notifications (these will have current _creationTime)
 			const id1 = await asUser.mutation(api.notifications.create, {
@@ -350,7 +374,7 @@ describe("Notifications", () => {
 			// Cleanup notifications older than 30 days - should delete nothing since all are recent
 			const result = await asUser.mutation(
 				api.notifications.cleanupOldNotifications,
-				{ daysOld: 30 }
+				{ daysOld: 30 },
 			);
 
 			expect(result.deletedCount).toBe(0);
@@ -358,7 +382,7 @@ describe("Notifications", () => {
 			// Both notifications should still exist
 			const afterCleanup = await asUser.query(
 				api.notifications.listForCurrentUser,
-				{}
+				{},
 			);
 			expect(afterCleanup.notifications).toHaveLength(2);
 		});
@@ -368,7 +392,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create unread notifications
 			await asUser.mutation(api.notifications.create, {
@@ -380,7 +406,7 @@ describe("Notifications", () => {
 
 			const result = await asUser.mutation(
 				api.notifications.cleanupOldNotifications,
-				{ daysOld: 30 }
+				{ daysOld: 30 },
 			);
 
 			// Should not delete unread notifications
@@ -389,7 +415,7 @@ describe("Notifications", () => {
 			// Notification should still exist
 			const afterCleanup = await asUser.query(
 				api.notifications.listForCurrentUser,
-				{}
+				{},
 			);
 			expect(afterCleanup.notifications).toHaveLength(1);
 		});
@@ -399,12 +425,14 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.notifications.cleanupOldNotifications, {
 					daysOld: 0,
-				})
+				}),
 			).rejects.toThrowError("Days old must be at least 1");
 		});
 	});
@@ -412,28 +440,34 @@ describe("Notifications", () => {
 	describe("organization isolation", () => {
 		it("should not return notifications from other organizations", async () => {
 			// Create first org with a notification
-			const { userId: user1Id, clerkUserId: clerkUser1, clerkOrgId: clerkOrg1 } =
-				await t.run(async (ctx) => {
-					return await createTestOrg(ctx, {
-						userName: "User 1",
-						userEmail: "user1@example.com",
-						orgName: "Org 1",
-						clerkUserId: "user_1",
-						clerkOrgId: "org_1",
-					});
+			const {
+				userId: user1Id,
+				clerkUserId: clerkUser1,
+				clerkOrgId: clerkOrg1,
+			} = await t.run(async (ctx) => {
+				return await createTestOrg(ctx, {
+					userName: "User 1",
+					userEmail: "user1@example.com",
+					orgName: "Org 1",
+					clerkUserId: "user_1",
+					clerkOrgId: "org_1",
 				});
+			});
 
 			// Create second org with a notification
-			const { userId: user2Id, clerkUserId: clerkUser2, clerkOrgId: clerkOrg2 } =
-				await t.run(async (ctx) => {
-					return await createTestOrg(ctx, {
-						userName: "User 2",
-						userEmail: "user2@example.com",
-						orgName: "Org 2",
-						clerkUserId: "user_2",
-						clerkOrgId: "org_2",
-					});
+			const {
+				userId: user2Id,
+				clerkUserId: clerkUser2,
+				clerkOrgId: clerkOrg2,
+			} = await t.run(async (ctx) => {
+				return await createTestOrg(ctx, {
+					userName: "User 2",
+					userEmail: "user2@example.com",
+					orgName: "Org 2",
+					clerkUserId: "user_2",
+					clerkOrgId: "org_2",
 				});
+			});
 
 			const asUser1 = t.withIdentity(createTestIdentity(clerkUser1, clerkOrg1));
 			const asUser2 = t.withIdentity(createTestIdentity(clerkUser2, clerkOrg2));
@@ -457,21 +491,21 @@ describe("Notifications", () => {
 			// User 1 should only see org 1's notifications
 			const user1Notifications = await asUser1.query(
 				api.notifications.listForCurrentUser,
-				{}
+				{},
 			);
 			expect(user1Notifications.notifications).toHaveLength(1);
 			expect(user1Notifications.notifications[0].title).toBe(
-				"Org 1 Notification"
+				"Org 1 Notification",
 			);
 
 			// User 2 should only see org 2's notifications
 			const user2Notifications = await asUser2.query(
 				api.notifications.listForCurrentUser,
-				{}
+				{},
 			);
 			expect(user2Notifications.notifications).toHaveLength(1);
 			expect(user2Notifications.notifications[0].title).toBe(
-				"Org 2 Notification"
+				"Org 2 Notification",
 			);
 		});
 
@@ -502,7 +536,7 @@ describe("Notifications", () => {
 						clerkUserId: "user_2",
 						clerkOrgId: "org_2",
 					});
-				}
+				},
 			);
 
 			const asUser1 = t.withIdentity(createTestIdentity(clerkUser1, clerkOrg1));
@@ -520,8 +554,10 @@ describe("Notifications", () => {
 			await expect(
 				asUser2.mutation(api.notifications.markRead, {
 					id: notificationId,
-				})
-			).rejects.toThrowError("Notification does not belong to your organization");
+				}),
+			).rejects.toThrowError(
+				"Notification does not belong to your organization",
+			);
 		});
 	});
 
@@ -531,7 +567,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -559,7 +597,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -572,7 +612,7 @@ describe("Notifications", () => {
 				asUser.mutation(api.notifications.update, {
 					id: notificationId,
 					title: "   ",
-				})
+				}),
 			).rejects.toThrowError("Notification title cannot be empty");
 		});
 
@@ -581,7 +621,9 @@ describe("Notifications", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const notificationId = await asUser.mutation(api.notifications.create, {
 				userId,
@@ -593,7 +635,7 @@ describe("Notifications", () => {
 			await expect(
 				asUser.mutation(api.notifications.update, {
 					id: notificationId,
-				})
+				}),
 			).rejects.toThrowError("No valid updates provided");
 		});
 	});

@@ -2,9 +2,10 @@
 // Pins R9's filter-adapter surface: timestamp fields are finally filterable
 // (the R7 backend operators become reachable), and rule summaries stay honest.
 // F1+F5 adds dotted related paths, which resolve through their terminal def.
+
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement, type ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { FilterAdapter } from "@/components/shared/filter-adapter";
 import { reportFilterAdapter } from "../report-filter-adapter";
 
@@ -15,7 +16,7 @@ vi.mock("@/components/ui/date-picker", () => ({
 		createElement(
 			"button",
 			{ onClick: () => onChange(new Date(2026, 7, 27)) },
-			"pick"
+			"pick",
 		),
 }));
 
@@ -29,7 +30,7 @@ function pickDate(adapter: FilterAdapter, field: string, operator: string) {
 			onChange: (value) => {
 				captured = value;
 			},
-		}) as ReactElement
+		}) as ReactElement,
 	);
 	fireEvent.click(screen.getByRole("button"));
 	cleanup();
@@ -60,7 +61,7 @@ describe("reportFilterAdapter", () => {
 			"less_than_or_equal",
 		]);
 		expect(adapter.operatorsFor("status").map((o) => o.value)).toContain(
-			"contains"
+			"contains",
 		);
 	});
 
@@ -97,13 +98,13 @@ describe("reportFilterAdapter — related paths", () => {
 			"is_not_empty",
 		]);
 		expect(adapter.operatorsFor("quoteId.total").map((o) => o.value)).toContain(
-			"greater_than"
+			"greater_than",
 		);
 		expect(adapter.defaultOperatorFor("quoteId.projectId.startDate")).toBe(
-			"before"
+			"before",
 		);
 		expect(adapter.valueDependsOnOperator("quoteId.projectId.startDate")).toBe(
-			true
+			true,
 		);
 		expect(adapter.valueDependsOnOperator("quoteId.status")).toBe(false);
 	});
@@ -113,16 +114,16 @@ describe("reportFilterAdapter — related paths", () => {
 		const field = "quoteId.projectId.startDate";
 		expect(pickDate(adapter, field, "before")).toBe(day);
 		expect(pickDate(adapter, field, "after")).toBe(
-			new Date(2026, 7, 27, 23, 59, 59, 999).getTime()
+			new Date(2026, 7, 27, 23, 59, 59, 999).getTime(),
 		);
 		expect(pickDate(adapter, field, "on")).toBe(
-			new Date(2026, 7, 27, 12).getTime()
+			new Date(2026, 7, 27, 12).getTime(),
 		);
 	});
 
 	it("labels and summarizes a dotted rule as a breadcrumb", () => {
 		expect(adapter.fieldLabel("quoteId.projectId.startDate")).toBe(
-			"Quote › Project › Start Date"
+			"Quote › Project › Start Date",
 		);
 		expect(adapter.fieldLabel("description")).toBe("Description");
 		expect(
@@ -130,7 +131,7 @@ describe("reportFilterAdapter — related paths", () => {
 				field: "quoteId.projectId.startDate",
 				operator: "after",
 				value: new Date(2026, 7, 27, 12).getTime(),
-			})
+			}),
 		).toBe("is after Aug 27, 2026");
 	});
 
@@ -139,12 +140,14 @@ describe("reportFilterAdapter — related paths", () => {
 		expect(adapter.defaultOperatorFor("quoteId.gone")).toBe("equals");
 		expect(adapter.defaultValueFor("quoteId.gone")).toBeUndefined();
 		expect(adapter.valueDependsOnOperator("quoteId.gone")).toBe(false);
-		expect(adapter.renderValue({
-			field: "quoteId.gone",
-			operator: "equals",
-			value: undefined,
-			onChange: () => {},
-		})).toBeNull();
+		expect(
+			adapter.renderValue({
+				field: "quoteId.gone",
+				operator: "equals",
+				value: undefined,
+				onChange: () => {},
+			}),
+		).toBeNull();
 		expect(adapter.fieldLabel("skuId.name")).toBe("skuId.name");
 	});
 });

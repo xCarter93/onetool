@@ -6,12 +6,13 @@
 // Idempotent per record — the by_org_type_entity lookup makes it safe to call
 // from overlapping paths. A future automation "celebrate" action should call
 // createCelebration directly (optionally overriding the flair line).
-import type { MutationCtx } from "../_generated/server";
+
 import type { Doc, Id } from "../_generated/dataModel";
-import { listMembershipsByOrg } from "./memberships";
-import { isAdminRole } from "./permissions";
-import { formatCurrency } from "./money";
+import type { MutationCtx } from "../_generated/server";
 import { enqueuePush } from "../push";
+import { listMembershipsByOrg } from "./memberships";
+import { formatCurrency } from "./money";
+import { isAdminRole } from "./permissions";
 
 type CelebrationKind = "quote_approved" | "payment_received";
 
@@ -64,7 +65,7 @@ async function createCelebration(
 		 * the payment they just recorded.
 		 */
 		actorUserId?: Id<"users">;
-	}
+	},
 ): Promise<void> {
 	const org = await ctx.db.get(opts.orgId);
 	if (!org || org.celebrationsEnabled === false) return;
@@ -76,7 +77,7 @@ async function createCelebration(
 			q
 				.eq("orgId", opts.orgId)
 				.eq("notificationType", opts.kind)
-				.eq("entityId", opts.entityId)
+				.eq("entityId", opts.entityId),
 		)
 		.first();
 	if (existing) return;
@@ -144,7 +145,7 @@ async function createCelebration(
 export async function celebrateQuoteApproved(
 	ctx: MutationCtx,
 	quote: Doc<"quotes">,
-	actorUserId?: Id<"users">
+	actorUserId?: Id<"users">,
 ): Promise<void> {
 	try {
 		const client = await ctx.db.get(quote.clientId);
@@ -177,7 +178,7 @@ export async function celebrateQuoteApproved(
 export async function celebrateInvoicePaid(
 	ctx: MutationCtx,
 	invoice: Doc<"invoices">,
-	actorUserId?: Id<"users">
+	actorUserId?: Id<"users">,
 ): Promise<void> {
 	try {
 		const client = await ctx.db.get(invoice.clientId);

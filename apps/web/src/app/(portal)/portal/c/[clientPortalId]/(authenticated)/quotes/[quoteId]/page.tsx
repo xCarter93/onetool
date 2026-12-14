@@ -1,10 +1,9 @@
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { fetchQuery } from "convex/nextjs";
 import { notFound, redirect } from "next/navigation";
-
+import { QuoteDetailIsland } from "@/components/portal/quotes/quote-detail-island";
 import { readSessionCookie } from "@/lib/portal/cookie";
 import { quoteIdFromParam } from "@/lib/portal/quotes/ids";
-import { QuoteDetailIsland } from "@/components/portal/quotes/quote-detail-island";
 
 export default async function QuoteDetailPage({
 	params,

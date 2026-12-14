@@ -1,9 +1,8 @@
 "use client";
 
-import { Info, Check, Circle } from "lucide-react";
-import type { EntityType } from "@/types/csv-import";
-import { CLIENT_SCHEMA_FIELDS, PROJECT_SCHEMA_FIELDS } from "@/types/csv-import";
+import { Check, Circle, Info } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { Button } from "@/components/ui/button";
 import {
 	Drawer,
 	DrawerContent,
@@ -12,7 +11,11 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from "@/components/ui/drawer";
-import { Button } from "@/components/ui/button";
+import type { EntityType } from "@/types/csv-import";
+import {
+	CLIENT_SCHEMA_FIELDS,
+	PROJECT_SCHEMA_FIELDS,
+} from "@/types/csv-import";
 
 function getSchemaFields(entityType: EntityType) {
 	const schemaFields =
@@ -123,10 +126,20 @@ function SchemaGuideContent({ entityType }: { entityType: EntityType }) {
 				<AlertTitle>Tips for your CSV file</AlertTitle>
 				<AlertDescription>
 					<ul className="space-y-1">
-						<li>• Column headers should match the field names above (case-insensitive)</li>
-						<li>• For list fields like tags, separate values with commas, semicolons, or pipes</li>
-						<li>• Missing required fields will use sensible defaults when possible</li>
-						<li>• Our AI will attempt to map similar column names automatically</li>
+						<li>
+							• Column headers should match the field names above
+							(case-insensitive)
+						</li>
+						<li>
+							• For list fields like tags, separate values with commas,
+							semicolons, or pipes
+						</li>
+						<li>
+							• Missing required fields will use sensible defaults when possible
+						</li>
+						<li>
+							• Our AI will attempt to map similar column names automatically
+						</li>
 					</ul>
 				</AlertDescription>
 			</Alert>
@@ -142,7 +155,9 @@ interface CsvSchemaGuideDrawerProps {
  * A right-side drawer holding the CSV column reference. The trigger is a subtle
  * button meant to live in the import wizard header.
  */
-export function CsvSchemaGuideDrawer({ entityType }: CsvSchemaGuideDrawerProps) {
+export function CsvSchemaGuideDrawer({
+	entityType,
+}: CsvSchemaGuideDrawerProps) {
 	const { requiredFields, optionalFields } = getSchemaFields(entityType);
 	const entityLabel = entityType === "clients" ? "Clients" : "Projects";
 

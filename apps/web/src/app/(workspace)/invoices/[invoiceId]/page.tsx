@@ -1,28 +1,24 @@
 "use client";
 
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type {
+	Id,
+	Id as StorageId,
+} from "@onetool/backend/convex/_generated/dataModel";
 import { deriveInvoiceStatus } from "@onetool/backend/convex/lib/invoiceLateness";
-import { calculateRecurringPaymentSchedule } from "@onetool/backend/convex/lib/recurringPaymentRules";
 import {
 	isPayableRow,
 	refundedAmountOf,
 	remainingBalance,
 } from "@onetool/backend/convex/lib/paymentInsights";
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useOrgToday } from "@/hooks/use-org-today";
-import { useClientSendMeter } from "@/hooks/use-client-send-meter";
-import { useParams } from "next/navigation";
+import { calculateRecurringPaymentSchedule } from "@onetool/backend/convex/lib/recurringPaymentRules";
+import { useMutation, useQuery } from "convex/react";
+import { CalendarClock, Undo2 } from "lucide-react";
 import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useToast } from "@/hooks/use-toast";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import type { Id as StorageId } from "@onetool/backend/convex/_generated/dataModel";
-import { useState, useMemo, useCallback, useRef } from "react";
-import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
-import { EntityEmailModal } from "@/components/shared/email/entity-email-modal";
-import { buildInvoicePdfBlob } from "./components/build-invoice-pdf-blob";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import { useParams } from "next/navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { PermissionGate } from "@/components/domain/permission-gate";
 import {
 	Alert,
 	AlertAction,
@@ -30,16 +26,22 @@ import {
 	AlertTitle,
 } from "@/components/reui/alert";
 import { Frame, FramePanel } from "@/components/reui/frame";
+import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
+import { EntityEmailModal } from "@/components/shared/email/entity-email-modal";
 import { Button } from "@/components/ui/button";
-import { CalendarClock, Undo2 } from "lucide-react";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useClientSendMeter } from "@/hooks/use-client-send-meter";
+import { useOrgToday } from "@/hooks/use-org-today";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { formatCalendarDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/money";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
+import { PaymentsConfigurationModal } from "../components/payments-configuration-modal";
+import { buildInvoicePdfBlob } from "./components/build-invoice-pdf-blob";
 import { InvoiceDetailHeader } from "./components/invoice-detail-header";
 import { InvoiceDetailTabs } from "./components/invoice-detail-tabs";
-import { PaymentsConfigurationModal } from "../components/payments-configuration-modal";
-import { convexErrorMessage } from "@/lib/convex-error";
 
 type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
 
@@ -196,8 +198,8 @@ function InvoiceDetailPageContent() {
 	// after the newest document was stored. No stamp means nothing to compare.
 	const isPdfStale = Boolean(
 		latestDocument &&
-		invoice?.contentUpdatedAt !== undefined &&
-		invoice.contentUpdatedAt > latestDocument.generatedAt,
+			invoice?.contentUpdatedAt !== undefined &&
+			invoice.contentUpdatedAt > latestDocument.generatedAt,
 	);
 	const recurringScheduleNeedsReview = useMemo(() => {
 		if (!invoice?.recurringPaymentRule || invoice.paymentScheduleIsCustom)

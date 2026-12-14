@@ -4,8 +4,9 @@
 // PORTAL_JWT_ISSUER must be set separately (the public origin that serves /.well-known/portal-jwks.json).
 //
 // Run: pnpm tsx scripts/generate-portal-jwt-keys.ts
-import { generateKeyPair, exportPKCS8, exportJWK } from "jose";
+
 import { randomUUID } from "crypto";
+import { exportJWK, exportPKCS8, generateKeyPair } from "jose";
 
 // Wrapped in an async IIFE because the repo root package.json is CJS;
 // tsx transpiles top-level await to CJS and fails. The IIFE preserves

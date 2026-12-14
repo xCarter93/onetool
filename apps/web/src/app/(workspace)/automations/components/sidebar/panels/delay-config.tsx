@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { Input } from "@/components/ui/input";
 import {
 	Select,
@@ -11,30 +12,26 @@ import {
 } from "@/components/ui/select";
 import {
 	DELAY_UNIT_MS,
-	MAX_DELAY_MS,
 	type DelayNodeConfig,
 	type DelayUntilNodeConfig,
+	MAX_DELAY_MS,
 	type WorkflowNode,
 } from "../../../lib/node-types";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { ValueInput } from "./value-input";
 
-const DELAY_UNIT_OPTIONS: { value: DelayNodeConfig["unit"]; label: string }[] = [
-	{ value: "minutes", label: "Minutes" },
-	{ value: "hours", label: "Hours" },
-	{ value: "days", label: "Days" },
-];
+const DELAY_UNIT_OPTIONS: { value: DelayNodeConfig["unit"]; label: string }[] =
+	[
+		{ value: "minutes", label: "Minutes" },
+		{ value: "hours", label: "Hours" },
+		{ value: "days", label: "Days" },
+	];
 
 function defaultDelayConfig(): DelayNodeConfig {
 	return { kind: "delay", amount: 1, unit: "days" };
 }
 
-export function DelayConfig({
-	nodeId,
-	nodes,
-	onNodeChange,
-}: ConfigPanelProps) {
+export function DelayConfig({ nodeId, nodes, onNodeChange }: ConfigPanelProps) {
 	const node = nodeId ? nodes.find((item) => item.id === nodeId) : undefined;
 
 	if (!nodeId || !node || node.type !== "delay") {
@@ -45,7 +42,8 @@ export function DelayConfig({
 		);
 	}
 
-	const config: DelayNodeConfig = (node.config as DelayNodeConfig | undefined) ?? defaultDelayConfig();
+	const config: DelayNodeConfig =
+		(node.config as DelayNodeConfig | undefined) ?? defaultDelayConfig();
 	const maxForUnit = Math.floor(MAX_DELAY_MS / DELAY_UNIT_MS[config.unit]);
 
 	const commit = (next: DelayNodeConfig) => {
@@ -54,10 +52,12 @@ export function DelayConfig({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
-					<PanelField label="Wait for" helper={`Up to ${maxForUnit} ${config.unit}.`}>
+					<PanelField
+						label="Wait for"
+						helper={`Up to ${maxForUnit} ${config.unit}.`}
+					>
 						<div className="flex items-center gap-2">
 							<Input
 								type="number"
@@ -65,7 +65,8 @@ export function DelayConfig({
 								className="flex-1"
 								value={config.amount}
 								onChange={(e) => {
-									const amount = e.target.value === "" ? 1 : Number(e.target.value);
+									const amount =
+										e.target.value === "" ? 1 : Number(e.target.value);
 									commit({ ...config, amount });
 								}}
 							/>
@@ -90,7 +91,6 @@ export function DelayConfig({
 					</PanelField>
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }
@@ -117,8 +117,11 @@ export function DelayUntilConfig({
 	}
 
 	const config: DelayUntilNodeConfig =
-		(node.config as DelayUntilNodeConfig | undefined) ?? defaultDelayUntilConfig();
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+		(node.config as DelayUntilNodeConfig | undefined) ??
+		defaultDelayUntilConfig();
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 
 	const commit = (next: DelayUntilNodeConfig) => {
 		onNodeChange(nodeId, { config: next } as Partial<WorkflowNode>);
@@ -126,7 +129,6 @@ export function DelayUntilConfig({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
 					<PanelField
@@ -145,7 +147,6 @@ export function DelayUntilConfig({
 					</PanelField>
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }

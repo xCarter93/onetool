@@ -1,14 +1,14 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	automationToReactFlow,
+	type EditorNode,
+	isTerminalId,
+	RF_EDGE_TYPES,
+	RF_NODE_TYPES,
 	reactFlowToFlatArray,
 	serializeEditorNodes,
 	TRIGGER_NODE_ID,
 	TRIGGER_PLACEHOLDER_ID,
-	RF_NODE_TYPES,
-	RF_EDGE_TYPES,
-	isTerminalId,
-	type EditorNode,
 } from "./flow-adapter";
 import type {
 	ActionNodeConfig,
@@ -31,9 +31,7 @@ const updateStatusAction = (newStatus: string): ActionNodeConfig => ({
 	action: {
 		type: "update_fields",
 		target: "self",
-		fields: [
-			{ field: "status", value: { kind: "static", value: newStatus } },
-		],
+		fields: [{ field: "status", value: { kind: "static", value: newStatus } }],
 	},
 });
 
@@ -42,9 +40,7 @@ const updateClientStatusAction = (newStatus: string): ActionNodeConfig => ({
 	action: {
 		type: "update_fields",
 		target: { related: "client" },
-		fields: [
-			{ field: "status", value: { kind: "static", value: newStatus } },
-		],
+		fields: [{ field: "status", value: { kind: "static", value: newStatus } }],
 	},
 });
 
@@ -54,7 +50,13 @@ const statusEqualsCondition = (value: string): ConditionNodeConfig => ({
 	groups: [
 		{
 			logic: "and",
-			rules: [{ field: "status", operator: "equals", value: { kind: "static", value } }],
+			rules: [
+				{
+					field: "status",
+					operator: "equals",
+					value: { kind: "static", value },
+				},
+			],
 		},
 	],
 });
@@ -75,7 +77,9 @@ describe("flow-adapter", () => {
 		expect(result.nodes).toHaveLength(2);
 		expect(result.nodes[0].id).toBe(TRIGGER_NODE_ID);
 		expect(result.nodes[0].type).toBe("triggerNode");
-		expect((result.nodes[0].data as { trigger: TriggerConfig }).trigger).toEqual(trigger);
+		expect(
+			(result.nodes[0].data as { trigger: TriggerConfig }).trigger,
+		).toEqual(trigger);
 	});
 
 	it("converts single action node to RF format", () => {
@@ -153,8 +157,12 @@ describe("flow-adapter", () => {
 		const result = automationToReactFlow(trigger, nodes);
 
 		// Find branch edges from c1
-		const yesEdge = result.edges.find((e) => e.source === "c1" && e.target === "a1");
-		const noEdge = result.edges.find((e) => e.source === "c1" && e.target === "a2");
+		const yesEdge = result.edges.find(
+			(e) => e.source === "c1" && e.target === "a1",
+		);
+		const noEdge = result.edges.find(
+			(e) => e.source === "c1" && e.target === "a2",
+		);
 
 		expect(yesEdge).toBeDefined();
 		expect(yesEdge!.type).toBe(RF_EDGE_TYPES.branchLabel);
@@ -184,7 +192,9 @@ describe("flow-adapter", () => {
 		expect(result.nodes).toHaveLength(1);
 		expect(result.nodes[0].id).toBe("a1");
 		expect(result.nodes[0].type).toBe("action");
-		expect(result.nodes[0].config).toEqual((originalNodes[0] as WorkflowNode).config);
+		expect(result.nodes[0].config).toEqual(
+			(originalNodes[0] as WorkflowNode).config,
+		);
 		// Single node has no outgoing pointer
 		expect(result.nodes[0].nextNodeId).toBeUndefined();
 		expect(result.nodes[0].elseNodeId).toBeUndefined();
@@ -232,7 +242,10 @@ describe("flow-adapter", () => {
 	});
 
 	it("round-trips complex graph preserving all structure", () => {
-		const trigger = makeTrigger({ objectType: "project", toStatus: "completed" });
+		const trigger = makeTrigger({
+			objectType: "project",
+			toStatus: "completed",
+		});
 		const originalNodes: EditorNode[] = [
 			{
 				id: "c1",
@@ -305,12 +318,20 @@ describe("flow-adapter", () => {
 				elseNodeId: "a2",
 			},
 			{ id: "a1", type: "action", config: updateStatusAction("done") },
-			{ id: "a2", type: "action", config: updateClientStatusAction("inactive") },
+			{
+				id: "a2",
+				type: "action",
+				config: updateClientStatusAction("inactive"),
+			},
 		];
 
 		const result = automationToReactFlow(trigger, nodes);
-		const yesEdge = result.edges.find((e) => e.source === "c1" && e.target === "a1");
-		const noEdge = result.edges.find((e) => e.source === "c1" && e.target === "a2");
+		const yesEdge = result.edges.find(
+			(e) => e.source === "c1" && e.target === "a1",
+		);
+		const noEdge = result.edges.find(
+			(e) => e.source === "c1" && e.target === "a2",
+		);
 
 		expect(yesEdge!.data?.branchType).toBe("yes");
 		expect(noEdge!.data?.branchType).toBe("no");
@@ -326,12 +347,20 @@ describe("flow-adapter", () => {
 				nextNodeId: "a1",
 			},
 			{ id: "b1", type: "action", config: updateStatusAction("done") },
-			{ id: "a1", type: "action", config: updateClientStatusAction("inactive") },
+			{
+				id: "a1",
+				type: "action",
+				config: updateClientStatusAction("inactive"),
+			},
 		];
 
 		const result = automationToReactFlow(trigger, nodes);
-		const eachEdge = result.edges.find((e) => e.source === "loop1" && e.target === "b1");
-		const afterEdge = result.edges.find((e) => e.source === "loop1" && e.target === "a1");
+		const eachEdge = result.edges.find(
+			(e) => e.source === "loop1" && e.target === "b1",
+		);
+		const afterEdge = result.edges.find(
+			(e) => e.source === "loop1" && e.target === "a1",
+		);
 
 		expect(eachEdge!.data?.branchType).toBe("each");
 		expect(afterEdge!.data?.branchType).toBe("after");
@@ -346,11 +375,17 @@ describe("flow-adapter", () => {
 				config: updateStatusAction("done"),
 				nextNodeId: "a2",
 			},
-			{ id: "a2", type: "action", config: updateClientStatusAction("inactive") },
+			{
+				id: "a2",
+				type: "action",
+				config: updateClientStatusAction("inactive"),
+			},
 		];
 
 		const result = automationToReactFlow(trigger, nodes);
-		const chainEdge = result.edges.find((e) => e.source === "a1" && e.target === "a2");
+		const chainEdge = result.edges.find(
+			(e) => e.source === "a1" && e.target === "a2",
+		);
 		expect(chainEdge!.data?.branchType).toBe("next");
 		expect(chainEdge!.type).toBe(RF_EDGE_TYPES.straight);
 	});
@@ -362,7 +397,9 @@ describe("flow-adapter", () => {
 		];
 
 		const result = automationToReactFlow(trigger, nodes);
-		const triggerEdge = result.edges.find((e) => e.source === TRIGGER_NODE_ID && e.target === "a1");
+		const triggerEdge = result.edges.find(
+			(e) => e.source === TRIGGER_NODE_ID && e.target === "a1",
+		);
 		expect(triggerEdge!.data?.branchType).toBe("next");
 		expect(triggerEdge!.type).toBe(RF_EDGE_TYPES.straight);
 	});
@@ -380,7 +417,7 @@ describe("flow-adapter", () => {
 
 		const result = automationToReactFlow(trigger, nodes);
 		const ghostEdges = result.edges.filter(
-			(e) => e.data?.ghostTarget === true && e.source === "c1"
+			(e) => e.data?.ghostTarget === true && e.source === "c1",
 		);
 		expect(ghostEdges).toHaveLength(2);
 
@@ -393,7 +430,9 @@ describe("flow-adapter", () => {
 		expect(noGhost!.target).toBe("__ghost__c1-no");
 
 		// Ghost cards render as nodes but never serialize.
-		expect(result.nodes.filter((n) => n.id.startsWith("__ghost__"))).toHaveLength(2);
+		expect(
+			result.nodes.filter((n) => n.id.startsWith("__ghost__")),
+		).toHaveLength(2);
 	});
 
 	it("edge IDs include sourceHandle for condition branches", () => {
@@ -407,12 +446,20 @@ describe("flow-adapter", () => {
 				elseNodeId: "a2",
 			},
 			{ id: "a1", type: "action", config: updateStatusAction("done") },
-			{ id: "a2", type: "action", config: updateClientStatusAction("inactive") },
+			{
+				id: "a2",
+				type: "action",
+				config: updateClientStatusAction("inactive"),
+			},
 		];
 
 		const result = automationToReactFlow(trigger, nodes);
-		const yesEdge = result.edges.find((e) => e.source === "c1" && e.target === "a1");
-		const noEdge = result.edges.find((e) => e.source === "c1" && e.target === "a2");
+		const yesEdge = result.edges.find(
+			(e) => e.source === "c1" && e.target === "a1",
+		);
+		const noEdge = result.edges.find(
+			(e) => e.source === "c1" && e.target === "a2",
+		);
 
 		expect(yesEdge!.id).toContain("-yes-");
 		expect(noEdge!.id).toContain("-no-");
@@ -429,7 +476,11 @@ describe("flow-adapter", () => {
 				nextNodeId: "a1",
 			},
 			{ id: "b1", type: "action", config: updateStatusAction("done") },
-			{ id: "a1", type: "action", config: updateClientStatusAction("inactive") },
+			{
+				id: "a1",
+				type: "action",
+				config: updateClientStatusAction("inactive"),
+			},
 		];
 
 		const rf = automationToReactFlow(trigger, originalNodes);
@@ -465,7 +516,11 @@ describe("flow-adapter", () => {
 				nextNodeId: "b2",
 			},
 			{ id: "b2", type: "action", config: updateClientStatusAction("active") },
-			{ id: "after1", type: "action", config: updateClientStatusAction("inactive") },
+			{
+				id: "after1",
+				type: "action",
+				config: updateClientStatusAction("inactive"),
+			},
 		];
 
 		const rf = automationToReactFlow(trigger, originalNodes);
@@ -511,7 +566,7 @@ describe("flow-adapter", () => {
 		const mergeNode = result.nodes.find((n) => n.id === "__merge__cond1");
 		expect(mergeNode?.type).toBe("mergeNode");
 		const mergeIns = result.edges.filter(
-			(e) => e.data?.branchType === "merge_in"
+			(e) => e.data?.branchType === "merge_in",
 		);
 		expect(mergeIns.map((e) => e.source).sort()).toEqual([
 			"__ghost__cond1-no",
@@ -520,7 +575,9 @@ describe("flow-adapter", () => {
 		expect(mergeIns.every((e) => e.target === "__merge__cond1")).toBe(true);
 
 		// …and the loop-back departs from the merge, not a branch terminal.
-		const loopBackEdge = result.edges.find((e) => e.data?.branchType === "loop_back");
+		const loopBackEdge = result.edges.find(
+			(e) => e.data?.branchType === "loop_back",
+		);
 		expect(loopBackEdge).toBeDefined();
 		expect(loopBackEdge!.source).toBe("__merge__cond1");
 		expect(loopBackEdge!.target).toBe("loop1");
@@ -545,7 +602,11 @@ describe("flow-adapter", () => {
 			},
 			{ id: "act1", type: "action", config: updateStatusAction("done") },
 			{ id: "chain1", type: "action", config: updateStatusAction("done") },
-			{ id: "after1", type: "action", config: updateClientStatusAction("active") },
+			{
+				id: "after1",
+				type: "action",
+				config: updateClientStatusAction("active"),
+			},
 		];
 
 		const rf = automationToReactFlow(trigger, nodes);
@@ -578,20 +639,24 @@ describe("flow-adapter", () => {
 
 	it("gives a top-level condition a merge dot with an insertable continuation stub", () => {
 		const rf = automationToReactFlow(makeTrigger(), [
-			{ id: "condTop", type: "condition", config: statusEqualsCondition("active") },
+			{
+				id: "condTop",
+				type: "condition",
+				config: statusEqualsCondition("active"),
+			},
 		]);
 		// Merges are universal: every condition converges, and with no
 		// mergeNodeId chain the dot carries an insertable "+" stub whose
 		// insert writes the condition's continuation.
 		expect(rf.nodes.find((n) => n.id === "__merge__condTop")).toBeDefined();
 		expect(
-			rf.edges.filter((e) => e.data?.branchType === "merge_in")
+			rf.edges.filter((e) => e.data?.branchType === "merge_in"),
 		).toHaveLength(2);
 		const stubEdge = rf.edges.find(
 			(e) =>
 				e.source === "__merge__condTop" &&
 				e.data?.isTerminal &&
-				e.data?.branchType === "merge"
+				e.data?.branchType === "merge",
 		);
 		expect(stubEdge).toBeDefined();
 	});
@@ -610,7 +675,7 @@ describe("flow-adapter", () => {
 
 		// Dot → chain head is a real, insertable edge (branchType "merge").
 		const mergeOut = rf.edges.find(
-			(e) => e.source === "__merge__cond1" && e.target === "after1"
+			(e) => e.source === "__merge__cond1" && e.target === "after1",
 		);
 		expect(mergeOut?.data?.branchType).toBe("merge");
 		// The chain head is NOT the root (it's referenced via mergeNodeId).
@@ -650,7 +715,7 @@ describe("flow-adapter", () => {
 		]);
 		expect(rf2.nodes.find((n) => n.id.startsWith("__merge__"))).toBeUndefined();
 		expect(
-			rf2.edges.find((e) => e.data?.branchType === "loop_back")
+			rf2.edges.find((e) => e.data?.branchType === "loop_back"),
 		).toBeUndefined();
 
 		// Every emitted edge must resolve to a real node — React Flow silently
@@ -695,7 +760,12 @@ describe("flow-adapter", () => {
 
 	it("filters merge dots and their connectors from the save path", () => {
 		const nodes: EditorNode[] = [
-			{ id: "loop1", type: "loop", bodyStartNodeId: "cond1", nextNodeId: "after1" },
+			{
+				id: "loop1",
+				type: "loop",
+				bodyStartNodeId: "cond1",
+				nextNodeId: "after1",
+			},
 			{
 				id: "cond1",
 				type: "condition",
@@ -703,13 +773,21 @@ describe("flow-adapter", () => {
 				nextNodeId: "a1",
 			},
 			{ id: "a1", type: "action", config: updateStatusAction("done") },
-			{ id: "after1", type: "action", config: updateClientStatusAction("active") },
+			{
+				id: "after1",
+				type: "action",
+				config: updateClientStatusAction("active"),
+			},
 		];
 		const rf = automationToReactFlow(makeTrigger(), nodes);
 		const result = reactFlowToFlatArray(rf.nodes, rf.edges);
 
-		expect(result.nodes.find((n) => n.id.startsWith("__merge__"))).toBeUndefined();
-		expect(result.nodes.find((n) => n.id.startsWith("__ghost__"))).toBeUndefined();
+		expect(
+			result.nodes.find((n) => n.id.startsWith("__merge__")),
+		).toBeUndefined();
+		expect(
+			result.nodes.find((n) => n.id.startsWith("__ghost__")),
+		).toBeUndefined();
 		expect(result.nodes).toHaveLength(4);
 		const cond = result.nodes.find((n) => n.id === "cond1");
 		expect(cond!.nextNodeId).toBe("a1");
@@ -727,14 +805,14 @@ describe("flow-adapter", () => {
 		expect(RF_EDGE_TYPES.afterLast).toBe("afterLastEdge");
 		expect(RF_EDGE_TYPES.mergeIn).toBe("mergeInEdge");
 		// plusButton should not exist
-		expect((RF_EDGE_TYPES as Record<string, string>).plusButton).toBeUndefined();
+		expect(
+			(RF_EDGE_TYPES as Record<string, string>).plusButton,
+		).toBeUndefined();
 	});
 
 	it("filters out placeholder nodes when serializing", () => {
 		const trigger = makeTrigger();
-		const nodes: EditorNode[] = [
-			{ id: "p1", type: "placeholder" },
-		];
+		const nodes: EditorNode[] = [{ id: "p1", type: "placeholder" }];
 
 		const rf = automationToReactFlow(trigger, nodes);
 		const result = reactFlowToFlatArray(rf.nodes, rf.edges);
@@ -756,7 +834,11 @@ describe("flow-adapter", () => {
 
 		const result = reactFlowToFlatArray(rf.nodes, rf.edges);
 		expect(result.nodes).toHaveLength(1);
-		expect(result.nodes[0].config).toEqual({ kind: "delay", amount: 2, unit: "hours" });
+		expect(result.nodes[0].config).toEqual({
+			kind: "delay",
+			amount: 2,
+			unit: "hours",
+		});
 	});
 
 	it("round-trips a delay_until node's config without data loss", () => {
@@ -765,12 +847,17 @@ describe("flow-adapter", () => {
 			{
 				id: "du1",
 				type: "delay_until",
-				config: { kind: "delay_until", until: { kind: "static", value: "2026-01-01" } },
+				config: {
+					kind: "delay_until",
+					until: { kind: "static", value: "2026-01-01" },
+				},
 			},
 		];
 
 		const rf = automationToReactFlow(trigger, nodes);
-		expect(rf.nodes.find((n) => n.id === "du1")!.type).toBe(RF_NODE_TYPES.delay_until);
+		expect(rf.nodes.find((n) => n.id === "du1")!.type).toBe(
+			RF_NODE_TYPES.delay_until,
+		);
 
 		const result = reactFlowToFlatArray(rf.nodes, rf.edges);
 		expect(result.nodes).toHaveLength(1);
@@ -814,7 +901,11 @@ describe("derived layout integration", () => {
 			nextNodeId: "after1",
 		},
 		{ id: "b1", type: "action", config: updateStatusAction("done") },
-		{ id: "after1", type: "action", config: updateClientStatusAction("active") },
+		{
+			id: "after1",
+			type: "action",
+			config: updateClientStatusAction("active"),
+		},
 	];
 
 	it("emits a loop container node behind each loop and stamps edge route hints", () => {
@@ -842,17 +933,19 @@ describe("derived layout integration", () => {
 		// Route hints: After-Last hugs the container's right, loop-back its left.
 		const afterEdge = rf.edges.find((e) => e.data?.branchType === "after");
 		expect(afterEdge?.data?.routeRightX).toBeGreaterThan(
-			container!.position.x + data.width
+			container!.position.x + data.width,
 		);
-		const loopBackEdge = rf.edges.find((e) => e.data?.branchType === "loop_back");
+		const loopBackEdge = rf.edges.find(
+			(e) => e.data?.branchType === "loop_back",
+		);
 		expect(loopBackEdge?.data?.routeLeftX).toBeGreaterThanOrEqual(
-			container!.position.x
+			container!.position.x,
 		);
 
 		// Containers are frontend-only: filtered from the save path.
 		const result = reactFlowToFlatArray(rf.nodes, rf.edges);
 		expect(
-			result.nodes.find((n) => n.id.startsWith("__container__"))
+			result.nodes.find((n) => n.id.startsWith("__container__")),
 		).toBeUndefined();
 		expect(result.nodes).toHaveLength(3);
 	});
@@ -884,33 +977,41 @@ describe("derived layout integration", () => {
 				config: { kind: "loop", sourceNodeId: "fetch1" },
 				bodyStartNodeId: "cond1",
 			},
-			{ id: "cond1", type: "condition", config: statusEqualsCondition("active") },
+			{
+				id: "cond1",
+				type: "condition",
+				config: statusEqualsCondition("active"),
+			},
 		];
 		const rf = automationToReactFlow(makeTrigger(), nodes);
 
 		// Both empty branches render ghost "Choose a step" cards that flow
 		// onward into the merge dot — no "↩ Next item" marker needed on either.
 		const yesEdge = rf.edges.find(
-			(e) => e.data?.branchType === "yes" && e.data?.ghostTarget
+			(e) => e.data?.branchType === "yes" && e.data?.ghostTarget,
 		);
 		const noEdge = rf.edges.find(
-			(e) => e.data?.branchType === "no" && e.data?.ghostTarget
+			(e) => e.data?.branchType === "no" && e.data?.ghostTarget,
 		);
 		expect(yesEdge?.target).toBe("__ghost__cond1-yes");
 		expect(noEdge?.target).toBe("__ghost__cond1-no");
 		expect(yesEdge?.data?.impliedNextItem).toBeUndefined();
 		expect(noEdge?.data?.impliedNextItem).toBeUndefined();
 		expect(
-			rf.edges.filter((e) => e.data?.branchType === "merge_in")
+			rf.edges.filter((e) => e.data?.branchType === "merge_in"),
 		).toHaveLength(2);
 
 		// Outside a loop, a dangling branch just ends the run — ghost card,
 		// no merge, no marker.
 		const rf2 = automationToReactFlow(makeTrigger(), [
-			{ id: "condTop", type: "condition", config: statusEqualsCondition("active") },
+			{
+				id: "condTop",
+				type: "condition",
+				config: statusEqualsCondition("active"),
+			},
 		]);
 		const topNo = rf2.edges.find(
-			(e) => e.data?.branchType === "no" && e.data?.ghostTarget
+			(e) => e.data?.branchType === "no" && e.data?.ghostTarget,
 		);
 		expect(topNo).toBeDefined();
 		expect(topNo?.data?.impliedNextItem).toBeUndefined();
@@ -953,7 +1054,7 @@ describe("derived layout integration", () => {
 
 		// A top-level (non-nested) loop's dangling After-Last gets no marker.
 		const afterStub = rf.edges.find(
-			(e) => e.data?.branchType === "after" && e.data?.isTerminal
+			(e) => e.data?.branchType === "after" && e.data?.isTerminal,
 		);
 		expect(afterStub?.data?.impliedNextItem).toBeUndefined();
 	});

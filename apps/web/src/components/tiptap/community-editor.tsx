@@ -1,32 +1,41 @@
 "use client";
 
-import { useEditor, EditorContent, type JSONContent, type Editor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
+import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import {
+	type Editor,
+	EditorContent,
+	type JSONContent,
+	useEditor,
+} from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
+import {
 	Bold,
-	Italic,
 	Heading1,
 	Heading2,
 	Heading3,
+	Image as ImageIcon,
+	Italic,
+	Link as LinkIcon,
 	List,
 	ListOrdered,
-	Link as LinkIcon,
-	Image as ImageIcon,
-	Undo,
-	Redo,
-	Quote,
 	Minus,
+	Quote,
+	Redo,
+	Undo,
 	X,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useCallback, useEffect, useState } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface CommunityEditorProps {
 	content?: JSONContent;
@@ -93,7 +102,7 @@ export function CommunityEditor({
 				class: cn(
 					"tiptap-editor",
 					"max-w-none focus:outline-none",
-					"min-h-[300px] p-4"
+					"min-h-[300px] p-4",
 				),
 			},
 		},
@@ -108,7 +117,11 @@ export function CommunityEditor({
 			const contentStr = JSON.stringify(content);
 			const currentStr = JSON.stringify(currentContent);
 
-			if (contentStr !== currentStr && content.content && content.content.length > 0) {
+			if (
+				contentStr !== currentStr &&
+				content.content &&
+				content.content.length > 0
+			) {
 				// emitUpdate defaults to true in TipTap v3 (it was false in v2).
 				// Loading a document normalizes it — default attrs get filled in — so
 				// an emit here hands the parent JSON that differs from what it just
@@ -118,32 +131,45 @@ export function CommunityEditor({
 		}
 	}, [editor, content]);
 
-	const setLink = useCallback((url: string) => {
-		if (!editor) return;
+	const setLink = useCallback(
+		(url: string) => {
+			if (!editor) return;
 
-		if (url === "") {
-			editor.chain().focus().extendMarkRange("link").unsetLink().run();
-			return;
-		}
+			if (url === "") {
+				editor.chain().focus().extendMarkRange("link").unsetLink().run();
+				return;
+			}
 
-		// Ensure URL has protocol
-		const formattedUrl = url.startsWith("http://") || url.startsWith("https://")
-			? url
-			: `https://${url}`;
+			// Ensure URL has protocol
+			const formattedUrl =
+				url.startsWith("http://") || url.startsWith("https://")
+					? url
+					: `https://${url}`;
 
-		editor.chain().focus().extendMarkRange("link").setLink({ href: formattedUrl }).run();
-	}, [editor]);
+			editor
+				.chain()
+				.focus()
+				.extendMarkRange("link")
+				.setLink({ href: formattedUrl })
+				.run();
+		},
+		[editor],
+	);
 
-	const setImage = useCallback((url: string) => {
-		if (!editor || !url) return;
+	const setImage = useCallback(
+		(url: string) => {
+			if (!editor || !url) return;
 
-		// Ensure URL has protocol
-		const formattedUrl = url.startsWith("http://") || url.startsWith("https://")
-			? url
-			: `https://${url}`;
+			// Ensure URL has protocol
+			const formattedUrl =
+				url.startsWith("http://") || url.startsWith("https://")
+					? url
+					: `https://${url}`;
 
-		editor.chain().focus().setImage({ src: formattedUrl }).run();
-	}, [editor]);
+			editor.chain().focus().setImage({ src: formattedUrl }).run();
+		},
+		[editor],
+	);
 
 	if (!editor) return null;
 
@@ -151,15 +177,11 @@ export function CommunityEditor({
 		<div
 			className={cn(
 				"border border-border rounded-xl overflow-hidden bg-background",
-				className
+				className,
 			)}
 		>
 			{editable && (
-				<Toolbar
-					editor={editor}
-					onSetLink={setLink}
-					onSetImage={setImage}
-				/>
+				<Toolbar editor={editor} onSetLink={setLink} onSetImage={setImage} />
 			)}
 			<EditorContent editor={editor} />
 			<style jsx global>{`
@@ -380,13 +402,8 @@ function Toolbar({ editor, onSetLink, onSetImage }: ToolbarProps) {
 
 			<ToolbarDivider />
 
-			<LinkPopover
-				editor={editor}
-				onSetLink={onSetLink}
-			/>
-			<ImagePopover
-				onSetImage={onSetImage}
-			/>
+			<LinkPopover editor={editor} onSetLink={onSetLink} />
+			<ImagePopover onSetImage={onSetImage} />
 
 			<div className="flex-1" />
 
@@ -448,7 +465,7 @@ function LinkPopover({ editor, onSetLink }: LinkPopoverProps) {
 						className={cn(
 							"inline-flex items-center justify-center size-8 rounded-md transition-colors",
 							"text-muted-foreground hover:text-foreground hover:bg-muted/50",
-							isActive && "bg-muted text-foreground"
+							isActive && "bg-muted text-foreground",
 						)}
 						aria-label="Add Link"
 						aria-pressed={isActive}
@@ -533,7 +550,7 @@ function ImagePopover({ onSetImage }: ImagePopoverProps) {
 						type="button"
 						className={cn(
 							"inline-flex items-center justify-center size-8 rounded-md transition-colors",
-							"text-muted-foreground hover:text-foreground hover:bg-muted/50"
+							"text-muted-foreground hover:text-foreground hover:bg-muted/50",
 						)}
 						aria-label="Add Image"
 						title="Add Image"
@@ -545,7 +562,9 @@ function ImagePopover({ onSetImage }: ImagePopoverProps) {
 			<PopoverContent className="w-80" align="start">
 				<form onSubmit={handleSubmit} className="space-y-4">
 					<div className="flex items-center justify-between">
-						<h4 className="font-medium text-sm text-foreground">Insert Image</h4>
+						<h4 className="font-medium text-sm text-foreground">
+							Insert Image
+						</h4>
 						<button
 							type="button"
 							onClick={() => setOpen(false)}
@@ -612,7 +631,7 @@ function ToolbarButton({
 				"inline-flex items-center justify-center size-8 rounded-md transition-colors",
 				"text-muted-foreground hover:text-foreground hover:bg-muted/50",
 				"disabled:opacity-50 disabled:pointer-events-none",
-				active && "bg-muted text-foreground"
+				active && "bg-muted text-foreground",
 			)}
 			aria-label={title}
 			aria-pressed={active}
@@ -676,11 +695,7 @@ export function CommunityPageContent({
 		immediatelyRender: false, // Prevent SSR hydration mismatch
 		editorProps: {
 			attributes: {
-				class: cn(
-					"tiptap-content",
-					"max-w-none",
-					className
-				),
+				class: cn("tiptap-content", "max-w-none", className),
 			},
 		},
 	});

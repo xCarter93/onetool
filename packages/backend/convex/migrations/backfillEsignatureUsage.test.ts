@@ -4,8 +4,8 @@ import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { periodKeyFor } from "../lib/entitlements";
-import { setupConvexTest } from "../test.setup";
 import { createTestIdentity, createTestOrg } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 describe("backfillEsignatureUsage", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -57,26 +57,29 @@ describe("backfillEsignatureUsage", () => {
 				ctx.db
 					.query("planUsage")
 					.withIndex("by_org_meter_period", (q) =>
-						q.eq("orgId", orgId).eq("meter", "esignatures").eq("periodKey", periodKey)
+						q
+							.eq("orgId", orgId)
+							.eq("meter", "esignatures")
+							.eq("periodKey", periodKey),
 					)
-					.unique()
+					.unique(),
 			);
 
 		const first = await t.mutation(
 			internal.migrations.backfillEsignatureUsage.backfillEsignatureUsage,
-			{}
+			{},
 		);
 		expect(first).toEqual({ scanned: 1, seeded: 1, isDone: true });
 		expect(await readRow(org.orgId)).toMatchObject({ used: 2, bonus: 2 });
 
 		await t.mutation(
 			internal.migrations.backfillEsignatureUsage.backfillEsignatureUsage,
-			{}
+			{},
 		);
 		expect(await readRow(org.orgId)).toMatchObject({ used: 2, bonus: 2 });
 
 		const asOwner = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const mine = await asOwner.query(api.entitlements.getMine, {});
 		expect(mine.meters.find((m) => m.key === "esignatures")).toMatchObject({
@@ -99,7 +102,12 @@ describe("backfillEsignatureUsage", () => {
 				storageId,
 				generatedAt: now,
 				version: 1,
-				boldsign: { documentId: "bs_1", status: "Sent", sentTo: [], sentAt: now },
+				boldsign: {
+					documentId: "bs_1",
+					status: "Sent",
+					sentTo: [],
+					sentAt: now,
+				},
 			});
 			await ctx.db.insert("planUsage", {
 				orgId: created.orgId,
@@ -122,16 +130,19 @@ describe("backfillEsignatureUsage", () => {
 
 		await t.mutation(
 			internal.migrations.backfillEsignatureUsage.backfillEsignatureUsage,
-			{}
+			{},
 		);
 		const readRow = (orgId: Id<"organizations">) =>
 			t.run((ctx: { db: MutationCtx["db"] }) =>
 				ctx.db
 					.query("planUsage")
 					.withIndex("by_org_meter_period", (q) =>
-						q.eq("orgId", orgId).eq("meter", "esignatures").eq("periodKey", periodKey)
+						q
+							.eq("orgId", orgId)
+							.eq("meter", "esignatures")
+							.eq("periodKey", periodKey),
 					)
-					.unique()
+					.unique(),
 			);
 		expect(await readRow(org.orgId)).toMatchObject({ used: 3 });
 		expect(await readRow(orgWithNoDocs.orgId)).toMatchObject({ used: 1 });

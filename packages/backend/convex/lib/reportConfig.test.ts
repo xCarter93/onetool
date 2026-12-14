@@ -30,9 +30,13 @@ describe("configForGroupByKey — composite keys", () => {
 	});
 
 	it("invoices 'client' groups the same revenue by client with a top-10 limit", () => {
-		const { config, visualization } = configForGroupByKey("invoices", "client", {
-			visualization: { type: "bar" },
-		});
+		const { config, visualization } = configForGroupByKey(
+			"invoices",
+			"client",
+			{
+				visualization: { type: "bar" },
+			},
+		);
 		expect(config.groupBy).toBe("clientId");
 		expect(config.metric).toStrictEqual({ op: "sum", field: "total" });
 		expect(config.date?.field).toBe("paidAt");
@@ -96,7 +100,7 @@ describe("configForGroupByKey — composite keys", () => {
 					],
 				},
 				visualization: { type: "column" },
-			})
+			}),
 		).toThrowError(/no filter representation/);
 	});
 
@@ -104,7 +108,7 @@ describe("configForGroupByKey — composite keys", () => {
 		expect(
 			configForGroupByKey("quotes", "conversionRate", {
 				visualization: { type: "pie" },
-			}).config
+			}).config,
 		).toStrictEqual({
 			version: 2,
 			entityType: "quotes",
@@ -113,7 +117,7 @@ describe("configForGroupByKey — composite keys", () => {
 		expect(
 			configForGroupByKey("tasks", "completionRate", {
 				visualization: { type: "pie" },
-			}).config.metric
+			}).config.metric,
 		).toStrictEqual({ op: "ratio", ratioKey: "completionRate" });
 	});
 
@@ -152,13 +156,13 @@ describe("configForGroupByKey — plain registry keys", () => {
 	it("zero-fills tasks counted by status, but not other measures", () => {
 		expect(
 			configForGroupByKey("tasks", "status", { visualization: { type: "bar" } })
-				.config.includeEmptyValues
+				.config.includeEmptyValues,
 		).toBe(true);
 		expect(
 			configForGroupByKey("tasks", "status", {
 				metric: { op: "sum", field: "estimatedHours" },
 				visualization: { type: "bar" },
-			}).config.includeEmptyValues
+			}).config.includeEmptyValues,
 		).toBeUndefined();
 	});
 

@@ -18,22 +18,19 @@ export async function POST(request: NextRequest) {
 		if (!slug || typeof slug !== "string") {
 			return NextResponse.json(
 				{ error: "Community page slug is required" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
 		if (!name || typeof name !== "string" || name.trim().length < 2) {
 			return NextResponse.json(
 				{ error: "Name is required (at least 2 characters)" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
 		if (!email || typeof email !== "string") {
-			return NextResponse.json(
-				{ error: "Email is required" },
-				{ status: 400 }
-			);
+			return NextResponse.json({ error: "Email is required" }, { status: 400 });
 		}
 
 		// Validate the same value that gets stored — the regex rejects the spaces
@@ -45,7 +42,7 @@ export async function POST(request: NextRequest) {
 		if (!emailRegex.test(trimmedEmail)) {
 			return NextResponse.json(
 				{ error: "Invalid email address" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
@@ -53,7 +50,7 @@ export async function POST(request: NextRequest) {
 		if (phone != null && typeof phone !== "string") {
 			return NextResponse.json(
 				{ error: "Invalid phone number" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 		if (message != null && typeof message !== "string") {
@@ -70,7 +67,7 @@ export async function POST(request: NextRequest) {
 			if (digitsOnly.length < 7 || digitsOnly.length > 15) {
 				return NextResponse.json(
 					{ error: "Invalid phone number" },
-					{ status: 400 }
+					{ status: 400 },
 				);
 			}
 		}
@@ -111,7 +108,7 @@ export async function POST(request: NextRequest) {
 		console.error("Interest form submission error:", error);
 		return NextResponse.json(
 			{ error: "Something went wrong. Please try again." },
-			{ status: 500 }
+			{ status: 500 },
 		);
 	}
 }

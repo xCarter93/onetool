@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolvePaint, type IlloPalette } from "./paint";
+import { type IlloPalette, resolvePaint } from "./paint";
 
 const palette: IlloPalette = {
 	surface: "#eceef0",
@@ -59,12 +59,18 @@ describe("resolvePaint", () => {
 			expect(resolvePaint("illo-hair", size, palette).strokeWidth).toBe(0.75);
 			expect(resolvePaint("illo-ground", size, palette).strokeWidth).toBe(1.5);
 			expect(resolvePaint("illo-bar", size, palette).strokeWidth).toBe(4);
-			expect(resolvePaint("illo-on-accent", size, palette).strokeWidth).toBe(1.8);
+			expect(resolvePaint("illo-on-accent", size, palette).strokeWidth).toBe(
+				1.8,
+			);
 		}
 	});
 
 	it("merges space-separated classes with later classes winning (fill-* overrides)", () => {
-		const merged = resolvePaint("illo-accent-line illo-fill-knock", "md", palette);
+		const merged = resolvePaint(
+			"illo-accent-line illo-fill-knock",
+			"md",
+			palette,
+		);
 		expect(merged.stroke).toBe("#0084d1");
 		expect(merged.fill).toBe("#f6f7f8"); // fill:none overridden by fill-knock
 	});

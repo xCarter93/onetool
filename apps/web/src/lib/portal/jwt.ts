@@ -1,10 +1,10 @@
 import "server-only";
 import {
-	SignJWT,
-	importPKCS8,
-	jwtVerify,
 	createLocalJWKSet,
+	importPKCS8,
 	type JWTPayload,
+	jwtVerify,
+	SignJWT,
 } from "jose";
 import { env } from "@/env";
 
@@ -31,9 +31,9 @@ function decodeMaybeJson(raw: string): string {
 			return JSON.parse(trimmed) as string;
 		} catch (err) {
 			throw new Error(
-				"PORTAL_JWT_PRIVATE_KEY appears JSON-encoded (starts/ends with \") " +
+				'PORTAL_JWT_PRIVATE_KEY appears JSON-encoded (starts/ends with ") ' +
 					"but failed to parse: " +
-					(err as Error).message
+					(err as Error).message,
 			);
 		}
 	}

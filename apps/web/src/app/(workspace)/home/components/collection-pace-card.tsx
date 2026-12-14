@@ -1,9 +1,9 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
 import { Settings2 } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import {
 	Area,
 	CartesianGrid,
@@ -14,14 +14,17 @@ import {
 	YAxis,
 } from "recharts";
 
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
 import { EmptyState } from "@/components/domain/empty-state";
 import { Frame, FramePanel } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
 import {
+	type ChartConfig,
 	ChartContainer,
 	ChartTooltip,
-	type ChartConfig,
 } from "@/components/ui/chart";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,12 +39,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 import { formatCurrency, parseCurrencyInput } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
+	type DashboardPeriod,
 	periodLabel,
 	usePeriodRange,
-	type DashboardPeriod,
 } from "./dashboard-period";
 
 const INVOICED_COLOR = "var(--chart-1)";
@@ -57,10 +60,11 @@ type PacePoint = { date: string; invoiced: number; collected: number };
 function formatBucket(date: string): string {
 	const parts = date.split("-");
 	if (parts.length === 2) {
-		return new Date(Number(parts[0]), Number(parts[1]) - 1, 1).toLocaleDateString(
-			"en-US",
-			{ month: "short" }
-		);
+		return new Date(
+			Number(parts[0]),
+			Number(parts[1]) - 1,
+			1,
+		).toLocaleDateString("en-US", { month: "short" });
 	}
 	return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
 		month: "short",
@@ -122,7 +126,7 @@ function TargetPopover({ current }: { current: number | null }) {
 				target === null ? "Target cleared" : "Target saved",
 				target === null
 					? "The pace chart no longer shows a target."
-					: `Monthly revenue target set to ${formatCurrency(target, { whole: true })}.`
+					: `Monthly revenue target set to ${formatCurrency(target, { whole: true })}.`,
 			);
 			setOpen(false);
 		} catch {
@@ -228,14 +232,16 @@ export function CollectionPaceCard({
 	const currentUser = useQuery(api.users.current);
 	const organization = useQuery(api.organizations.get, {});
 	const isOwner =
-		!!organization && !!currentUser && organization.ownerUserId === currentUser._id;
+		!!organization &&
+		!!currentUser &&
+		organization.ownerUserId === currentUser._id;
 
 	// Running totals: the chart reads as money climbing toward the target, not
 	// as daily spikes.
 	const data: PacePoint[] = useMemo(() => {
 		if (!pace) return [];
 		const collectedByDate = new Map(
-			pace.collected.map((bucket) => [bucket.date, bucket.value])
+			pace.collected.map((bucket) => [bucket.date, bucket.value]),
 		);
 		let invoicedRunning = 0;
 		let collectedRunning = 0;
@@ -308,7 +314,7 @@ export function CollectionPaceCard({
 							<div
 								className={cn(
 									"text-2xl font-semibold tabular-nums",
-									variance >= 0 ? "text-success" : "text-destructive"
+									variance >= 0 ? "text-success" : "text-destructive",
 								)}
 							>
 								{variance >= 0 ? "+" : "−"}

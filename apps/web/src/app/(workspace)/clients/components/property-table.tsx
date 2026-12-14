@@ -1,17 +1,33 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
-import { useMutation } from "convex/react";
+import {
+	CheckIcon,
+	PencilIcon,
+	PlusIcon,
+	TrashIcon,
+	XMarkIcon,
+} from "@heroicons/react/24/outline";
+import { StarIcon as StarFilledIcon } from "@heroicons/react/24/solid";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useToast } from "@/hooks/use-toast";
-import type { Id, Doc } from "@onetool/backend/convex/_generated/dataModel";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import React, { useMemo, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { Badge } from "@/components/reui/badge";
 import {
 	Frame,
-	FrameHeader,
-	FrameTitle,
 	FrameDescription,
+	FrameHeader,
 	FramePanel,
+	FrameTitle,
 } from "@/components/reui/frame";
+import {
+	AddressAutocomplete,
+	type AddressData,
+} from "@/components/ui/address-autocomplete";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
 	Table,
 	TableBody,
@@ -20,23 +36,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-	AddressAutocomplete,
-	type AddressData,
-} from "@/components/ui/address-autocomplete";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/reui/badge";
-import { EmptyState } from "@/components/domain/empty-state";
-import {
-	PlusIcon,
-	PencilIcon,
-	TrashIcon,
-	CheckIcon,
-	XMarkIcon,
-} from "@heroicons/react/24/outline";
-import { StarIcon as StarFilledIcon } from "@heroicons/react/24/solid";
+import { useToast } from "@/hooks/use-toast";
 
 type Property = {
 	_id: Id<"clientProperties"> | string; // Allow temp IDs for new items

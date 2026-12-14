@@ -1,21 +1,20 @@
 "use client";
 
-import React, { useRef } from "react";
-import { useQuery } from "convex/react";
-import { Info, Plus, X } from "lucide-react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import {
 	AUTOMATION_EMAIL_RECIPIENT_CAP,
 	EMAIL_ADDRESS_PATTERN,
 } from "@onetool/backend/convex/lib/workflowTypes";
-import { normalizeNodeConfig } from "../../../lib/legacy-load";
+import { useQuery } from "convex/react";
+import { Info, Plus, X } from "lucide-react";
+import React, { useRef } from "react";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
+import { PickerChip } from "@/components/shared/picker-chip";
+import { TagsInput } from "@/components/shared/tags-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
-import { TagsInput } from "@/components/shared/tags-input";
 import {
 	Select,
 	SelectContent,
@@ -23,36 +22,37 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { normalizeNodeConfig } from "../../../lib/legacy-load";
 import {
+	type ActionNodeConfig,
+	type AutomationObjectType,
+	type AutomationTrigger,
 	CREATABLE_OBJECT_TYPE_OPTIONS,
-	MAX_DUE_IN_DAYS,
-	OBJECT_TYPE_LABELS,
-	RELATION_FIELD,
-	USER_REF_RECIPIENT_FIELDS,
+	type CreateRecordAction,
+	type CreateTaskAction,
+	type FormulaResource,
 	getCreatableFields,
 	getRequiredCreateFields,
 	getTargetOptions,
 	getWritableFields,
-	type ActionNodeConfig,
-	type AutomationObjectType,
-	type TriggerableObjectType,
-	type AutomationTrigger,
-	type CreateRecordAction,
-	type CreateTaskAction,
-	type FormulaResource,
+	MAX_DUE_IN_DAYS,
+	OBJECT_TYPE_LABELS,
+	RELATION_FIELD,
 	type SendEmailAction,
 	type SendNotificationAction,
 	type SendTeamMessageAction,
+	type TriggerableObjectType,
 	type TriggerConfig,
-	type UpdateFieldsAction,
-	type WorkflowNode,
 	triggerScopeObjectType,
+	type UpdateFieldsAction,
+	USER_REF_RECIPIENT_FIELDS,
+	type WorkflowNode,
 } from "../../../lib/node-types";
 import { getScopeObjectType } from "../../../lib/variables";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { ValueInput, VariableInsertButton } from "./value-input";
-import { PickerChip } from "@/components/shared/picker-chip";
 
 function defaultConfig(objectType: AutomationObjectType): ActionNodeConfig {
 	const firstWritable = getWritableFields(objectType)[0];
@@ -74,17 +74,15 @@ function defaultConfig(objectType: AutomationObjectType): ActionNodeConfig {
 	};
 }
 
-
 /**
  * Splices `{{path}}` into a message string at the field's cursor position.
  * Generic over input/textarea so a single-line Input (e.g. an email subject)
  * gets the same insertion behavior as a multi-line Textarea; existing
  * textarea call sites are unaffected by the default type param.
  */
-function useMessageInsertion<T extends HTMLInputElement | HTMLTextAreaElement = HTMLTextAreaElement>(
-	message: string,
-	onChange: (message: string) => void
-) {
+function useMessageInsertion<
+	T extends HTMLInputElement | HTMLTextAreaElement = HTMLTextAreaElement,
+>(message: string, onChange: (message: string) => void) {
 	const ref = useRef<T>(null);
 
 	const insert = (path: string) => {
@@ -149,9 +147,11 @@ function UpdateFieldsFields({
 	}
 
 	const targetOptions = getTargetOptions(scopeObjectType);
-	const targetValue = typeof action.target === "string" ? action.target : action.target.related;
+	const targetValue =
+		typeof action.target === "string" ? action.target : action.target.related;
 	const targetObjectType =
-		targetOptions.find((t) => t.value === targetValue)?.objectType ?? scopeObjectType;
+		targetOptions.find((t) => t.value === targetValue)?.objectType ??
+		scopeObjectType;
 	const writableFields = getWritableFields(targetObjectType);
 	const chosenFields = new Set(action.fields.map((row) => row.field));
 
@@ -194,19 +194,19 @@ function UpdateFieldsFields({
 								value: nextField?.type === "boolean" ? false : null,
 							},
 						}
-					: row
+					: row,
 			),
 		});
 	};
 
 	const updateRowValue = (
 		index: number,
-		value: UpdateFieldsAction["fields"][number]["value"]
+		value: UpdateFieldsAction["fields"][number]["value"],
 	) => {
 		commitAction({
 			...action,
 			fields: action.fields.map((row, i) =>
-				i === index ? { ...row, value } : row
+				i === index ? { ...row, value } : row,
 			),
 		});
 	};
@@ -368,7 +368,7 @@ function CreateRecordFields({
 
 	const creatableFields = getCreatableFields(objectType);
 	const requiredKeys = new Set(
-		getRequiredCreateFields(objectType).map((f) => f.key)
+		getRequiredCreateFields(objectType).map((f) => f.key),
 	);
 
 	// linkToScope is offered only when a record is in scope AND the new record
@@ -441,19 +441,19 @@ function CreateRecordFields({
 		commitAction({
 			...action,
 			fields: action.fields.map((row, i) =>
-				i === index ? { field, value: defaultValueFor(nextField) } : row
+				i === index ? { field, value: defaultValueFor(nextField) } : row,
 			),
 		});
 	};
 
 	const updateRowValue = (
 		index: number,
-		value: CreateRecordAction["fields"][number]["value"]
+		value: CreateRecordAction["fields"][number]["value"],
 	) => {
 		commitAction({
 			...action,
 			fields: action.fields.map((row, i) =>
-				i === index ? { ...row, value } : row
+				i === index ? { ...row, value } : row,
 			),
 		});
 	};
@@ -661,7 +661,10 @@ function CreateTaskFields({
 				/>
 			</PanelField>
 
-			<PanelField label="Due in" helper="Days from when this step runs — 0 = same day.">
+			<PanelField
+				label="Due in"
+				helper="Days from when this step runs — 0 = same day."
+			>
 				<Input
 					type="number"
 					min={0}
@@ -674,7 +677,7 @@ function CreateTaskFields({
 									? 0
 									: Math.min(
 											MAX_DUE_IN_DAYS,
-											Math.max(0, Math.floor(Number(e.target.value)) || 0)
+											Math.max(0, Math.floor(Number(e.target.value)) || 0),
 										),
 						})
 					}
@@ -683,7 +686,10 @@ function CreateTaskFields({
 
 			<div className="flex items-center justify-between gap-3">
 				<div className="space-y-0.5">
-					<Label htmlFor="create-task-link-toggle" className="text-sm font-medium">
+					<Label
+						htmlFor="create-task-link-toggle"
+						className="text-sm font-medium"
+					>
 						Link to record
 					</Label>
 					<p className="text-xs text-muted-foreground">
@@ -697,11 +703,16 @@ function CreateTaskFields({
 				/>
 			</div>
 
-			<PanelField label="Assignee" helper="Optional — leave unassigned to skip.">
+			<PanelField
+				label="Assignee"
+				helper="Optional — leave unassigned to skip."
+			>
 				<Select
 					value={action.assigneeUserId ?? "__unassigned__"}
 					onValueChange={(v) =>
-						update({ assigneeUserId: !v || v === "__unassigned__" ? undefined : v })
+						update({
+							assigneeUserId: !v || v === "__unassigned__" ? undefined : v,
+						})
 					}
 				>
 					<SelectTrigger>
@@ -737,8 +748,9 @@ function SendNotificationFields({
 	const update = (patch: Partial<SendNotificationAction>) => {
 		commit({ ...config, action: { ...action, ...patch } });
 	};
-	const { ref: messageRef, insert } = useMessageInsertion(action.message, (message) =>
-		update({ message })
+	const { ref: messageRef, insert } = useMessageInsertion(
+		action.message,
+		(message) => update({ message }),
 	);
 
 	// "From the record" reads a person off the record in scope — with no record
@@ -770,9 +782,12 @@ function SendNotificationFields({
 				: "specific_member";
 
 	// recordField Target/Field derivation (only meaningful with a record in scope).
-	const targetOptions = scopeObjectType ? getTargetOptions(scopeObjectType) : [];
+	const targetOptions = scopeObjectType
+		? getTargetOptions(scopeObjectType)
+		: [];
 	const rfTarget = recordField?.target ?? "self";
-	const rfTargetValue = typeof rfTarget === "string" ? rfTarget : rfTarget.related;
+	const rfTargetValue =
+		typeof rfTarget === "string" ? rfTarget : rfTarget.related;
 	const rfTargetObjectType =
 		targetOptions.find((t) => t.value === rfTargetValue)?.objectType ??
 		scopeObjectType ??
@@ -790,7 +805,9 @@ function SendNotificationFields({
 	const selectFromRecord = () => {
 		if (!scopeObjectType) return;
 		const firstField = USER_REF_RECIPIENT_FIELDS[scopeObjectType][0]?.key ?? "";
-		update({ recipient: { recordField: { target: "self", field: firstField } } });
+		update({
+			recipient: { recordField: { target: "self", field: firstField } },
+		});
 	};
 
 	const updateRecordFieldTarget = (value: string) => {
@@ -852,7 +869,9 @@ function SendNotificationFields({
 				<PanelField label="Member">
 					<Select
 						value={recipient.userId}
-						onValueChange={(userId) => userId && update({ recipient: { userId } })}
+						onValueChange={(userId) =>
+							userId && update({ recipient: { userId } })
+						}
 					>
 						<SelectTrigger>
 							<SelectValue placeholder="Choose a member" />
@@ -885,7 +904,9 @@ function SendNotificationFields({
 						>
 							<Select
 								value={rfTargetValue}
-								onValueChange={(value) => value && updateRecordFieldTarget(value)}
+								onValueChange={(value) =>
+									value && updateRecordFieldTarget(value)
+								}
 							>
 								<SelectTrigger>
 									<SelectValue />
@@ -908,7 +929,9 @@ function SendNotificationFields({
 						>
 							<Select
 								value={recordField.field}
-								onValueChange={(field) => field && updateRecordFieldField(field)}
+								onValueChange={(field) =>
+									field && updateRecordFieldField(field)
+								}
 							>
 								<SelectTrigger>
 									{recordField.field ? (
@@ -950,7 +973,10 @@ function SendNotificationFields({
 
 			<div className="flex items-center justify-between gap-3">
 				<div className="space-y-0.5">
-					<Label htmlFor="send-notification-push-toggle" className="text-sm font-medium">
+					<Label
+						htmlFor="send-notification-push-toggle"
+						className="text-sm font-medium"
+					>
 						Send mobile push
 					</Label>
 					<p className="text-xs text-muted-foreground">
@@ -1001,10 +1027,16 @@ type TagKind = "none" | "user" | "created_by" | "assigned_team";
  * a specific-members list surfaces as Tag = Specific member (first id). This is
  * display-only — nothing is committed until the user saves.
  */
-function displayTag(action: SendTeamMessageAction): { kind: TagKind; userId: string } {
+function displayTag(action: SendTeamMessageAction): {
+	kind: TagKind;
+	userId: string;
+} {
 	const mention = action.mention;
 	if (mention) {
-		return { kind: mention.kind, userId: mention.kind === "user" ? mention.userId : "" };
+		return {
+			kind: mention.kind,
+			userId: mention.kind === "user" ? mention.userId : "",
+		};
 	}
 	const recipients = action.recipients;
 	if (typeof recipients !== "string" && recipients.userIds.length > 0) {
@@ -1064,8 +1096,9 @@ function SendTeamMessageFields({
 			},
 		});
 	};
-	const { ref: messageRef, insert } = useMessageInsertion(action.message, (message) =>
-		update({ message })
+	const { ref: messageRef, insert } = useMessageInsertion(
+		action.message,
+		(message) => update({ message }),
 	);
 
 	if (!scopeObjectType) {
@@ -1083,7 +1116,8 @@ function SendTeamMessageFields({
 	const target = action.target ?? "self";
 	const targetValue = typeof target === "string" ? target : target.related;
 	const targetObjectType =
-		targetOptions.find((t) => t.value === targetValue)?.objectType ?? scopeObjectType;
+		targetOptions.find((t) => t.value === targetValue)?.objectType ??
+		scopeObjectType;
 
 	// client/project/quote have a Team Communication feed; other targets fall
 	// back to notify-only at run time (nothing is posted to a feed).
@@ -1114,12 +1148,17 @@ function SendTeamMessageFields({
 	const updateTarget = (value: string) => {
 		const next = targetOptions.find((t) => t.value === value);
 		if (!next) return;
-		update({ target: value === "self" ? "self" : { related: next.objectType } });
+		update({
+			target: value === "self" ? "self" : { related: next.objectType },
+		});
 	};
 
 	const updateTag = (value: string) => {
 		if (value === "user") {
-			const userId = tag.kind === "user" && tag.userId ? tag.userId : members?.[0]?._id ?? "";
+			const userId =
+				tag.kind === "user" && tag.userId
+					? tag.userId
+					: (members?.[0]?._id ?? "");
 			update({ mention: { kind: "user", userId: userId as Id<"users"> } });
 		} else if (value === "none") {
 			update({ mention: { kind: "none" } });
@@ -1134,7 +1173,8 @@ function SendTeamMessageFields({
 	if (tag.kind === "none" && hasFeed) {
 		tagContext = "The message will appear on the feed. No one is notified.";
 	} else if (tag.kind === "created_by") {
-		tagContext = "If the creator can't be resolved, the message posts without a tag.";
+		tagContext =
+			"If the creator can't be resolved, the message posts without a tag.";
 	} else if (tag.kind === "assigned_team" && targetObjectType === "quote") {
 		tagContext =
 			"Resolves through the quote's linked project. If there's no linked project, the message posts without tags.";
@@ -1148,8 +1188,8 @@ function SendTeamMessageFields({
 						<Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
 						<span>
 							This step used a broadcast audience. Broadcasts now live in the
-							Send Notification action — choose who to tag below; saving replaces
-							the old setting.
+							Send Notification action — choose who to tag below; saving
+							replaces the old setting.
 						</span>
 					</div>
 				)}
@@ -1196,7 +1236,10 @@ function SendTeamMessageFields({
 					label="Tag"
 					helper="Tagged people are @mentioned on the post and notified in-app and by push."
 				>
-					<Select value={tag.kind} onValueChange={(value) => value && updateTag(value)}>
+					<Select
+						value={tag.kind}
+						onValueChange={(value) => value && updateTag(value)}
+					>
 						<SelectTrigger>
 							<SelectValue />
 						</SelectTrigger>
@@ -1234,7 +1277,9 @@ function SendTeamMessageFields({
 							value={tag.userId}
 							onValueChange={(userId) =>
 								userId &&
-								update({ mention: { kind: "user", userId: userId as Id<"users"> } })
+								update({
+									mention: { kind: "user", userId: userId as Id<"users"> },
+								})
 							}
 						>
 							<SelectTrigger>
@@ -1313,12 +1358,13 @@ function SendEmailFields({
 		commit({ ...config, action: { ...action, ...patch } });
 	};
 
-	const { ref: subjectRef, insert: insertSubject } = useMessageInsertion<HTMLInputElement>(
-		action.subject,
-		(subject) => update({ subject })
-	);
-	const { ref: bodyRef, insert: insertBody } = useMessageInsertion(action.body, (body) =>
-		update({ body })
+	const { ref: subjectRef, insert: insertSubject } =
+		useMessageInsertion<HTMLInputElement>(action.subject, (subject) =>
+			update({ subject }),
+		);
+	const { ref: bodyRef, insert: insertBody } = useMessageInsertion(
+		action.body,
+		(body) => update({ body }),
 	);
 
 	const recipient = action.recipient;
@@ -1326,13 +1372,15 @@ function SendEmailFields({
 
 	// TagsInput takes a full setState dispatcher, but only ever calls it with a
 	// plain array (never the functional-update form) — resolve either shape.
-	const setAddresses: React.Dispatch<React.SetStateAction<string[]>> = (next) => {
+	const setAddresses: React.Dispatch<React.SetStateAction<string[]>> = (
+		next,
+	) => {
 		const resolved = typeof next === "function" ? next(addresses) : next;
 		update({ recipient: { kind: "custom", addresses: resolved } });
 	};
 
 	const invalidAddresses = addresses.filter(
-		(address) => !EMAIL_ADDRESS_PATTERN.test(address)
+		(address) => !EMAIL_ADDRESS_PATTERN.test(address),
 	);
 	let addressesError: string | undefined;
 	if (recipient.kind === "custom") {
@@ -1371,8 +1419,8 @@ function SendEmailFields({
 				{recipient.kind === "primary_contact" && !scopeObjectType && (
 					<p className="mt-1.5 text-xs text-destructive">
 						This automation runs on a schedule, so there is no record to find
-						the client from. Add a Find records step and move this action
-						inside a Loop, or switch to specific addresses.
+						the client from. Add a Find records step and move this action inside
+						a Loop, or switch to specific addresses.
 					</p>
 				)}
 			</PanelField>
@@ -1455,7 +1503,9 @@ export function ActionConfigPanel({
 	}
 
 	const triggerObjectType = triggerScopeObjectType(trigger);
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 	// null on a scheduled automation outside a loop. Seeding the default config
 	// off an arbitrary object type would render a "This Quote" target on an
 	// automation that has no quote — and no record at all.
@@ -1475,7 +1525,6 @@ export function ActionConfigPanel({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				{config.action.type === "update_fields" && (
 					<UpdateFieldsFields
@@ -1549,7 +1598,6 @@ export function ActionConfigPanel({
 					/>
 				)}
 			</div>
-
 		</div>
 	);
 }

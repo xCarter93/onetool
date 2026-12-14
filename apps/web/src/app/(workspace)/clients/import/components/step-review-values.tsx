@@ -1,48 +1,55 @@
 "use client";
 
-import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { CheckCircle2, AlertTriangle, XCircle, MinusCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import {
+	AlertTriangle,
+	CheckCircle2,
+	MinusCircle,
+	XCircle,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
 import { Badge } from "@/components/reui/badge";
-import {
-	Tooltip,
-	TooltipTrigger,
-	TooltipContent,
-} from "@/components/ui/tooltip";
-import {
-	Select,
-	SelectTrigger,
-	SelectContent,
-	SelectItem,
-	SelectValue,
-} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-} from "@/components/reui/alert";
-import { useEntitlements } from "@/hooks/use-entitlements";
-import type { FieldMapping, ImportRecord, ImportResult, ImportResultItem, RecordValidationError } from "@/types/csv-import";
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import {
-	parseCsvData,
-	buildImportRecords,
-	validateImportRecords,
-	resolveRecordValue,
-} from "../utils/transform-csv";
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import type {
+	FieldMapping,
+	ImportRecord,
+	ImportResult,
+	ImportResultItem,
+	RecordValidationError,
+} from "@/types/csv-import";
 import { detectDuplicates } from "../utils/duplicate-detection";
 import {
 	cellKey,
+	getFieldMeta,
 	initializeCellValues,
 	rebuildRecordsFromCells,
-	getFieldMeta,
 } from "../utils/editable-cells";
-import type { ReviewRow, FilterTab } from "../utils/review-types";
-import { ReviewSummaryBar } from "./review-summary-bar";
+import type { FilterTab, ReviewRow } from "../utils/review-types";
+import {
+	buildImportRecords,
+	parseCsvData,
+	resolveRecordValue,
+	validateImportRecords,
+} from "../utils/transform-csv";
 import { ReviewFilterTabs } from "./review-filter-tabs";
+import { ReviewSummaryBar } from "./review-summary-bar";
 
 // ---------------------------------------------------------------------------
 // StatusIcon -- per-row import result icon
@@ -56,18 +63,39 @@ function StatusIcon({ item }: { item: ImportResultItem }) {
 	let tooltipText: string | undefined;
 
 	if (item.skipped) {
-		icon = <Badge variant="outline" size="sm" radius="full" className="text-muted-foreground"><MinusCircle /></Badge>;
+		icon = (
+			<Badge
+				variant="outline"
+				size="sm"
+				radius="full"
+				className="text-muted-foreground"
+			>
+				<MinusCircle />
+			</Badge>
+		);
 		label = "Skipped";
 		tooltipText = "Skipped (duplicate)";
 	} else if (item.success && !hasWarnings) {
-		icon = <Badge variant="success-light" size="sm" radius="full"><CheckCircle2 /></Badge>;
+		icon = (
+			<Badge variant="success-light" size="sm" radius="full">
+				<CheckCircle2 />
+			</Badge>
+		);
 		label = "Imported";
 	} else if (item.success && hasWarnings) {
-		icon = <Badge variant="warning-light" size="sm" radius="full"><AlertTriangle /></Badge>;
+		icon = (
+			<Badge variant="warning-light" size="sm" radius="full">
+				<AlertTriangle />
+			</Badge>
+		);
 		label = "Imported with warnings";
 		tooltipText = item.warnings!.join("\n");
 	} else {
-		icon = <Badge variant="destructive-light" size="sm" radius="full"><XCircle /></Badge>;
+		icon = (
+			<Badge variant="destructive-light" size="sm" radius="full">
+				<XCircle />
+			</Badge>
+		);
 		label = "Failed";
 		tooltipText = item.error || "Import failed";
 	}
@@ -77,7 +105,12 @@ function StatusIcon({ item }: { item: ImportResultItem }) {
 			<Tooltip>
 				<TooltipTrigger
 					render={
-						<span className="inline-flex" role="img" aria-label={label} tabIndex={0} />
+						<span
+							className="inline-flex"
+							role="img"
+							aria-label={label}
+							tabIndex={0}
+						/>
 					}
 				>
 					{icon}
@@ -119,7 +152,12 @@ interface StepReviewValuesProps {
 	initReviewSkippedRows: (skippedSet: Set<number>) => void;
 	isImporting: boolean;
 	importResult: ImportResult | null;
-	importProgress?: { current: number; total: number; succeeded: number; failed: number };
+	importProgress?: {
+		current: number;
+		total: number;
+		succeeded: number;
+		failed: number;
+	};
 	onImport: (records: ImportRecord[], reviewRows: ReviewRow[]) => void;
 	onActionStateChange?: (state: ReviewActionState | null) => void;
 }
@@ -138,9 +176,13 @@ export function StepReviewValues({
 }: StepReviewValuesProps) {
 	const parentRef = useRef<HTMLDivElement>(null);
 	const [activeTab, setActiveTab] = useState<FilterTab>("all");
-	const [parsedRows, setParsedRows] = useState<Record<string, unknown>[] | null>(null);
+	const [parsedRows, setParsedRows] = useState<
+		Record<string, unknown>[] | null
+	>(null);
 	const [editingCell, setEditingCell] = useState<string | null>(null);
-	const [cellValues, setCellValues] = useState<Map<string, string> | null>(null);
+	const [cellValues, setCellValues] = useState<Map<string, string> | null>(
+		null,
+	);
 
 	// Parse CSV content (async due to dynamic papaparse import)
 	useEffect(() => {
@@ -156,12 +198,12 @@ export function StepReviewValues({
 	// Active mappings (exclude skipped columns)
 	const activeMappings = useMemo(
 		() => mappings.filter((m) => m.schemaField !== "__skip__"),
-		[mappings]
+		[mappings],
 	);
 
 	const columnHeaders = useMemo(
 		() => activeMappings.map((m) => m.schemaField),
-		[activeMappings]
+		[activeMappings],
 	);
 
 	// Build initial import records from parsed rows + mappings
@@ -173,14 +215,23 @@ export function StepReviewValues({
 	// Initialize cellValues once from initial records
 	useEffect(() => {
 		if (initialRecords.length > 0 && cellValues === null) {
-			setCellValues(initializeCellValues(initialRecords as unknown as Record<string, unknown>[], columnHeaders));
+			setCellValues(
+				initializeCellValues(
+					initialRecords as unknown as Record<string, unknown>[],
+					columnHeaders,
+				),
+			);
 		}
 	}, [initialRecords, columnHeaders, cellValues]);
 
 	// Derive records from cellValues (reflects edits) or fall back to initial
 	const records = useMemo(() => {
 		if (!cellValues || cellValues.size === 0) return initialRecords;
-		return rebuildRecordsFromCells(cellValues, activeMappings, initialRecords.length);
+		return rebuildRecordsFromCells(
+			cellValues,
+			activeMappings,
+			initialRecords.length,
+		);
 	}, [cellValues, activeMappings, initialRecords]);
 
 	// Query existing clients for duplicate detection. The `?? []` fallback must be
@@ -189,13 +240,13 @@ export function StepReviewValues({
 	const existingClientsQuery = useQuery(api.clients.listNamesForOrg);
 	const existingClients = useMemo(
 		() => existingClientsQuery ?? [],
-		[existingClientsQuery]
+		[existingClientsQuery],
 	);
 
 	// Run validation
 	const validationErrors = useMemo(
 		() => validateImportRecords(records),
-		[records]
+		[records],
 	);
 
 	// Group errors by row index for efficient lookup
@@ -212,7 +263,7 @@ export function StepReviewValues({
 	// Run duplicate detection
 	const duplicateMap = useMemo(
 		() => detectDuplicates(records, existingClients),
-		[records, existingClients]
+		[records, existingClients],
 	);
 
 	// Initialize skipped rows for duplicates (run once when duplicate map is computed)
@@ -244,7 +295,10 @@ export function StepReviewValues({
 				status,
 				errors,
 				duplicateMatch: duplicateMatch
-					? { matchedName: duplicateMatch.matchedName, score: duplicateMatch.score }
+					? {
+							matchedName: duplicateMatch.matchedName,
+							score: duplicateMatch.score,
+						}
 					: undefined,
 				skipImport: reviewSkippedRows.has(rowIndex),
 			};
@@ -255,7 +309,9 @@ export function StepReviewValues({
 	const counts = useMemo(() => {
 		const valid = reviewRows.filter((r) => r.status === "valid").length;
 		const errors = reviewRows.filter((r) => r.status === "error").length;
-		const duplicates = reviewRows.filter((r) => r.status === "duplicate").length;
+		const duplicates = reviewRows.filter(
+			(r) => r.status === "duplicate",
+		).length;
 		return {
 			all: reviewRows.length,
 			errors,
@@ -266,13 +322,15 @@ export function StepReviewValues({
 
 	const skippedCount = useMemo(
 		() => reviewRows.filter((r) => r.skipImport).length,
-		[reviewRows]
+		[reviewRows],
 	);
 
 	// Import-related derived state
 	const isResultsMode = importResult !== null;
 	const hasValidationErrors = validationErrors.length > 0;
-	const importableCount = reviewRows.filter((r) => !r.skipImport && r.status !== "error").length;
+	const importableCount = reviewRows.filter(
+		(r) => !r.skipImport && r.status !== "error",
+	).length;
 
 	// Free plans carry a lifetime import-row budget; business orgs get no meter.
 	const { meter } = useEntitlements();
@@ -285,7 +343,11 @@ export function StepReviewValues({
 
 	// Handle import click: rebuild records, filter out skipped/error rows, pass to parent
 	const handleImportClick = useCallback(() => {
-		const builtRecords = rebuildRecordsFromCells(cellValues ?? new Map(), activeMappings, records.length);
+		const builtRecords = rebuildRecordsFromCells(
+			cellValues ?? new Map(),
+			activeMappings,
+			records.length,
+		);
 		// Filter to only importable rows (not skipped, not error)
 		const importableRecords = builtRecords.filter((_, i) => {
 			const row = reviewRows[i];
@@ -363,10 +425,13 @@ export function StepReviewValues({
 	};
 
 	// Cell editing handlers
-	const handleCellClick = useCallback((rowIndex: number, field: string) => {
-		if (isResultsMode) return; // No editing in results mode
-		setEditingCell(cellKey(rowIndex, field));
-	}, [isResultsMode]);
+	const handleCellClick = useCallback(
+		(rowIndex: number, field: string) => {
+			if (isResultsMode) return; // No editing in results mode
+			setEditingCell(cellKey(rowIndex, field));
+		},
+		[isResultsMode],
+	);
 
 	const handleCellChange = useCallback((key: string, value: string) => {
 		setCellValues((prev) => {
@@ -387,11 +452,16 @@ export function StepReviewValues({
 	}, []);
 
 	// Helper: check if a row's result is skipped in results mode
-	const isResultSkipped = useCallback((rowIndex: number): boolean => {
-		if (!importResult) return false;
-		const resultItem = importResult.items.find((i) => i.rowIndex === rowIndex);
-		return resultItem?.skipped === true;
-	}, [importResult]);
+	const isResultSkipped = useCallback(
+		(rowIndex: number): boolean => {
+			if (!importResult) return false;
+			const resultItem = importResult.items.find(
+				(i) => i.rowIndex === rowIndex,
+			);
+			return resultItem?.skipped === true;
+		},
+		[importResult],
+	);
 
 	if (!parsedRows) {
 		return (
@@ -418,11 +488,15 @@ export function StepReviewValues({
 				errorCount={counts.errors}
 				duplicateCount={counts.duplicates}
 				skippedCount={skippedCount}
-				resultsMode={isResultsMode ? {
-					importedCount: importResult.successCount,
-					failedCount: importResult.failureCount,
-					skippedCount: importResult.skippedCount ?? 0,
-				} : undefined}
+				resultsMode={
+					isResultsMode
+						? {
+								importedCount: importResult.successCount,
+								failedCount: importResult.failureCount,
+								skippedCount: importResult.skippedCount ?? 0,
+							}
+						: undefined
+				}
 			/>
 
 			{/* Lifetime import budget (free plan only) */}
@@ -443,8 +517,7 @@ export function StepReviewValues({
 								The import won&apos;t run until it fits. Remove{" "}
 								{overBudgetBy.toLocaleString()} row
 								{overBudgetBy !== 1 ? "s" : ""} from your file (skipping
-								duplicates counts), or upgrade your plan for unlimited
-								imports.
+								duplicates counts), or upgrade your plan for unlimited imports.
 							</AlertDescription>
 						</Alert>
 					)}
@@ -467,7 +540,9 @@ export function StepReviewValues({
 					{/* Sticky table header */}
 					<div className="sticky top-0 z-10 border-b min-w-max bg-muted/80 backdrop-blur-sm">
 						<div className="flex">
-							<div className="w-12 shrink-0 px-2 py-2 text-xs font-medium text-muted-foreground">#</div>
+							<div className="w-12 shrink-0 px-2 py-2 text-xs font-medium text-muted-foreground">
+								#
+							</div>
 							<div className="w-10 shrink-0 px-2 py-2 text-xs font-medium text-muted-foreground">
 								{isResultsMode ? "Status" : ""}
 							</div>
@@ -500,7 +575,8 @@ export function StepReviewValues({
 							const row = filteredRows[virtualRow.index];
 							const errorFields = getRowErrorFields(row);
 							const isSkipped = row.skipImport;
-							const resultSkipped = isResultsMode && isResultSkipped(row.rowIndex);
+							const resultSkipped =
+								isResultsMode && isResultSkipped(row.rowIndex);
 
 							return (
 								<div
@@ -531,7 +607,7 @@ export function StepReviewValues({
 										{isResultsMode ? (
 											(() => {
 												const resultItem = importResult.items.find(
-													(i) => i.rowIndex === row.rowIndex
+													(i) => i.rowIndex === row.rowIndex,
 												);
 												return resultItem ? (
 													<StatusIcon item={resultItem} />
@@ -542,22 +618,44 @@ export function StepReviewValues({
 										) : (
 											<>
 												{row.status === "valid" && (
-													<Badge variant="success-light" size="sm" radius="full" role="img" aria-label="Valid"><CheckCircle2 /></Badge>
+													<Badge
+														variant="success-light"
+														size="sm"
+														radius="full"
+														role="img"
+														aria-label="Valid"
+													>
+														<CheckCircle2 />
+													</Badge>
 												)}
 												{row.status === "error" && (
 													<Tooltip>
 														<TooltipTrigger
 															render={
-																<span className="inline-flex cursor-help" role="img" aria-label="Error" tabIndex={0} />
+																<span
+																	className="inline-flex cursor-help"
+																	role="img"
+																	aria-label="Error"
+																	tabIndex={0}
+																/>
 															}
 														>
-															<Badge variant="destructive-light" size="sm" radius="full"><XCircle /></Badge>
+															<Badge
+																variant="destructive-light"
+																size="sm"
+																radius="full"
+															>
+																<XCircle />
+															</Badge>
 														</TooltipTrigger>
 														<TooltipContent>
 															<div className="space-y-1">
 																{row.errors.map((e, i) => (
 																	<p key={i} className="text-xs">
-																		<span className="font-medium">{e.field}:</span> {e.message}
+																		<span className="font-medium">
+																			{e.field}:
+																		</span>{" "}
+																		{e.message}
 																	</p>
 																))}
 															</div>
@@ -565,7 +663,15 @@ export function StepReviewValues({
 													</Tooltip>
 												)}
 												{row.status === "duplicate" && (
-													<Badge variant="warning-light" size="sm" radius="full" role="img" aria-label="Duplicate"><AlertTriangle /></Badge>
+													<Badge
+														variant="warning-light"
+														size="sm"
+														radius="full"
+														role="img"
+														aria-label="Duplicate"
+													>
+														<AlertTriangle />
+													</Badge>
 												)}
 											</>
 										)}
@@ -577,10 +683,12 @@ export function StepReviewValues({
 										const key = cellKey(row.rowIndex, field);
 										const isEditing = !isResultsMode && editingCell === key;
 										const cellVal = cellValues?.get(key) ?? "";
-										const displayValue = cellVal || resolveRecordValue(
-											row.record as Record<string, unknown>,
-											field
-										);
+										const displayValue =
+											cellVal ||
+											resolveRecordValue(
+												row.record as Record<string, unknown>,
+												field,
+											);
 										const displayStr =
 											displayValue !== undefined && displayValue !== null
 												? String(displayValue)
@@ -614,7 +722,7 @@ export function StepReviewValues({
 															onValueChange={(val) => {
 																handleCellChange(
 																	key,
-																	typeof val === "string" ? val : ""
+																	typeof val === "string" ? val : "",
 																);
 																setEditingCell(null);
 															}}
@@ -623,12 +731,17 @@ export function StepReviewValues({
 																if (!open) setEditingCell(null);
 															}}
 														>
-															<SelectTrigger size="sm" className="w-full h-7 text-sm">
+															<SelectTrigger
+																size="sm"
+																className="w-full h-7 text-sm"
+															>
 																<SelectValue placeholder="Select..." />
 															</SelectTrigger>
 															<SelectContent>
 																{meta.options!.map((opt) => (
-																	<SelectItem key={opt} value={opt}>{opt}</SelectItem>
+																	<SelectItem key={opt} value={opt}>
+																		{opt}
+																	</SelectItem>
 																))}
 															</SelectContent>
 														</Select>
@@ -638,7 +751,9 @@ export function StepReviewValues({
 															type="text"
 															className="h-7 text-sm"
 															value={cellVal}
-															onChange={(e) => handleCellChange(key, e.target.value)}
+															onChange={(e) =>
+																handleCellChange(key, e.target.value)
+															}
 															onBlur={handleCellBlur}
 															onKeyDown={handleCellKeyDown}
 														/>
@@ -649,17 +764,23 @@ export function StepReviewValues({
 															render={
 																<div
 																	className="truncate text-sm text-red-700 dark:text-red-300 cursor-pointer hover:bg-red-100 dark:hover:bg-red-900/40 rounded px-1 -mx-1"
-																	onClick={() => handleCellClick(row.rowIndex, field)}
+																	onClick={() =>
+																		handleCellClick(row.rowIndex, field)
+																	}
 																/>
 															}
 														>
 															{displayStr || (
-																<span className="italic text-red-600 dark:text-red-400">empty</span>
+																<span className="italic text-red-600 dark:text-red-400">
+																	empty
+																</span>
 															)}
 														</TooltipTrigger>
 														<TooltipContent>
 															<p className="text-xs">{errorMsg}</p>
-															<p className="text-xs text-muted-foreground mt-1">Click to edit</p>
+															<p className="text-xs text-muted-foreground mt-1">
+																Click to edit
+															</p>
 														</TooltipContent>
 													</Tooltip>
 												) : (
@@ -677,7 +798,8 @@ export function StepReviewValues({
 															field === "companyName" &&
 															row.duplicateMatch && (
 																<p className="text-xs text-muted-foreground truncate">
-																	Possible match: {row.duplicateMatch.matchedName}
+																	Possible match:{" "}
+																	{row.duplicateMatch.matchedName}
 																</p>
 															)}
 													</div>
@@ -694,9 +816,7 @@ export function StepReviewValues({
 													variant={isSkipped ? "outline" : "secondary"}
 													size="sm"
 													className="text-xs h-7"
-													onClick={() =>
-														setRowSkip(row.rowIndex, !isSkipped)
-													}
+													onClick={() => setRowSkip(row.rowIndex, !isSkipped)}
 												>
 													{isSkipped ? "Import" : "Skip"}
 												</Button>
@@ -717,14 +837,18 @@ export function StepReviewValues({
 						<div className="h-2 bg-muted rounded-full overflow-hidden">
 							<div
 								className="h-full bg-primary rounded-full transition-all duration-300"
-								style={{ width: `${importProgress.total > 0 ? (importProgress.current / importProgress.total) * 100 : 0}%` }}
+								style={{
+									width: `${importProgress.total > 0 ? (importProgress.current / importProgress.total) * 100 : 0}%`,
+								}}
 							/>
 						</div>
 						<p className="text-sm text-center text-muted-foreground">
-							Importing {importProgress.current} of {importProgress.total} clients...
+							Importing {importProgress.current} of {importProgress.total}{" "}
+							clients...
 						</p>
 						<p className="text-xs text-center text-muted-foreground">
-							{importProgress.succeeded} succeeded{" "}&middot;{" "}{importProgress.failed} failed
+							{importProgress.succeeded} succeeded &middot;{" "}
+							{importProgress.failed} failed
 						</p>
 					</div>
 				</div>

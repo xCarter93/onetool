@@ -1,24 +1,24 @@
 "use client";
 
+import { CreditCard, Landmark, Receipt, Sparkles, Wallet } from "lucide-react";
 import React from "react";
-import { CreditCard, Receipt, Sparkles, Wallet, Landmark } from "lucide-react";
-import { cn } from "@/lib/utils";
 import {
 	Frame,
-	FrameHeader,
-	FrameTitle,
 	FrameDescription,
+	FrameHeader,
 	FramePanel,
+	FrameTitle,
 } from "@/components/reui/frame";
 import {
 	Timeline,
 	TimelineContent,
+	TimelineDate,
 	TimelineIndicator,
 	TimelineItem,
-	TimelineDate,
 	TimelineTitle,
 } from "@/components/reui/timeline";
 import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 interface PaymentsFlowProps {
 	/** Null while the configured fee is still loading. */
@@ -62,7 +62,10 @@ function LegendRow({
 	return (
 		<div className="flex items-center justify-between gap-2 text-xs">
 			<span className="flex items-center gap-2 text-muted-foreground">
-				<span aria-hidden="true" className={cn("size-2 rounded-full", dotClass)} />
+				<span
+					aria-hidden="true"
+					className={cn("size-2 rounded-full", dotClass)}
+				/>
 				{label}
 			</span>
 			<span className="font-semibold tabular-nums text-foreground">
@@ -178,9 +181,7 @@ export function PaymentsFlow({ platformFeeDollars }: PaymentsFlowProps) {
 				<Frame>
 					<FrameHeader className="flex flex-wrap items-center justify-between gap-4">
 						<div>
-							<FrameTitle className="text-base">
-								Follow your money
-							</FrameTitle>
+							<FrameTitle className="text-base">Follow your money</FrameTitle>
 							<FrameDescription className="mt-1 text-xs">
 								See exactly where each dollar of an invoice goes.
 							</FrameDescription>
@@ -328,9 +329,7 @@ export function PaymentsFlow({ platformFeeDollars }: PaymentsFlowProps) {
 
 					<Frame>
 						<FrameHeader>
-							<FrameTitle className="text-base">
-								Settlement timeline
-							</FrameTitle>
+							<FrameTitle className="text-base">Settlement timeline</FrameTitle>
 						</FrameHeader>
 						<FramePanel>
 							<Timeline defaultValue={settlementSteps.length}>
@@ -375,8 +374,8 @@ export function PaymentsFlow({ platformFeeDollars }: PaymentsFlowProps) {
 						? " with no OneTool platform fee"
 						: ` with a ${formatCurrency(platformFee)} platform fee`}
 				. Stripe&apos;s share is estimated at its standard US card rate;
-				international cards, currency conversion, and negotiated rates
-				change it. See Stripe pricing for current rates.
+				international cards, currency conversion, and negotiated rates change
+				it. See Stripe pricing for current rates.
 			</p>
 		</section>
 	);

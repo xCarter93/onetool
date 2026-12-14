@@ -32,9 +32,7 @@ export function StripeDocLinks({ columns = 1 }: { columns?: 1 | 2 }) {
 				{LINKS.map((link) => (
 					<li
 						key={link.href}
-						className={
-							columns === 2 ? "border-b border-border/60" : undefined
-						}
+						className={columns === 2 ? "border-b border-border/60" : undefined}
 					>
 						<a
 							href={link.href}

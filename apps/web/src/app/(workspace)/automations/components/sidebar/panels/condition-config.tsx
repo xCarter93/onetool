@@ -1,19 +1,26 @@
 "use client";
 
 import React from "react";
+import { PanelSection } from "@/components/shared/panel-primitives";
 import type {
 	ConditionNodeConfig,
 	WorkflowNode,
 } from "../../../lib/node-types";
 import { triggerScopeObjectType } from "../../../lib/node-types";
-import { getAvailableVariables, getScopeObjectType } from "../../../lib/variables";
+import {
+	getAvailableVariables,
+	getScopeObjectType,
+} from "../../../lib/variables";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelSection } from "@/components/shared/panel-primitives";
-import { FilterGroupsEditor } from "./filter-groups-editor";
 import { ConditionSentenceSummary } from "./condition-sentence-summary";
+import { FilterGroupsEditor } from "./filter-groups-editor";
 
 function defaultConfig(): ConditionNodeConfig {
-	return { kind: "condition", logic: "and", groups: [{ logic: "and", rules: [] }] };
+	return {
+		kind: "condition",
+		logic: "and",
+		groups: [{ logic: "and", rules: [] }],
+	};
 }
 
 export function ConditionConfigPanel({
@@ -34,8 +41,11 @@ export function ConditionConfigPanel({
 	}
 
 	const triggerObjectType = triggerScopeObjectType(trigger);
-	const config = (node.config as ConditionNodeConfig | undefined) ?? defaultConfig();
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+	const config =
+		(node.config as ConditionNodeConfig | undefined) ?? defaultConfig();
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 
 	// Inside a loop body, conditions read the loop's fetched item, not the
 	// trigger record — mirror the engine (automationExecutor.ts executeNodeV2).
@@ -49,20 +59,23 @@ export function ConditionConfigPanel({
 		? getAvailableVariables(workflowNodes, trigger, nodeId, formulas)
 		: [];
 	const variableLeftOptions = availableVariables.filter(
-		(o) => o.path.startsWith("node.") || o.path.startsWith("formula.")
+		(o) => o.path.startsWith("node.") || o.path.startsWith("formula."),
 	);
 	const varLabels = new Map(availableVariables.map((o) => [o.path, o.label]));
 	const hasNothingToTest = !objectType && variableLeftOptions.length === 0;
 
 	const commit = (next: ConditionNodeConfig) => {
 		const source: ConditionNodeConfig["source"] =
-			scope.inLoop && scope.loopNodeId ? { loopNodeId: scope.loopNodeId } : "trigger";
-		onNodeChange(nodeId, { config: { ...next, source } } as Partial<WorkflowNode>);
+			scope.inLoop && scope.loopNodeId
+				? { loopNodeId: scope.loopNodeId }
+				: "trigger";
+		onNodeChange(nodeId, {
+			config: { ...next, source },
+		} as Partial<WorkflowNode>);
 	};
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Conditions">
 					{!objectType && (
@@ -95,7 +108,6 @@ export function ConditionConfigPanel({
 					/>
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }

@@ -23,7 +23,7 @@ export function buildPortalInvoiceUrl(options: {
  */
 export function optionalPortalInvoiceUrl(
 	portalAccessId: string | undefined,
-	invoiceId: string
+	invoiceId: string,
 ): string | null {
 	if (!portalAccessId || !process.env.PORTAL_JWT_ISSUER) return null;
 	return buildPortalInvoiceUrl({ portalAccessId, invoiceId });

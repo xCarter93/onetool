@@ -1,10 +1,10 @@
 import React from "react";
-import type { RecordRef, SelectionTab } from "@/lib/selection-context";
-import { DetailPlaceholder } from "@/components/ipad/detail-placeholder";
 import { ClientDetailBody } from "@/app/(tabs)/(today,work,money,routes,search)/clients/[clientId]";
+import { InvoiceDetailBody } from "@/app/(tabs)/(today,work,money,routes,search)/invoice/[id]";
 import { ProjectDetailBody } from "@/app/(tabs)/(today,work,money,routes,search)/projects/[projectId]";
 import { QuoteDetailBody } from "@/app/(tabs)/(today,work,money,routes,search)/quote/[id]";
-import { InvoiceDetailBody } from "@/app/(tabs)/(today,work,money,routes,search)/invoice/[id]";
+import { DetailPlaceholder } from "@/components/ipad/detail-placeholder";
+import type { RecordRef, SelectionTab } from "@/lib/selection-context";
 
 // ============================================================================
 // PaneDetailHost — the ONE place a record kind maps to a detail body. Both
@@ -43,7 +43,9 @@ export function PaneDetailHost({
 				<ProjectDetailBody id={record.id} headerMode="pane" onBack={onBack} />
 			);
 		case "quote":
-			return <QuoteDetailBody id={record.id} headerMode="pane" onBack={onBack} />;
+			return (
+				<QuoteDetailBody id={record.id} headerMode="pane" onBack={onBack} />
+			);
 		case "invoice":
 			return (
 				<InvoiceDetailBody id={record.id} headerMode="pane" onBack={onBack} />

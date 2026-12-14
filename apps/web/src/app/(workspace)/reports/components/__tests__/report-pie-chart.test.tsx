@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -19,11 +28,17 @@ let originalOffsetHeight: PropertyDescriptor | undefined;
 let originalGetBoundingClientRect: PropertyDescriptor | undefined;
 beforeAll(() => {
 	globalThis.ResizeObserver = ResizeObserverStub;
-	originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
-	originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+	originalOffsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	originalOffsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
 	originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
 		HTMLElement.prototype,
-		"getBoundingClientRect"
+		"getBoundingClientRect",
 	);
 	// Give recharts a real box: jsdom reports 0x0 otherwise, which starves
 	// ResponsiveContainer and (combined with animation) can hide marks.
@@ -52,14 +67,29 @@ beforeAll(() => {
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
-	if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
-	if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalOffsetHeight);
+	if (originalOffsetWidth)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetWidth",
+			originalOffsetWidth,
+		);
+	if (originalOffsetHeight)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetHeight",
+			originalOffsetHeight,
+		);
 	// getBoundingClientRect is inherited from Element.prototype, so there is no
 	// HTMLElement descriptor to restore — deleting the stub restores inheritance.
 	if (originalGetBoundingClientRect) {
-		Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalGetBoundingClientRect);
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"getBoundingClientRect",
+			originalGetBoundingClientRect,
+		);
 	} else {
-		delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
+		delete (HTMLElement.prototype as Partial<HTMLElement>)
+			.getBoundingClientRect;
 	}
 });
 
@@ -76,7 +106,7 @@ describe("ReportPieChart", () => {
 				total={9}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
 		const chart = container.querySelector('[data-slot="chart"]');
 		expect(chart).toHaveClass("grow", "shrink-0", "h-[420px]");
@@ -97,7 +127,7 @@ describe("ReportPieChart", () => {
 				total={10}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
 		expect(container.querySelectorAll(".recharts-pie-sector")).toHaveLength(3);
 	});
@@ -112,9 +142,11 @@ describe("ReportPieChart", () => {
 				total={0}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	it("clicking a slice opens that bucket", () => {
@@ -129,7 +161,7 @@ describe("ReportPieChart", () => {
 				entityType="invoices"
 				groupBy="status"
 				onBucketClick={onBucketClick}
-			/>
+			/>,
 		);
 
 		fireEvent.click(container.querySelectorAll(".recharts-pie-sector")[1]);

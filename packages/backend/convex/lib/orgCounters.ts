@@ -1,5 +1,5 @@
-import type { MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 
 // Counters live off the org doc so every create doesn't invalidate every org subscription.
 
@@ -13,7 +13,7 @@ function seqOf(value: string | undefined, re: RegExp): number {
 
 async function seedQuoteNumber(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<number> {
 	const org = await ctx.db.get(orgId);
 	if (org?.lastQuoteNumber !== undefined) return org.lastQuoteNumber;
@@ -27,18 +27,21 @@ async function seedQuoteNumber(
 
 async function seedInvoiceNumber(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<number> {
 	const invoices = await ctx.db
 		.query("invoices")
 		.withIndex("by_org", (q) => q.eq("orgId", orgId))
 		.collect();
-	return Math.max(0, ...invoices.map((i) => seqOf(i.invoiceNumber, INVOICE_RE)));
+	return Math.max(
+		0,
+		...invoices.map((i) => seqOf(i.invoiceNumber, INVOICE_RE)),
+	);
 }
 
 async function counterRow(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"orgCounters">> {
 	const existing = await ctx.db
 		.query("orgCounters")
@@ -57,7 +60,7 @@ async function counterRow(
 
 export async function nextQuoteNumber(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<string> {
 	const row = await counterRow(ctx, orgId);
 	const next = row.lastQuoteNumber + 1;
@@ -67,7 +70,7 @@ export async function nextQuoteNumber(
 
 export async function nextInvoiceNumber(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<string> {
 	const row = await counterRow(ctx, orgId);
 	const next = row.lastInvoiceNumber + 1;
@@ -79,7 +82,7 @@ async function reserve(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
 	field: "lastQuoteNumber" | "lastInvoiceNumber",
-	value: number
+	value: number,
 ): Promise<void> {
 	if (value === 0) return;
 	const row = await counterRow(ctx, orgId);
@@ -90,7 +93,7 @@ async function reserve(
 export async function reserveQuoteNumber(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	quoteNumber: string
+	quoteNumber: string,
 ): Promise<void> {
 	await reserve(ctx, orgId, "lastQuoteNumber", seqOf(quoteNumber, QUOTE_RE));
 }
@@ -98,7 +101,12 @@ export async function reserveQuoteNumber(
 export async function reserveInvoiceNumber(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	invoiceNumber: string
+	invoiceNumber: string,
 ): Promise<void> {
-	await reserve(ctx, orgId, "lastInvoiceNumber", seqOf(invoiceNumber, INVOICE_RE));
+	await reserve(
+		ctx,
+		orgId,
+		"lastInvoiceNumber",
+		seqOf(invoiceNumber, INVOICE_RE),
+	);
 }

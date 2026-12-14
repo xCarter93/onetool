@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { monthlyRuleForPeriod } from "./lib/recurringPaymentChanges";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import { monthlyRuleForPeriod } from "./lib/recurringPaymentChanges";
+import { setupConvexTest } from "./test.setup";
 
 const NOW = Date.UTC(2026, 8, 6, 16);
 const ORIGINAL = {

@@ -1,5 +1,5 @@
-import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 
 /** Strip all leading Re:/Fwd:/Fw: prefixes, collapse whitespace, lowercase. */
 export function normalizeSubject(subject: string): string {
@@ -23,7 +23,7 @@ export async function getOrCreateOutboundThread(
 		subject: string;
 		existingThreadDocId?: Id<"emailThreads">;
 		legacyThreadId?: string;
-	}
+	},
 ): Promise<Id<"emailThreads">> {
 	if (args.existingThreadDocId) return args.existingThreadDocId;
 
@@ -51,7 +51,7 @@ export async function getOrCreateOutboundThread(
 				const thread = await ctx.db.get(linked);
 				if (thread) {
 					const newestOrphan = orphans.reduce((a, b) =>
-						a.sentAt >= b.sentAt ? a : b
+						a.sentAt >= b.sentAt ? a : b,
 					);
 					const orphanEmails = orphans
 						.map((m) => (m.direction === "inbound" ? m.fromEmail : m.toEmail))
@@ -61,7 +61,7 @@ export async function getOrCreateOutboundThread(
 						messageCount: thread.messageCount + orphans.length,
 						lastMessageAt: Math.max(thread.lastMessageAt, newestOrphan.sentAt),
 						participantEmails: Array.from(
-							new Set([...thread.participantEmails, ...orphanEmails])
+							new Set([...thread.participantEmails, ...orphanEmails]),
 						),
 						...(isNewest
 							? {
@@ -83,8 +83,8 @@ export async function getOrCreateOutboundThread(
 					group
 						// external counterparty only — never the org's own address
 						.map((m) => (m.direction === "inbound" ? m.fromEmail : m.toEmail))
-						.filter((e): e is string => Boolean(e))
-				)
+						.filter((e): e is string => Boolean(e)),
+				),
 			);
 			const threadDocId = await ctx.db.insert("emailThreads", {
 				orgId: args.orgId,
@@ -138,7 +138,7 @@ export async function bumpThread(
 		subject?: string;
 		preview?: string;
 		direction?: "inbound" | "outbound";
-	}
+	},
 ): Promise<void> {
 	const thread = await ctx.db.get(threadDocId);
 	if (!thread) return;
@@ -207,7 +207,7 @@ export function stripPlusTag(address: string): {
 async function findThreadByRfcId(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	rfcMessageId: string
+	rfcMessageId: string,
 ): Promise<Id<"emailThreads"> | null> {
 	const matches = await ctx.db
 		.query("emailMessages")
@@ -229,7 +229,7 @@ export async function resolveInboundThread(
 		rfcMessageId: string;
 		fromEmail: string;
 		receivedAt: number;
-	}
+	},
 ): Promise<Id<"emailThreads">> {
 	// (1) plus-token
 	if (args.plusToken) {
@@ -263,7 +263,7 @@ export async function resolveInboundThread(
 	const match = recent.find(
 		(t) =>
 			t.subjectNormalized === normSubject &&
-			t.participantEmails.includes(args.fromEmail)
+			t.participantEmails.includes(args.fromEmail),
 	);
 	if (match) return match._id;
 
@@ -289,7 +289,7 @@ export async function resolveInboundThread(
  */
 export function plusTagAddress(
 	baseAddress: string,
-	threadDocId: string
+	threadDocId: string,
 ): string {
 	const at = baseAddress.indexOf("@");
 	if (at < 0) return baseAddress;

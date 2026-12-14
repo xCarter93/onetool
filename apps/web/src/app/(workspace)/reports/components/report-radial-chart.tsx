@@ -1,14 +1,20 @@
 "use client";
 
 import React from "react";
-import { RadialBar, RadialBarChart, Cell, PolarGrid } from "recharts";
+import { Cell, PolarGrid, RadialBar, RadialBarChart } from "recharts";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import { formatReportTotal } from "../report-config";
 import { ChartNoData, isChartDataEmpty } from "./chart-no-data";
+import {
+	type BucketClickHandler,
+	bucketElementClick,
+} from "./report-bucket-click";
 import { ReportChartTooltip, reportChartConfig } from "./report-chart-tooltip";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
-import { bucketElementClick, type BucketClickHandler } from "./report-bucket-click";
 
 interface DataPoint {
 	name: string;
@@ -44,7 +50,7 @@ export function ReportRadialChart({
 	const handleArcClick = bucketElementClick(onBucketClick);
 	const chartConfig = reportChartConfig(
 		data.map((item) => item.name),
-		itemValueIsCurrency
+		itemValueIsCurrency,
 	);
 
 	if (isChartDataEmpty(data)) {
@@ -62,12 +68,20 @@ export function ReportRadialChart({
 			<div className="flex items-center justify-between text-sm">
 				<span className="text-muted-foreground">{data.length} categories</span>
 				<span className="font-medium text-foreground">
-					Total: {formatReportTotal(total, { isCurrency: totalIsCurrency, isPercent: totalIsPercent }, { compact: true })}
+					Total:{" "}
+					{formatReportTotal(
+						total,
+						{ isCurrency: totalIsCurrency, isPercent: totalIsPercent },
+						{ compact: true },
+					)}
 				</span>
 			</div>
 
 			{/* grow fills a tall canvas; shrink-0 keeps 420px as the floor — the % radii follow. */}
-			<ChartContainer config={chartConfig} className="h-[420px] w-full shrink-0 grow">
+			<ChartContainer
+				config={chartConfig}
+				className="h-[420px] w-full shrink-0 grow"
+			>
 				<RadialBarChart
 					data={chartData}
 					innerRadius="20%"
@@ -75,8 +89,17 @@ export function ReportRadialChart({
 					startAngle={90}
 					endAngle={-270}
 				>
-					<ChartStripeDefs idPrefix={patternPrefix} colors={data.map((_, index) => getChartColor(index, CHART_CATEGORICAL))} />
-					<PolarGrid stroke="var(--border)" gridType="circle" radialLines={false} />
+					<ChartStripeDefs
+						idPrefix={patternPrefix}
+						colors={data.map((_, index) =>
+							getChartColor(index, CHART_CATEGORICAL),
+						)}
+					/>
+					<PolarGrid
+						stroke="var(--border)"
+						gridType="circle"
+						radialLines={false}
+					/>
 					<ChartTooltip
 						content={<ReportChartTooltip isCurrency={itemValueIsCurrency} />}
 					/>

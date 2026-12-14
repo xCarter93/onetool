@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { fontFamily, type, useTokens } from "@/lib/theme";
+import { type ParentLink, ParentLinks } from "@/components/canvas";
 import { Badge } from "@/components/ui";
-import { ParentLinks, type ParentLink } from "@/components/canvas";
+import { fontFamily, type, useTokens } from "@/lib/theme";
 import { MoneyAmount } from "./money-amount";
 
 // Identity block for quote/invoice details (frame 1d + 2d's large total):
@@ -39,7 +39,9 @@ export function DocumentHeaderCard({
 }) {
 	const t = useTokens();
 	return (
-		<View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
+		<View
+			style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}
+		>
 			<View style={styles.topRow}>
 				{eyebrow ? (
 					<Text style={[styles.eyebrow, { color: t.sub }]}>{eyebrow}</Text>
@@ -61,7 +63,13 @@ export function DocumentHeaderCard({
 					links={[
 						{ kind: "client", label: clientName, onPress: onClientPress },
 						...(project
-							? [{ kind: "project", label: project.title, onPress: project.onPress } satisfies ParentLink]
+							? [
+									{
+										kind: "project",
+										label: project.title,
+										onPress: project.onPress,
+									} satisfies ParentLink,
+								]
 							: []),
 					]}
 				/>

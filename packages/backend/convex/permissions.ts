@@ -1,31 +1,31 @@
-import { v, ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { Id } from "./_generated/dataModel";
+import { ActivityHelpers } from "./lib/activities";
+import { entitlementsFromIdentity } from "./lib/entitlements";
 import {
 	optionalUserQuery,
-	userMutation,
-	userQuery,
 	type UserMutationCtx,
 	type UserQueryCtx,
+	userMutation,
+	userQuery,
 } from "./lib/factories";
-import { ActivityHelpers } from "./lib/activities";
 import { getMembership, listMembershipsByOrg } from "./lib/memberships";
-import {
-	getEffectivePermissions,
-	getEffectivePermissionsFor,
-	isAdminRole,
-	type EffectivePermissions,
-} from "./lib/permissions";
-import { entitlementsFromIdentity } from "./lib/entitlements";
 import {
 	DEFAULT_MEMBER_PERMISSIONS,
 	isPermissionObject,
 	isScopable,
 	levelAtLeast,
+	type ObjectGrant,
 	PERMISSION_OBJECTS,
 	PERMISSIONS_VERSION,
-	type ObjectGrant,
 	type PermissionGrants,
 } from "./lib/permissionKeys";
+import {
+	type EffectivePermissions,
+	getEffectivePermissions,
+	getEffectivePermissionsFor,
+	isAdminRole,
+} from "./lib/permissions";
 
 /**
  * Grant management (admin plane) for granular per-object permissions.
@@ -41,10 +41,10 @@ const grantValidator = v.record(
 			v.literal("none"),
 			v.literal("view"),
 			v.literal("modify"),
-			v.literal("delete")
+			v.literal("delete"),
 		),
 		allRecords: v.optional(v.boolean()),
-	})
+	}),
 );
 
 type MemberAccessRow = {
@@ -60,7 +60,9 @@ type MemberAccessRow = {
 };
 
 function grantsEqual(a: ObjectGrant, b: ObjectGrant): boolean {
-	return a.level === b.level && (a.allRecords === true) === (b.allRecords === true);
+	return (
+		a.level === b.level && (a.allRecords === true) === (b.allRecords === true)
+	);
 }
 
 /** Stored grants differ from the role defaults (drives the Default/Custom chip). */
@@ -77,7 +79,8 @@ function isCustomized(stored: PermissionGrants | undefined): boolean {
 		if (!s || !d) {
 			// Present on one side only; a stored {level:"none"} with no default is a no-op.
 			const present = s ?? d;
-			if (present && (present.level !== "none" || present.allRecords)) return true;
+			if (present && (present.level !== "none" || present.allRecords))
+				return true;
 			continue;
 		}
 		if (!grantsEqual(s, d)) return true;
@@ -86,12 +89,15 @@ function isCustomized(stored: PermissionGrants | undefined): boolean {
 }
 
 async function requireGrantAdmin(
-	ctx: UserQueryCtx | UserMutationCtx
+	ctx: UserQueryCtx | UserMutationCtx,
 ): Promise<void> {
 	// Admin-or-owner only (no grantable "manage team" permission in v1).
 	const effective = await getEffectivePermissionsFor(ctx, ctx.user, ctx.orgId);
 	if (effective !== "all") {
-		throw new ConvexError({ code: "FORBIDDEN", detail: "Admin access required" });
+		throw new ConvexError({
+			code: "FORBIDDEN",
+			detail: "Admin access required",
+		});
 	}
 }
 
@@ -132,9 +138,10 @@ export const setMemberPermissions = userMutation({
 					detail: `${obj} does not support record scoping`,
 				});
 			}
-			validated[obj] = grant.allRecords === undefined
-				? { level: grant.level }
-				: { level: grant.level, allRecords: grant.allRecords };
+			validated[obj] =
+				grant.allRecords === undefined
+					? { level: grant.level }
+					: { level: grant.level, allRecords: grant.allRecords };
 		}
 
 		const membership = await getMembership(ctx, userId, ctx.orgId);
@@ -151,7 +158,11 @@ export const setMemberPermissions = userMutation({
 
 		const targetUser = await ctx.db.get(userId);
 		if (targetUser) {
-			await ActivityHelpers.memberPermissionsUpdated(ctx, targetUser, validated);
+			await ActivityHelpers.memberPermissionsUpdated(
+				ctx,
+				targetUser,
+				validated,
+			);
 		}
 		return null;
 	},
@@ -164,9 +175,7 @@ export const setMemberPermissions = userMutation({
  */
 export const myPermissions = optionalUserQuery({
 	args: {},
-	handler: async (
-		ctx
-	): Promise<{ all: boolean; grants: PermissionGrants }> => {
+	handler: async (ctx): Promise<{ all: boolean; grants: PermissionGrants }> => {
 		const effective: EffectivePermissions = await getEffectivePermissions(ctx);
 		return effective === "all"
 			? { all: true, grants: {} }
@@ -194,7 +203,7 @@ export const memberPermissions = userQuery({
 	args: { userId: v.id("users") },
 	handler: async (
 		ctx,
-		{ userId }
+		{ userId },
 	): Promise<{
 		userId: Id<"users">;
 		externalId: string;
@@ -256,7 +265,7 @@ export const orgMemberAccess = userQuery({
 				isOwner,
 				isAdmin: isOwner || isAdminRole(membership.role),
 				hasCustomPermissions: isCustomized(
-					membership.permissions as PermissionGrants | undefined
+					membership.permissions as PermissionGrants | undefined,
 				),
 			});
 		}

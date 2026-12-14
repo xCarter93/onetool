@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-	pageTitleFromPathname,
 	isOverlayRoute,
 	isStackRoute,
+	pageTitleFromPathname,
 	refFromPathname,
 	tabFromPathname,
 } from "./shell-routes";

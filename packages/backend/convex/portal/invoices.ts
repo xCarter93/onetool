@@ -6,22 +6,27 @@
 // Plan 03 adds the V8-runtime helper queries (_getPortalSessionForAction /
 // _rateLimitPreflight / _getPaymentTargetInternal) and the Stripe-importing
 // action createPaymentIntent in portal/invoicesActions.ts.
-import { query, internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
+
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { getPortalSessionOrThrow } from "./helpers";
+import { internalQuery, query } from "../_generated/server";
+import {
+	type InvoiceGroupProjection,
+	invoiceGroupProjectionValidator,
+	projectInvoiceGroups,
+} from "../lib/invoiceGroups";
+import { isPastDue } from "../lib/invoiceLateness";
+import { roundCents, sumMoney } from "../lib/money";
+import { getOrgTimezoneById } from "../lib/organization";
 import {
 	collectedAmount,
 	isPayableRow,
 	refundedAmountOf,
 } from "../lib/paymentInsights";
-import { roundCents, sumMoney } from "../lib/money";
-import { isPastDue } from "../lib/invoiceLateness";
-import { getOrgTimezoneById } from "../lib/organization";
 import { localTodayUtcMidnight } from "../lib/schedule";
+import { internalMutation } from "../lib/triggers";
 import { rateLimiter } from "../rateLimits";
-import { invoiceGroupProjectionValidator, projectInvoiceGroups, type InvoiceGroupProjection } from "../lib/invoiceGroups";
+import { getPortalSessionOrThrow } from "./helpers";
 
 // ---------------------------------------------------------------------------
 // Public DTO types (browser-safe)
@@ -194,11 +199,7 @@ const portalInvoicePublicValidator = v.object({
 	taxAmount: v.union(v.number(), v.null()),
 	discountEnabled: v.union(v.boolean(), v.null()),
 	discountAmount: v.union(v.number(), v.null()),
-	discountType: v.union(
-		v.literal("percentage"),
-		v.literal("fixed"),
-		v.null()
-	),
+	discountType: v.union(v.literal("percentage"), v.literal("fixed"), v.null()),
 	taxEnabled: v.union(v.boolean(), v.null()),
 	taxRate: v.union(v.number(), v.null()),
 	total: v.number(),
@@ -244,9 +245,9 @@ function toPortalPaymentPublic(row: Doc<"payments">): PortalPaymentPublic {
 		sortOrder: row.sortOrder,
 		status: row.status,
 		paidAt: row.paidAt ?? null,
-		cardLast4: isPaid ? row.cardLast4 ?? null : null,
-		cardBrand: isPaid ? row.cardBrand ?? null : null,
-		receiptUrl: isPaid ? row.stripeReceiptUrl ?? null : null,
+		cardLast4: isPaid ? (row.cardLast4 ?? null) : null,
+		cardBrand: isPaid ? (row.cardBrand ?? null) : null,
+		receiptUrl: isPaid ? (row.stripeReceiptUrl ?? null) : null,
 		recordedOutsidePortal: row.recordedOutsidePortal ?? false,
 		refundedAmount: refundedAmountOf(row) || null,
 	};
@@ -353,9 +354,7 @@ export const list = query({
 
 		// Client lookup keyed on invoice.clientId mirrors portal/quotes shape.
 		const clientCache = new Map<string, string>();
-		async function getClientName(
-			clientId: Id<"clients">,
-		): Promise<string> {
+		async function getClientName(clientId: Id<"clients">): Promise<string> {
 			const cached = clientCache.get(clientId);
 			if (cached !== undefined) return cached;
 			const client = await ctx.db.get(clientId);

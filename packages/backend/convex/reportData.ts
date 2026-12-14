@@ -1,30 +1,34 @@
-import { QueryCtx } from "./_generated/server";
-import { v, ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { Id } from "./_generated/dataModel";
-import { getOrgTimezoneById } from "./lib/organization";
-import { DateUtils } from "./lib/shared";
+import { QueryCtx } from "./_generated/server";
 import { optionalUserQuery } from "./lib/factories";
-import { scanOrgTable, REPORT_SCAN_CEILING } from "./lib/orgScan";
+import { getOrgTimezoneById } from "./lib/organization";
+import { REPORT_SCAN_CEILING, scanOrgTable } from "./lib/orgScan";
+import type { PermissionObject } from "./lib/permissionKeys";
+import { denyPermission, getEffectivePermissions } from "./lib/permissions";
 import {
-	getReportField,
-	getReportDateField,
-	getGroupableFk,
-	resolveGroupByField,
-	reportEntityTypeValidator,
-	REPORT_FIELDS,
-	RATIO_METRICS,
-	type RatioKey,
-	type ReportEntityType,
-	type ReportFieldType,
-	type ReportFieldDef,
-	type ReportGroupableFk,
-} from "./lib/reportFields";
-import {
-	reportConfigV2Validator,
 	type ReportConfigV2,
 	type ReportDateComparison,
+	reportConfigV2Validator,
 } from "./lib/reportConfig";
-import { resolveComparisonRange, resolveDateRangePreset } from "./lib/reportDates";
+import {
+	resolveComparisonRange,
+	resolveDateRangePreset,
+} from "./lib/reportDates";
+import {
+	getGroupableFk,
+	getReportDateField,
+	getReportField,
+	RATIO_METRICS,
+	type RatioKey,
+	REPORT_FIELDS,
+	type ReportEntityType,
+	type ReportFieldDef,
+	type ReportFieldType,
+	type ReportGroupableFk,
+	reportEntityTypeValidator,
+	resolveGroupByField,
+} from "./lib/reportFields";
 import {
 	evaluateReportFilters,
 	type ReportFilters,
@@ -33,15 +37,14 @@ import {
 import {
 	buildPathHydrator,
 	isRelatedPath,
+	type PathHydrator,
 	pathTables,
 	REPORT_RELATIONS,
-	resolveReportPath,
-	type PathHydrator,
 	type ReportRelationTarget,
 	type ResolvedPath,
+	resolveReportPath,
 } from "./lib/reportRelations";
-import type { PermissionObject } from "./lib/permissionKeys";
-import { denyPermission, getEffectivePermissions } from "./lib/permissions";
+import { DateUtils } from "./lib/shared";
 
 /**
  * Report Data Queries
@@ -132,7 +135,7 @@ const detailValidator = v.optional(
 		limit: v.optional(v.number()),
 		/** Drill-down: the `bucketKey` of the data point being opened. */
 		bucketKey: v.optional(v.string()),
-	})
+	}),
 );
 
 interface DetailArgs {
@@ -161,7 +164,10 @@ function resolveDateBounds(dateRange?: {
 	start?: number;
 	end?: number;
 }): DateBoundsResult {
-	if (!dateRange || (dateRange.start === undefined && dateRange.end === undefined)) {
+	if (
+		!dateRange ||
+		(dateRange.start === undefined && dateRange.end === undefined)
+	) {
 		return { hasDateFilter: false };
 	}
 	return {
@@ -179,8 +185,14 @@ function inDateBounds(value: unknown, bounds: DateBoundsResult): boolean {
 	return true;
 }
 
-function metadataDateRange(bounds: DateBoundsResult): { start: number; end: number } | undefined {
-	if (!bounds.hasDateFilter || bounds.start === undefined || bounds.end === undefined) {
+function metadataDateRange(
+	bounds: DateBoundsResult,
+): { start: number; end: number } | undefined {
+	if (
+		!bounds.hasDateFilter ||
+		bounds.start === undefined ||
+		bounds.end === undefined
+	) {
 		return undefined;
 	}
 	return { start: bounds.start, end: bounds.end };
@@ -201,7 +213,11 @@ function weekStartKey(timestamp: number, timezone?: string): string {
 	return d.toISOString().split("T")[0];
 }
 
-function getDateKey(timestamp: number, granularity: Granularity, timezone?: string): string {
+function getDateKey(
+	timestamp: number,
+	granularity: Granularity,
+	timezone?: string,
+): string {
 	switch (granularity) {
 		case "day":
 			return DateUtils.toLocalDateString(timestamp, timezone);
@@ -271,7 +287,9 @@ function computeAggregateValue(rows: Row[], aggregation?: Aggregation): number {
 
 	const field = aggregation?.field;
 	const nums = field
-		? rows.map((r) => r[field]).filter((v): v is number => typeof v === "number")
+		? rows
+				.map((r) => r[field])
+				.filter((v): v is number => typeof v === "number")
 		: [];
 	if (nums.length === 0) return 0;
 
@@ -298,7 +316,7 @@ function computeAggregateValue(rows: Row[], aggregation?: Aggregation): number {
  */
 function validateConfigFilters(
 	entityType: ReportEntityType,
-	filters?: ReportFilters
+	filters?: ReportFilters,
 ): void {
 	if (!filters) return;
 	for (const group of filters.groups) {
@@ -306,7 +324,7 @@ function validateConfigFilters(
 			if (!isRelatedPath(rule.field)) {
 				if (!getReportField(entityType, rule.field)) {
 					throw new ConvexError(
-						`Unknown report filter field "${rule.field}" for entity "${entityType}"`
+						`Unknown report filter field "${rule.field}" for entity "${entityType}"`,
 					);
 				}
 				continue;
@@ -314,12 +332,12 @@ function validateConfigFilters(
 			const { terminal } = resolveReportPath(entityType, rule.field);
 			if (terminal.kind === "fk") {
 				throw new ConvexError(
-					`Report filter field "${rule.field}" resolves to a related record, not a filterable value`
+					`Report filter field "${rule.field}" resolves to a related record, not a filterable value`,
 				);
 			}
 			if (terminal.granularity) {
 				throw new ConvexError(
-					`Report filter field "${rule.field}" is a time bucket, not a filterable value`
+					`Report filter field "${rule.field}" is a time bucket, not a filterable value`,
 				);
 			}
 		}
@@ -329,7 +347,7 @@ function validateConfigFilters(
 /** The dotted filter fields of a filter set, resolved once and keyed by field. */
 function resolveFilterPaths(
 	entityType: ReportEntityType,
-	filters: ReportFilters | undefined
+	filters: ReportFilters | undefined,
 ): Map<string, ResolvedPath> {
 	const paths = new Map<string, ResolvedPath>();
 	if (!filters) return paths;
@@ -343,34 +361,42 @@ function resolveFilterPaths(
 	return paths;
 }
 
-function validateAggregation(entityType: ReportEntityType, aggregation?: Aggregation): void {
+function validateAggregation(
+	entityType: ReportEntityType,
+	aggregation?: Aggregation,
+): void {
 	if (!aggregation || aggregation.op === "count") return;
 	if (!aggregation.field) {
-		throw new ConvexError(`Aggregation op "${aggregation.op}" requires a field`);
+		throw new ConvexError(
+			`Aggregation op "${aggregation.op}" requires a field`,
+		);
 	}
 	const def = getReportField(entityType, aggregation.field);
 	if (!def) {
 		throw new ConvexError(
-			`Unknown report aggregation field "${aggregation.field}" for entity "${entityType}"`
+			`Unknown report aggregation field "${aggregation.field}" for entity "${entityType}"`,
 		);
 	}
 	if (def.type !== "number" && def.type !== "currency") {
 		throw new ConvexError(
-			`Report aggregation field "${aggregation.field}" is not numeric for entity "${entityType}"`
+			`Report aggregation field "${aggregation.field}" is not numeric for entity "${entityType}"`,
 		);
 	}
 }
 
-function validateDetailColumns(entityType: ReportEntityType, columns: string[]): void {
+function validateDetailColumns(
+	entityType: ReportEntityType,
+	columns: string[],
+): void {
 	if (columns.length === 0) {
 		throw new ConvexError(
-			`Detail report requires at least one column for entity "${entityType}"`
+			`Detail report requires at least one column for entity "${entityType}"`,
 		);
 	}
 	for (const column of columns) {
 		if (!getReportField(entityType, column)) {
 			throw new ConvexError(
-				`Unknown report detail column "${column}" for entity "${entityType}"`
+				`Unknown report detail column "${column}" for entity "${entityType}"`,
 			);
 		}
 	}
@@ -405,7 +431,7 @@ async function scanFiltered(
 	filters: ReportFilters | undefined,
 	timezone: string | undefined,
 	groupByPath?: ResolvedPath,
-	hydrationBudget: number = HYDRATION_BUDGET
+	hydrationBudget: number = HYDRATION_BUDGET,
 ): Promise<ScanResult> {
 	const filterPaths = resolveFilterPaths(entityType, filters);
 	const hasPathFilters = filterPaths.size > 0;
@@ -415,7 +441,11 @@ async function scanFiltered(
 		// OR across rules forbids splitting direct rules from dotted ones, so one
 		// dotted rule defers the whole set to post-scan — which means the ceiling
 		// then counts date-bounded rows rather than filter-matched ones.
-		if (!hasPathFilters && filters && !evaluateReportFilters(row, filters, timezone)) {
+		if (
+			!hasPathFilters &&
+			filters &&
+			!evaluateReportFilters(row, filters, timezone)
+		) {
 			return false;
 		}
 		return true;
@@ -424,7 +454,9 @@ async function scanFiltered(
 	// Early-exit only applies when the date filter is on _creationTime, since
 	// the scan is creation-desc — anything past the bound genuinely can't match.
 	const stopBelowCreationTime =
-		dateField === "_creationTime" && bounds.hasDateFilter && bounds.start !== undefined
+		dateField === "_creationTime" &&
+		bounds.hasDateFilter &&
+		bounds.start !== undefined
 			? bounds.start
 			: undefined;
 
@@ -434,7 +466,10 @@ async function scanFiltered(
 		stopBelowCreationTime,
 	});
 
-	const paths = [...filterPaths.values(), ...(groupByPath ? [groupByPath] : [])];
+	const paths = [
+		...filterPaths.values(),
+		...(groupByPath ? [groupByPath] : []),
+	];
 	if (paths.length === 0) {
 		return { rows: matches, truncated, truncatedEntities: [] };
 	}
@@ -446,7 +481,10 @@ async function scanFiltered(
 			(await ctx.db.get(id as Id<"clients">)) as Record<string, unknown> | null,
 		matches,
 		paths,
-		Math.max(0, Math.min(hydrationBudget, REPORT_SCAN_CEILING - matches.length))
+		Math.max(
+			0,
+			Math.min(hydrationBudget, REPORT_SCAN_CEILING - matches.length),
+		),
 	);
 
 	let rows: Row[] = matches;
@@ -454,7 +492,7 @@ async function scanFiltered(
 		const resolvePath: ReportPathResolver = (row, field) =>
 			hydrator.resolve(row, filterPaths.get(field)!);
 		rows = rows.filter((row) =>
-			evaluateReportFilters(row, filters, timezone, resolvePath)
+			evaluateReportFilters(row, filters, timezone, resolvePath),
 		);
 	}
 
@@ -506,7 +544,9 @@ interface Bucket {
 const SEGMENT_CAP = 8;
 
 function bucketKeyOf(raw: unknown): string {
-	return raw === undefined || raw === null || raw === "" ? "unknown" : String(raw);
+	return raw === undefined || raw === null || raw === ""
+		? "unknown"
+		: String(raw);
 }
 
 /** Row → bucket key; null for rows a time bucket can't place (dropped from data AND totals). */
@@ -534,7 +574,7 @@ function buildTimeBuckets(
 	rows: Row[],
 	keyOf: BucketKeyFn,
 	granularity: Granularity,
-	aggregation: Aggregation
+	aggregation: Aggregation,
 ): Bucket[] {
 	return Object.entries(groupRows(rows, keyOf))
 		.map(([key, bucketRows]) => ({
@@ -552,7 +592,7 @@ function buildFieldBuckets(
 	keyOf: BucketKeyFn,
 	def: ReportFieldDef,
 	aggregation: Aggregation,
-	includeEmptyValues: boolean
+	includeEmptyValues: boolean,
 ): Bucket[] {
 	const grouped = groupRows(rows, keyOf);
 	const toBucket = (key: string, bucketRows: Row[]): Bucket => ({
@@ -603,7 +643,7 @@ function brokenBucketLabel(refType: string): string {
 function fkDocLabel(
 	refType: ReportRelationTarget,
 	doc: Row | null,
-	key: string
+	key: string,
 ): string {
 	switch (refType) {
 		case "users":
@@ -627,7 +667,7 @@ function fkDocLabel(
 async function resolveFkLabel(
 	ctx: QueryCtx,
 	fk: ReportGroupableFk,
-	key: string
+	key: string,
 ): Promise<string> {
 	if (key === "unknown") {
 		if (fk.refType === "users") return "Unassigned";
@@ -648,7 +688,7 @@ function bucketKeyResolver(
 	groupBy: string,
 	timezone: string | undefined,
 	groupByPath?: ResolvedPath,
-	hydrator?: PathHydrator
+	hydrator?: PathHydrator,
 ): BucketKeyFn {
 	if (groupByPath && hydrator) {
 		const { terminal } = groupByPath;
@@ -658,7 +698,9 @@ function bucketKeyResolver(
 			const resolution = hydrator.resolve(row, groupByPath);
 			if ("brokenAt" in resolution) {
 				// A timeline has no "No X" bucket — unreachable rows drop out entirely.
-				return granularity ? null : BROKEN_KEY_PREFIX + resolution.brokenAt.refType;
+				return granularity
+					? null
+					: BROKEN_KEY_PREFIX + resolution.brokenAt.refType;
 			}
 			if (granularity) {
 				return typeof resolution.value === "number"
@@ -674,19 +716,21 @@ function bucketKeyResolver(
 		const resolved = resolveGroupByField(entityType, timeMatch[1]);
 		if (!resolved) {
 			throw new ConvexError(
-				`Unknown report groupBy time field "${timeMatch[1]}" for entity "${entityType}"`
+				`Unknown report groupBy time field "${timeMatch[1]}" for entity "${entityType}"`,
 			);
 		}
 		if (resolved.def.type !== "timestamp") {
 			throw new ConvexError(
-				`Report groupBy time field "${timeMatch[1]}" is not a timestamp for entity "${entityType}"`
+				`Report groupBy time field "${timeMatch[1]}" is not a timestamp for entity "${entityType}"`,
 			);
 		}
 		const { sourceField } = resolved;
 		const granularity = timeMatch[2] as Granularity;
 		return (row) => {
 			const value = row[sourceField];
-			return typeof value === "number" ? getDateKey(value, granularity, timezone) : null;
+			return typeof value === "number"
+				? getDateKey(value, granularity, timezone)
+				: null;
 		};
 	}
 
@@ -697,12 +741,12 @@ function bucketKeyResolver(
 	const resolved = resolveGroupByField(entityType, groupBy);
 	if (!resolved) {
 		throw new ConvexError(
-			`Unknown report groupBy field "${groupBy}" for entity "${entityType}"`
+			`Unknown report groupBy field "${groupBy}" for entity "${entityType}"`,
 		);
 	}
 	if (resolved.def.type === "timestamp") {
 		throw new ConvexError(
-			`Report groupBy field "${groupBy}" is a timestamp — use "${groupBy}_day", "${groupBy}_week", or "${groupBy}_month"`
+			`Report groupBy field "${groupBy}" is a timestamp — use "${groupBy}_day", "${groupBy}_week", or "${groupBy}_month"`,
 		);
 	}
 	const { sourceField } = resolved;
@@ -714,13 +758,16 @@ function applySegments(
 	rows: Row[],
 	sourceField: string,
 	def: ReportFieldDef,
-	aggregation: Aggregation
+	aggregation: Aggregation,
 ): { key: string; label: string }[] {
 	const segmentKeyOf: BucketKeyFn = (row) => bucketKeyOf(row[sourceField]);
 	// Rank segment keys over the whole scan so every bucket shares one key set.
 	const globalGroups = groupRows(rows, segmentKeyOf);
 	const ranked = Object.entries(globalGroups)
-		.map(([key, segRows]) => ({ key, value: computeAggregateValue(segRows, aggregation) }))
+		.map(([key, segRows]) => ({
+			key,
+			value: computeAggregateValue(segRows, aggregation),
+		}))
 		.sort((a, b) => b.value - a.value);
 	const topKeys = new Set(ranked.slice(0, SEGMENT_CAP).map((s) => s.key));
 	const hasOther = ranked.length > SEGMENT_CAP;
@@ -737,7 +784,7 @@ function applySegments(
 			Object.entries(perSegment).map(([key, segRows]) => [
 				key,
 				computeAggregateValue(segRows, aggregation),
-			])
+			]),
 		);
 	}
 
@@ -779,7 +826,8 @@ function shiftDayKey(key: string, days: number): string {
 
 function daysBetweenKeys(from: string, to: string): number {
 	return Math.round(
-		(Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000
+		(Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) /
+			86_400_000,
 	);
 }
 
@@ -791,7 +839,7 @@ function monthsBetweenKeys(from: string, to: string): number {
 
 function timeGranularityOf(
 	entityType: ReportEntityType,
-	groupBy: string | undefined
+	groupBy: string | undefined,
 ): Granularity | undefined {
 	if (!groupBy) return undefined;
 	if (isRelatedPath(groupBy)) {
@@ -813,7 +861,7 @@ function comparisonKeyShift(
 	kind: ReportDateComparison["kind"],
 	current: { start: number },
 	compare: { start: number },
-	timezone: string | undefined
+	timezone: string | undefined,
 ): (key: string) => string | null {
 	if (!granularity) return (key) => key;
 
@@ -855,23 +903,24 @@ function comparisonKeyShift(
 function resolveComparisonRun(
 	config: ReportConfigV2,
 	current: DateBoundsResult,
-	timezone: string | undefined
+	timezone: string | undefined,
 ): ComparisonRun | undefined {
 	const comparison = config.date?.comparison;
 	if (!comparison) return undefined;
 	if (config.segmentBy) {
 		throw new ConvexError(
-			`Report comparison ranges are not supported with segmentBy "${config.segmentBy}"`
+			`Report comparison ranges are not supported with segmentBy "${config.segmentBy}"`,
 		);
 	}
 	const range = config.date?.range;
 	const unbounded =
 		!range ||
 		(range.kind === "preset" && range.preset === "all_time") ||
-		(range.kind === "absolute" && (range.start === undefined || range.end === undefined));
+		(range.kind === "absolute" &&
+			(range.start === undefined || range.end === undefined));
 	if (unbounded || current.start === undefined || current.end === undefined) {
 		throw new ConvexError(
-			`Report comparison ranges require a date range with both bounds`
+			`Report comparison ranges require a date range with both bounds`,
 		);
 	}
 
@@ -879,7 +928,7 @@ function resolveComparisonRun(
 		range,
 		comparison,
 		{ start: current.start, end: current.end },
-		timezone
+		timezone,
 	);
 	// Undefined only for an unbounded preset, rejected above.
 	if (!compare) return undefined;
@@ -891,7 +940,7 @@ function resolveComparisonRun(
 			comparison.kind,
 			{ start: current.start },
 			compare,
-			timezone
+			timezone,
 		),
 	};
 }
@@ -901,7 +950,7 @@ async function runAggregationPlan(
 	orgId: Id<"organizations">,
 	plan: AggregationPlan,
 	comparison?: ComparisonRun,
-	hydrationBudget?: number
+	hydrationBudget?: number,
 ): Promise<ReportDataResult> {
 	const { entityType, aggregation } = plan;
 	// A comparison re-runs this plan over the earlier window in the same
@@ -921,7 +970,7 @@ async function runAggregationPlan(
 		plan.filters,
 		plan.timezone,
 		groupByPath,
-		budget
+		budget,
 	);
 	const truncated = scanned.truncated;
 	let rows = scanned.rows;
@@ -939,7 +988,7 @@ async function runAggregationPlan(
 			groupBy,
 			plan.timezone,
 			groupByPath,
-			scanned.hydrator
+			scanned.hydrator,
 		);
 		const fkBuckets = (): Bucket[] =>
 			Object.entries(groupRows(rows, keyOf))
@@ -952,14 +1001,20 @@ async function runAggregationPlan(
 				}))
 				.sort((a, b) => b.value - a.value);
 
-		const terminal = groupByPath && scanned.hydrator ? groupByPath.terminal : undefined;
+		const terminal =
+			groupByPath && scanned.hydrator ? groupByPath.terminal : undefined;
 		const timeMatch = terminal ? null : groupBy.match(timeGroupingRegex);
 		fk = terminal ? undefined : getGroupableFk(entityType, groupBy);
 		if (terminal) {
 			if (terminal.kind === "field" && terminal.granularity) {
 				// No reachable timestamp (or hydration budget exhausted): dropped from data AND totals.
 				rows = rows.filter((row) => keyOf(row) !== null);
-				buckets = buildTimeBuckets(rows, keyOf, terminal.granularity, aggregation);
+				buckets = buildTimeBuckets(
+					rows,
+					keyOf,
+					terminal.granularity,
+					aggregation,
+				);
 				pathTimeBucketed = true;
 			} else if (terminal.kind === "fk") {
 				const refType = terminal.refType;
@@ -970,7 +1025,7 @@ async function runAggregationPlan(
 						: fkDocLabel(
 								refType,
 								(await ctx.db.get(key as Id<"users">)) as Row | null,
-								key
+								key,
 							);
 			} else {
 				fieldGrouping = terminal.def;
@@ -985,21 +1040,28 @@ async function runAggregationPlan(
 						keyOf,
 						terminal.def,
 						aggregation,
-						plan.includeEmptyValues ?? false
+						plan.includeEmptyValues ?? false,
 					),
-					...Object.entries(groupRows(broken, keyOf)).map(([key, bucketRows]) => ({
-						key,
-						label: brokenBucketLabel(key.slice(BROKEN_KEY_PREFIX.length)),
-						rows: bucketRows,
-						value: computeAggregateValue(bucketRows, aggregation),
-					})),
+					...Object.entries(groupRows(broken, keyOf)).map(
+						([key, bucketRows]) => ({
+							key,
+							label: brokenBucketLabel(key.slice(BROKEN_KEY_PREFIX.length)),
+							rows: bucketRows,
+							value: computeAggregateValue(bucketRows, aggregation),
+						}),
+					),
 				];
 			}
 		} else if (timeMatch) {
 			// Rows without a usable timestamp can't be bucketed — excluded from
 			// data AND totals (matches legacy scanPaidInvoices semantics).
 			rows = rows.filter((row) => keyOf(row) !== null);
-			buckets = buildTimeBuckets(rows, keyOf, timeMatch[2] as Granularity, aggregation);
+			buckets = buildTimeBuckets(
+				rows,
+				keyOf,
+				timeMatch[2] as Granularity,
+				aggregation,
+			);
 		} else if (fk) {
 			const fkRef = fk;
 			buckets = fkBuckets();
@@ -1012,7 +1074,7 @@ async function runAggregationPlan(
 				keyOf,
 				fieldGrouping,
 				aggregation,
-				plan.includeEmptyValues ?? false
+				plan.includeEmptyValues ?? false,
 			);
 		}
 	}
@@ -1020,32 +1082,52 @@ async function runAggregationPlan(
 	let segmentMeta: { key: string; label: string }[] | undefined;
 	if (plan.segmentBy && buckets) {
 		const seg = resolveGroupByField(entityType, plan.segmentBy);
-		if (!seg || seg.def.type === "timestamp" || getGroupableFk(entityType, plan.segmentBy)) {
+		if (
+			!seg ||
+			seg.def.type === "timestamp" ||
+			getGroupableFk(entityType, plan.segmentBy)
+		) {
 			throw new ConvexError(
-				`Unknown report segmentBy field "${plan.segmentBy}" for entity "${entityType}"`
+				`Unknown report segmentBy field "${plan.segmentBy}" for entity "${entityType}"`,
 			);
 		}
-		segmentMeta = applySegments(buckets, rows, seg.sourceField, seg.def, aggregation);
+		segmentMeta = applySegments(
+			buckets,
+			rows,
+			seg.sourceField,
+			seg.def,
+			aggregation,
+		);
 	}
 
 	// User sort (R9) never reorders time buckets (a timeline stays
 	// chronological), and label_asc is skipped for FK grouping — labels only
 	// resolve for the displayed buckets, after the slice below.
 	const timeBucketed =
-		pathTimeBucketed || (plan.groupBy ? timeGroupingRegex.test(plan.groupBy) : false);
+		pathTimeBucketed ||
+		(plan.groupBy ? timeGroupingRegex.test(plan.groupBy) : false);
 	const fkBucketed = fk !== undefined || groupByPath?.terminal.kind === "fk";
-	if (buckets && plan.sort && !timeBucketed && !(fkBucketed && plan.sort === "label_asc")) {
+	if (
+		buckets &&
+		plan.sort &&
+		!timeBucketed &&
+		!(fkBucketed && plan.sort === "label_asc")
+	) {
 		const sort = plan.sort;
 		buckets = [...buckets].sort((a, b) =>
 			sort === "value_desc"
 				? b.value - a.value
 				: sort === "value_asc"
 					? a.value - b.value
-					: a.label.localeCompare(b.label)
+					: a.label.localeCompare(b.label),
 		);
 	}
 
-	if (buckets && plan.seriesLimit !== undefined && Number.isFinite(plan.seriesLimit)) {
+	if (
+		buckets &&
+		plan.seriesLimit !== undefined &&
+		Number.isFinite(plan.seriesLimit)
+	) {
 		buckets = buckets.slice(0, Math.max(1, Math.floor(plan.seriesLimit)));
 	}
 
@@ -1054,7 +1136,7 @@ async function runAggregationPlan(
 		await Promise.all(
 			buckets.map(async (bucket) => {
 				bucket.label = await resolve(bucket.key);
-			})
+			}),
 		);
 	}
 
@@ -1068,7 +1150,10 @@ async function runAggregationPlan(
 		for (const bucket of buckets) {
 			bucket.metadata = {
 				...bucket.metadata,
-				totalValue: bucket.rows.reduce((sum, r) => sum + num(r[summaryField]), 0),
+				totalValue: bucket.rows.reduce(
+					(sum, r) => sum + num(r[summaryField]),
+					0,
+				),
 			};
 		}
 	}
@@ -1086,7 +1171,8 @@ async function runAggregationPlan(
 	const aggFieldDef = aggregation.field
 		? getReportField(entityType, aggregation.field)
 		: undefined;
-	const isCurrencyAgg = aggregation.op !== "count" && aggFieldDef?.type === "currency";
+	const isCurrencyAgg =
+		aggregation.op !== "count" && aggFieldDef?.type === "currency";
 	const total = summaryField
 		? rows.reduce((sum, r) => sum + num(r[summaryField]), 0)
 		: computeAggregateValue(rows, aggregation);
@@ -1107,7 +1193,7 @@ async function runAggregationPlan(
 				sort: undefined,
 			},
 			undefined,
-			budget
+			budget,
 		);
 		const paired = new Map<string, number>();
 		for (const point of compared.data) {
@@ -1160,7 +1246,7 @@ async function runAggregationPlan(
  */
 function rowRefs(
 	entityType: ReportEntityType,
-	row: Row
+	row: Row,
 ): Record<string, string> | undefined {
 	let refs: Record<string, string> | undefined;
 	for (const field of Object.keys(REPORT_RELATIONS[entityType])) {
@@ -1173,7 +1259,11 @@ function rowRefs(
 
 function detailCellValue(value: unknown): string | number | boolean | null {
 	if (value === undefined || value === null) return null;
-	if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+	if (
+		typeof value === "string" ||
+		typeof value === "number" ||
+		typeof value === "boolean"
+	) {
 		return value;
 	}
 	return String(value);
@@ -1188,14 +1278,14 @@ async function runDetailReport(
 	detail: DetailArgs,
 	timezone: string | undefined,
 	dateFieldOverride?: string,
-	groupBy?: string
+	groupBy?: string,
 ): Promise<ReportDataResult> {
 	validateDetailColumns(entityType, detail.columns);
 
 	const bucketKey = detail.bucketKey;
 	if (bucketKey !== undefined && !groupBy) {
 		throw new ConvexError(
-			`Detail bucketKey "${bucketKey}" requires a groupBy in the report config`
+			`Detail bucketKey "${bucketKey}" requires a groupBy in the report config`,
 		);
 	}
 	// Only a scoped request pays for path hydration — unscoped detail is untouched.
@@ -1213,7 +1303,7 @@ async function runDetailReport(
 		bounds,
 		filters,
 		timezone,
-		groupByPath
+		groupByPath,
 	);
 	const { truncated, truncatedEntities } = scanned;
 
@@ -1224,7 +1314,7 @@ async function runDetailReport(
 			groupBy,
 			timezone,
 			groupByPath,
-			scanned.hydrator
+			scanned.hydrator,
 		);
 		rows = rows.filter((row) => keyOf(row) === bucketKey);
 	}
@@ -1331,17 +1421,21 @@ async function requireReportEntityAccess(
 		requireLevel: (o: PermissionObject, l: "view") => Promise<void>;
 		requireRecordScope: (
 			o: PermissionObject,
-			isInScope: () => boolean | Promise<boolean>
+			isInScope: () => boolean | Promise<boolean>,
 		) => Promise<void>;
 	},
-	entityType: ReportEntityType
+	entityType: ReportEntityType,
 ): Promise<void> {
 	if (entityType === "activities") {
 		// The audit trail spans every object type and includes permission-change
 		// rows; only owners/admins ("all") may report over it.
 		const grants = await getEffectivePermissions(ctx);
 		if (grants !== "all") {
-			denyPermission({ object: "reports", level: "view", detail: "activities report" });
+			denyPermission({
+				object: "reports",
+				level: "view",
+				detail: "activities report",
+			});
 		}
 		return;
 	}
@@ -1359,12 +1453,12 @@ async function requireReportEntityAccess(
  */
 async function requireReportPathAccess(
 	ctx: Parameters<typeof requireReportEntityAccess>[0],
-	config: ReportConfigV2
+	config: ReportConfigV2,
 ): Promise<void> {
 	const paths = [
 		...resolveFilterPaths(
 			config.entityType,
-			config.filters as ReportFilters | undefined
+			config.filters as ReportFilters | undefined,
 		).values(),
 		...(config.groupBy && isRelatedPath(config.groupBy)
 			? [resolveReportPath(config.entityType, config.groupBy)]
@@ -1383,13 +1477,13 @@ async function requireReportPathAccess(
 function resolveConfigDatesFor(
 	entityType: ReportEntityType,
 	date: ReportConfigV2["date"],
-	timezone: string | undefined
+	timezone: string | undefined,
 ): { dateField: string; bounds: DateBoundsResult } {
 	if (date?.field) {
 		const def = getReportField(entityType, date.field);
 		if (!def || def.type !== "timestamp") {
 			throw new ConvexError(
-				`Unknown report date field "${date.field}" for entity "${entityType}"`
+				`Unknown report date field "${date.field}" for entity "${entityType}"`,
 			);
 		}
 	}
@@ -1405,7 +1499,7 @@ function resolveConfigDatesFor(
 
 function resolveConfigDates(
 	config: ReportConfigV2,
-	timezone: string | undefined
+	timezone: string | undefined,
 ): { dateField: string; bounds: DateBoundsResult } {
 	return resolveConfigDatesFor(config.entityType, config.date, timezone);
 }
@@ -1414,11 +1508,13 @@ function planFromConfig(
 	config: ReportConfigV2,
 	seriesLimit: number | undefined,
 	timezone: string | undefined,
-	sort?: BucketSort
+	sort?: BucketSort,
 ): AggregationPlan {
 	const metric = config.metric;
 	if (metric.op === "ratio") {
-		throw new ConvexError(`Report metric op "${metric.op}" is not executable yet`);
+		throw new ConvexError(
+			`Report metric op "${metric.op}" is not executable yet`,
+		);
 	}
 	const { dateField, bounds } = resolveConfigDates(config, timezone);
 	return {
@@ -1426,7 +1522,10 @@ function planFromConfig(
 		dateField,
 		bounds,
 		filters: config.filters as ReportFilters | undefined,
-		aggregation: { op: metric.op, ...(metric.field ? { field: metric.field } : {}) },
+		aggregation: {
+			op: metric.op,
+			...(metric.field ? { field: metric.field } : {}),
+		},
 		groupBy: config.groupBy,
 		segmentBy: config.segmentBy,
 		includeEmptyValues: config.includeEmptyValues,
@@ -1447,17 +1546,19 @@ async function runRatioMetric(
 	config: ReportConfigV2,
 	ratioKey: RatioKey,
 	timezone: string | undefined,
-	compareBounds?: DateBoundsResult
+	compareBounds?: DateBoundsResult,
 ): Promise<ReportDataResult> {
 	const def = RATIO_METRICS[ratioKey];
 	const entityType = config.entityType;
 	if (def.entityType !== entityType) {
 		throw new ConvexError(
-			`Ratio metric "${ratioKey}" is not available for entity "${entityType}"`
+			`Ratio metric "${ratioKey}" is not available for entity "${entityType}"`,
 		);
 	}
 	if (config.groupBy || config.segmentBy) {
-		throw new ConvexError(`Ratio metric "${ratioKey}" does not support grouping`);
+		throw new ConvexError(
+			`Ratio metric "${ratioKey}" does not support grouping`,
+		);
 	}
 
 	const { dateField, bounds } = resolveConfigDates(config, timezone);
@@ -1469,9 +1570,10 @@ async function runRatioMetric(
 			dateField,
 			window,
 			config.filters as ReportFilters | undefined,
-			timezone
+			timezone,
 		);
-		const inSet = (values: string[]) => (r: Row) => values.includes(str(r[def.field]));
+		const inSet = (values: string[]) => (r: Row) =>
+			values.includes(str(r[def.field]));
 		const denominator = def.denominatorValues
 			? rows.filter(inSet(def.denominatorValues))
 			: rows;
@@ -1510,7 +1612,10 @@ async function runRatioMetric(
 				? { truncatedEntities: current.truncatedEntities }
 				: {}),
 			...(compared
-				? { compareTotal: compared.percentage, compareTruncated: compared.truncated }
+				? {
+						compareTotal: compared.percentage,
+						compareTruncated: compared.truncated,
+					}
 				: {}),
 		},
 	};
@@ -1526,8 +1631,8 @@ export const executeReport = optionalUserQuery({
 			v.union(
 				v.literal("value_desc"),
 				v.literal("value_asc"),
-				v.literal("label_asc")
-			)
+				v.literal("label_asc"),
+			),
 		),
 	},
 	handler: async (ctx, args): Promise<ReportDataResult> => {
@@ -1542,7 +1647,7 @@ export const executeReport = optionalUserQuery({
 		const config = args.config as ReportConfigV2;
 		if (config.entityType !== entityType) {
 			throw new ConvexError(
-				`config.entityType "${config.entityType}" does not match entityType "${entityType}"`
+				`config.entityType "${config.entityType}" does not match entityType "${entityType}"`,
 			);
 		}
 		const configFilters = config.filters as ReportFilters | undefined;
@@ -1562,7 +1667,7 @@ export const executeReport = optionalUserQuery({
 				detail,
 				timezone,
 				dateField,
-				config.groupBy
+				config.groupBy,
 			);
 		}
 		if (config.metric.op === "ratio") {
@@ -1576,7 +1681,7 @@ export const executeReport = optionalUserQuery({
 				config,
 				config.metric.ratioKey,
 				timezone,
-				resolveComparisonRun(config, bounds, timezone)?.bounds
+				resolveComparisonRun(config, bounds, timezone)?.bounds,
 			);
 		}
 		const plan = planFromConfig(config, args.seriesLimit, timezone, args.sort);
@@ -1585,7 +1690,7 @@ export const executeReport = optionalUserQuery({
 			ctx,
 			orgId,
 			plan,
-			resolveComparisonRun(config, plan.bounds, timezone)
+			resolveComparisonRun(config, plan.bounds, timezone),
 		);
 	},
 });

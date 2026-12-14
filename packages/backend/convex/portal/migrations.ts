@@ -1,5 +1,5 @@
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * [Review fix #8] One-shot backfill: assigns a UUID-shaped portalAccessId to
@@ -34,10 +34,7 @@ export const backfillPortalAccessIds = internalMutation({
 		batchSize: v.optional(v.number()),
 		cursor: v.optional(v.union(v.string(), v.null())),
 	},
-	handler: async (
-		ctx,
-		{ dryRun = false, batchSize = 200, cursor = null }
-	) => {
+	handler: async (ctx, { dryRun = false, batchSize = 200, cursor = null }) => {
 		const page = await ctx.db.query("clients").paginate({
 			cursor,
 			numItems: batchSize,

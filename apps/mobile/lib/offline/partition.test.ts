@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { partitionKey } from "./partition";
 
-const base = { deploymentUrl: "https://a.convex.cloud", userId: "user1", orgId: "org1" };
+const base = {
+	deploymentUrl: "https://a.convex.cloud",
+	userId: "user1",
+	orgId: "org1",
+};
 
 describe("partitionKey", () => {
 	it("is deterministic for the same triple", () => {
@@ -9,15 +13,21 @@ describe("partitionKey", () => {
 	});
 
 	it("differs when the deployment differs", () => {
-		expect(partitionKey(base)).not.toBe(partitionKey({ ...base, deploymentUrl: "https://b.convex.cloud" }));
+		expect(partitionKey(base)).not.toBe(
+			partitionKey({ ...base, deploymentUrl: "https://b.convex.cloud" }),
+		);
 	});
 
 	it("differs when the user differs", () => {
-		expect(partitionKey(base)).not.toBe(partitionKey({ ...base, userId: "user2" }));
+		expect(partitionKey(base)).not.toBe(
+			partitionKey({ ...base, userId: "user2" }),
+		);
 	});
 
 	it("differs when the org differs", () => {
-		expect(partitionKey(base)).not.toBe(partitionKey({ ...base, orgId: "org2" }));
+		expect(partitionKey(base)).not.toBe(
+			partitionKey({ ...base, orgId: "org2" }),
+		);
 	});
 
 	it("throws on an empty part", () => {

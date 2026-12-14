@@ -1,9 +1,13 @@
 "use client";
 
-import { useQuery } from "convex/react";
-import { AlertTriangle, CheckCircle2, CircleDashed, Landmark } from "lucide-react";
-
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import {
+	AlertTriangle,
+	CheckCircle2,
+	CircleDashed,
+	Landmark,
+} from "lucide-react";
 import { DrawerField } from "@/components/shared/detail-drawer";
 import { formatRelativeTime } from "@/lib/notification-utils";
 
@@ -24,7 +28,10 @@ type SyncState =
  */
 function useSyncState(entityType: QboEntityType, localId: string): SyncState {
 	const connection = useQuery(api.quickbooks.getConnectionStatus);
-	const status = useQuery(api.quickbooks.getSyncStatus, { entityType, localId });
+	const status = useQuery(api.quickbooks.getSyncStatus, {
+		entityType,
+		localId,
+	});
 
 	if (connection === undefined || status === undefined) {
 		return { kind: "loading" };
@@ -32,7 +39,8 @@ function useSyncState(entityType: QboEntityType, localId: string): SyncState {
 	if (!connection || connection.status === "disconnected") {
 		return { kind: "hidden" };
 	}
-	if (status.failed) return { kind: "failed", lastError: status.failed.lastError };
+	if (status.failed)
+		return { kind: "failed", lastError: status.failed.lastError };
 	if (!status.link) return { kind: "not_synced" };
 	return {
 		kind: "synced",

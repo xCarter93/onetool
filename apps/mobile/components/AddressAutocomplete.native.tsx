@@ -1,3 +1,6 @@
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation } from "convex/react";
+import { MapPin, Search } from "lucide-react-native";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
@@ -7,9 +10,6 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-import { MapPin, Search } from "lucide-react-native";
-import { useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
 import { fontFamily, radii, useTokens } from "@/lib/theme";
 
 // Output shape mirrors clientProperties.create args (web-parity field mapping).
@@ -97,9 +97,7 @@ export function AddressAutocomplete({
 
 	// --- Manual fallback branch (no token) — buildable + lint-passing without a key.
 	if (!hasToken) {
-		return (
-			<ManualAddressFields value={value} onChange={onChange} tokens={t} />
-		);
+		return <ManualAddressFields value={value} onChange={onChange} tokens={t} />;
 	}
 
 	return <MapboxAddressSearch value={value} onChange={onChange} />;
@@ -110,7 +108,9 @@ export function AddressAutocomplete({
 // ---------------------------------------------------------------------------
 function MapboxAddressSearch({ value, onChange }: AddressAutocompleteProps) {
 	const t = useTokens();
-	const [query, setQuery] = useState(value.formattedAddress ?? value.streetAddress ?? "");
+	const [query, setQuery] = useState(
+		value.formattedAddress ?? value.streetAddress ?? "",
+	);
 	const [suggestions, setSuggestions] = useState<MapboxFeature[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [selected, setSelected] = useState(Boolean(value.streetAddress));
@@ -132,30 +132,33 @@ function MapboxAddressSearch({ value, onChange }: AddressAutocompleteProps) {
 		setSelected(Boolean(value.streetAddress));
 	}
 
-	const runSearch = useCallback(async (text: string) => {
-		const seq = ++requestSeqRef.current;
-		const trimmed = text.trim();
-		if (trimmed.length < 3) {
-			setSuggestions([]);
-			return;
-		}
-		setLoading(true);
-		try {
-			const res = await fetch(buildUrl(trimmed));
-			if (!res.ok) throw new Error(`Mapbox request failed: ${res.status}`);
-			// Fire-and-forget usage tracking — never block or affect the suggestion flow.
-			trackMapboxUsage({ service: "geocoding", count: 1 }).catch(() => {});
-			const data: { features?: MapboxFeature[] } = await res.json();
-			if (seq !== requestSeqRef.current) return;
-			setSuggestions(data.features ?? []);
-		} catch (err) {
-			if (seq !== requestSeqRef.current) return;
-			console.error("Mapbox address lookup failed:", err);
-			setSuggestions([]);
-		} finally {
-			if (seq === requestSeqRef.current) setLoading(false);
-		}
-	}, [trackMapboxUsage]);
+	const runSearch = useCallback(
+		async (text: string) => {
+			const seq = ++requestSeqRef.current;
+			const trimmed = text.trim();
+			if (trimmed.length < 3) {
+				setSuggestions([]);
+				return;
+			}
+			setLoading(true);
+			try {
+				const res = await fetch(buildUrl(trimmed));
+				if (!res.ok) throw new Error(`Mapbox request failed: ${res.status}`);
+				// Fire-and-forget usage tracking — never block or affect the suggestion flow.
+				trackMapboxUsage({ service: "geocoding", count: 1 }).catch(() => {});
+				const data: { features?: MapboxFeature[] } = await res.json();
+				if (seq !== requestSeqRef.current) return;
+				setSuggestions(data.features ?? []);
+			} catch (err) {
+				if (seq !== requestSeqRef.current) return;
+				console.error("Mapbox address lookup failed:", err);
+				setSuggestions([]);
+			} finally {
+				if (seq === requestSeqRef.current) setLoading(false);
+			}
+		},
+		[trackMapboxUsage],
+	);
 
 	const handleChangeText = (text: string) => {
 		setQuery(text);
@@ -180,7 +183,12 @@ function MapboxAddressSearch({ value, onChange }: AddressAutocompleteProps) {
 
 	return (
 		<View style={styles.group}>
-			<View style={[styles.searchRow, { borderColor: t.input, backgroundColor: t.card }]}>
+			<View
+				style={[
+					styles.searchRow,
+					{ borderColor: t.input, backgroundColor: t.card },
+				]}
+			>
 				<Search size={18} color={t.sub} strokeWidth={2} />
 				<TextInput
 					value={query}
@@ -195,7 +203,12 @@ function MapboxAddressSearch({ value, onChange }: AddressAutocompleteProps) {
 			</View>
 
 			{suggestions.length > 0 ? (
-				<View style={[styles.suggestions, { borderColor: t.line, backgroundColor: t.card }]}>
+				<View
+					style={[
+						styles.suggestions,
+						{ borderColor: t.line, backgroundColor: t.card },
+					]}
+				>
 					{suggestions.map((feature, idx) => (
 						<Pressable
 							key={feature.properties?.full_address ?? String(idx)}
@@ -210,7 +223,10 @@ function MapboxAddressSearch({ value, onChange }: AddressAutocompleteProps) {
 							]}
 						>
 							<MapPin size={16} color={t.primary} strokeWidth={2} />
-							<Text style={[styles.suggestionText, { color: t.ink }]} numberOfLines={2}>
+							<Text
+								style={[styles.suggestionText, { color: t.ink }]}
+								numberOfLines={2}
+							>
 								{suggestionLabel(feature)}
 							</Text>
 						</Pressable>
@@ -220,9 +236,13 @@ function MapboxAddressSearch({ value, onChange }: AddressAutocompleteProps) {
 
 			{selected && value.streetAddress ? (
 				<View style={[styles.selectedCard, { backgroundColor: t.muted }]}>
-					<Text style={[styles.selectedLine, { color: t.ink }]}>{value.streetAddress}</Text>
+					<Text style={[styles.selectedLine, { color: t.ink }]}>
+						{value.streetAddress}
+					</Text>
 					<Text style={[styles.selectedSub, { color: t.sub }]}>
-						{[value.city, value.state, value.zipCode].filter(Boolean).join(", ")}
+						{[value.city, value.state, value.zipCode]
+							.filter(Boolean)
+							.join(", ")}
 					</Text>
 				</View>
 			) : null}
@@ -245,7 +265,10 @@ function ManualAddressFields({
 			onChangeText={(text) => onChange({ ...value, [key]: text })}
 			placeholder={placeholder}
 			placeholderTextColor={t.sub}
-			style={[styles.manualInput, { borderColor: t.input, backgroundColor: t.card, color: t.ink }]}
+			style={[
+				styles.manualInput,
+				{ borderColor: t.input, backgroundColor: t.card, color: t.ink },
+			]}
 			autoCapitalize="words"
 		/>
 	);

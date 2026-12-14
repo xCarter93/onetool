@@ -6,9 +6,15 @@
 // receive `rotate-180` when the receipt is expanded so the visual end-state
 // is preserved across motion preferences.
 
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 
 import { ApprovalReceipt } from "../approval-receipt";
 
@@ -70,7 +76,9 @@ describe("ApprovalReceipt prefers-reduced-motion (Finding 4)", () => {
 		const icon = button.querySelector("svg");
 		expect(icon).not.toBeNull();
 		// Reduce-motion users: NO transition class.
-		expect(icon!.getAttribute("class") ?? "").not.toMatch(/transition-transform/);
+		expect(icon!.getAttribute("class") ?? "").not.toMatch(
+			/transition-transform/,
+		);
 		// But the visual end-state (rotation) MUST still apply on expand.
 		fireEvent.click(button);
 		const rotatedIcon = button.querySelector("svg");

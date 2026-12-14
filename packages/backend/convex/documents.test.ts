@@ -1,8 +1,7 @@
-import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
 import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
 import {
 	addMemberToOrg,
@@ -12,6 +11,7 @@ import {
 	createTestProject,
 	createTestQuote,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * `documents` rows are inserted with raw t.run: the table is untriggered and no
@@ -57,20 +57,20 @@ describe("documents.listSignedByProject", () => {
 							completedAt: fields.completedAt ?? 5000,
 						}
 					: undefined,
-			})
+			}),
 		);
 	}
 
 	it("returns signed quote docs for the project only, newest first", async () => {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const other = await t.run((ctx) =>
 			createTestOrg(ctx, {
 				clerkUserId: "user_other",
 				clerkOrgId: "org_other",
 				userEmail: "other@example.com",
-			})
+			}),
 		);
 
 		const { projectId, quoteA, quoteB, otherProjectQuote } = await t.run(
@@ -93,7 +93,7 @@ describe("documents.listSignedByProject", () => {
 					quoteNumber: "Q-000003",
 				});
 				return { projectId, quoteA, quoteB, otherProjectQuote };
-			}
+			},
 		);
 
 		// Unsigned version of quoteA — excluded.
@@ -150,7 +150,7 @@ describe("documents.listSignedByProject", () => {
 
 	it("breaks completedAt ties by creation order", async () => {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const { projectId, quoteA, quoteB } = await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, orgId);
@@ -193,7 +193,7 @@ describe("documents.listSignedByProject", () => {
 
 	it("returns an empty array when the project has no quotes", async () => {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const projectId = await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, orgId);
@@ -202,7 +202,7 @@ describe("documents.listSignedByProject", () => {
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		expect(
-			await asUser.query(api.documents.listSignedByProject, { projectId })
+			await asUser.query(api.documents.listSignedByProject, { projectId }),
 		).toEqual([]);
 	});
 });
@@ -224,14 +224,14 @@ describe("documents.create — record scope", () => {
 			addMemberToOrg(ctx, org.orgId, {
 				clerkUserId: "user_doc_member",
 				userEmail: "doc-member@example.com",
-			})
+			}),
 		);
 
 		const ids = await t.run(async (ctx) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", org.orgId).eq("userId", member.userId)
+					q.eq("orgId", org.orgId).eq("userId", member.userId),
 				)
 				.unique();
 			if (!membership) throw new Error("membership not found");
@@ -250,7 +250,7 @@ describe("documents.create — record scope", () => {
 				ctx,
 				org.orgId,
 				assignedClientId,
-				{ title: "Assigned Project" }
+				{ title: "Assigned Project" },
 			);
 			await ctx.db.patch(assignedProjectId, {
 				assignedUserIds: [member.userId],
@@ -259,36 +259,46 @@ describe("documents.create — record scope", () => {
 				ctx,
 				org.orgId,
 				otherClientId,
-				{ title: "Unassigned Project" }
+				{ title: "Unassigned Project" },
 			);
 
 			return {
 				assignedClientId,
-				assignedQuoteId: await createTestQuote(ctx, org.orgId, assignedClientId, {
-					projectId: assignedProjectId,
-					quoteNumber: "Q-100001",
-				}),
-				unassignedQuoteId: await createTestQuote(ctx, org.orgId, otherClientId, {
-					projectId: unassignedProjectId,
-					quoteNumber: "Q-100002",
-				}),
+				assignedQuoteId: await createTestQuote(
+					ctx,
+					org.orgId,
+					assignedClientId,
+					{
+						projectId: assignedProjectId,
+						quoteNumber: "Q-100001",
+					},
+				),
+				unassignedQuoteId: await createTestQuote(
+					ctx,
+					org.orgId,
+					otherClientId,
+					{
+						projectId: unassignedProjectId,
+						quoteNumber: "Q-100002",
+					},
+				),
 				// No projectId: falls through to the client branch.
 				clientOnlyQuoteId: await createTestQuote(
 					ctx,
 					org.orgId,
 					assignedClientId,
-					{ quoteNumber: "Q-100003" }
+					{ quoteNumber: "Q-100003" },
 				),
 			};
 		});
 
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["pdf"]))
+			ctx.storage.store(new Blob(["pdf"])),
 		);
 
 		return {
 			asMember: t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			),
 			storageId,
 			...ids,
@@ -303,7 +313,7 @@ describe("documents.create — record scope", () => {
 				documentType: "quote",
 				documentId: assignedQuoteId,
 				storageId,
-			})
+			}),
 		).resolves.toBeTruthy();
 	});
 
@@ -318,7 +328,7 @@ describe("documents.create — record scope", () => {
 			})
 			.then(
 				() => null,
-				(error: unknown) => error
+				(error: unknown) => error,
 			);
 
 		let data: unknown = (caught as ConvexError<string>)?.data;
@@ -338,7 +348,7 @@ describe("documents.create — record scope", () => {
 				documentType: "quote",
 				documentId: clientOnlyQuoteId,
 				storageId,
-			})
+			}),
 		).resolves.toBeTruthy();
 	});
 });

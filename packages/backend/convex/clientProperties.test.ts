@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestIdentity,
 	createTestClientProperty,
+	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("ClientProperties", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -32,7 +32,9 @@ describe("ClientProperties", () => {
 				return { clientId: clients!._id };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const propertyId = await asUser.mutation(api.clientProperties.create, {
 				clientId,
@@ -76,7 +78,9 @@ describe("ClientProperties", () => {
 				return { clientId: clients!._id };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const propertyId = await asUser.mutation(api.clientProperties.create, {
 				clientId,
@@ -118,7 +122,9 @@ describe("ClientProperties", () => {
 				return { clientId: clients!._id };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientProperties.create, {
@@ -128,7 +134,7 @@ describe("ClientProperties", () => {
 					state: "MA",
 					zipCode: "02101",
 					isPrimary: false,
-				})
+				}),
 			).rejects.toThrowError("Street address is required");
 		});
 	});
@@ -161,17 +167,19 @@ describe("ClientProperties", () => {
 					return { ...testOrg, clientId1, clientId2 };
 				});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const client1Properties = await asUser.query(
 				api.clientProperties.listByClient,
-				{ clientId: clientId1 }
+				{ clientId: clientId1 },
 			);
 			expect(client1Properties).toHaveLength(2);
 
 			const client2Properties = await asUser.query(
 				api.clientProperties.listByClient,
-				{ clientId: clientId2 }
+				{ clientId: clientId2 },
 			);
 			expect(client2Properties).toHaveLength(1);
 		});
@@ -191,13 +199,15 @@ describe("ClientProperties", () => {
 							streetAddress: "Original Address",
 							city: "Original City",
 							propertyType: "residential",
-						}
+						},
 					);
 					return { ...testOrg, propertyId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.clientProperties.update, {
 				id: propertyId,
@@ -217,63 +227,75 @@ describe("ClientProperties", () => {
 		});
 
 		it("should throw error when no updates provided", async () => {
-			const { clerkUserId, clerkOrgId, propertyId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const propertyId = await createTestClientProperty(
-					ctx,
-					testOrg.orgId,
-					clientId
-				);
-				return { ...testOrg, propertyId };
-			});
+			const { clerkUserId, clerkOrgId, propertyId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const propertyId = await createTestClientProperty(
+						ctx,
+						testOrg.orgId,
+						clientId,
+					);
+					return { ...testOrg, propertyId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientProperties.update, {
 					id: propertyId,
-				})
+				}),
 			).rejects.toThrowError("No valid updates provided");
 		});
 
 		it("should throw error when updating street address to empty", async () => {
-			const { clerkUserId, clerkOrgId, propertyId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const propertyId = await createTestClientProperty(
-					ctx,
-					testOrg.orgId,
-					clientId
-				);
-				return { ...testOrg, propertyId };
-			});
+			const { clerkUserId, clerkOrgId, propertyId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const propertyId = await createTestClientProperty(
+						ctx,
+						testOrg.orgId,
+						clientId,
+					);
+					return { ...testOrg, propertyId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientProperties.update, {
 					id: propertyId,
 					streetAddress: "   ",
-				})
+				}),
 			).rejects.toThrowError("Street address cannot be empty");
 		});
 	});
 
 	describe("remove", () => {
 		it("should delete a property", async () => {
-			const { clerkUserId, clerkOrgId, propertyId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const propertyId = await createTestClientProperty(
-					ctx,
-					testOrg.orgId,
-					clientId
-				);
-				return { ...testOrg, propertyId };
-			});
+			const { clerkUserId, clerkOrgId, propertyId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const propertyId = await createTestClientProperty(
+						ctx,
+						testOrg.orgId,
+						clientId,
+					);
+					return { ...testOrg, propertyId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Verify property exists
 			const propertyBefore = await asUser.query(api.clientProperties.get, {
@@ -299,10 +321,12 @@ describe("ClientProperties", () => {
 					const testOrg = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, testOrg.orgId);
 					return { ...testOrg, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create first property as primary
 			const property1Id = await asUser.mutation(api.clientProperties.create, {
@@ -346,19 +370,21 @@ describe("ClientProperties", () => {
 						ctx,
 						testOrg.orgId,
 						clientId,
-						{ streetAddress: "100 First St", isPrimary: true }
+						{ streetAddress: "100 First St", isPrimary: true },
 					);
 					const property2Id = await createTestClientProperty(
 						ctx,
 						testOrg.orgId,
 						clientId,
-						{ streetAddress: "200 Second St", isPrimary: false }
+						{ streetAddress: "200 Second St", isPrimary: false },
 					);
 					return { ...testOrg, property1Id, property2Id };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Set property2 as primary using setPrimary mutation
 			await asUser.mutation(api.clientProperties.setPrimary, {
@@ -396,16 +422,18 @@ describe("ClientProperties", () => {
 						{
 							streetAddress: "200 Primary St",
 							isPrimary: true,
-						}
+						},
 					);
 					return { ...testOrg, clientId, primaryPropertyId };
 				});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const primaryProperty = await asUser.query(
 				api.clientProperties.getPrimaryProperty,
-				{ clientId }
+				{ clientId },
 			);
 
 			expect(primaryProperty).toBeDefined();
@@ -423,11 +451,13 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const primaryProperty = await asUser.query(
 				api.clientProperties.getPrimaryProperty,
-				{ clientId }
+				{ clientId },
 			);
 
 			expect(primaryProperty).toBeNull();
@@ -442,27 +472,32 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
-			const propertyIds = await asUser.mutation(api.clientProperties.bulkCreate, {
-				clientId,
-				properties: [
-					{
-						streetAddress: "100 First St",
-						city: "City A",
-						state: "CA",
-						zipCode: "90001",
-						isPrimary: false,
-					},
-					{
-						streetAddress: "200 Second St",
-						city: "City B",
-						state: "NY",
-						zipCode: "10001",
-						isPrimary: true,
-					},
-				],
-			});
+			const propertyIds = await asUser.mutation(
+				api.clientProperties.bulkCreate,
+				{
+					clientId,
+					properties: [
+						{
+							streetAddress: "100 First St",
+							city: "City A",
+							state: "CA",
+							zipCode: "90001",
+							isPrimary: false,
+						},
+						{
+							streetAddress: "200 Second St",
+							city: "City B",
+							state: "NY",
+							zipCode: "10001",
+							isPrimary: true,
+						},
+					],
+				},
+			);
 
 			expect(propertyIds).toHaveLength(2);
 
@@ -479,7 +514,9 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientProperties.bulkCreate, {
@@ -500,7 +537,7 @@ describe("ClientProperties", () => {
 							isPrimary: true,
 						},
 					],
-				})
+				}),
 			).rejects.toThrowError("Only one property can be marked as primary");
 		});
 	});
@@ -547,7 +584,7 @@ describe("ClientProperties", () => {
 			const asUser1 = t.withIdentity(createTestIdentity(user1, org1Id));
 			const org1Properties = await asUser1.query(
 				api.clientProperties.listByClient,
-				{ clientId: client1 }
+				{ clientId: client1 },
 			);
 
 			expect(org1Properties).toHaveLength(1);
@@ -557,7 +594,7 @@ describe("ClientProperties", () => {
 			const asUser2 = t.withIdentity(createTestIdentity(user2, org2Id));
 			const org2Properties = await asUser2.query(
 				api.clientProperties.listByClient,
-				{ clientId: client2 }
+				{ clientId: client2 },
 			);
 
 			expect(org2Properties).toHaveLength(1);
@@ -566,21 +603,23 @@ describe("ClientProperties", () => {
 
 		it("should not allow accessing properties from other organizations by ID", async () => {
 			// Create org 1 with a property
-			const { clerkUserId: user1, clerkOrgId: org1Id, propertyId } = await t.run(
-				async (ctx) => {
-					const testOrg = await createTestOrg(ctx, {
-						clerkUserId: "user_org1",
-						clerkOrgId: "org_1",
-					});
-					const clientId = await createTestClient(ctx, testOrg.orgId);
-					const propertyId = await createTestClientProperty(
-						ctx,
-						testOrg.orgId,
-						clientId
-					);
-					return { ...testOrg, propertyId };
-				}
-			);
+			const {
+				clerkUserId: user1,
+				clerkOrgId: org1Id,
+				propertyId,
+			} = await t.run(async (ctx) => {
+				const testOrg = await createTestOrg(ctx, {
+					clerkUserId: "user_org1",
+					clerkOrgId: "org_1",
+				});
+				const clientId = await createTestClient(ctx, testOrg.orgId);
+				const propertyId = await createTestClientProperty(
+					ctx,
+					testOrg.orgId,
+					clientId,
+				);
+				return { ...testOrg, propertyId };
+			});
 
 			// Create org 2
 			const { clerkUserId: user2, clerkOrgId: org2Id } = await t.run(
@@ -589,7 +628,7 @@ describe("ClientProperties", () => {
 						clerkUserId: "user_org2",
 						clerkOrgId: "org_2",
 					});
-				}
+				},
 			);
 
 			// User from org 2 should not be able to access org 1's property
@@ -597,7 +636,7 @@ describe("ClientProperties", () => {
 
 			// The query should throw an error for cross-org access
 			await expect(
-				asUser2.query(api.clientProperties.get, { id: propertyId })
+				asUser2.query(api.clientProperties.get, { id: propertyId }),
 			).rejects.toThrowError("Property does not belong to your organization");
 		});
 	});
@@ -610,7 +649,9 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const propertyTypes = [
 				"residential",
@@ -640,7 +681,7 @@ describe("ClientProperties", () => {
 
 			const allProperties = await asUser.query(
 				api.clientProperties.listByClient,
-				{ clientId }
+				{ clientId },
 			);
 			expect(allProperties).toHaveLength(6);
 		});
@@ -654,7 +695,9 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const propertyId = await asUser.mutation(api.clientProperties.create, {
 				clientId,
@@ -666,7 +709,8 @@ describe("ClientProperties", () => {
 				isPrimary: true,
 				latitude: 38.8977,
 				longitude: -77.0365,
-				formattedAddress: "1600 Pennsylvania Avenue NW, Washington, DC 20500, United States",
+				formattedAddress:
+					"1600 Pennsylvania Avenue NW, Washington, DC 20500, United States",
 			});
 
 			const property = await asUser.query(api.clientProperties.get, {
@@ -681,7 +725,8 @@ describe("ClientProperties", () => {
 				country: "United States",
 				latitude: 38.8977,
 				longitude: -77.0365,
-				formattedAddress: "1600 Pennsylvania Avenue NW, Washington, DC 20500, United States",
+				formattedAddress:
+					"1600 Pennsylvania Avenue NW, Washington, DC 20500, United States",
 			});
 		});
 
@@ -692,7 +737,9 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const propertyId = await asUser.mutation(api.clientProperties.create, {
 				clientId,
@@ -714,19 +761,23 @@ describe("ClientProperties", () => {
 		});
 
 		it("should update geocoding fields independently", async () => {
-			const { clerkUserId, clerkOrgId, propertyId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const propertyId = await createTestClientProperty(
-					ctx,
-					testOrg.orgId,
-					clientId,
-					{ streetAddress: "Original Address" }
-				);
-				return { ...testOrg, propertyId };
-			});
+			const { clerkUserId, clerkOrgId, propertyId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const propertyId = await createTestClientProperty(
+						ctx,
+						testOrg.orgId,
+						clientId,
+						{ streetAddress: "Original Address" },
+					);
+					return { ...testOrg, propertyId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Update only geocoding fields
 			await asUser.mutation(api.clientProperties.update, {
@@ -753,7 +804,9 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const propertyId = await asUser.mutation(api.clientProperties.create, {
 				clientId,
@@ -779,30 +832,35 @@ describe("ClientProperties", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
-			const propertyIds = await asUser.mutation(api.clientProperties.bulkCreate, {
-				clientId,
-				properties: [
-					{
-						streetAddress: "100 Geocoded St",
-						city: "Test City",
-						state: "TS",
-						zipCode: "12345",
-						isPrimary: false,
-						latitude: 34.0522,
-						longitude: -118.2437,
-						formattedAddress: "100 Geocoded St, Test City, TS 12345",
-					},
-					{
-						streetAddress: "200 No Geocode St",
-						city: "Other City",
-						state: "OC",
-						zipCode: "67890",
-						isPrimary: true,
-					},
-				],
-			});
+			const propertyIds = await asUser.mutation(
+				api.clientProperties.bulkCreate,
+				{
+					clientId,
+					properties: [
+						{
+							streetAddress: "100 Geocoded St",
+							city: "Test City",
+							state: "TS",
+							zipCode: "12345",
+							isPrimary: false,
+							latitude: 34.0522,
+							longitude: -118.2437,
+							formattedAddress: "100 Geocoded St, Test City, TS 12345",
+						},
+						{
+							streetAddress: "200 No Geocode St",
+							city: "Other City",
+							state: "OC",
+							zipCode: "67890",
+							isPrimary: true,
+						},
+					],
+				},
+			);
 
 			expect(propertyIds).toHaveLength(2);
 
@@ -811,13 +869,13 @@ describe("ClientProperties", () => {
 			});
 
 			const geocodedProperty = properties.find(
-				(p) => p.streetAddress === "100 Geocoded St"
+				(p) => p.streetAddress === "100 Geocoded St",
 			);
 			expect(geocodedProperty?.latitude).toBe(34.0522);
 			expect(geocodedProperty?.longitude).toBe(-118.2437);
 
 			const noGeocodeProperty = properties.find(
-				(p) => p.streetAddress === "200 No Geocode St"
+				(p) => p.streetAddress === "200 No Geocode St",
 			);
 			expect(noGeocodeProperty?.latitude).toBeUndefined();
 			expect(noGeocodeProperty?.longitude).toBeUndefined();

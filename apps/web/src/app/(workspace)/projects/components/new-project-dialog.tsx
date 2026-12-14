@@ -1,18 +1,25 @@
 /* eslint-disable react/no-children-prop */
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useForm, useStore } from "@tanstack/react-form";
-import { addDays, differenceInCalendarDays } from "date-fns";
-import * as z from "zod/v3";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { PropertyPicker } from "@/components/shared/property-picker";
+import {
+	addCalendarDays,
+	listRecurrenceDates,
+	validateRecurrenceRule,
+} from "@onetool/backend/convex/lib/projectRecurrence";
+import { useForm, useStore } from "@tanstack/react-form";
+import { useMutation, useQuery } from "convex/react";
+import { addDays, differenceInCalendarDays } from "date-fns";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import * as z from "zod/v3";
 
 import { CreateRecordDialog } from "@/components/domain/create-record-dialog";
 import { SegmentedControl } from "@/components/domain/segmented-control";
+import { MultiSelector } from "@/components/shared/multi-selector";
+import { PropertyPicker } from "@/components/shared/property-picker";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
 	Field,
 	FieldDescription,
@@ -27,8 +34,6 @@ import {
 	InputGroupInput,
 	InputGroupText,
 } from "@/components/ui/input-group";
-import { Textarea } from "@/components/ui/textarea";
-import { DatePicker } from "@/components/ui/date-picker";
 import {
 	Select,
 	SelectContent,
@@ -36,31 +41,26 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { MultiSelector } from "@/components/shared/multi-selector";
+import { Textarea } from "@/components/ui/textarea";
+import { useOrgToday } from "@/hooks/use-org-today";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
-import { localDateToUtcMidnightMs } from "@/lib/dates";
-import { useOrgToday } from "@/hooks/use-org-today";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { localDateToUtcMidnightMs } from "@/lib/dates";
 import {
-	addCalendarDays,
-	listRecurrenceDates,
-	validateRecurrenceRule,
-} from "@onetool/backend/convex/lib/projectRecurrence";
-import {
-	RecurrenceScheduleFields,
-	initialRecurrenceForm,
-} from "./recurrence/schedule-form";
-import {
-	MAX_DURATION_DAYS,
 	durationCountFromOffset,
 	durationOffsetFromCount,
+	MAX_DURATION_DAYS,
+	type RecurrenceFormValue,
 	reanchorRecurrenceForm,
 	serializeRecurrenceRule,
 	validateDurationCount,
 	validateRecurrenceForm,
-	type RecurrenceFormValue,
 } from "./recurrence/rule";
+import {
+	initialRecurrenceForm,
+	RecurrenceScheduleFields,
+} from "./recurrence/schedule-form";
 
 type ClientId = Id<"clients">;
 type PropertyId = Id<"clientProperties">;
@@ -79,7 +79,7 @@ const projectSchema = z.object({
 
 const formSchema = projectSchema.refine(
 	(data) => !data.startDate || !data.endDate || data.endDate >= data.startDate,
-	{ message: "End date must be on or after start date", path: ["endDate"] }
+	{ message: "End date must be on or after start date", path: ["endDate"] },
 );
 
 type ProjectFormValues = z.infer<typeof projectSchema>;
@@ -144,7 +144,7 @@ export function NewProjectDialog({
 	// Skip without the clients grant — the gated endpoint throws FORBIDDEN otherwise.
 	const clients = useQuery(
 		api.clients.listNamesForOrg,
-		canReadClients ? {} : "skip"
+		canReadClients ? {} : "skip",
 	);
 	const users = useQuery(api.users.listByOrg);
 	const createProject = useMutation(api.projects.create);
@@ -169,7 +169,7 @@ export function NewProjectDialog({
 						: (validateRecurrenceForm(schedule) ??
 							validateRecurrenceRule(
 								rule,
-								new Date(anchor).toISOString().slice(0, 10)
+								new Date(anchor).toISOString().slice(0, 10),
 							));
 				if (error) {
 					setSubmitError(error);
@@ -217,12 +217,12 @@ export function NewProjectDialog({
 							label: "View project",
 							onClick: () => router.push(`/projects/${projectId}`),
 						},
-					}
+					},
 				);
 			} catch (error) {
 				const message = convexErrorMessage(
 					error,
-					"Failed to create project. Please try again."
+					"Failed to create project. Please try again.",
 				);
 				setSubmitError(message);
 				toast.error("Project not created", message);
@@ -241,7 +241,7 @@ export function NewProjectDialog({
 		startDate && endDate
 			? Math.max(
 					1,
-					durationCountFromOffset(differenceInCalendarDays(endDate, startDate))
+					durationCountFromOffset(differenceInCalendarDays(endDate, startDate)),
 				)
 			: 1;
 
@@ -261,7 +261,7 @@ export function NewProjectDialog({
 			"endDate",
 			count === 1
 				? undefined
-				: addDays(startDate, durationOffsetFromCount(count))
+				: addDays(startDate, durationOffsetFromCount(count)),
 		);
 	};
 
@@ -273,8 +273,8 @@ export function NewProjectDialog({
 				reanchorRecurrenceForm(
 					recurrenceDraft,
 					anchorKey,
-					new Date(localDateToUtcMidnightMs(date)).toISOString().slice(0, 10)
-				)
+					new Date(localDateToUtcMidnightMs(date)).toISOString().slice(0, 10),
+				),
 			);
 		}
 		if (!date) {
@@ -287,14 +287,14 @@ export function NewProjectDialog({
 		}
 		if (!startDate) {
 			const count = durationCountFromOffset(
-				differenceInCalendarDays(endDate, date)
+				differenceInCalendarDays(endDate, date),
 			);
 			setDurationInput(count >= 1 ? String(count) : "");
 			return;
 		}
 		form.setFieldValue(
 			"endDate",
-			addDays(date, durationOffsetFromCount(durationCount))
+			addDays(date, durationOffsetFromCount(durationCount)),
 		);
 		setDurationInput(String(durationCount));
 	};
@@ -305,19 +305,19 @@ export function NewProjectDialog({
 		setDurationInput(
 			date && startDate
 				? String(
-						durationCountFromOffset(differenceInCalendarDays(date, startDate))
+						durationCountFromOffset(differenceInCalendarDays(date, startDate)),
 					)
-				: ""
+				: "",
 		);
 	};
 
 	const recurrenceValue = useMemo(
 		() => recurrenceDraft ?? initialRecurrenceForm(anchor ?? today),
-		[recurrenceDraft, anchor, today]
+		[recurrenceDraft, anchor, today],
 	);
 	const recurrenceRule = useMemo(
 		() => serializeRecurrenceRule(recurrenceValue),
-		[recurrenceValue]
+		[recurrenceValue],
 	);
 	const recurrenceError = !canCreateSeries
 		? "Organization-wide project access is required to create a recurring series."
@@ -363,7 +363,7 @@ export function NewProjectDialog({
 		api.clientProperties.listByClient,
 		open && canReadClients && clientId
 			? { clientId: clientId as ClientId }
-			: "skip"
+			: "skip",
 	);
 
 	// Seed only on the false→true transition. A later re-render (defaultClientId
@@ -398,7 +398,7 @@ export function NewProjectDialog({
 				label: user.name || user.email,
 				value: user._id,
 			})),
-		[users]
+		[users],
 	);
 
 	return (

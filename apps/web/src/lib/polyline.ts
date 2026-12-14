@@ -5,7 +5,7 @@
  */
 export function decodePolyline(
 	encoded: string,
-	precision = 5
+	precision = 5,
 ): [number, number][] {
 	const factor = 10 ** precision;
 	const coordinates: [number, number][] = [];

@@ -1,6 +1,6 @@
 import * as SQLite from "expo-sqlite";
 import type { ClassifiedError } from "./errors";
-import type { OutboxOp, OpStatus } from "./queue";
+import type { OpStatus, OutboxOp } from "./queue";
 
 export type OpDisplay = { title: string; detail?: string };
 
@@ -29,20 +29,26 @@ export function getDb(): SQLite.SQLiteDatabase {
 	return db;
 }
 
-type WriteTask = Parameters<SQLite.SQLiteDatabase["withExclusiveTransactionAsync"]>[0];
+type WriteTask = Parameters<
+	SQLite.SQLiteDatabase["withExclusiveTransactionAsync"]
+>[0];
 
 let writeQueue: Promise<void> = Promise.resolve();
 
 // Each exclusive transaction opens its own connection, so overlapping ones fail with SQLITE_BUSY.
 function writeTransaction(task: WriteTask): Promise<void> {
-	const run = writeQueue.then(() => getDb().withExclusiveTransactionAsync(task));
+	const run = writeQueue.then(() =>
+		getDb().withExclusiveTransactionAsync(task),
+	);
 	writeQueue = run.catch(() => {});
 	return run;
 }
 
 function migrate(conn: SQLite.SQLiteDatabase) {
 	conn.execSync("PRAGMA journal_mode = WAL");
-	const row = conn.getFirstSync<{ user_version: number }>("PRAGMA user_version");
+	const row = conn.getFirstSync<{ user_version: number }>(
+		"PRAGMA user_version",
+	);
 	const version = row?.user_version ?? 0;
 	if (version >= SCHEMA_VERSION) return;
 	if (version < 1) {
@@ -146,7 +152,10 @@ function toOp(row: OutboxRow): StoredOp {
 
 export function loadOps(partition: string): StoredOp[] {
 	return getDb()
-		.getAllSync<OutboxRow>("SELECT * FROM outbox WHERE partition = ? ORDER BY id", [partition])
+		.getAllSync<OutboxRow>(
+			"SELECT * FROM outbox WHERE partition = ? ORDER BY id",
+			[partition],
+		)
 		.map(toOp);
 }
 
@@ -180,7 +189,15 @@ export async function insertOp(op: NewOp, files: NewFile[]): Promise<StoredOp> {
 			await txn.runAsync(
 				`INSERT INTO outbox_files (id, op_id, partition, path, mime, bytes, storage_id)
 				VALUES (?, ?, ?, ?, ?, ?, ?)`,
-				[file.id, id, file.partition, file.path, file.mime, file.bytes, file.storageId ?? null],
+				[
+					file.id,
+					id,
+					file.partition,
+					file.path,
+					file.mime,
+					file.bytes,
+					file.storageId ?? null,
+				],
 			);
 		}
 	});
@@ -230,14 +247,24 @@ export function loadFiles(opId: number): OutboxFile[] {
 		}));
 }
 
-export async function setFileStorageId(fileId: string, storageId: string): Promise<void> {
+export async function setFileStorageId(
+	fileId: string,
+	storageId: string,
+): Promise<void> {
 	await writeTransaction(async (txn) => {
-		await txn.runAsync("UPDATE outbox_files SET storage_id = ? WHERE id = ?", [storageId, fileId]);
+		await txn.runAsync("UPDATE outbox_files SET storage_id = ? WHERE id = ?", [
+			storageId,
+			fileId,
+		]);
 	});
 }
 
 /** Deletes finished ops (and returns their file paths so the caller can remove them). */
-export async function pruneOps(partition: string, syncedBefore: number, resolvedBefore: number): Promise<string[]> {
+export async function pruneOps(
+	partition: string,
+	syncedBefore: number,
+	resolvedBefore: number,
+): Promise<string[]> {
 	let paths: string[] = [];
 	await writeTransaction(async (txn) => {
 		const stale = await txn.getAllAsync<{ id: number }>(
@@ -248,10 +275,16 @@ export async function pruneOps(partition: string, syncedBefore: number, resolved
 		if (stale.length === 0) return;
 		const ids = stale.map((r) => r.id);
 		const marks = ids.map(() => "?").join(",");
-		paths = (await txn.getAllAsync<{ path: string }>(`SELECT path FROM outbox_files WHERE op_id IN (${marks})`, ids)).map(
-			(r) => r.path,
+		paths = (
+			await txn.getAllAsync<{ path: string }>(
+				`SELECT path FROM outbox_files WHERE op_id IN (${marks})`,
+				ids,
+			)
+		).map((r) => r.path);
+		await txn.runAsync(
+			`DELETE FROM outbox_files WHERE op_id IN (${marks})`,
+			ids,
 		);
-		await txn.runAsync(`DELETE FROM outbox_files WHERE op_id IN (${marks})`, ids);
 		await txn.runAsync(`DELETE FROM outbox WHERE id IN (${marks})`, ids);
 	});
 	return paths;
@@ -267,7 +300,12 @@ export function readCache(partition: string, key: string): CacheEntry | null {
 	return value === undefined ? null : { value, fetchedAt: row.fetched_at };
 }
 
-export async function writeCache(partition: string, key: string, value: unknown, fetchedAt: number): Promise<void> {
+export async function writeCache(
+	partition: string,
+	key: string,
+	value: unknown,
+	fetchedAt: number,
+): Promise<void> {
 	await writeTransaction(async (txn) => {
 		await txn.runAsync(
 			`INSERT INTO query_cache (partition, key, value, fetched_at) VALUES (?, ?, ?, ?)
@@ -292,26 +330,39 @@ export function lastOnlineAt(partition: string): number | null {
 
 export async function pruneCache(olderThan: number): Promise<void> {
 	await writeTransaction(async (txn) => {
-		await txn.runAsync("DELETE FROM query_cache WHERE fetched_at < ?", [olderThan]);
+		await txn.runAsync("DELETE FROM query_cache WHERE fetched_at < ?", [
+			olderThan,
+		]);
 	});
 }
 
 /** Removes every cached read and finished op for the partition; open ops are kept. */
 export async function purgePartitionCache(partition: string): Promise<void> {
 	await writeTransaction(async (txn) => {
-		await txn.runAsync("DELETE FROM query_cache WHERE partition = ?", [partition]);
-		await txn.runAsync("DELETE FROM partition_meta WHERE partition = ?", [partition]);
+		await txn.runAsync("DELETE FROM query_cache WHERE partition = ?", [
+			partition,
+		]);
+		await txn.runAsync("DELETE FROM partition_meta WHERE partition = ?", [
+			partition,
+		]);
 	});
 }
 
 /** Deletes a partition's outbox entirely (explicit user discard on sign-out). */
-export async function deletePartitionOutbox(partition: string): Promise<string[]> {
+export async function deletePartitionOutbox(
+	partition: string,
+): Promise<string[]> {
 	let paths: string[] = [];
 	await writeTransaction(async (txn) => {
 		paths = (
-			await txn.getAllAsync<{ path: string }>("SELECT path FROM outbox_files WHERE partition = ?", [partition])
+			await txn.getAllAsync<{ path: string }>(
+				"SELECT path FROM outbox_files WHERE partition = ?",
+				[partition],
+			)
 		).map((r) => r.path);
-		await txn.runAsync("DELETE FROM outbox_files WHERE partition = ?", [partition]);
+		await txn.runAsync("DELETE FROM outbox_files WHERE partition = ?", [
+			partition,
+		]);
 		await txn.runAsync("DELETE FROM outbox WHERE partition = ?", [partition]);
 	});
 	return paths;

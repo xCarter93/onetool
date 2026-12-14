@@ -1,69 +1,68 @@
 "use client";
 
+import type { LoadError } from "@stripe/connect-js";
 import {
+	ConnectAccountManagement,
+	ConnectComponentsProvider,
+	ConnectDisputesList,
+	ConnectDocuments,
+	ConnectNotificationBanner,
+	ConnectPayouts,
+} from "@stripe/react-connect-js";
+import {
+	ChevronDown,
+	CircleAlert,
+	ExternalLink,
+	FileText,
+	Landmark,
+	ListChecks,
+	Loader2,
+	RefreshCcw,
+	Settings2,
+	ShieldAlert,
+	ShieldCheck,
+	Wallet,
+} from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import {
+	type ReactNode,
 	useCallback,
 	useEffect,
 	useId,
 	useRef,
 	useState,
-	type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
-import {
-	Loader2,
-	RefreshCcw,
-	ExternalLink,
-	ChevronDown,
-	Wallet,
-	ShieldCheck,
-	ShieldAlert,
-	Settings2,
-	ListChecks,
-	Landmark,
-	FileText,
-	CircleAlert,
-} from "lucide-react";
-import {
-	ConnectPayouts,
-	ConnectDisputesList,
-	ConnectDocuments,
-	ConnectAccountManagement,
-	ConnectNotificationBanner,
-	ConnectComponentsProvider,
-} from "@stripe/react-connect-js";
-import type { LoadError } from "@stripe/connect-js";
-
-import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/domain/status-badge";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/reui/badge";
 import { LearnMoreLink } from "@/components/help/learn-more";
-import { useToast } from "@/hooks/use-toast";
-import { logError, getUserFriendlyErrorMessage } from "@/lib/error-logger";
-import { formatRelativeTime } from "@/lib/notification-utils";
+import { Badge } from "@/components/reui/badge";
+import {
+	Frame,
+	FrameDescription,
+	FrameFooter,
+	FrameHeader,
+	FramePanel,
+	FrameTitle,
+} from "@/components/reui/frame";
+import {
+	FeeDisclosureTable,
+	PaymentsFlow,
+	RequirementsSummary,
+	StripeDocLinks,
+	usePlatformFee,
+} from "@/components/stripe/payments-tab";
 import {
 	StripeConnectProvider,
 	type StripeConnectSession,
 } from "@/components/stripe/StripeConnectProvider";
-import {
-	Frame,
-	FrameHeader,
-	FrameTitle,
-	FrameDescription,
-	FramePanel,
-	FrameFooter,
-} from "@/components/reui/frame";
-import {
-	PaymentsFlow,
-	RequirementsSummary,
-	FeeDisclosureTable,
-	StripeDocLinks,
-	usePlatformFee,
-} from "@/components/stripe/payments-tab";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { getUserFriendlyErrorMessage, logError } from "@/lib/error-logger";
+import { formatRelativeTime } from "@/lib/notification-utils";
+import { cn } from "@/lib/utils";
 import { useOrgOwner } from "../_hooks/use-org-owner";
 import {
-	useStripeOnboarding,
 	type StripeAccountStatus,
+	useStripeOnboarding,
 } from "../_hooks/use-stripe-onboarding";
 import { SectionHeading } from "./settings-card";
 
@@ -105,10 +104,8 @@ export function PaymentsTab() {
 		}
 	}, [organization?._id]);
 
-	const {
-		startOnboarding: handleStartStripeOnboarding,
-		onboardingLoading,
-	} = useStripeOnboarding({ onAccountStatus: setStripeStatus });
+	const { startOnboarding: handleStartStripeOnboarding, onboardingLoading } =
+		useStripeOnboarding({ onAccountStatus: setStripeStatus });
 
 	const refreshStripeAccountStatus = useCallback(async () => {
 		if (!organization?.stripeConnectAccountId) {
@@ -192,11 +189,7 @@ export function PaymentsTab() {
 	const refreshTriggeredRef = useRef(false);
 	useEffect(() => {
 		if (refreshTriggeredRef.current) return;
-		if (
-			searchParams.get("refresh") === "1" &&
-			isOwner &&
-			!onboardingLoading
-		) {
+		if (searchParams.get("refresh") === "1" && isOwner && !onboardingLoading) {
 			refreshTriggeredRef.current = true;
 			// Defer so the effect doesn't trigger setState synchronously
 			queueMicrotask(() => void handleStartStripeOnboarding());
@@ -236,9 +229,9 @@ export function PaymentsTab() {
 						<p className="text-sm leading-relaxed text-foreground">
 							Start by creating a connected account. You&apos;ll be redirected
 							to Stripe&apos;s hosted onboarding to provide verification
-							details. Processing fees come out of each payment, and if a
-							client disputes a charge you submit evidence in the Disputes
-							section here before Stripe&apos;s deadline.
+							details. Processing fees come out of each payment, and if a client
+							disputes a charge you submit evidence in the Disputes section here
+							before Stripe&apos;s deadline.
 						</p>
 						<Button
 							onClick={handleStartStripeOnboarding}
@@ -252,8 +245,8 @@ export function PaymentsTab() {
 							Onboard to collect payments
 						</Button>
 						<p className="text-xs text-muted-foreground">
-							Note: The account ID will be stored on this organization so
-							future visits reuse the same Stripe account.
+							Note: The account ID will be stored on this organization so future
+							visits reuse the same Stripe account.
 						</p>
 					</FramePanel>
 				</Frame>
@@ -266,7 +259,10 @@ export function PaymentsTab() {
 							) : (
 								<span className="grid size-[70px] shrink-0 place-content-center rounded-full border border-dashed border-border text-muted-foreground">
 									{statusLoading ? (
-										<Loader2 className="size-5 animate-spin" aria-hidden="true" />
+										<Loader2
+											className="size-5 animate-spin"
+											aria-hidden="true"
+										/>
 									) : (
 										<ShieldCheck className="size-6" aria-hidden="true" />
 									)}
@@ -484,7 +480,9 @@ export function PaymentsTab() {
 								session={session}
 								loadingLabel="Loading documents..."
 							>
-								{(onLoadError) => <ConnectDocuments onLoadError={onLoadError} />}
+								{(onLoadError) => (
+									<ConnectDocuments onLoadError={onLoadError} />
+								)}
 							</ConnectSection>
 							<ConnectSection
 								id="account-management"
@@ -684,7 +682,10 @@ function ConnectSection({
 		);
 	} else {
 		body = (
-			<ConnectComponentsProvider key={attempt} connectInstance={connectInstance}>
+			<ConnectComponentsProvider
+				key={attempt}
+				connectInstance={connectInstance}
+			>
 				{children(onLoadError)}
 			</ConnectComponentsProvider>
 		);
@@ -766,7 +767,10 @@ function CollapsibleFrame({
 	return (
 		// overflow-visible + pb-1 so the floating toggle can hang off the bottom
 		// edge; surrounding grid/stack gaps reserve room for it.
-		<Frame stacked className={cn("relative w-full overflow-visible pb-1", className)}>
+		<Frame
+			stacked
+			className={cn("relative w-full overflow-visible pb-1", className)}
+		>
 			<button
 				type="button"
 				onClick={() => setOpen((prev) => !prev)}
@@ -880,13 +884,7 @@ function ProgressRing({ doneCount }: { doneCount: number }) {
 }
 
 /** One label→value column in the hero's card-9-style status row. */
-function HeroColumn({
-	label,
-	value,
-}: {
-	label: string;
-	value: ReactNode;
-}) {
+function HeroColumn({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className="flex flex-1 basis-0 flex-col gap-1.5 border-b border-border/60 px-5 py-4 last:border-0 md:border-r md:border-b-0">
 			<span className="text-xs text-muted-foreground">{label}</span>
@@ -900,9 +898,7 @@ function BooleanValue({ done }: { done: boolean }) {
 		<span
 			className={cn(
 				"text-sm font-semibold",
-				done
-					? "text-success-foreground"
-					: "text-warning-foreground",
+				done ? "text-success-foreground" : "text-warning-foreground",
 			)}
 		>
 			{done ? "Yes" : "Pending"}

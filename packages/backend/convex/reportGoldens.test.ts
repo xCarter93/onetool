@@ -1,13 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
+import detailModeGolden from "./__goldens__/report-detail-mode.json";
+import presetArgsGolden from "./__goldens__/report-preset-args.json";
 import { api } from "./_generated/api";
-import { GOLDEN_T0, seedCanonicalOrg } from "./test.reportGoldenSeed";
+import {
+	DEFAULT_DETAIL_COLUMNS,
+	type ReportEntityType,
+} from "./lib/reportFields";
 import { REPORT_PRESETS } from "./lib/reportPresets";
 import { resolveReportQueryArgs } from "./lib/reportQueryArgs";
-import { DEFAULT_DETAIL_COLUMNS, type ReportEntityType } from "./lib/reportFields";
-import presetArgsGolden from "./__goldens__/report-preset-args.json";
-import detailModeGolden from "./__goldens__/report-detail-mode.json";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { GOLDEN_T0, seedCanonicalOrg } from "./test.reportGoldenSeed";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * R0 characterization goldens (PRD-reports-redesign §6). Since R4c retired the
@@ -36,7 +39,9 @@ function roundTrip(value: unknown): unknown {
  * then strip both before comparing.
  */
 function stripRowIds(result: unknown): unknown {
-	const value = roundTrip(result) as { detail?: { rows: Record<string, unknown>[] } };
+	const value = roundTrip(result) as {
+		detail?: { rows: Record<string, unknown>[] };
+	};
 	for (const row of value.detail?.rows ?? []) {
 		expect(typeof row.id).toBe("string");
 		delete row.id;
@@ -51,7 +56,7 @@ describe("preset → executeReport args goldens", () => {
 			REPORT_PRESETS.map((preset) => [
 				preset.id,
 				roundTrip(resolveReportQueryArgs(preset.config, preset.visualization)),
-			])
+			]),
 		);
 		expect(actual).toStrictEqual(presetArgsGolden);
 	});
@@ -93,41 +98,41 @@ describe("executeReport output goldens", () => {
 		}
 	});
 
-	it(
-		"scan ceiling: metadata.truncated flips once an org exceeds 10,000 rows",
-		{ timeout: 120_000 },
-		async () => {
-			const org = await t.run((ctx) =>
-				createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
-			);
-			const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+	it("scan ceiling: metadata.truncated flips once an org exceeds 10,000 rows", {
+		timeout: 120_000,
+	}, async () => {
+		const org = await t.run((ctx) =>
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
+		);
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 
-			// REPORT_SCAN_CEILING + 1 minimal rows, batched to keep transactions sane.
-			const TOTAL = 10_001;
-			const BATCH = 500;
-			for (let start = 0; start < TOTAL; start += BATCH) {
-				const count = Math.min(BATCH, TOTAL - start);
-				tick();
-				await t.run(async (ctx) => {
-					for (let i = 0; i < count; i++) {
-						await ctx.db.insert("tasks", {
-							orgId: org.orgId,
-							title: "T",
-							date: Date.UTC(2026, 4, 1, 15),
-							status: "pending",
-							type: "internal",
-						});
-					}
-				});
-			}
-
-			const result = await asOrg.query(api.reportData.executeReport, {
-				entityType: "tasks",
-				config: { version: 2, entityType: "tasks", metric: { op: "count" } },
+		// REPORT_SCAN_CEILING + 1 minimal rows, batched to keep transactions sane.
+		const TOTAL = 10_001;
+		const BATCH = 500;
+		for (let start = 0; start < TOTAL; start += BATCH) {
+			const count = Math.min(BATCH, TOTAL - start);
+			tick();
+			await t.run(async (ctx) => {
+				for (let i = 0; i < count; i++) {
+					await ctx.db.insert("tasks", {
+						orgId: org.orgId,
+						title: "T",
+						date: Date.UTC(2026, 4, 1, 15),
+						status: "pending",
+						type: "internal",
+					});
+				}
 			});
-
-			expect(result.metadata?.truncated).toBe(true);
-			expect(result.total).toBe(10_000);
 		}
-	);
+
+		const result = await asOrg.query(api.reportData.executeReport, {
+			entityType: "tasks",
+			config: { version: 2, entityType: "tasks", metric: { op: "count" } },
+		});
+
+		expect(result.metadata?.truncated).toBe(true);
+		expect(result.total).toBe(10_000);
+	});
 });

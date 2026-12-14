@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // payments.recordManualPayment settles installment rows in order, splitting the
 // row the amount lands inside, and flips the invoice to paid when the last
@@ -24,10 +24,12 @@ describe("payments.recordManualPayment", () => {
 		vi.useRealTimers();
 	});
 
-	async function seed(opts: {
-		total?: number;
-		status?: "draft" | "sent" | "paid" | "overdue" | "cancelled";
-	} = {}) {
+	async function seed(
+		opts: {
+			total?: number;
+			status?: "draft" | "sent" | "paid" | "overdue" | "cancelled";
+		} = {},
+	) {
 		const total = opts.total ?? 500;
 		const { clientId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
 			const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
@@ -47,11 +49,18 @@ describe("payments.recordManualPayment", () => {
 			issuedDate: now,
 			dueDate: now + 30 * 24 * 60 * 60 * 1000,
 		});
-		return { asUser, invoiceId, total, dueDate: now + 30 * 24 * 60 * 60 * 1000 };
+		return {
+			asUser,
+			invoiceId,
+			total,
+			dueDate: now + 30 * 24 * 60 * 60 * 1000,
+		};
 	}
 
 	/** Payment rows for an invoice in display (sortOrder) order. */
-	async function rowsFor(invoiceId: Id<"invoices">): Promise<Doc<"payments">[]> {
+	async function rowsFor(
+		invoiceId: Id<"invoices">,
+	): Promise<Doc<"payments">[]> {
 		return await t.run(async (ctx) => {
 			const all = await ctx.db
 				.query("payments")
@@ -66,7 +75,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -99,7 +113,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -132,7 +151,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -164,7 +188,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -182,7 +211,7 @@ describe("payments.recordManualPayment", () => {
 				amount: 100, // different amount, same key
 				method: "cash",
 				idempotencyKey: "dup-key",
-			})
+			}),
 		).rejects.toThrow(/IDEMPOTENCY_KEY_REUSED/);
 	});
 
@@ -232,7 +261,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -266,7 +300,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -275,7 +314,7 @@ describe("payments.recordManualPayment", () => {
 				invoiceId,
 				amount: 500.01,
 				method: "cash",
-			})
+			}),
 		).rejects.toThrow(/exceeds the remaining balance/i);
 	});
 
@@ -284,7 +323,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -293,7 +337,7 @@ describe("payments.recordManualPayment", () => {
 				invoiceId,
 				amount: 0,
 				method: "cash",
-			})
+			}),
 		).rejects.toThrow(/greater than zero/i);
 
 		await expect(
@@ -301,7 +345,7 @@ describe("payments.recordManualPayment", () => {
 				invoiceId,
 				amount: -50,
 				method: "cash",
-			})
+			}),
 		).rejects.toThrow(/greater than zero/i);
 	});
 
@@ -313,19 +357,22 @@ describe("payments.recordManualPayment", () => {
 				invoiceId,
 				amount: 100,
 				method: "cash",
-			})
+			}),
 		).rejects.toThrow(/paid invoice/i);
 	});
 
 	it("refuses to record against a cancelled invoice", async () => {
-		const { asUser, invoiceId } = await seed({ total: 500, status: "cancelled" });
+		const { asUser, invoiceId } = await seed({
+			total: 500,
+			status: "cancelled",
+		});
 
 		await expect(
 			asUser.mutation(api.payments.recordManualPayment, {
 				invoiceId,
 				amount: 100,
 				method: "cash",
-			})
+			}),
 		).rejects.toThrow(/cancelled invoice/i);
 	});
 
@@ -382,7 +429,12 @@ describe("payments.recordManualPayment", () => {
 		await asUser.mutation(api.payments.configurePayments, {
 			invoiceId,
 			payments: [
-				{ paymentAmount: total, dueDate, description: "Full Payment", sortOrder: 0 },
+				{
+					paymentAmount: total,
+					dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+				},
 			],
 		});
 
@@ -412,9 +464,9 @@ describe("payments.recordManualPayment", () => {
 		const rows = await rowsFor(invoiceId);
 		expect(rows.every((r) => r.status === "paid")).toBe(true);
 		expect(rows.map((r) => r.paymentAmount)).toEqual([33.33, 33.33, 33.34]);
-		expect(rows.reduce((s, r) => s + Math.round(r.paymentAmount * 100), 0)).toBe(
-			10000
-		);
+		expect(
+			rows.reduce((s, r) => s + Math.round(r.paymentAmount * 100), 0),
+		).toBe(10000);
 
 		const invoice = await asUser.query(api.invoices.get, { id: invoiceId });
 		expect(invoice?.status).toBe("paid");

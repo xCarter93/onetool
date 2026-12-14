@@ -1,6 +1,6 @@
-import { MutationCtx } from "../_generated/server";
-import { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
+import { Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 import { assistantAgent } from "../assistantAgent";
 import { StorageHelpers } from "./storage";
 
@@ -110,15 +110,17 @@ export const ORG_SCOPED_CASCADE_TABLES = [
 export async function cascadeDeleteOrgDataPage(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	limit: number
+	limit: number,
 ): Promise<{ done: boolean }> {
 	let remaining = limit;
 
 	{
 		if (remaining <= 0) return { done: false };
 		// No plain by_org index — by_org_user_key's prefix eq(orgId) covers it.
-		const rows = await ctx.db.query("mutationReceipts")
-			.withIndex("by_org_user_key", (q) => q.eq("orgId", orgId)).take(Math.min(remaining, 10));
+		const rows = await ctx.db
+			.query("mutationReceipts")
+			.withIndex("by_org_user_key", (q) => q.eq("orgId", orgId))
+			.take(Math.min(remaining, 10));
 		for (const row of rows) {
 			await ctx.db.delete(row._id);
 			remaining--;
@@ -128,8 +130,10 @@ export async function cascadeDeleteOrgDataPage(
 
 	{
 		if (remaining <= 0) return { done: false };
-		const rows = await ctx.db.query("quoteDocumentContents")
-			.withIndex("by_org", (q) => q.eq("orgId", orgId)).take(Math.min(remaining, 10));
+		const rows = await ctx.db
+			.query("quoteDocumentContents")
+			.withIndex("by_org", (q) => q.eq("orgId", orgId))
+			.take(Math.min(remaining, 10));
 		for (const row of rows) {
 			await ctx.db.delete(row._id);
 			remaining--;
@@ -139,8 +143,10 @@ export async function cascadeDeleteOrgDataPage(
 
 	{
 		if (remaining <= 0) return { done: false };
-		const rows = await ctx.db.query("quoteDecisionEvidence")
-			.withIndex("by_org", (q) => q.eq("orgId", orgId)).take(Math.min(remaining, 10));
+		const rows = await ctx.db
+			.query("quoteDecisionEvidence")
+			.withIndex("by_org", (q) => q.eq("orgId", orgId))
+			.take(Math.min(remaining, 10));
 		for (const row of rows) {
 			await ctx.db.delete(row._id);
 			remaining--;
@@ -868,7 +874,7 @@ export async function cascadeDeleteOrgDataPage(
 				await ctx.scheduler.runAfter(
 					0,
 					internal.quickbooksActions.revokeConnection,
-					{ refreshToken: row.refreshToken }
+					{ refreshToken: row.refreshToken },
 				);
 			}
 			await ctx.db.delete(row._id);

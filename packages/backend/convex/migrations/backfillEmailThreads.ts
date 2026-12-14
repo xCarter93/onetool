@@ -1,7 +1,7 @@
-import { MutationCtx } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
 import { Doc, Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 import { normalizeSubject } from "../email/threads";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Phase 1 backfill: create first-class `emailThreads` rows from existing
@@ -49,7 +49,7 @@ export const backfillEmailThreads = internalMutation({
 
 			// Reuse an existing thread doc if a prior run already linked one.
 			let threadDocId: Id<"emailThreads"> | undefined = group.find(
-				(m) => m.threadDocId
+				(m) => m.threadDocId,
 			)?.threadDocId;
 
 			if (!threadDocId) {
@@ -59,11 +59,9 @@ export const backfillEmailThreads = internalMutation({
 				const participantEmails = Array.from(
 					new Set(
 						group
-							.map((m) =>
-								m.direction === "inbound" ? m.fromEmail : m.toEmail
-							)
-							.filter((e): e is string => Boolean(e))
-					)
+							.map((m) => (m.direction === "inbound" ? m.fromEmail : m.toEmail))
+							.filter((e): e is string => Boolean(e)),
+					),
 				);
 				const clientId: Id<"clients"> | null =
 					group.find((m) => m.clientId)?.clientId ?? null;
@@ -98,7 +96,7 @@ export const backfillEmailThreads = internalMutation({
 		}
 
 		console.log(
-			`backfillEmailThreads: ${threadsCreated} threads created, ${messagesLinked} messages linked (of ${messages.length} total)`
+			`backfillEmailThreads: ${threadsCreated} threads created, ${messagesLinked} messages linked (of ${messages.length} total)`,
 		);
 		return {
 			threadsCreated,

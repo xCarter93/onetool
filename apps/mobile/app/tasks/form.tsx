@@ -1,34 +1,39 @@
-import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { router, useLocalSearchParams } from "expo-router";
+import { ChevronDown, X } from "lucide-react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
-	View,
-	Text,
-	Alert,
 	ActivityIndicator,
+	Alert,
 	Animated,
 	Pressable,
 	StyleSheet,
+	Text,
+	View,
 } from "react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, useLocalSearchParams } from "expo-router";
-import { showToast } from "@/lib/toast";
-import { useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { ChevronDown, X } from "lucide-react-native";
-import { colors, fontFamily, radii, type, useTokens } from "@/lib/theme";
-import { Button } from "@/components/ui";
-import { FieldMenu } from "@/components/FieldMenu";
 import { AppCalendar } from "@/components/AppCalendar";
+import { FieldMenu } from "@/components/FieldMenu";
+import {
+	CreateSheet,
+	SheetActions,
+	SheetField,
+	SheetInput,
+} from "@/components/sheets/create-sheet";
+import { Button } from "@/components/ui";
 import { useOverlayTransition } from "@/components/useOverlayTransition";
-import { utcMsFromDateId, todayDateId, dateIdFromUtcMs } from "@/lib/date";
-import { recordRecentView } from "@/lib/recents";
-import { formatTaskDate } from "@/lib/work-search";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { canWith } from "@/lib/use-permissions";
-import { saveOffline, useOnlineAction, useOpenOps } from "@/lib/offline/hooks";
+import { dateIdFromUtcMs, todayDateId, utcMsFromDateId } from "@/lib/date";
 import { overlayTaskOps, planTaskUpdate } from "@/lib/offline/field-patch";
-import { CreateSheet, SheetActions, SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { saveOffline, useOnlineAction, useOpenOps } from "@/lib/offline/hooks";
+import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { recordRecentView } from "@/lib/recents";
+import { colors, fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { showToast } from "@/lib/toast";
+import { canWith } from "@/lib/use-permissions";
+import { formatTaskDate } from "@/lib/work-search";
 
 const TYPE_OPTIONS = [
 	{ value: "external", label: "External" },
@@ -58,7 +63,7 @@ type TaskRepeat = "none" | "daily" | "weekly" | "monthly" | "yearly";
 function labelFor(
 	options: { value: string; label: string }[],
 	value: string,
-	fallback: string
+	fallback: string,
 ): string {
 	return options.find((o) => o.value === value)?.label ?? fallback;
 }
@@ -85,10 +90,12 @@ export default function TaskFormSheet() {
 
 	const serverTask = useCachedQuery(
 		api.tasks.get,
-		params.taskId ? { id: params.taskId as Id<"tasks"> } : "skip"
+		params.taskId ? { id: params.taskId as Id<"tasks"> } : "skip",
 	);
 	// Queued edits are the base for the next edit, or a second offline save conflicts on replay.
-	const pendingOps = useOpenOps(params.taskId ? `task:${params.taskId}` : "none");
+	const pendingOps = useOpenOps(
+		params.taskId ? `task:${params.taskId}` : "none",
+	);
 	const task = useMemo(
 		() => (serverTask ? overlayTaskOps(serverTask, pendingOps) : serverTask),
 		[serverTask, pendingOps],
@@ -102,17 +109,17 @@ export default function TaskFormSheet() {
 	const [titleTouched, setTitleTouched] = useState(false);
 	const [description, setDescription] = useState("");
 	const [clientId, setClientId] = useState<Id<"clients"> | "">(
-		(params.clientId as Id<"clients">) || ""
+		(params.clientId as Id<"clients">) || "",
 	);
 	const [projectId, setProjectId] = useState<Id<"projects"> | "">(
-		(params.projectId as Id<"projects">) || ""
+		(params.projectId as Id<"projects">) || "",
 	);
 	const [dateId, setDateId] = useState<string>(todayDateId());
 	const [assigneeUserId, setAssigneeUserId] = useState<Id<"users"> | "">("");
 	const [status, setStatus] = useState<TaskStatus>("pending");
 	const [repeat, setRepeat] = useState<TaskRepeat>("none");
 	const [repeatUntilId, setRepeatUntilId] = useState<string | undefined>(
-		undefined
+		undefined,
 	);
 
 	// In-flight flags
@@ -132,19 +139,20 @@ export default function TaskFormSheet() {
 	if (initKey !== appliedKey) {
 		if (isEdit && task) {
 			setAppliedKey(initKey);
-			const loadedType: TaskType = task.type === "internal" ? "internal" : "external";
+			const loadedType: TaskType =
+				task.type === "internal" ? "internal" : "external";
 			setType(loadedType);
 			setTitle(task.title);
 			setDescription(task.description || "");
 			// Internal tasks have no client/project regardless of any stale ids on the doc.
-			setClientId(loadedType === "internal" ? "" : (task.clientId || ""));
-			setProjectId(loadedType === "internal" ? "" : (task.projectId || ""));
+			setClientId(loadedType === "internal" ? "" : task.clientId || "");
+			setProjectId(loadedType === "internal" ? "" : task.projectId || "");
 			setDateId(dateIdFromUtcMs(task.date));
 			setAssigneeUserId(task.assigneeUserId || "");
 			setStatus(task.status as TaskStatus);
 			setRepeat((task.repeat || "none") as TaskRepeat);
 			setRepeatUntilId(
-				task.repeatUntil ? dateIdFromUtcMs(task.repeatUntil) : undefined
+				task.repeatUntil ? dateIdFromUtcMs(task.repeatUntil) : undefined,
 			);
 		} else if (!isEdit) {
 			setAppliedKey(initKey);
@@ -176,7 +184,7 @@ export default function TaskFormSheet() {
 	const clients = useCachedQuery(api.clients.list, viewClients ? {} : "skip");
 	const projects = useCachedQuery(
 		api.projects.list,
-		clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+		clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 	);
 	const users = useCachedQuery(api.users.listByOrg, {});
 
@@ -215,9 +223,13 @@ export default function TaskFormSheet() {
 		clientId:
 			type === "external" && clientId ? (clientId as Id<"clients">) : undefined,
 		projectId:
-			type === "external" && projectId ? (projectId as Id<"projects">) : undefined,
+			type === "external" && projectId
+				? (projectId as Id<"projects">)
+				: undefined,
 		date: utcMsFromDateId(dateId),
-		assigneeUserId: assigneeUserId ? (assigneeUserId as Id<"users">) : undefined,
+		assigneeUserId: assigneeUserId
+			? (assigneeUserId as Id<"users">)
+			: undefined,
 		status,
 		repeat,
 		repeatUntil:
@@ -254,14 +266,14 @@ export default function TaskFormSheet() {
 				ok = await saveOffline(
 					"tasks.complete",
 					{ id },
-					{ display: { title: `Complete: ${edited.title}` } }
+					{ display: { title: `Complete: ${edited.title}` } },
 				);
 			}
 			if (ok && Object.keys(plan.patch).length > 0) {
 				ok = await saveOffline(
 					"tasks.update",
 					{ id, ...plan.patch, expectedValues: plan.expectedValues },
-					{ display: { title: `Update: ${edited.title}` } }
+					{ display: { title: `Update: ${edited.title}` } },
 				);
 			}
 			if (ok) router.back();
@@ -283,7 +295,7 @@ export default function TaskFormSheet() {
 			} catch {
 				Alert.alert(
 					"Couldn't save your task",
-					"Check your connection and try again."
+					"Check your connection and try again.",
 				);
 			} finally {
 				setSubmitting(false);
@@ -328,7 +340,11 @@ export default function TaskFormSheet() {
 			onClose={() => router.back()}
 			footer={
 				taskLoading ? undefined : taskMissing ? (
-					<Button title="Close" variant="secondary" onPress={() => router.back()} />
+					<Button
+						title="Close"
+						variant="secondary"
+						onPress={() => router.back()}
+					/>
 				) : isEdit ? (
 					<SheetActions>
 						<Button
@@ -338,7 +354,9 @@ export default function TaskFormSheet() {
 							disabled={deleting || submitting}
 							style={styles.deleteAction}
 							icon={
-								deleting ? <ActivityIndicator size="small" color={t.danger} /> : undefined
+								deleting ? (
+									<ActivityIndicator size="small" color={t.danger} />
+								) : undefined
 							}
 						/>
 						<Button
@@ -347,7 +365,12 @@ export default function TaskFormSheet() {
 							disabled={saveDisabled}
 							style={styles.saveAction}
 							icon={
-								submitting ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : undefined
+								submitting ? (
+									<ActivityIndicator
+										size="small"
+										color={colors.primaryForeground}
+									/>
+								) : undefined
 							}
 						/>
 					</SheetActions>
@@ -356,7 +379,14 @@ export default function TaskFormSheet() {
 						title="Add task"
 						onPress={handleSave}
 						disabled={saveDisabled}
-						icon={submitting ? <ActivityIndicator size="small" color={colors.primaryForeground} /> : undefined}
+						icon={
+							submitting ? (
+								<ActivityIndicator
+									size="small"
+									color={colors.primaryForeground}
+								/>
+							) : undefined
+						}
 					/>
 				)
 			}
@@ -393,11 +423,15 @@ export default function TaskFormSheet() {
 			{taskLoading ? (
 				<View style={styles.state}>
 					<ActivityIndicator size="small" color={t.primary} />
-					<Text style={[styles.stateText, { color: t.sub }]}>Loading task...</Text>
+					<Text style={[styles.stateText, { color: t.sub }]}>
+						Loading task...
+					</Text>
 				</View>
 			) : taskMissing ? (
 				<View style={styles.state}>
-					<Text style={[styles.stateTitle, { color: t.ink }]}>Task not found</Text>
+					<Text style={[styles.stateTitle, { color: t.ink }]}>
+						Task not found
+					</Text>
 					<Text style={[styles.stateText, { color: t.sub }]}>
 						This task may have been deleted.
 					</Text>
@@ -423,7 +457,10 @@ export default function TaskFormSheet() {
 						</SheetField>
 					)}
 
-					<SheetField label="Title" error={titleTouched && !title.trim() ? "Title is required." : null}>
+					<SheetField
+						label="Title"
+						error={titleTouched && !title.trim() ? "Title is required." : null}
+					>
 						<SheetInput
 							value={title}
 							onChangeText={setTitle}
@@ -446,7 +483,11 @@ export default function TaskFormSheet() {
 						<>
 							<SheetField
 								label="Client"
-								hint={!clientId ? "Choose a client for an external task." : undefined}
+								hint={
+									!clientId
+										? "Choose a client for an external task."
+										: undefined
+								}
 							>
 								<FieldMenu
 									title="Select client"
@@ -533,11 +574,15 @@ export default function TaskFormSheet() {
 					{repeat !== "none" ? (
 						<SheetField
 							label="Repeat until"
-							hint={!repeatUntilId ? "Choose a date the repeat ends." : undefined}
+							hint={
+								!repeatUntilId ? "Choose a date the repeat ends." : undefined
+							}
 						>
 							<SelectRow
 								label={
-									repeatUntilId ? formatDateLabel(repeatUntilId) : "Select end date"
+									repeatUntilId
+										? formatDateLabel(repeatUntilId)
+										: "Select end date"
 								}
 								placeholder={!repeatUntilId}
 								onPress={() => setRepeatUntilPickerOpen(true)}
@@ -620,7 +665,10 @@ function CalendarOverlay({
 	});
 	return (
 		<View style={styles.overlay}>
-			<Animated.View style={[styles.backdrop, { opacity: progress }]} pointerEvents="none" />
+			<Animated.View
+				style={[styles.backdrop, { opacity: progress }]}
+				pointerEvents="none"
+			/>
 			<Pressable
 				style={StyleSheet.absoluteFill}
 				onPress={onClose}
@@ -651,7 +699,11 @@ function CalendarOverlay({
 					</Pressable>
 				</View>
 				<View style={styles.calendarWrap}>
-					<AppCalendar selectedDate={selectedDate} onDateSelect={onSelect} minDate={minDate} />
+					<AppCalendar
+						selectedDate={selectedDate}
+						onDateSelect={onSelect}
+						minDate={minDate}
+					/>
 				</View>
 			</Animated.View>
 		</View>

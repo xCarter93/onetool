@@ -4,11 +4,21 @@ export const clientsArticles: HelpArticle[] = [
 	{
 		slug: "managing-clients",
 		title: "Managing clients",
-		subtitle: "Keep every customer organized with statuses, search, and a history that never gets lost.",
+		subtitle:
+			"Keep every customer organized with statuses, search, and a history that never gets lost.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to clients.",
-		keywords: ["customer", "kanban", "board", "archive", "restore", "lead", "status", "search"],
+		keywords: [
+			"customer",
+			"kanban",
+			"board",
+			"archive",
+			"restore",
+			"lead",
+			"status",
+			"search",
+		],
 		sections: [
 			{
 				heading: "The Clients list",
@@ -119,7 +129,8 @@ export const clientsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "A client detail page with the Overview tab open",
-						asset: "clients/managing-clients/client-detail-page-with-the-overview",
+						asset:
+							"clients/managing-clients/client-detail-page-with-the-overview",
 					},
 				],
 			},
@@ -127,15 +138,18 @@ export const clientsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What happens to a client's history when I archive them?",
-				answer: "Nothing is removed. Archiving only changes the client's status and hides them behind the default filter. Their projects, quotes, invoices, and emails all stay in place, and restoring the client brings everything back into view.",
+				answer:
+					"Nothing is removed. Archiving only changes the client's status and hides them behind the default filter. Their projects, quotes, invoices, and emails all stay in place, and restoring the client brings everything back into view.",
 			},
 			{
 				question: "How many clients can I have?",
-				answer: "As many as you like. Clients are unlimited on every plan, including Free. The Free plan meters document sends, e-signatures, assistant messages, saved reports, and CSV import rows instead.",
+				answer:
+					"As many as you like. Clients are unlimited on every plan, including Free. The Free plan meters document sends, e-signatures, assistant messages, saved reports, and CSV import rows instead.",
 			},
 			{
 				question: "Why do I not see the Clients page?",
-				answer: "Access to clients is a permission. Members do not have it by default; an admin can grant it from your team settings. See [Member permissions](/help/settings-and-team/member-permissions).",
+				answer:
+					"Access to clients is a permission. Members do not have it by default; an admin can grant it from your team settings. See [Member permissions](/help/settings-and-team/member-permissions).",
 			},
 		],
 		related: [
@@ -147,11 +161,20 @@ export const clientsArticles: HelpArticle[] = [
 	{
 		slug: "contacts-and-properties",
 		title: "Contacts and properties",
-		subtitle: "Track every person you talk to and every address you service under one client.",
+		subtitle:
+			"Track every person you talk to and every address you service under one client.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to clients.",
-		keywords: ["address", "service location", "primary", "phone number", "job title", "residential", "commercial"],
+		keywords: [
+			"address",
+			"service location",
+			"primary",
+			"phone number",
+			"job title",
+			"residential",
+			"commercial",
+		],
 		sections: [
 			{
 				heading: "People and places",
@@ -177,7 +200,8 @@ export const clientsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Properties & Contacts tab on a client record",
-						asset: "clients/contacts-and-properties/properties-and-contacts-tab-on-a",
+						asset:
+							"clients/contacts-and-properties/properties-and-contacts-tab-on-a",
 					},
 					{
 						type: "note",
@@ -234,11 +258,14 @@ export const clientsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Which property does a new project use?",
-				answer: "If the client has one property, it is selected automatically. If they have more than one, the project form asks you to pick.",
+				answer:
+					"If the client has one property, it is selected automatically. If they have more than one, the project form asks you to pick.",
 			},
 			{
-				question: "Can I add contacts and properties while creating the client?",
-				answer: "The new client form includes one primary contact and one optional primary address. Add the rest from the Properties & Contacts tab after the client is created.",
+				question:
+					"Can I add contacts and properties while creating the client?",
+				answer:
+					"The new client form includes one primary contact and one optional primary address. Add the rest from the Properties & Contacts tab after the client is created.",
 			},
 		],
 		related: [
@@ -250,11 +277,21 @@ export const clientsArticles: HelpArticle[] = [
 	{
 		slug: "importing-clients",
 		title: "Importing clients",
-		subtitle: "Bring your existing client list into OneTool from a CSV file in three steps.",
+		subtitle:
+			"Bring your existing client list into OneTool from a CSV file in three steps.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to clients.",
-		keywords: ["csv", "spreadsheet", "upload", "migration", "bulk", "duplicates", "excel", "transfer"],
+		keywords: [
+			"csv",
+			"spreadsheet",
+			"upload",
+			"migration",
+			"bulk",
+			"duplicates",
+			"excel",
+			"transfer",
+		],
 		sections: [
 			{
 				heading: "What import does",
@@ -304,7 +341,8 @@ export const clientsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Map Columns step with suggested matches",
-						asset: "clients/importing-clients/map-columns-step-with-suggested-matches",
+						asset:
+							"clients/importing-clients/map-columns-step-with-suggested-matches",
 					},
 				],
 			},
@@ -333,19 +371,23 @@ export const clientsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What file format can I import?",
-				answer: "A CSV file. Every spreadsheet tool, including Excel and Google Sheets, can export your list as a CSV.",
+				answer:
+					"A CSV file. Every spreadsheet tool, including Excel and Google Sheets, can export your list as a CSV.",
 			},
 			{
 				question: "What if a column is mapped to the wrong field?",
-				answer: "Change it on the Map Columns step. Each AI suggestion is a starting point, and nothing is created until you finish the Review step.",
+				answer:
+					"Change it on the Map Columns step. Each AI suggestion is a starting point, and nothing is created until you finish the Review step.",
 			},
 			{
 				question: "Why is a row marked Skipped (duplicate)?",
-				answer: "Its name closely matches a client you already have. If it really is a different client, un-skip the row and it imports normally.",
+				answer:
+					"Its name closely matches a client you already have. If it really is a different client, un-skip the row and it imports normally.",
 			},
 			{
 				question: "Can I import during setup?",
-				answer: "Yes. The organization setup wizard includes an optional Import data step where you can upload a CSV, or you can skip it and import later from the Clients page.",
+				answer:
+					"Yes. The organization setup wizard includes an optional Import data step where you can upload a CSV, or you can skip it and import later from the Clients page.",
 			},
 		],
 		related: [

@@ -1,22 +1,21 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
-import {
-	Loader2,
-	CheckCircle2,
-	XCircle,
-	CircleSlash,
-	Play,
-	Square,
-	AlertTriangle,
-} from "lucide-react";
-import type { Node } from "@xyflow/react";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import { FETCH_SCAN_CEILING } from "@onetool/backend/convex/lib/workflowTypes";
+import type { Node } from "@xyflow/react";
+import {
+	AlertTriangle,
+	CheckCircle2,
+	CircleSlash,
+	Loader2,
+	Play,
+	Square,
+	XCircle,
+} from "lucide-react";
+import { type ReactNode, useMemo, useState } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
 	Select,
 	SelectContent,
@@ -24,11 +23,16 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { RunRecordRef } from "../../hooks/use-automation-editor";
-import { DebugTimeline, type DebugFocus } from "./debug-timeline";
-import { summarizeLoopFailures, type RunStatus } from "../../lib/run-format";
 import type { TriggerableObjectType } from "../../lib/node-types";
+import { type RunStatus, summarizeLoopFailures } from "../../lib/run-format";
+import { type DebugFocus, DebugTimeline } from "./debug-timeline";
 
 type SampleRecord = {
 	entityType: TriggerableObjectType;
@@ -76,11 +80,13 @@ function StatusLine({
 	if (!execution) return null;
 	const count = execution.nodesExecuted.length;
 	const failedIndex = execution.nodesExecuted.findIndex(
-		(entry) => entry.result === "failed"
+		(entry) => entry.result === "failed",
 	);
-	const failedNodeId = failedIndex >= 0 ? execution.nodesExecuted[failedIndex].nodeId : null;
+	const failedNodeId =
+		failedIndex >= 0 ? execution.nodesExecuted[failedIndex].nodeId : null;
 	// A past run's failed step may have been removed since.
-	const canJump = failedNodeId !== null && rfNodes.some((n) => n.id === failedNodeId);
+	const canJump =
+		failedNodeId !== null && rfNodes.some((n) => n.id === failedNodeId);
 	const failedText: ReactNode =
 		failedNodeId !== null ? (
 			<>
@@ -107,7 +113,7 @@ function StatusLine({
 		);
 
 	const { total: loopTotal, failed: loopFailed } = summarizeLoopFailures(
-		execution.loopSummary
+		execution.loopSummary,
 	);
 	// A test run is a dry run over a sample: nothing failed, it *would* fail.
 	const isDry = execution.dryRun === true;
@@ -124,25 +130,22 @@ function StatusLine({
 
 	// Typed against RunStatus so a future added status fails to compile here
 	// instead of silently falling through the `if (!s) return null` guard.
-	const map: Record<RunStatus, { icon: ReactNode; text: ReactNode; cls: string }> = {
+	const map: Record<
+		RunStatus,
+		{ icon: ReactNode; text: ReactNode; cls: string }
+	> = {
 		running: {
-			icon: (
-				<Loader2 className="size-4 animate-spin text-primary" />
-			),
+			icon: <Loader2 className="size-4 animate-spin text-primary" />,
 			text: `Running… ${count} step${count === 1 ? "" : "s"} done`,
 			cls: "text-primary",
 		},
 		completed: {
-			icon: (
-				<CheckCircle2 className="size-4 text-success-foreground" />
-			),
+			icon: <CheckCircle2 className="size-4 text-success-foreground" />,
 			text: isDry ? "Test completed" : "Completed",
 			cls: "text-success-foreground",
 		},
 		completed_with_errors: {
-			icon: (
-				<AlertTriangle className="size-4 text-warning-foreground" />
-			),
+			icon: <AlertTriangle className="size-4 text-warning-foreground" />,
 			text: withErrorsText,
 			cls: "text-warning-foreground",
 		},
@@ -169,7 +172,7 @@ function StatusLine({
 		<div
 			className={cn(
 				"flex items-start gap-2 rounded-md bg-muted/60 px-3 py-2 text-xs",
-				s.cls
+				s.cls,
 			)}
 			role="status"
 			aria-live="polite"
@@ -190,7 +193,7 @@ function PartialProgressBanner({ execution }: { execution: ExecutionDoc }) {
 	// Saying "updated 2 of 50 records" there would be false twice over.
 	const dry = execution?.dryRun === true;
 	const loopsWithFailures = (execution?.loopSummary ?? []).filter(
-		(s) => s.failed > 0
+		(s) => s.failed > 0,
 	);
 	if (loopsWithFailures.length === 0) return null;
 
@@ -236,9 +239,7 @@ function PartialProgressBanner({ execution }: { execution: ExecutionDoc }) {
 										<span className="font-medium">
 											{err.label ?? `Item ${err.index + 1}`}:
 										</span>{" "}
-										<span className="text-warning-foreground">
-											{err.error}
-										</span>
+										<span className="text-warning-foreground">{err.error}</span>
 									</li>
 								))}
 							</ul>
@@ -289,7 +290,7 @@ export function DebugPanel({
 	const effectiveRecordId = validRecordId ?? sampleRecords[0]?.entityId;
 	const selected = useMemo(
 		() => sampleRecords.find((r) => r.entityId === effectiveRecordId),
-		[effectiveRecordId, sampleRecords]
+		[effectiveRecordId, sampleRecords],
 	);
 
 	const run = () => {
@@ -305,9 +306,9 @@ export function DebugPanel({
 	return (
 		<div className="flex flex-col gap-3 p-3">
 			<p className="text-xs text-muted-foreground">
-				Dry-run this workflow against a sample record to inspect each step&apos;s
-				input and output. No records are changed and no messages or emails are
-				sent.
+				Dry-run this workflow against a sample record to inspect each
+				step&apos;s input and output. No records are changed and no messages or
+				emails are sent.
 			</p>
 
 			{needsRecord && (
@@ -333,8 +334,8 @@ export function DebugPanel({
 						</Select>
 					) : (
 						<p className="text-xs text-muted-foreground">
-							No {OBJECT_LABEL[objectType!] ?? "record"}s yet — the test will run
-							without a record.
+							No {OBJECT_LABEL[objectType!] ?? "record"}s yet — the test will
+							run without a record.
 						</p>
 					)}
 				</div>
@@ -370,7 +371,11 @@ export function DebugPanel({
 			</div>
 
 			{hasActiveRun && (
-				<StatusLine execution={execution} rfNodes={rfNodes} onNavigateToNode={onNavigateToNode} />
+				<StatusLine
+					execution={execution}
+					rfNodes={rfNodes}
+					onNavigateToNode={onNavigateToNode}
+				/>
 			)}
 
 			{hasActiveRun && execution && execution.status !== "running" && (

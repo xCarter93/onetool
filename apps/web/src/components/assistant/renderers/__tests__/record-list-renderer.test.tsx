@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach } from "vitest";
+
 import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -20,7 +21,12 @@ function invoice(overrides: Partial<Record<string, unknown>> = {}) {
 
 describe("InvoicesRenderer (record-list-renderer)", () => {
 	it("renders a row per invoice with its status badge and amount", () => {
-		render(<InvoicesRenderer input={{}} output={{ items: [invoice()], totalCount: 1 }} />);
+		render(
+			<InvoicesRenderer
+				input={{}}
+				output={{ items: [invoice()], totalCount: 1 }}
+			/>,
+		);
 
 		expect(screen.getByText("Invoice 1001")).toBeInTheDocument();
 		expect(screen.getByText("$500.00")).toBeInTheDocument();
@@ -29,7 +35,7 @@ describe("InvoicesRenderer (record-list-renderer)", () => {
 
 	it("caps rows at 8 and shows a +N more line", () => {
 		const items = Array.from({ length: 12 }, (_, i) =>
-			invoice({ id: `inv${i}`, invoiceNumber: String(1000 + i) })
+			invoice({ id: `inv${i}`, invoiceNumber: String(1000 + i) }),
 		);
 		render(<InvoicesRenderer input={{}} output={{ items, totalCount: 12 }} />);
 
@@ -38,7 +44,9 @@ describe("InvoicesRenderer (record-list-renderer)", () => {
 	});
 
 	it("shows a single muted line when there are no results", () => {
-		render(<InvoicesRenderer input={{}} output={{ items: [], totalCount: 0 }} />);
+		render(
+			<InvoicesRenderer input={{}} output={{ items: [], totalCount: 0 }} />,
+		);
 
 		expect(screen.getByText("No invoices found.")).toBeInTheDocument();
 	});

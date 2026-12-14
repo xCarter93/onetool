@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import type { Route } from "next";
-import { Repeat } from "lucide-react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import { Repeat } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,12 @@ type ProjectSeriesLinkProps = (
 	| { projectId: Id<"projects">; project?: never }
 ) & { className?: string; showIcon?: boolean };
 
-export function ProjectSeriesLink({ project, projectId, className, showIcon = true }: ProjectSeriesLinkProps) {
+export function ProjectSeriesLink({
+	project,
+	projectId,
+	className,
+	showIcon = true,
+}: ProjectSeriesLinkProps) {
 	const { can, hasAllRecords } = usePermissions();
 	const canViewSeries = can("projects") && hasAllRecords("projects");
 	const fetched = useQuery(
@@ -30,7 +35,9 @@ export function ProjectSeriesLink({ project, projectId, className, showIcon = tr
 
 	return (
 		<Link
-			href={`/projects/series/${resolved.recurringSeriesId}?fromProjectId=${resolved._id}` as Route}
+			href={
+				`/projects/series/${resolved.recurringSeriesId}?fromProjectId=${resolved._id}` as Route
+			}
 			className={cn(
 				"inline-flex items-center gap-1 rounded-sm text-sm font-medium text-primary outline-none hover:text-primary/80 focus-visible:ring-2 focus-visible:ring-ring",
 				className,

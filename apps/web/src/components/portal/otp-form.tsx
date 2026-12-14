@@ -1,14 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
-import { ArrowRight, ShieldCheck, Mail } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
 	InputOTP,
 	InputOTPGroup,
 	InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 
@@ -314,9 +314,7 @@ export default function OtpForm({
 					attemptsRemaining === 0 ? handleResend() : verifyCode(code)
 				}
 				disabled={
-					attemptsRemaining === 0
-						? loading
-						: cellsDisabled || code.length !== 6
+					attemptsRemaining === 0 ? loading : cellsDisabled || code.length !== 6
 				}
 				className="inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground outline-none transition-all hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
 			>

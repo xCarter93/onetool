@@ -1,61 +1,68 @@
-import { calendarDayEpoch } from "./lib/formula";
-import { query, internalQuery, QueryCtx, MutationCtx } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
-import { internal } from "./_generated/api";
 import { ConvexError, v } from "convex/values";
+import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
-import { ActivityHelpers } from "./lib/activities";
-import { remainingBalanceLookup } from "./lib/paymentInsights";
-import { nextInvoiceNumber, reserveInvoiceNumber } from "./lib/orgCounters";
-import { ensureFullPaymentRow, hasStripeReference } from "./lib/payments";
-import { transitionInvoice } from "./lib/invoiceTransitions";
 import {
-	validateParentAccess,
+	internalQuery,
+	MutationCtx,
+	QueryCtx,
+	query,
+} from "./_generated/server";
+import { mintPortalAccessId } from "./clients";
+import { resolveOutboundAttachments } from "./email/attachments";
+import {
+	buildEmailHtml,
+	resolveFromEmail,
+	resolveReplyToEmail,
+} from "./email/branding";
+import { deliverOutbound } from "./email/deliver";
+import {
+	assertNoSuppressedRecipients,
+	entitySendArgs,
+	resolveRecipients,
+} from "./email/entitySend";
+import { htmlToPlainText, sanitizeHtml } from "./email/sanitizeHtml";
+import { getOrCreateOutboundThread, plusTagAddress } from "./email/threads";
+import { emitRecordCreatedEvent, emitRecordUpdatedEvent } from "./eventBus";
+import { ActivityHelpers } from "./lib/activities";
+import { computeFieldChanges } from "./lib/changeTracking";
+import {
 	filterUndefined,
 	requireUpdates,
+	validateParentAccess,
 } from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
-import { emitRecordCreatedEvent, emitRecordUpdatedEvent } from "./eventBus";
-import { computeFieldChanges } from "./lib/changeTracking";
+import { assertInvoiceContentEditable } from "./lib/editLocks";
+import { formatEmailFrom } from "./lib/emailFrom";
 import {
 	consumeMeter,
 	entitlementsFromIdentity,
 	requireMeter,
 } from "./lib/entitlements";
 import {
-	buildPortalInvoiceUrl,
-} from "./portal/invoiceUrl";
-import { mintPortalAccessId } from "./clients";
-import {
-	assertNoSuppressedRecipients,
-	entitySendArgs,
-	resolveRecipients,
-} from "./email/entitySend";
-import { resolveOutboundAttachments } from "./email/attachments";
-import { deliverOutbound } from "./email/deliver";
-import { htmlToPlainText, sanitizeHtml } from "./email/sanitizeHtml";
-import {
-	buildEmailHtml,
-	resolveFromEmail,
-	resolveReplyToEmail,
-} from "./email/branding";
-import { getOrCreateOutboundThread, plusTagAddress } from "./email/threads";
-import { formatEmailFrom } from "./lib/emailFrom";
-import { maybeEnqueueQboSync } from "./lib/quickbooksEnqueue";
-import { calculateInvoiceTotals, syncInvoiceTotals } from "./lib/invoiceTotals";
-import { writeRecurringInvoiceDraft } from "./lib/recurringInvoiceDraft";
-import { assertQuoteAvailableForBilling } from "./lib/recurringBilling";
-import { invoiceGroupProjectionValidator, isInvoiceInActorScope, projectInvoiceGroups } from "./lib/invoiceGroups";
-import { assertInvoiceContentEditable } from "./lib/editLocks";
-import { getOrgTimezoneById } from "./lib/organization";
-import { localTodayUtcMidnight } from "./lib/schedule";
-import { roundCents, sumMoney, dollarsToCents } from "./lib/money";
-import {
 	optionalUserQuery,
+	type UserMutationCtx,
 	userMutation,
 	userQuery,
-	type UserMutationCtx,
 } from "./lib/factories";
+import { calendarDayEpoch } from "./lib/formula";
+import {
+	invoiceGroupProjectionValidator,
+	isInvoiceInActorScope,
+	projectInvoiceGroups,
+} from "./lib/invoiceGroups";
+import { calculateInvoiceTotals, syncInvoiceTotals } from "./lib/invoiceTotals";
+import { transitionInvoice } from "./lib/invoiceTransitions";
+import { dollarsToCents, roundCents, sumMoney } from "./lib/money";
+import { getOrgTimezoneById } from "./lib/organization";
+import { nextInvoiceNumber, reserveInvoiceNumber } from "./lib/orgCounters";
+import { remainingBalanceLookup } from "./lib/paymentInsights";
+import { ensureFullPaymentRow, hasStripeReference } from "./lib/payments";
+import { emptyListResult } from "./lib/queries";
+import { maybeEnqueueQboSync } from "./lib/quickbooksEnqueue";
+import { assertQuoteAvailableForBilling } from "./lib/recurringBilling";
+import { writeRecurringInvoiceDraft } from "./lib/recurringInvoiceDraft";
+import { localTodayUtcMidnight } from "./lib/schedule";
+import { internalMutation } from "./lib/triggers";
+import { buildPortalInvoiceUrl } from "./portal/invoiceUrl";
 
 /**
  * Invoice operations
@@ -75,7 +82,7 @@ import {
  */
 async function getInvoiceByPublicToken(
 	ctx: QueryCtx,
-	publicToken: string
+	publicToken: string,
 ): Promise<Doc<"invoices"> | null> {
 	return await ctx.db
 		.query("invoices")
@@ -89,7 +96,7 @@ async function getInvoiceByPublicToken(
 async function validateClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	clientId: Id<"clients">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(ctx, "clients", clientId, "Client", existingOrgId);
 }
@@ -99,7 +106,10 @@ async function validateClientAccess(
  */
 async function createInvoiceWithOrg(
 	ctx: UserMutationCtx,
-	data: Omit<Doc<"invoices">, "_id" | "_creationTime" | "orgId" | "publicToken">
+	data: Omit<
+		Doc<"invoices">,
+		"_id" | "_creationTime" | "orgId" | "publicToken"
+	>,
 ): Promise<Id<"invoices">> {
 	// Validate client access
 	await validateClientAccess(ctx, data.clientId, ctx.orgId);
@@ -132,8 +142,8 @@ export const list = optionalUserQuery({
 				v.literal("sent"),
 				v.literal("paid"),
 				v.literal("overdue"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		clientId: v.optional(v.id("clients")),
 		projectId: v.optional(v.id("projects")),
@@ -157,7 +167,7 @@ export const list = optionalUserQuery({
 			invoices = await ctx.db
 				.query("invoices")
 				.withIndex("by_status", (q) =>
-					q.eq("orgId", orgId).eq("status", args.status!)
+					q.eq("orgId", orgId).eq("status", args.status!),
 				)
 				.order("desc")
 				.collect();
@@ -188,13 +198,13 @@ export const list = optionalUserQuery({
 		// Whichever filter didn't win the index narrows here.
 		if (args.clientId) {
 			invoices = invoices.filter(
-				(invoice) => invoice.clientId === args.clientId
+				(invoice) => invoice.clientId === args.clientId,
 			);
 		}
 
 		if (args.projectId) {
 			invoices = invoices.filter(
-				(invoice) => invoice.projectId === args.projectId
+				(invoice) => invoice.projectId === args.projectId,
 			);
 		}
 
@@ -206,10 +216,14 @@ export const list = optionalUserQuery({
 		// fraction of a cent.
 		if (await ctx.hasAllRecords("invoices")) return invoices;
 		const scope = await ctx.actorScope();
-		const visible = await Promise.all(invoices.map(async (invoice) =>
-			(await isInvoiceInActorScope(ctx, invoice, scope)) ? invoice : null
-		));
-		return visible.filter((invoice): invoice is InvoiceDocument => invoice !== null);
+		const visible = await Promise.all(
+			invoices.map(async (invoice) =>
+				(await isInvoiceInActorScope(ctx, invoice, scope)) ? invoice : null,
+			),
+		);
+		return visible.filter(
+			(invoice): invoice is InvoiceDocument => invoice !== null,
+		);
 	},
 });
 
@@ -228,7 +242,10 @@ export const get = optionalUserQuery({
 				onMismatch: "skip",
 			});
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in invoices:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in invoices:")
+			) {
 				return null;
 			}
 			throw error;
@@ -236,7 +253,9 @@ export const get = optionalUserQuery({
 		// Cross-org invoice (stale bookmark, shared link, or org switch): degrade
 		// to an empty state instead of throwing an uncaught org-mismatch error.
 		if (!invoice) return null;
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		// Calculate totals from line items. "stored" so an invoice that never had
 		// line items shows the amount payment validation enforces (payments.ts)
@@ -259,9 +278,13 @@ export const getGroups = optionalUserQuery({
 	handler: async (ctx, args) => {
 		if (!ctx.orgId) return null;
 		await ctx.requireLevel("invoices", "view");
-		const invoice = await ctx.orgEntity("invoices", args.invoiceId, { onMismatch: "skip" });
+		const invoice = await ctx.orgEntity("invoices", args.invoiceId, {
+			onMismatch: "skip",
+		});
 		if (!invoice) return null;
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 		return await projectInvoiceGroups(ctx, invoice);
 	},
 });
@@ -296,7 +319,7 @@ export const markInvoicePaidFromWebhookInternal = internalMutation({
 				: undefined;
 		if (!publicToken) {
 			console.error(
-				`markInvoicePaidFromWebhookInternal: missing publicToken on session ${args.sessionId}; acking as terminal.`
+				`markInvoicePaidFromWebhookInternal: missing publicToken on session ${args.sessionId}; acking as terminal.`,
 			);
 			return null;
 		}
@@ -305,14 +328,14 @@ export const markInvoicePaidFromWebhookInternal = internalMutation({
 		if (!invoice) {
 			// Retryable: the row may not be visible yet, or metadata is wrong.
 			throw new Error(
-				`markInvoicePaidFromWebhookInternal: no invoice for session ${args.sessionId}`
+				`markInvoicePaidFromWebhookInternal: no invoice for session ${args.sessionId}`,
 			);
 		}
 
 		if (invoice.orgId !== args.orgId) {
 			// Deterministic for a given session — terminal, not retryable.
 			console.error(
-				`markInvoicePaidFromWebhookInternal: organization mismatch for session ${args.sessionId}; acking as terminal.`
+				`markInvoicePaidFromWebhookInternal: organization mismatch for session ${args.sessionId}; acking as terminal.`,
 			);
 			return null;
 		}
@@ -329,7 +352,7 @@ export const markInvoicePaidFromWebhookInternal = internalMutation({
 			console.error(
 				`markInvoicePaidFromWebhookInternal: amount mismatch on session ${args.sessionId} — ` +
 					`expected ${expectedCents} cents, got ${args.amountTotal} cents. ` +
-					`Invoice left in status=${invoice.status}; investigate manually.`
+					`Invoice left in status=${invoice.status}; investigate manually.`,
 			);
 			return null;
 		}
@@ -337,7 +360,7 @@ export const markInvoicePaidFromWebhookInternal = internalMutation({
 		if (!args.paymentIntentId) {
 			console.error(
 				`markInvoicePaidFromWebhookInternal: missing payment_intent for session ${args.sessionId}. ` +
-					`Invoice left in status=${invoice.status}; investigate manually.`
+					`Invoice left in status=${invoice.status}; investigate manually.`,
 			);
 			return null;
 		}
@@ -372,7 +395,7 @@ export const create = userMutation({
 			v.literal("sent"),
 			v.literal("paid"),
 			v.literal("overdue"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		subtotal: v.number(),
 		discountAmount: v.optional(v.number()),
@@ -443,14 +466,14 @@ export const create = userMutation({
 			await ActivityHelpers.invoiceCreated(
 				ctx,
 				invoice as InvoiceDocument,
-				client?.companyName || "Unknown Client"
+				client?.companyName || "Unknown Client",
 			);
 			await emitRecordCreatedEvent(
 				ctx,
 				invoice.orgId,
 				"invoice",
 				invoice._id,
-				"invoices.create"
+				"invoices.create",
 			);
 			await maybeEnqueueQboSync(ctx, invoice.orgId, "invoice", invoice._id);
 		}
@@ -500,14 +523,14 @@ export const update = userMutation({
 				v.literal("sent"),
 				v.literal("paid"),
 				v.literal("overdue"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		subtotal: v.optional(v.number()),
 		discountEnabled: v.optional(v.boolean()),
 		discountAmount: v.optional(v.number()),
 		discountType: v.optional(
-			v.union(v.literal("percentage"), v.literal("fixed"))
+			v.union(v.literal("percentage"), v.literal("fixed")),
 		),
 		taxEnabled: v.optional(v.boolean()),
 		taxRate: v.optional(v.number()),
@@ -519,7 +542,7 @@ export const update = userMutation({
 				showUnitPrices: v.boolean(),
 				showLineItemTotals: v.boolean(),
 				showTotals: v.boolean(),
-			})
+			}),
 		),
 		dueDate: v.optional(v.number()),
 		paymentMethod: v.optional(v.string()),
@@ -531,13 +554,17 @@ export const update = userMutation({
 		const { id, ...updates } = args;
 
 		// Filter and validate updates
-		const filteredUpdates = filterUndefined(updates) as Partial<InvoiceDocument>;
+		const filteredUpdates = filterUndefined(
+			updates,
+		) as Partial<InvoiceDocument>;
 		requireUpdates(filteredUpdates);
 
 		// Get current invoice to check for status changes
 		const currentInvoice = await ctx.orgEntity("invoices", id);
 		const oldStatus = currentInvoice.status;
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, currentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, currentInvoice),
+		);
 
 		// Paired discount fields are validated on the merged result, so patching
 		// one half can't bypass a rule or trip one the merged invoice satisfies.
@@ -581,7 +608,7 @@ export const update = userMutation({
 		const changes = computeFieldChanges(
 			"invoice",
 			currentInvoice as unknown as Record<string, unknown>,
-			filteredUpdates as Record<string, unknown>
+			filteredUpdates as Record<string, unknown>,
 		);
 
 		// Status is owned by the transition seam; everything else lands here.
@@ -589,16 +616,31 @@ export const update = userMutation({
 		const statusChanging = newStatus !== undefined && newStatus !== oldStatus;
 		const fieldUpdates: Partial<InvoiceDocument> = { ...filteredUpdates };
 		delete fieldUpdates.status;
-		if (updates.dueDate !== undefined && updates.dueDate !== currentInvoice.dueDate && currentInvoice.recurringPaymentRule) {
+		if (
+			updates.dueDate !== undefined &&
+			updates.dueDate !== currentInvoice.dueDate &&
+			currentInvoice.recurringPaymentRule
+		) {
 			fieldUpdates.paymentScheduleIsCustom = true;
-			const paymentRows = await ctx.db.query("payments").withIndex("by_invoice_sort", (q) => q.eq("invoiceId", id)).collect();
+			const paymentRows = await ctx.db
+				.query("payments")
+				.withIndex("by_invoice_sort", (q) => q.eq("invoiceId", id))
+				.collect();
 			const pending = paymentRows
-				.filter((payment) => payment.status === "pending").sort((a, b) => b.sortOrder - a.sortOrder);
-			if (pending[0]) await ctx.db.patch(pending[0]._id, { dueDate: updates.dueDate });
-			else if (paymentRows.length === 0 && currentInvoice.total > 0) await ctx.db.insert("payments", {
-				orgId: currentInvoice.orgId, invoiceId: id, paymentAmount: currentInvoice.total,
-				dueDate: updates.dueDate, description: "Full Payment", sortOrder: 0, status: "pending",
-			});
+				.filter((payment) => payment.status === "pending")
+				.sort((a, b) => b.sortOrder - a.sortOrder);
+			if (pending[0])
+				await ctx.db.patch(pending[0]._id, { dueDate: updates.dueDate });
+			else if (paymentRows.length === 0 && currentInvoice.total > 0)
+				await ctx.db.insert("payments", {
+					orgId: currentInvoice.orgId,
+					invoiceId: id,
+					paymentAmount: currentInvoice.total,
+					dueDate: updates.dueDate,
+					description: "Full Payment",
+					sortOrder: 0,
+					status: "pending",
+				});
 		}
 
 		if (Object.keys(fieldUpdates).length > 0) {
@@ -632,9 +674,9 @@ export const update = userMutation({
 				"invoice",
 				updatedInvoice._id,
 				[...Object.keys(filteredUpdates), ...Object.keys(stamps)].filter(
-					(key) => key !== "updatedAt"
+					(key) => key !== "updatedAt",
 				),
-				"invoices.update"
+				"invoices.update",
 			);
 			// The seam already enqueued for a status flip; this covers the
 			// field-only patches it never sees.
@@ -643,7 +685,7 @@ export const update = userMutation({
 					ctx,
 					updatedInvoice.orgId,
 					"invoice",
-					updatedInvoice._id
+					updatedInvoice._id,
 				);
 			}
 		}
@@ -663,7 +705,9 @@ export const sendToClient = userMutation({
 	handler: async (ctx, args): Promise<InvoiceId> => {
 		await ctx.requireLevel("invoices", "modify");
 		const invoice = await ctx.orgEntity("invoices", args.id);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		if (invoice.status === "paid" || invoice.status === "cancelled") {
 			throw new ConvexError({
@@ -691,14 +735,15 @@ export const sendToClient = userMutation({
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q: any) =>
-				q.eq("clientId", client._id).eq("isPrimary", true)
+				q.eq("clientId", client._id).eq("isPrimary", true),
 			)
 			.first();
 		const recipientEmail = primaryContact?.email?.trim();
 		if (!recipientEmail) {
 			throw new ConvexError({
 				code: "CONFLICT",
-				message: "Add an email to this client's primary contact before sending.",
+				message:
+					"Add an email to this client's primary contact before sending.",
 			});
 		}
 
@@ -715,7 +760,7 @@ export const sendToClient = userMutation({
 			ctx,
 			invoice.orgId,
 			args.attachments,
-			{ type: "invoice", id: args.id }
+			{ type: "invoice", id: args.id },
 		);
 		const customHtml =
 			args.mode === "custom"
@@ -747,7 +792,7 @@ export const sendToClient = userMutation({
 				changes: computeFieldChanges(
 					"invoice",
 					invoice as unknown as Record<string, unknown>,
-					{ status: "sent" }
+					{ status: "sent" },
 				),
 			});
 			firstIssuance = stamps.firstSentAt !== undefined;
@@ -769,12 +814,12 @@ export const sendToClient = userMutation({
 		const newestPdf = await ctx.db
 			.query("documents")
 			.withIndex("by_document_version", (q) =>
-				q.eq("documentType", "invoice").eq("documentId", invoice._id)
+				q.eq("documentType", "invoice").eq("documentId", invoice._id),
 			)
 			.order("desc")
 			.first();
 		if (
-			firstIssuance && invoice.recurringPaymentRule !== undefined ||
+			(firstIssuance && invoice.recurringPaymentRule !== undefined) ||
 			!newestPdf ||
 			newestPdf.generatedAt < (invoice.contentUpdatedAt ?? 0)
 		) {
@@ -902,7 +947,7 @@ export const sendToClient = userMutation({
 					attachments,
 					idempotencyKey,
 					chargesEnabled,
-				}
+				},
 			);
 		}
 
@@ -922,7 +967,9 @@ export const getPortalLink = userQuery({
 	handler: async (ctx, args): Promise<string | null> => {
 		await ctx.requireLevel("invoices", "view");
 		const invoice = await ctx.orgEntity("invoices", args.id);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 		const client = await ctx.db.get(invoice.clientId);
 		if (!client || client.orgId !== invoice.orgId || !client.portalAccessId) {
 			return null;
@@ -951,7 +998,9 @@ export const markPaid = userMutation({
 	handler: async (ctx, args): Promise<InvoiceId> => {
 		await ctx.requireLevel("invoices", "modify");
 		const invoice = await ctx.orgEntity("invoices", args.id);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		if (invoice.status === "paid") {
 			throw new ConvexError({
@@ -984,12 +1033,14 @@ export const remove = userMutation({
 	args: { id: v.id("invoices") },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ id: InvoiceId; outcome: "deleted" | "cancelled" }> => {
 		await ctx.requireLevel("invoices", "delete");
 		// Validate access + scope before any deletes (checks-before-writes).
 		const invoice = await ctx.orgEntity("invoices", args.id);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		// A QuickBooks receivable or Stripe money trail must not be orphaned by
 		// a hard delete: cancelling runs the QBO void and intent release instead.
@@ -1036,7 +1087,7 @@ export const remove = userMutation({
 
 async function isExternallyReferenced(
 	ctx: MutationCtx,
-	invoice: Doc<"invoices">
+	invoice: Doc<"invoices">,
 ): Promise<boolean> {
 	const qboLink = await ctx.db
 		.query("quickbooksEntityLinks")
@@ -1044,7 +1095,7 @@ async function isExternallyReferenced(
 			q
 				.eq("orgId", invoice.orgId)
 				.eq("entityType", "invoice")
-				.eq("localId", invoice._id)
+				.eq("localId", invoice._id),
 		)
 		.first();
 	if (qboLink) return true;
@@ -1057,7 +1108,7 @@ async function isExternallyReferenced(
 				q
 					.eq("orgId", invoice.orgId)
 					.eq("dedupeKey", `invoice:${invoice._id}`)
-					.eq("status", status)
+					.eq("status", status),
 			)
 			.first();
 		if (job) return true;
@@ -1088,7 +1139,7 @@ export const getOverdue = optionalUserQuery({
 		const now = args.now ?? Date.now();
 		const today = localTodayUtcMidnight(
 			now,
-			await getOrgTimezoneById(ctx, orgId)
+			await getOrgTimezoneById(ctx, orgId),
 		);
 		const sevenDaysFromNow = today + 7 * 24 * 60 * 60 * 1000;
 
@@ -1100,7 +1151,9 @@ export const getOverdue = optionalUserQuery({
 
 		const overdueInvoices = await ctx.db
 			.query("invoices")
-			.withIndex("by_status", (q) => q.eq("orgId", orgId).eq("status", "overdue"))
+			.withIndex("by_status", (q) =>
+				q.eq("orgId", orgId).eq("status", "overdue"),
+			)
 			.collect();
 
 		const allInvoices = [...invoices, ...overdueInvoices];
@@ -1112,12 +1165,12 @@ export const getOverdue = optionalUserQuery({
 				ctx.db
 					.query("payments")
 					.withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id))
-					.collect()
-			)
+					.collect(),
+			),
 		);
 		const allPayments = paymentsPerInvoice.flat();
 		const paymentsByInvoice = new Map<string, typeof allPayments>(
-			allInvoices.map((invoice, i) => [invoice._id, paymentsPerInvoice[i]])
+			allInvoices.map((invoice, i) => [invoice._id, paymentsPerInvoice[i]]),
 		);
 
 		// Filter to invoices that need attention and enrich with earliest payment
@@ -1143,11 +1196,13 @@ export const getOverdue = optionalUserQuery({
 				(p) =>
 					p.status !== "paid" &&
 					p.status !== "cancelled" &&
-					p.dueDate <= sevenDaysFromNow
+					p.dueDate <= sevenDaysFromNow,
 			);
 
 			if (unpaidPayments.length > 0) {
-				const earliestDueDate = Math.min(...unpaidPayments.map((p) => p.dueDate));
+				const earliestDueDate = Math.min(
+					...unpaidPayments.map((p) => p.dueDate),
+				);
 				results.push({
 					...invoice,
 					earliestPaymentDueDate: earliestDueDate,
@@ -1158,10 +1213,14 @@ export const getOverdue = optionalUserQuery({
 
 		if (await ctx.hasAllRecords("invoices")) return results;
 		const scope = await ctx.actorScope();
-		const visible = await Promise.all(results.map(async (invoice) =>
-			(await isInvoiceInActorScope(ctx, invoice, scope)) ? invoice : null
-		));
-		return visible.filter((invoice): invoice is NonNullable<typeof invoice> => invoice !== null);
+		const visible = await Promise.all(
+			results.map(async (invoice) =>
+				(await isInvoiceInActorScope(ctx, invoice, scope)) ? invoice : null,
+			),
+		);
+		return visible.filter(
+			(invoice): invoice is NonNullable<typeof invoice> => invoice !== null,
+		);
 	},
 });
 
@@ -1175,7 +1234,9 @@ export const recalculateTotals = userMutation({
 		await ctx.requireLevel("invoices", "modify");
 		// Validate access
 		const invoice = await ctx.orgEntity("invoices", args.id);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		// Recompute + persist totals and keep aggregates in step
 		await syncInvoiceTotals(ctx, args.id);
@@ -1201,7 +1262,9 @@ export const getByQuote = userQuery({
 		// learn that an invoice exists on a quote they can't open. Filtering (not
 		// throwing) keeps the "View invoice" CTA simply absent for them.
 		const visible = await ctx.applyReadScope("invoices", [invoice], (row, s) =>
-			row.projectId ? s.projectIds.has(row.projectId) : s.clientIds.has(row.clientId)
+			row.projectId
+				? s.projectIds.has(row.projectId)
+				: s.clientIds.has(row.clientId),
 		);
 		return visible.length > 0 ? { _id: invoice._id } : null;
 	},
@@ -1234,7 +1297,7 @@ export const createFromQuote = userMutation({
 		// today / today+30d as seen from the org timezone.
 		const todayUtcMidnight = calendarDayEpoch(
 			Date.now(),
-			(await ctx.db.get(ctx.orgId))?.timezone ?? "UTC"
+			(await ctx.db.get(ctx.orgId))?.timezone ?? "UTC",
 		);
 		const issuedDate = args.issuedDate || todayUtcMidnight;
 		const dueDate = args.dueDate || todayUtcMidnight + 30 * 24 * 60 * 60 * 1000;
@@ -1250,8 +1313,18 @@ export const createFromQuote = userMutation({
 			const invoice = await ctx.db.get(invoiceId);
 			if (invoice) {
 				const client = await ctx.db.get(invoice.clientId);
-				await ActivityHelpers.invoiceCreated(ctx, invoice, client?.companyName || "Unknown Client");
-				await emitRecordCreatedEvent(ctx, invoice.orgId, "invoice", invoice._id, "invoices.createFromQuote");
+				await ActivityHelpers.invoiceCreated(
+					ctx,
+					invoice,
+					client?.companyName || "Unknown Client",
+				);
+				await emitRecordCreatedEvent(
+					ctx,
+					invoice.orgId,
+					"invoice",
+					invoice._id,
+					"invoices.createFromQuote",
+				);
 				await maybeEnqueueQboSync(ctx, invoice.orgId, "invoice", invoice._id);
 			}
 			return invoiceId;
@@ -1280,7 +1353,7 @@ export const createFromQuote = userMutation({
 		// undefined, which `filterUndefined` drops from the patch, so the old amount
 		// stays on the doc. Quote totals ignore it; billing it here would under-charge.
 		const lineItemSubtotal = sumMoney(
-			quoteLineItems.map((item) => item.amount)
+			quoteLineItems.map((item) => item.amount),
 		);
 		const legacyDiscountAmount =
 			quote.discountEnabled && quote.discountAmount
@@ -1337,7 +1410,7 @@ export const createFromQuote = userMutation({
 		// Overwrite the copied quote values; under quote pricing taxAmount is derived too.
 		const { subtotal, taxAmount, total } = await calculateInvoiceTotals(
 			ctx,
-			invoiceId
+			invoiceId,
 		);
 		await ctx.db.patch(invoiceId, { subtotal, taxAmount, total });
 
@@ -1348,14 +1421,14 @@ export const createFromQuote = userMutation({
 			await ActivityHelpers.invoiceCreated(
 				ctx,
 				invoice as InvoiceDocument,
-				client?.companyName || "Unknown Client"
+				client?.companyName || "Unknown Client",
 			);
 			await emitRecordCreatedEvent(
 				ctx,
 				invoice.orgId,
 				"invoice",
 				invoice._id,
-				"invoices.createFromQuote"
+				"invoices.createFromQuote",
 			);
 			await maybeEnqueueQboSync(ctx, invoice.orgId, "invoice", invoice._id);
 		}
@@ -1389,7 +1462,10 @@ export const getWithPayments = optionalUserQuery({
 				onMismatch: "skip",
 			});
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in invoices:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in invoices:")
+			) {
 				return null;
 			}
 			throw error;
@@ -1397,7 +1473,9 @@ export const getWithPayments = optionalUserQuery({
 		// Cross-org invoice (stale bookmark, shared link, or org switch): degrade
 		// to an empty state instead of throwing an uncaught org-mismatch error.
 		if (!invoice) return null;
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		// Calculate totals from line items ("stored" fallback — see invoices.get).
 		const { subtotal, total } = await calculateInvoiceTotals(ctx, args.id, {
@@ -1416,10 +1494,14 @@ export const getWithPayments = optionalUserQuery({
 		// Calculate payment summary
 		const paidPayments = sortedPayments.filter((p) => p.status === "paid");
 		const pendingPayments = sortedPayments.filter(
-			(p) => p.status === "pending" || p.status === "sent" || p.status === "overdue"
+			(p) =>
+				p.status === "pending" || p.status === "sent" || p.status === "overdue",
 		);
 
-		const paidAmount = paidPayments.reduce((sum, p) => sum + p.paymentAmount, 0);
+		const paidAmount = paidPayments.reduce(
+			(sum, p) => sum + p.paymentAmount,
+			0,
+		);
 		const remainingAmount = total - paidAmount;
 
 		return {
@@ -1433,7 +1515,9 @@ export const getWithPayments = optionalUserQuery({
 				pendingCount: pendingPayments.length,
 				paidAmount,
 				remainingAmount,
-				allPaymentsPaid: sortedPayments.length > 0 && sortedPayments.every((p) => p.status === "paid"),
+				allPaymentsPaid:
+					sortedPayments.length > 0 &&
+					sortedPayments.every((p) => p.status === "paid"),
 				percentPaid: total > 0 ? Math.round((paidAmount / total) * 100) : 0,
 			},
 		};
@@ -1524,7 +1608,9 @@ export const getPreview = optionalUserQuery({
 		}
 		// Cross-org invoice: degrade to an empty state instead of throwing.
 		if (!invoice) return null;
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		// Recompute total from line items (source of truth; stored total can be
 		// stale). Reuse the shared helper so discount/tax logic can't diverge.
@@ -1544,7 +1630,7 @@ export const getPreview = optionalUserQuery({
 			const primaryProperty = await ctx.db
 				.query("clientProperties")
 				.withIndex("by_primary", (q: any) =>
-					q.eq("clientId", ownedClient._id).eq("isPrimary", true)
+					q.eq("clientId", ownedClient._id).eq("isPrimary", true),
 				)
 				.first();
 			if (primaryProperty) {
@@ -1595,22 +1681,20 @@ export const getPreview = optionalUserQuery({
 			.withIndex("by_invoice", (q: any) => q.eq("invoiceId", args.id))
 			.collect();
 		const sortedPayments = paymentRows.sort(
-			(a: Doc<"payments">, b: Doc<"payments">) => a.sortOrder - b.sortOrder
+			(a: Doc<"payments">, b: Doc<"payments">) => a.sortOrder - b.sortOrder,
 		);
 
 		// Payment summary (mirrors getWithPayments)
 		const paidPayments = sortedPayments.filter(
-			(p: Doc<"payments">) => p.status === "paid"
+			(p: Doc<"payments">) => p.status === "paid",
 		);
 		const pendingPayments = sortedPayments.filter(
 			(p: Doc<"payments">) =>
-				p.status === "pending" ||
-				p.status === "sent" ||
-				p.status === "overdue"
+				p.status === "pending" || p.status === "sent" || p.status === "overdue",
 		);
 		const paidAmount = paidPayments.reduce(
 			(sum: number, p: Doc<"payments">) => sum + p.paymentAmount,
-			0
+			0,
 		);
 		const remainingAmount = total - paidAmount;
 
@@ -1622,7 +1706,7 @@ export const getPreview = optionalUserQuery({
 				dueDate: p.dueDate,
 				paidAt: p.paidAt ?? null,
 				description: p.description ?? null,
-			})
+			}),
 		);
 
 		// Recent activity for this invoice (last 7 days). Activities are keyed
@@ -1631,14 +1715,14 @@ export const getPreview = optionalUserQuery({
 		const activityRows = await ctx.db
 			.query("activities")
 			.withIndex("by_entity", (q: any) =>
-				q.eq("entityType", "invoice").eq("entityId", args.id as string)
+				q.eq("entityType", "invoice").eq("entityId", args.id as string),
 			)
 			.filter((q: any) =>
 				q.and(
 					q.eq(q.field("orgId"), orgId),
 					q.eq(q.field("isVisible"), true),
-					q.gte(q.field("timestamp"), cutoff)
-				)
+					q.gte(q.field("timestamp"), cutoff),
+				),
 			)
 			.order("desc")
 			.take(20);

@@ -1,9 +1,9 @@
+import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import type { Href } from "expo-router";
 import { Redirect } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
-import { useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Href } from "expo-router";
 import { resolveAuthDestination } from "@/lib/postAuthRouting";
 
 export default function AuthRoutesLayout() {

@@ -1,18 +1,18 @@
-import * as React from "react";
 import {
-	Html,
-	Head,
 	Body,
-	Container,
-	Section,
-	Row,
-	Column,
-	Text,
-	Heading,
 	Button,
+	Column,
+	Container,
+	Head,
+	Heading,
+	Html,
 	Img,
 	Preview,
+	Row,
+	Section,
+	Text,
 } from "@react-email/components";
+import * as React from "react";
 
 interface InvoiceReadyEmailProps {
 	businessName: string;
@@ -29,7 +29,7 @@ interface InvoiceReadyEmailProps {
 	chargesEnabled?: boolean;
 }
 
-import { ONETOOL_MARK_URL, getOrgInitials } from "../email/branding";
+import { getOrgInitials, ONETOOL_MARK_URL } from "../email/branding";
 
 export function InvoiceReadyEmail({
 	businessName,
@@ -44,7 +44,9 @@ export function InvoiceReadyEmail({
 	chargesEnabled = true,
 }: InvoiceReadyEmailProps) {
 	const greetingName = clientName ? clientName : "there";
-	const ctaLabel = chargesEnabled ? "View & pay invoice" : "View invoice online";
+	const ctaLabel = chargesEnabled
+		? "View & pay invoice"
+		: "View invoice online";
 	const introCopy = chargesEnabled
 		? `${businessName} has sent you an invoice. You can view the details and pay securely from your client portal.`
 		: `${businessName} has sent you an invoice. You can view the full details in your client portal.`;
@@ -98,9 +100,7 @@ export function InvoiceReadyEmail({
 								{dueDateFormatted ? (
 									<Column>
 										<Text style={styles.summaryLabel}>Due date</Text>
-										<Text style={styles.summaryValue}>
-											{dueDateFormatted}
-										</Text>
+										<Text style={styles.summaryValue}>{dueDateFormatted}</Text>
 									</Column>
 								) : null}
 							</Row>

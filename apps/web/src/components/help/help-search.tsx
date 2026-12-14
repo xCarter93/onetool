@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
 import { SearchIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import {
 	Command,
 	CommandDialog,
@@ -21,7 +21,7 @@ interface HelpSearchContextValue {
 }
 
 const HelpSearchContext = React.createContext<HelpSearchContextValue | null>(
-	null
+	null,
 );
 
 function useHelpSearch() {
@@ -53,7 +53,7 @@ export function HelpSearchProvider({
 
 	const contextValue = React.useMemo(
 		() => ({ openSearch: () => setOpen(true) }),
-		[]
+		[],
 	);
 
 	return (
@@ -66,11 +66,14 @@ export function HelpSearchProvider({
 				description="Search help articles"
 			>
 				<Command>
-					<CommandInput placeholder="Search help articles..." style={{ fontSize: 16 }} />
+					<CommandInput
+						placeholder="Search help articles..."
+						style={{ fontSize: 16 }}
+					/>
 					<CommandList>
 						<CommandEmpty>No matching articles.</CommandEmpty>
 						{HELP_CATEGORIES.filter(
-							(category) => category.articles.length > 0
+							(category) => category.articles.length > 0,
 						).map((category) => (
 							<CommandGroup key={category.slug} heading={category.name}>
 								{category.articles.map((article) => (
@@ -135,7 +138,7 @@ export function HelpSearchHero({ className }: { className?: string }) {
 			onClick={openSearch}
 			className={cn(
 				"flex h-12 w-full max-w-xl cursor-pointer items-center justify-between rounded-[8px] border border-border bg-background px-4 text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground",
-				className
+				className,
 			)}
 		>
 			<span className="flex items-center gap-2.5 text-base">

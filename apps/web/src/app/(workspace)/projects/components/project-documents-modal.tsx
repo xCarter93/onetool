@@ -1,27 +1,30 @@
 "use client";
 
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import Modal from "@/components/ui/modal";
+import { useMutation } from "convex/react";
+import {
+	Download,
+	FileIcon,
+	FolderOpen,
+	Image as ImageIcon,
+	Trash2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import Modal from "@/components/ui/modal";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-	FileIcon,
-	Download,
-	Trash2,
-	Image as ImageIcon,
-	FolderOpen,
-} from "lucide-react";
 import type { UnifiedProjectDocument } from "./project-documents-section";
 
 function formatFileSize(bytes: number): string {
 	if (bytes === 0) return "0 Bytes";
 	const k = 1024;
 	const sizes = ["Bytes", "KB", "MB", "GB"];
-	const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
+	const i = Math.min(
+		Math.floor(Math.log(bytes) / Math.log(k)),
+		sizes.length - 1,
+	);
 	return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 }
 
@@ -95,7 +98,12 @@ export function ProjectDocumentsModal({
 	};
 
 	return (
-		<Modal isOpen={isOpen} onClose={onClose} title="Project Documents" size="lg">
+		<Modal
+			isOpen={isOpen}
+			onClose={onClose}
+			title="Project Documents"
+			size="lg"
+		>
 			{documents.length === 0 ? (
 				<div className="flex flex-col items-center justify-center py-12 text-center">
 					<div className="w-16 h-16 bg-muted rounded-lg flex items-center justify-center mb-4">
@@ -105,7 +113,8 @@ export function ProjectDocumentsModal({
 						No documents yet
 					</h3>
 					<p className="text-sm text-muted-foreground max-w-sm">
-						Upload documents from the sidebar or attach files in team communications.
+						Upload documents from the sidebar or attach files in team
+						communications.
 					</p>
 				</div>
 			) : (
@@ -149,7 +158,9 @@ export function ProjectDocumentsModal({
 											<p className="text-xs text-muted-foreground">
 												{formatFileSize(doc.fileSize)}
 											</p>
-											<span className="text-xs text-muted-foreground">&middot;</span>
+											<span className="text-xs text-muted-foreground">
+												&middot;
+											</span>
 										</>
 									)}
 									<p className="text-xs text-muted-foreground">
@@ -157,7 +168,9 @@ export function ProjectDocumentsModal({
 									</p>
 									{doc.quoteNumber && (
 										<>
-											<span className="text-xs text-muted-foreground">&middot;</span>
+											<span className="text-xs text-muted-foreground">
+												&middot;
+											</span>
 											<p className="text-xs text-muted-foreground">
 												Quote #{doc.quoteNumber}
 											</p>

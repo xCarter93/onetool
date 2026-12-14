@@ -1,15 +1,9 @@
 "use client";
 
-import { useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
+import { Button } from "@/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
@@ -18,6 +12,12 @@ import {
 	CommandItem,
 	CommandList,
 } from "@/components/ui/command";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 export type RecordPickerOption = { id: string; label: string };
 
@@ -65,7 +65,7 @@ export function RecordPicker({
 						className={cn(
 							"w-full justify-between font-normal",
 							!selected && "text-muted-foreground",
-							invalid && "border-destructive"
+							invalid && "border-destructive",
 						)}
 					/>
 				}
@@ -114,7 +114,7 @@ export function RecordPicker({
 									<Check
 										className={cn(
 											"h-4 w-4",
-											opt.id === value ? "opacity-100" : "opacity-0"
+											opt.id === value ? "opacity-100" : "opacity-0",
 										)}
 									/>
 									<span className="truncate">{opt.label}</span>

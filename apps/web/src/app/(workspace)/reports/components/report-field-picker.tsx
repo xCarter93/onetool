@@ -2,8 +2,8 @@
 
 import type { ReportEntityType } from "@onetool/backend/convex/lib/reportFields";
 import {
-	FieldCascader,
 	type CascaderNode,
+	FieldCascader,
 } from "@/components/shared/field-cascader";
 import { filterFieldOptions, groupByPathOptions } from "../report-path-options";
 
@@ -30,7 +30,9 @@ export function ReportFieldPicker({
 	directOptions?: { value: string; label: string }[];
 }) {
 	const options =
-		mode === "filter" ? filterFieldOptions(entityType) : groupByPathOptions(entityType);
+		mode === "filter"
+			? filterFieldOptions(entityType)
+			: groupByPathOptions(entityType);
 	const selectablePaths = new Set<string>([
 		...options.map((option) => option.value),
 		...(directOptions?.map((option) => option.value) ?? []),
@@ -47,11 +49,15 @@ export function ReportFieldPicker({
 			const nodeValue = segments.slice(0, depth + 1).join(".");
 			if (depth > 0) branches.add(segments.slice(0, depth).join("."));
 			if (nodes.has(nodeValue)) continue;
-			nodes.set(nodeValue, { value: nodeValue, label: crumbs[depth] ?? nodeValue });
+			nodes.set(nodeValue, {
+				value: nodeValue,
+				label: crumbs[depth] ?? nodeValue,
+			});
 		}
 	};
 
-	for (const option of directOptions ?? []) addPath(option.value, [option.label]);
+	for (const option of directOptions ?? [])
+		addPath(option.value, [option.label]);
 	for (const option of options) {
 		if (directOptions && !option.value.includes(".")) continue;
 		addPath(option.value, option.label.split(SEPARATOR));
@@ -63,7 +69,10 @@ export function ReportFieldPicker({
 	for (const node of nodes.values()) {
 		items.push(node);
 		if (branches.has(node.value) && selectablePaths.has(node.value)) {
-			items.push({ value: selfValue(node.value), label: `${node.label} itself` });
+			items.push({
+				value: selfValue(node.value),
+				label: `${node.label} itself`,
+			});
 		}
 	}
 
@@ -77,7 +86,9 @@ export function ReportFieldPicker({
 					: value
 			}
 			onValueChange={(path) =>
-				onSelect(path.startsWith(SELF_PREFIX) ? path.slice(SELF_PREFIX.length) : path)
+				onSelect(
+					path.startsWith(SELF_PREFIX) ? path.slice(SELF_PREFIX.length) : path,
+				)
 			}
 			emptyText="No fields found."
 			placeholder="Search fields..."
@@ -90,7 +101,8 @@ const SELF_PREFIX = "self:";
 const selfValue = (path: string) => `${SELF_PREFIX}${path}`;
 
 function parentPath(node: CascaderNode): string | null {
-	if (node.value.startsWith(SELF_PREFIX)) return node.value.slice(SELF_PREFIX.length);
+	if (node.value.startsWith(SELF_PREFIX))
+		return node.value.slice(SELF_PREFIX.length);
 	const cut = node.value.lastIndexOf(".");
 	return cut < 0 ? null : node.value.slice(0, cut);
 }

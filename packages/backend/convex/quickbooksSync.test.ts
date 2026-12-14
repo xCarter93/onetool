@@ -1,16 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import {
-	addMemberToOrg,
-	createPremiumTestIdentity,
-	createTestClient,
-	createTestClientProperty,
-	createTestInvoice,
-	createTestOrg,
-	createTestProject,
-} from "./test.helpers";
+import { mintQboOperationId } from "./lib/quickbooksEnqueue";
 import {
 	buildQboCustomer,
 	buildQboInvoice,
@@ -20,7 +11,16 @@ import {
 	escapeQboQueryValue,
 	toQboDate,
 } from "./lib/quickbooksMappers";
-import { mintQboOperationId } from "./lib/quickbooksEnqueue";
+import {
+	addMemberToOrg,
+	createPremiumTestIdentity,
+	createTestClient,
+	createTestClientProperty,
+	createTestInvoice,
+	createTestOrg,
+	createTestProject,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -50,7 +50,7 @@ function lineItem(
 	quantity: number,
 	unitPrice: number,
 	total: number,
-	sortOrder = 0
+	sortOrder = 0,
 ): Doc<"invoiceLineItems"> {
 	return {
 		_id: `li${sortOrder}` as Id<"invoiceLineItems">,
@@ -125,7 +125,7 @@ describe("QuickBooks mappers", () => {
 				subtotal: 200,
 				total: 198,
 			}),
-			lines
+			lines,
 		);
 		expect(derived).toEqual({
 			subtotal: 200,
@@ -138,7 +138,7 @@ describe("QuickBooks mappers", () => {
 	it("deriveInvoiceAmounts keeps legacy dollar discounts flat", () => {
 		const derived = deriveInvoiceAmounts(
 			invoiceDoc({ discountAmount: 25, taxAmount: 5, total: 80 }),
-			[lineItem("Work", 1, 100, 100)]
+			[lineItem("Work", 1, 100, 100)],
 		);
 		expect(derived).toEqual({
 			subtotal: 100,
@@ -163,7 +163,7 @@ describe("QuickBooks mappers", () => {
 		});
 
 		const discountLine = payload.Line.find(
-			(line) => line.DetailType === "DiscountLineDetail"
+			(line) => line.DetailType === "DiscountLineDetail",
 		);
 		expect(discountLine).toMatchObject({
 			Amount: 20,
@@ -225,12 +225,15 @@ describe("QuickBooks mappers", () => {
 			payload.Line.flatMap((line) =>
 				line.DetailType === "SalesItemLineDetail"
 					? [line.SalesItemLineDetail.TaxCodeRef.value]
-					: []
+					: [],
 			);
 
 		const withoutTax = buildQboInvoice({
 			invoice: invoiceDoc({ total: 150 }),
-			lineItems: [lineItem("Work", 1, 100, 100), lineItem("Parts", 1, 50, 50, 1)],
+			lineItems: [
+				lineItem("Work", 1, 100, 100),
+				lineItem("Parts", 1, 50, 50, 1),
+			],
 			customerQboId: "7",
 			defaultServiceItemQboId: "9",
 		});
@@ -366,17 +369,17 @@ describe("QuickBooks sync engine", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `qbo_user_${suffix}`,
 				clerkOrgId: `qbo_org_${suffix}`,
-			})
+			}),
 		);
 		const asOwner = t.withIdentity(
-			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { org, asOwner };
 	}
 
 	async function connect(
 		orgId: Id<"organizations">,
-		overrides: Partial<Doc<"quickbooksConnections">> = {}
+		overrides: Partial<Doc<"quickbooksConnections">> = {},
 	) {
 		await t.run(async (ctx) => {
 			const existing = await ctx.db
@@ -411,13 +414,13 @@ describe("QuickBooks sync engine", () => {
 			ctx.db
 				.query("quickbooksSyncJobs")
 				.withIndex("by_org_status", (q) => q.eq("orgId", orgId))
-				.collect()
+				.collect(),
 		);
 	}
 
 	async function clearJobsOfType(
 		orgId: Id<"organizations">,
-		entityType: "client" | "invoice" | "payment" | "sku" | "all"
+		entityType: "client" | "invoice" | "payment" | "sku" | "all",
 	) {
 		await t.run(async (ctx) => {
 			const all = await ctx.db
@@ -435,7 +438,7 @@ describe("QuickBooks sync engine", () => {
 	async function createInvoice(
 		asOwner: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
-		status: "draft" | "sent" = "draft"
+		status: "draft" | "sent" = "draft",
 	) {
 		const now = Date.now();
 		return await asOwner.mutation(api.invoices.create, {
@@ -482,7 +485,10 @@ describe("QuickBooks sync engine", () => {
 			});
 			const jobs = await jobsFor(org.orgId);
 			expect(jobs).toHaveLength(1);
-			expect(jobs[0]).toMatchObject({ entityType: "client", status: "pending" });
+			expect(jobs[0]).toMatchObject({
+				entityType: "client",
+				status: "pending",
+			});
 		});
 
 		it("enqueues a void job when a linked invoice is cancelled", async () => {
@@ -508,7 +514,7 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			const invoiceJobs = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			expect(invoiceJobs).toHaveLength(1);
 			expect(invoiceJobs[0]).toMatchObject({
@@ -541,7 +547,7 @@ describe("QuickBooks sync engine", () => {
 				status: "cancelled",
 			});
 			let invoiceJobs = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			expect(invoiceJobs).toHaveLength(1);
 			expect(invoiceJobs[0].operation).toBe("void");
@@ -552,7 +558,7 @@ describe("QuickBooks sync engine", () => {
 				status: "sent",
 			});
 			invoiceJobs = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			expect(invoiceJobs).toHaveLength(1);
 			expect(invoiceJobs[0].operation).toBe("upsert");
@@ -588,7 +594,7 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			const invoiceJobs = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			expect(invoiceJobs).toHaveLength(1);
 			expect(invoiceJobs[0]).toMatchObject({
@@ -614,7 +620,7 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			expect(
-				(await jobsFor(org.orgId)).filter((j) => j.entityType === "invoice")
+				(await jobsFor(org.orgId)).filter((j) => j.entityType === "invoice"),
 			).toHaveLength(0);
 		});
 
@@ -633,7 +639,7 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			const invoiceJobs = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			expect(invoiceJobs).toHaveLength(1);
 			expect(invoiceJobs[0]).toMatchObject({
@@ -651,7 +657,7 @@ describe("QuickBooks sync engine", () => {
 			});
 			const invoiceId = await createInvoice(asOwner, clientId, "sent");
 			const [createJob] = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			await t.run(async (ctx) => {
 				await ctx.db.patch(createJob._id, {
@@ -666,13 +672,13 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			const invoiceJobs = (await jobsFor(org.orgId)).filter(
-				(j) => j.entityType === "invoice"
+				(j) => j.entityType === "invoice",
 			);
 			expect(invoiceJobs.map((j) => [j.operation, j.status])).toEqual(
 				expect.arrayContaining([
 					["upsert", "processing"],
 					["void", "pending"],
-				])
+				]),
 			);
 		});
 
@@ -740,7 +746,7 @@ describe("QuickBooks sync engine", () => {
 
 			const jobs = await jobsFor(org.orgId);
 			expect(jobs.find((j) => j.entityType === "invoice")?.localId).toBe(
-				invoiceId
+				invoiceId,
 			);
 		});
 
@@ -753,7 +759,7 @@ describe("QuickBooks sync engine", () => {
 			});
 			const invoiceId = await createInvoice(asOwner, clientId, "draft");
 			expect(
-				(await jobsFor(org.orgId)).filter((j) => j.entityType === "invoice")
+				(await jobsFor(org.orgId)).filter((j) => j.entityType === "invoice"),
 			).toHaveLength(0);
 
 			await asOwner.mutation(api.invoices.update, {
@@ -763,7 +769,7 @@ describe("QuickBooks sync engine", () => {
 
 			const jobs = await jobsFor(org.orgId);
 			expect(jobs.find((j) => j.entityType === "invoice")?.localId).toBe(
-				invoiceId
+				invoiceId,
 			);
 		});
 
@@ -786,10 +792,10 @@ describe("QuickBooks sync engine", () => {
 
 			const jobs = await jobsFor(org.orgId);
 			expect(jobs.find((j) => j.entityType === "invoice")?.localId).toBe(
-				invoiceId
+				invoiceId,
 			);
 			expect(jobs.find((j) => j.entityType === "payment")?.localId).toBe(
-				paymentId
+				paymentId,
 			);
 		});
 
@@ -817,7 +823,7 @@ describe("QuickBooks sync engine", () => {
 	describe("job state machine", () => {
 		async function seedJob(
 			orgId: Id<"organizations">,
-			overrides: Partial<Doc<"quickbooksSyncJobs">> = {}
+			overrides: Partial<Doc<"quickbooksSyncJobs">> = {},
 		): Promise<Id<"quickbooksSyncJobs">> {
 			return await t.run(async (ctx) =>
 				ctx.db.insert("quickbooksSyncJobs", {
@@ -830,7 +836,7 @@ describe("QuickBooks sync engine", () => {
 					runAfter: Date.now(),
 					dedupeKey: "client:local_1",
 					...overrides,
-				})
+				}),
 			);
 		}
 
@@ -898,7 +904,7 @@ describe("QuickBooks sync engine", () => {
 			// The worker re-claims before each attempt; markJobFailed only lands
 			// on a processing job (the ignored/released fence).
 			await t.run(async (ctx) =>
-				ctx.db.patch(jobId, { status: "processing", claimedAt: Date.now() })
+				ctx.db.patch(jobId, { status: "processing", claimedAt: Date.now() }),
 			);
 			await t.mutation(internal.quickbooks.markJobFailed, {
 				jobId,
@@ -959,8 +965,8 @@ describe("QuickBooks sync engine", () => {
 					(await ctx.db.query("notifications").collect()).filter(
 						(n) =>
 							n.orgId === org.orgId &&
-							n.notificationType === "quickbooks_sync_failed"
-					)
+							n.notificationType === "quickbooks_sync_failed",
+					),
 				);
 
 			// First terminal failure of the streak: one alert.
@@ -971,7 +977,9 @@ describe("QuickBooks sync engine", () => {
 			});
 			const first = await alerts();
 			expect(first).toHaveLength(1);
-			expect(first[0]?.actionUrl).toBe("/organization/profile?tab=integrations");
+			expect(first[0]?.actionUrl).toBe(
+				"/organization/profile?tab=integrations",
+			);
 
 			// Second failure while the first is still unresolved: no new alert.
 			await t.mutation(internal.quickbooks.markJobFailed, {
@@ -998,9 +1006,9 @@ describe("QuickBooks sync engine", () => {
 			// (Query through ctx here: alerts() opens its own t.run, and a nested
 			// t.run deadlocks convex-test.)
 			await t.run(async (ctx) => {
-				const existing = (
-					await ctx.db.query("notifications").collect()
-				).filter((n) => n.notificationType === "quickbooks_sync_failed");
+				const existing = (await ctx.db.query("notifications").collect()).filter(
+					(n) => n.notificationType === "quickbooks_sync_failed",
+				);
 				await ctx.db.patch(jobB, { status: "processing" });
 				for (const n of existing) {
 					await ctx.db.patch(n._id, { isRead: true });
@@ -1088,9 +1096,9 @@ describe("QuickBooks sync engine", () => {
 						q
 							.eq("orgId", org.orgId)
 							.eq("entityType", "client")
-							.eq("localId", "local_1")
+							.eq("localId", "local_1"),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(links).toHaveLength(1);
 			expect(links[0].qboSyncToken).toBe("1");
@@ -1123,7 +1131,7 @@ describe("QuickBooks sync engine", () => {
 				await asOwner.query(api.quickbooks.getSyncStatus, {
 					entityType: "client",
 					localId: clientId,
-				})
+				}),
 			).toEqual({ link: null, failed: null });
 
 			await connect(org.orgId);
@@ -1224,7 +1232,7 @@ describe("QuickBooks sync engine", () => {
 			const labels = errors.map((e) => e.entityLabel).sort();
 			expect(labels).toEqual(["Acme Co", "Deleted invoice"]);
 			expect(errors.find((e) => e.entityType === "client")?.lastErrorCode).toBe(
-				"6240"
+				"6240",
 			);
 		});
 
@@ -1243,7 +1251,7 @@ describe("QuickBooks sync engine", () => {
 					failedAt: Date.now(),
 					lastError: "boom",
 					dedupeKey: "client:local_1",
-				})
+				}),
 			);
 
 			await asOwner.mutation(api.quickbooks.retryJob, { jobId });
@@ -1266,15 +1274,17 @@ describe("QuickBooks sync engine", () => {
 					attempts: 5,
 					runAfter: Date.now(),
 					dedupeKey: "client:local_1",
-				})
+				}),
 			);
 
 			await asOwner.mutation(api.quickbooks.ignoreJob, { jobId });
 
 			expect((await t.run(async (ctx) => ctx.db.get(jobId)))?.status).toBe(
-				"ignored"
+				"ignored",
 			);
-			expect(await asOwner.query(api.quickbooks.listSyncErrors, {})).toEqual([]);
+			expect(await asOwner.query(api.quickbooks.listSyncErrors, {})).toEqual(
+				[],
+			);
 		});
 
 		it("retryAllFailed re-queues every failed job", async () => {
@@ -1313,7 +1323,7 @@ describe("QuickBooks sync engine", () => {
 				await asFree.query(api.quickbooks.getSyncStatus, {
 					entityType: "client",
 					localId: "local_1",
-				})
+				}),
 			).toEqual({ link: null, failed: null });
 		});
 	});
@@ -1329,8 +1339,8 @@ describe("QuickBooks sync engine", () => {
 		function stubQbo(
 			respond: (
 				url: string,
-				body: unknown
-			) => { status?: number; payload: unknown }
+				body: unknown,
+			) => { status?: number; payload: unknown },
 		): FetchCall[] {
 			const calls: FetchCall[] = [];
 			vi.stubGlobal(
@@ -1346,7 +1356,7 @@ describe("QuickBooks sync engine", () => {
 						json: async () => payload,
 						text: async () => JSON.stringify(payload),
 					} as unknown as Response;
-				})
+				}),
 			);
 			return calls;
 		}
@@ -1354,7 +1364,7 @@ describe("QuickBooks sync engine", () => {
 		async function seedJobFor(
 			orgId: Id<"organizations">,
 			localId: string,
-			entityType: "client" | "invoice" | "payment" | "sku" = "client"
+			entityType: "client" | "invoice" | "payment" | "sku" = "client",
 		) {
 			return await t.run(async (ctx) =>
 				ctx.db.insert("quickbooksSyncJobs", {
@@ -1367,14 +1377,14 @@ describe("QuickBooks sync engine", () => {
 					runAfter: Date.now(),
 					dedupeKey: `${entityType}:${localId}`,
 					operationId: mintQboOperationId(),
-				})
+				}),
 			);
 		}
 
 		async function linkFor(
 			orgId: Id<"organizations">,
 			entityType: "client" | "invoice" | "payment" | "sku" | "refund",
-			localId: string
+			localId: string,
 		) {
 			return await t.run(async (ctx) =>
 				ctx.db
@@ -1383,9 +1393,9 @@ describe("QuickBooks sync engine", () => {
 						q
 							.eq("orgId", orgId)
 							.eq("entityType", entityType)
-							.eq("localId", localId)
+							.eq("localId", localId),
 					)
-					.first()
+					.first(),
 			);
 		}
 
@@ -1513,7 +1523,7 @@ describe("QuickBooks sync engine", () => {
 			expect(calls[0].url).toContain("/customer");
 			expect(calls[1].url).toContain("/invoice");
 			expect((await linkFor(org.orgId, "invoice", invoiceId))?.qboId).toBe(
-				"202"
+				"202",
 			);
 		});
 
@@ -1663,7 +1673,7 @@ describe("QuickBooks sync engine", () => {
 
 			const link = await linkFor(org.orgId, "invoice", invoiceId);
 			expect(link?.syncWarning).toBe(
-				"QuickBooks adjusted the tax from $8.00 to $9.50."
+				"QuickBooks adjusted the tax from $8.00 to $9.50.",
 			);
 		});
 
@@ -1742,7 +1752,7 @@ describe("QuickBooks sync engine", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.status).toBe("needs_reauth");
 			const jobs = await jobsFor(org.orgId);
@@ -1870,7 +1880,7 @@ describe("QuickBooks sync engine", () => {
 			// Retry idempotency: creates carry the job's stable operation id.
 			const [paymentJob] = await jobsFor(org.orgId);
 			expect(calls[0].url).toContain(
-				`requestid=${paymentId}-${paymentJob.operationId}`
+				`requestid=${paymentId}-${paymentJob.operationId}`,
 			);
 			expect(calls[0].body).toMatchObject({
 				TotalAmt: 100,
@@ -1878,7 +1888,7 @@ describe("QuickBooks sync engine", () => {
 				CustomerRef: { value: "101" },
 			});
 			expect((await linkFor(org.orgId, "payment", paymentId))?.qboId).toBe(
-				"303"
+				"303",
 			);
 		});
 
@@ -1941,13 +1951,13 @@ describe("QuickBooks sync engine", () => {
 
 			expect(result.processed).toBe(1);
 			expect((await linkFor(org.orgId, "payment", paymentId))?.qboId).toBe(
-				"303"
+				"303",
 			);
 			const connection = await t.run(async (ctx) =>
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.depositAccountQboId).toBe("88");
 		});
@@ -2044,11 +2054,11 @@ describe("QuickBooks sync engine", () => {
 					const rows = await ctx.db
 						.query("activities")
 						.withIndex("by_entity", (q) =>
-							q.eq("entityType", "client").eq("entityId", clientId)
+							q.eq("entityType", "client").eq("entityId", clientId),
 						)
 						.collect();
 					return rows.filter((row) =>
-						row.description.startsWith("Synced to QuickBooks")
+						row.description.startsWith("Synced to QuickBooks"),
 					);
 				});
 
@@ -2089,8 +2099,8 @@ describe("QuickBooks sync engine", () => {
 						(row) =>
 							row.name.includes("processOrgJobs") &&
 							row.state.kind === "pending" &&
-							row.scheduledTime > after
-					)
+							row.scheduledTime > after,
+					),
 				);
 			}
 
@@ -2169,9 +2179,12 @@ describe("QuickBooks sync engine", () => {
 				stubQbo(() => ({ payload: {} }));
 
 				const before = Date.now();
-				const result = await t.action(internal.quickbooksActions.processOrgJobs, {
-					orgId: org.orgId,
-				});
+				const result = await t.action(
+					internal.quickbooksActions.processOrgJobs,
+					{
+						orgId: org.orgId,
+					},
+				);
 				expect(result.held).toBe(1);
 
 				const [job] = await jobsFor(org.orgId);
@@ -2212,7 +2225,7 @@ describe("QuickBooks sync engine", () => {
 									},
 								},
 							}
-						: duplicateNameFault
+						: duplicateNameFault,
 				);
 
 				await t.action(internal.quickbooksActions.processOrgJobs, {
@@ -2254,7 +2267,7 @@ describe("QuickBooks sync engine", () => {
 					orgId: org.orgId,
 				});
 				expect(rejected[0].url).toContain(
-					`/customer?requestid=${clientId}-${firstOperationId}`
+					`/customer?requestid=${clientId}-${firstOperationId}`,
 				);
 				const failed = await t.run((ctx) => ctx.db.get(jobId));
 				expect(failed?.status).toBe("failed");
@@ -2268,7 +2281,7 @@ describe("QuickBooks sync engine", () => {
 					orgId: org.orgId,
 				});
 				expect(retried[0].url).toContain(
-					`/customer?requestid=${clientId}-${failed?.operationId}`
+					`/customer?requestid=${clientId}-${failed?.operationId}`,
 				);
 				expect(await linkFor(org.orgId, "client", clientId)).toMatchObject({
 					qboId: "900",
@@ -2295,7 +2308,8 @@ describe("QuickBooks sync engine", () => {
 					qboSyncToken: "2",
 				});
 				const jobId = await seedJobFor(org.orgId, secondId, "client");
-				const operationId = (await t.run((ctx) => ctx.db.get(jobId)))?.operationId;
+				const operationId = (await t.run((ctx) => ctx.db.get(jobId)))
+					?.operationId;
 
 				const calls = stubQbo((url, body) => {
 					if (url.includes("/query")) {
@@ -2324,8 +2338,8 @@ describe("QuickBooks sync engine", () => {
 				});
 				expect(
 					calls.some((call) =>
-						call.url.includes(`requestid=${secondId}-${operationId}-2`)
-					)
+						call.url.includes(`requestid=${secondId}-${operationId}-2`),
+					),
 				).toBe(true);
 			});
 
@@ -2369,12 +2383,12 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 				expect(result).toMatchObject({ processed: 0, failed: 1 });
 
 				const invoiceJob = (await jobsFor(org.orgId)).find(
-					(job) => job.entityType === "invoice"
+					(job) => job.entityType === "invoice",
 				);
 				expect(invoiceJob).toMatchObject({
 					status: "failed",
@@ -2407,10 +2421,12 @@ describe("QuickBooks sync engine", () => {
 				});
 
 				expect(
-					calls.slice(callsBefore).some((call) => call.url.includes("/payment"))
+					calls
+						.slice(callsBefore)
+						.some((call) => call.url.includes("/payment")),
 				).toBe(false);
 				const paymentJob = (await jobsFor(org.orgId)).find(
-					(job) => job.entityType === "payment"
+					(job) => job.entityType === "payment",
 				);
 				expect(paymentJob).toMatchObject({ status: "failed" });
 				expect(paymentJob?.lastError).toContain("retry the invoice sync first");
@@ -2445,7 +2461,7 @@ describe("QuickBooks sync engine", () => {
 						ctx.db
 							.query("quickbooksConnections")
 							.withIndex("by_org", (q) => q.eq("orgId", orgId))
-							.first()
+							.first(),
 					);
 				}
 
@@ -2460,7 +2476,7 @@ describe("QuickBooks sync engine", () => {
 					});
 
 					const update = calls.find(
-						(call) => call.url.includes("/item") && call.body !== undefined
+						(call) => call.url.includes("/item") && call.body !== undefined,
 					);
 					expect(update?.body).toEqual({
 						Id: "9",
@@ -2477,7 +2493,9 @@ describe("QuickBooks sync engine", () => {
 				it("adopts an existing OneTool Service item as-is when it already posts to the selected account", async () => {
 					const { org, asOwner } = await setupOrg("w_item_match");
 					await connect(org.orgId);
-					const calls = stubSetup(serviceItem({ IncomeAccountRef: { value: "44" } }));
+					const calls = stubSetup(
+						serviceItem({ IncomeAccountRef: { value: "44" } }),
+					);
 
 					await asOwner.action(api.quickbooksActions.completeSetup, {
 						incomeAccountQboId: "44",
@@ -2499,10 +2517,10 @@ describe("QuickBooks sync engine", () => {
 						asOwner.action(api.quickbooksActions.completeSetup, {
 							incomeAccountQboId: "44",
 							incomeAccountName: "Services",
-						})
+						}),
 					).rejects.toThrow(/not a Service item/);
 					expect(
-						(await connectionFor(org.orgId))?.defaultServiceItemQboId
+						(await connectionFor(org.orgId))?.defaultServiceItemQboId,
 					).toBeUndefined();
 				});
 
@@ -2560,12 +2578,14 @@ describe("QuickBooks sync engine", () => {
 					});
 
 					const invoiceJob = (await jobsFor(org.orgId)).find(
-						(job) => job.entityType === "invoice"
+						(job) => job.entityType === "invoice",
 					);
 					expect(invoiceJob?.status).toBe("failed");
 					expect(invoiceJob?.lastError).toContain('"Lawn Mowing"');
 					expect(await linkFor(org.orgId, "sku", skuId)).toBeNull();
-					expect(calls.some((call) => call.url.includes("/invoice"))).toBe(false);
+					expect(calls.some((call) => call.url.includes("/invoice"))).toBe(
+						false,
+					);
 				});
 			});
 		});
@@ -2604,7 +2624,11 @@ describe("QuickBooks sync engine", () => {
 					});
 				});
 				await clearJobsOfType(org.orgId, "all");
-				const link = (entityType: "client" | "invoice" | "payment", localId: string, qboId: string) =>
+				const link = (
+					entityType: "client" | "invoice" | "payment",
+					localId: string,
+					qboId: string,
+				) =>
 					t.mutation(internal.quickbooks.upsertEntityLink, {
 						orgId: org.orgId,
 						entityType,
@@ -2620,7 +2644,7 @@ describe("QuickBooks sync engine", () => {
 
 			function refund(
 				orgId: Id<"organizations">,
-				refunds: { id: string; amountCents: number; status?: string }[]
+				refunds: { id: string; amountCents: number; status?: string }[],
 			) {
 				return t.mutation(internal.payments.markRefundedFromWebhookInternal, {
 					orgId,
@@ -2648,13 +2672,18 @@ describe("QuickBooks sync engine", () => {
 					payload: { RefundReceipt: { Id: "404", SyncToken: "0" } },
 				}));
 
-				const result = await t.action(internal.quickbooksActions.processOrgJobs, {
-					orgId: org.orgId,
-				});
+				const result = await t.action(
+					internal.quickbooksActions.processOrgJobs,
+					{
+						orgId: org.orgId,
+					},
+				);
 
 				expect(result).toMatchObject({ processed: 1, failed: 0 });
 				expect(calls).toHaveLength(1);
-				expect(calls[0].url).toContain(`/refundreceipt?requestid=re_1-${job.operationId}`);
+				expect(calls[0].url).toContain(
+					`/refundreceipt?requestid=re_1-${job.operationId}`,
+				);
 				expect(calls[0].body).toMatchObject({
 					TotalAmt: 40,
 					CustomerRef: { value: "101" },
@@ -2671,7 +2700,9 @@ describe("QuickBooks sync engine", () => {
 				});
 				expect((await linkFor(org.orgId, "refund", "re_1"))?.qboId).toBe("404");
 				// The historical Payment is never rewritten.
-				expect((await t.run((ctx) => ctx.db.get(paymentId)))?.paymentAmount).toBe(100);
+				expect(
+					(await t.run((ctx) => ctx.db.get(paymentId)))?.paymentAmount,
+				).toBe(100);
 			});
 
 			it("a redelivered refund event never queues a second receipt", async () => {
@@ -2683,7 +2714,9 @@ describe("QuickBooks sync engine", () => {
 				const calls = stubQbo(() => ({
 					payload: { RefundReceipt: { Id: "404", SyncToken: "0" } },
 				}));
-				await t.action(internal.quickbooksActions.processOrgJobs, { orgId: org.orgId });
+				await t.action(internal.quickbooksActions.processOrgJobs, {
+					orgId: org.orgId,
+				});
 				await refund(org.orgId, [{ id: "re_1", amountCents: 4000 }]);
 
 				expect(calls).toHaveLength(1);
@@ -2693,58 +2726,82 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			it("posts nothing for a payment refunded in full before it exported", async () => {
-				const { org, paymentId } = await paidStripePayment("w_refund_full", false);
+				const { org, paymentId } = await paidStripePayment(
+					"w_refund_full",
+					false,
+				);
 				await seedJobFor(org.orgId, paymentId, "payment");
 				await refund(org.orgId, [{ id: "re_full", amountCents: 10000 }]);
-				expect((await t.run((ctx) => ctx.db.get(paymentId)))?.status).toBe("refunded");
+				expect((await t.run((ctx) => ctx.db.get(paymentId)))?.status).toBe(
+					"refunded",
+				);
 				const calls = stubQbo(() => ({ payload: {} }));
 
-				const result = await t.action(internal.quickbooksActions.processOrgJobs, {
-					orgId: org.orgId,
-				});
+				const result = await t.action(
+					internal.quickbooksActions.processOrgJobs,
+					{
+						orgId: org.orgId,
+					},
+				);
 
 				expect(result).toMatchObject({ processed: 2, failed: 0 });
 				expect(calls).toHaveLength(0);
 				const byType = Object.fromEntries(
-					(await jobsFor(org.orgId)).map((j) => [j.entityType, j.status])
+					(await jobsFor(org.orgId)).map((j) => [j.entityType, j.status]),
 				);
 				expect(byType).toMatchObject({ payment: "ignored", refund: "ignored" });
 				expect(await linkFor(org.orgId, "payment", paymentId)).toBeNull();
 			});
 
 			it("posts the payment and then the receipt for a partial refund", async () => {
-				const { org, paymentId } = await paidStripePayment("w_refund_partial", false);
+				const { org, paymentId } = await paidStripePayment(
+					"w_refund_partial",
+					false,
+				);
 				await seedJobFor(org.orgId, paymentId, "payment");
 				await refund(org.orgId, [{ id: "re_part", amountCents: 2500 }]);
 				const calls = stubQbo((url) =>
 					url.includes("/refundreceipt")
 						? { payload: { RefundReceipt: { Id: "404", SyncToken: "0" } } }
-						: { payload: { Payment: { Id: "303", SyncToken: "0" } } }
+						: { payload: { Payment: { Id: "303", SyncToken: "0" } } },
 				);
 
-				const result = await t.action(internal.quickbooksActions.processOrgJobs, {
-					orgId: org.orgId,
-				});
+				const result = await t.action(
+					internal.quickbooksActions.processOrgJobs,
+					{
+						orgId: org.orgId,
+					},
+				);
 
 				expect(result).toMatchObject({ processed: 2, failed: 0 });
-				expect(calls.map((c) => c.url.includes("/refundreceipt"))).toEqual([false, true]);
+				expect(calls.map((c) => c.url.includes("/refundreceipt"))).toEqual([
+					false,
+					true,
+				]);
 				expect(calls[0].body).toMatchObject({ TotalAmt: 100 });
 				expect(calls[1].body).toMatchObject({ TotalAmt: 25 });
-				expect((await linkFor(org.orgId, "payment", paymentId))?.qboId).toBe("303");
-				expect((await linkFor(org.orgId, "refund", "re_part"))?.qboId).toBe("404");
+				expect((await linkFor(org.orgId, "payment", paymentId))?.qboId).toBe(
+					"303",
+				);
+				expect((await linkFor(org.orgId, "refund", "re_part"))?.qboId).toBe(
+					"404",
+				);
 			});
 
 			it("retracts a queued receipt when Stripe later fails the refund", async () => {
 				const { org } = await paidStripePayment("w_refund_fail", true);
 				await refund(org.orgId, [{ id: "re_fail", amountCents: 4000 }]);
 
-				await t.mutation(internal.payments.revertFailedRefundFromWebhookInternal, {
-					orgId: org.orgId,
-					paymentIntentId: PI,
-					refundId: "re_fail",
-					netRefundedAmountCents: 0,
-					failureReason: "declined",
-				});
+				await t.mutation(
+					internal.payments.revertFailedRefundFromWebhookInternal,
+					{
+						orgId: org.orgId,
+						paymentIntentId: PI,
+						refundId: "re_fail",
+						netRefundedAmountCents: 0,
+						failureReason: "declined",
+					},
+				);
 
 				const [job] = await refundJobs(org.orgId);
 				expect(job.status).toBe("ignored");
@@ -2752,9 +2809,9 @@ describe("QuickBooks sync engine", () => {
 					ctx.db
 						.query("stripeRefunds")
 						.withIndex("by_org_refund", (q) =>
-							q.eq("orgId", org.orgId).eq("refundId", "re_fail")
+							q.eq("orgId", org.orgId).eq("refundId", "re_fail"),
 						)
-						.unique()
+						.unique(),
 				);
 				expect(ledger?.status).toBe("failed");
 			});
@@ -2764,9 +2821,12 @@ describe("QuickBooks sync engine", () => {
 				await refund(org.orgId, [{ id: "re_hold", amountCents: 1000 }]);
 				const calls = stubQbo(() => ({ payload: {} }));
 
-				const result = await t.action(internal.quickbooksActions.processOrgJobs, {
-					orgId: org.orgId,
-				});
+				const result = await t.action(
+					internal.quickbooksActions.processOrgJobs,
+					{
+						orgId: org.orgId,
+					},
+				);
 
 				expect(result).toMatchObject({ processed: 0, held: 1 });
 				expect(calls).toHaveLength(0);
@@ -2796,7 +2856,7 @@ describe("QuickBooks sync engine", () => {
 			async function cancel(
 				asOwner: ReturnType<typeof t.withIdentity>,
 				orgId: Id<"organizations">,
-				invoiceId: Id<"invoices">
+				invoiceId: Id<"invoices">,
 			) {
 				await asOwner.mutation(api.invoices.update, {
 					id: invoiceId,
@@ -2842,7 +2902,7 @@ describe("QuickBooks sync engine", () => {
 				expect(invoice?.status).toBe("cancelled");
 				expect(payment).not.toBeNull();
 				const invoiceJobs = (await jobsFor(org.orgId)).filter(
-					(j) => j.entityType === "invoice"
+					(j) => j.entityType === "invoice",
 				);
 				expect(invoiceJobs).toHaveLength(1);
 				expect(invoiceJobs[0]).toMatchObject({
@@ -2866,10 +2926,10 @@ describe("QuickBooks sync engine", () => {
 
 				expect(result).toEqual({ id: invoiceId, outcome: "cancelled" });
 				expect((await t.run((ctx) => ctx.db.get(invoiceId)))?.status).toBe(
-					"cancelled"
+					"cancelled",
 				);
 				const invoiceJobs = (await jobsFor(org.orgId)).filter(
-					(j) => j.entityType === "invoice"
+					(j) => j.entityType === "invoice",
 				);
 				expect(invoiceJobs).toHaveLength(1);
 				expect(invoiceJobs[0]).toMatchObject({
@@ -2895,7 +2955,7 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result).toMatchObject({ processed: 1, failed: 0 });
@@ -2908,8 +2968,9 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			it("voids when a claimed create finds the invoice cancelled and linked", async () => {
-				const { org, asOwner, invoiceId } =
-					await cancelledLinkedInvoice("w_cancel_claimed_linked");
+				const { org, asOwner, invoiceId } = await cancelledLinkedInvoice(
+					"w_cancel_claimed_linked",
+				);
 				await clearJobsOfType(org.orgId, "all");
 				await seedJobFor(org.orgId, invoiceId, "invoice");
 				await t.run(async (ctx) => {
@@ -2918,16 +2979,18 @@ describe("QuickBooks sync engine", () => {
 				const calls = stubQbo((url) =>
 					url.includes("operation=void")
 						? { payload: { Invoice: { Id: "202", SyncToken: "4" } } }
-						: { payload: { Invoice: { Id: "202", SyncToken: "3" } } }
+						: { payload: { Invoice: { Id: "202", SyncToken: "3" } } },
 				);
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result).toMatchObject({ processed: 1, failed: 0 });
-				expect(calls.map((c) => c.url.split("?")[0].split("/v3/company/")[1])).toEqual([
+				expect(
+					calls.map((c) => c.url.split("?")[0].split("/v3/company/")[1]),
+				).toEqual([
 					expect.stringContaining("/invoice/202"),
 					expect.stringContaining("/invoice"),
 				]);
@@ -2943,12 +3006,12 @@ describe("QuickBooks sync engine", () => {
 				const calls = stubQbo((url) =>
 					url.includes("operation=void")
 						? { payload: { Invoice: { Id: "202", SyncToken: "4" } } }
-						: { payload: { Invoice: { Id: "202", SyncToken: "3" } } }
+						: { payload: { Invoice: { Id: "202", SyncToken: "3" } } },
 				);
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result.processed).toBe(1);
@@ -2976,7 +3039,7 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result).toMatchObject({ processed: 1, failed: 0 });
@@ -2988,9 +3051,8 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			it("warns when a synced payment referenced the voided invoice", async () => {
-				const { org, asOwner, invoiceId } = await cancelledLinkedInvoice(
-					"w_void_paid"
-				);
+				const { org, asOwner, invoiceId } =
+					await cancelledLinkedInvoice("w_void_paid");
 				const paymentId = await asOwner.mutation(api.payments.create, {
 					invoiceId,
 					paymentAmount: 100,
@@ -3011,7 +3073,7 @@ describe("QuickBooks sync engine", () => {
 				stubQbo((url) =>
 					url.includes("operation=void")
 						? { payload: { Invoice: { Id: "202", SyncToken: "4" } } }
-						: { payload: { Invoice: { Id: "202", SyncToken: "3" } } }
+						: { payload: { Invoice: { Id: "202", SyncToken: "3" } } },
 				);
 
 				await t.action(internal.quickbooksActions.processOrgJobs, {
@@ -3023,9 +3085,8 @@ describe("QuickBooks sync engine", () => {
 			});
 
 			it("skips the void when the invoice was reactivated after the claim", async () => {
-				const { org, asOwner, invoiceId } = await cancelledLinkedInvoice(
-					"w_void_revived"
-				);
+				const { org, asOwner, invoiceId } =
+					await cancelledLinkedInvoice("w_void_revived");
 				await cancel(asOwner, org.orgId, invoiceId);
 				// Flip the job back to a void by hand after reactivating, to model a
 				// job claimed before the status changed.
@@ -3047,7 +3108,7 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result.processed).toBe(1);
@@ -3072,7 +3133,7 @@ describe("QuickBooks sync engine", () => {
 			async function addLine(
 				asOwner: ReturnType<typeof t.withIdentity>,
 				invoiceId: Id<"invoices">,
-				skuId?: Id<"skus">
+				skuId?: Id<"skus">,
 			) {
 				return await asOwner.mutation(api.invoiceLineItems.create, {
 					invoiceId,
@@ -3128,16 +3189,16 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 				expect(result.processed).toBe(1);
 
 				const itemPost = calls.find((call) => call.url.includes("/item?"));
 				const invoiceJob = (await jobsFor(org.orgId)).find(
-					(job) => job.entityType === "invoice"
+					(job) => job.entityType === "invoice",
 				);
 				expect(itemPost?.url).toContain(
-					`requestid=${skuId}-${invoiceJob?.operationId}`
+					`requestid=${skuId}-${invoiceJob?.operationId}`,
 				);
 				expect(itemPost?.body).toMatchObject({
 					Name: "Lawn Mowing",
@@ -3257,7 +3318,7 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result.processed).toBe(1);
@@ -3301,7 +3362,7 @@ describe("QuickBooks sync engine", () => {
 
 				const result = await t.action(
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId: org.orgId }
+					{ orgId: org.orgId },
 				);
 
 				expect(result.processed).toBe(1);
@@ -3355,7 +3416,7 @@ describe("QuickBooks sync engine", () => {
 				const jobs = await jobsFor(org.orgId);
 				expect(jobs[0].status).toBe("failed");
 				expect(jobs[0].lastError).toContain(
-					'An item named "Lawn Care" already exists in QuickBooks'
+					'An item named "Lawn Care" already exists in QuickBooks',
 				);
 				// The link still points at the original item.
 				expect(await linkFor(org.orgId, "sku", skuId)).toMatchObject({
@@ -3392,7 +3453,7 @@ describe("QuickBooks sync engine", () => {
 		/** Links, jobs and an import run, so the reset has something to wipe. */
 		async function seedQboState(
 			org: { orgId: Id<"organizations">; userId: Id<"users"> },
-			clientId: Id<"clients">
+			clientId: Id<"clients">,
 		) {
 			await t.mutation(internal.quickbooks.upsertEntityLink, {
 				orgId: org.orgId,
@@ -3496,7 +3557,7 @@ describe("QuickBooks sync engine", () => {
 					headers: { get: () => null },
 					json: async () => ({}),
 					text: async () => "",
-				}))
+				})),
 			);
 			expect((await qboStateCounts(org.orgId)).connections).toBe(0);
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -3509,9 +3570,7 @@ describe("QuickBooks sync engine", () => {
 				importRows: 0,
 			});
 			// The client itself survives — only the QuickBooks mapping is gone.
-			expect(
-				await t.run(async (ctx) => ctx.db.get(clientId))
-			).not.toBeNull();
+			expect(await t.run(async (ctx) => ctx.db.get(clientId))).not.toBeNull();
 		});
 
 		it("resets a disconnected connection too", async () => {
@@ -3529,7 +3588,7 @@ describe("QuickBooks sync engine", () => {
 		it("throws when there is nothing to reset", async () => {
 			const { asOwner } = await setupOrg("reset_none");
 			await expect(
-				asOwner.mutation(api.quickbooks.resetConnection, {})
+				asOwner.mutation(api.quickbooks.resetConnection, {}),
 			).rejects.toThrow(/not connected/i);
 		});
 
@@ -3539,14 +3598,14 @@ describe("QuickBooks sync engine", () => {
 			const member = await t.run(async (ctx) =>
 				addMemberToOrg(ctx, org.orgId, {
 					clerkUserId: "qbo_member_reset",
-				})
+				}),
 			);
 			const asMember = t.withIdentity(
-				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			await expect(
-				asMember.mutation(api.quickbooks.resetConnection, {})
+				asMember.mutation(api.quickbooks.resetConnection, {}),
 			).rejects.toThrow(/owner/i);
 			expect(await qboStateCounts(org.orgId)).toMatchObject({ connections: 1 });
 		});
@@ -3566,7 +3625,7 @@ describe("invoice sync payload job site", () => {
 
 	async function setupInvoice(
 		suffix: string,
-		options: { withPrimary?: boolean; withProjectProperty?: boolean }
+		options: { withPrimary?: boolean; withProjectProperty?: boolean },
 	) {
 		return await t.run(async (ctx) => {
 			const org = await createTestOrg(ctx, {
@@ -3586,7 +3645,7 @@ describe("invoice sync payload job site", () => {
 					ctx,
 					org.orgId,
 					clientId,
-					{ streetAddress: "2 Job Site Rd", isPrimary: false }
+					{ streetAddress: "2 Job Site Rd", isPrimary: false },
 				);
 				projectId = await createTestProject(ctx, org.orgId, clientId);
 				await ctx.db.patch(projectId, { propertyId });
@@ -3598,10 +3657,13 @@ describe("invoice sync payload job site", () => {
 		});
 	}
 
-	async function jobSiteFor(suffix: string, options: {
-		withPrimary?: boolean;
-		withProjectProperty?: boolean;
-	}) {
+	async function jobSiteFor(
+		suffix: string,
+		options: {
+			withPrimary?: boolean;
+			withProjectProperty?: boolean;
+		},
+	) {
 		const { orgId, invoiceId } = await setupInvoice(suffix, options);
 		const payload = await t.query(internal.quickbooks.getSyncJobPayload, {
 			orgId,

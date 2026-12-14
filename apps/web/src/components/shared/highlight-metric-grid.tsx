@@ -1,5 +1,5 @@
-import * as React from "react";
 import type { LucideIcon } from "lucide-react";
+import * as React from "react";
 
 import { Frame, FramePanel } from "@/components/reui/frame";
 import { cn } from "@/lib/utils";
@@ -29,7 +29,7 @@ function cellBorders(index: number, total: number, cols: number) {
 		"border-border/60",
 		!isLast && "max-sm:border-b",
 		!inLastCol && "sm:border-r",
-		inLastRow ? "sm:border-b-0" : "sm:border-b"
+		inLastRow ? "sm:border-b-0" : "sm:border-b",
 	);
 }
 
@@ -55,7 +55,7 @@ export function HighlightMetricGrid({
 								key={metric.label}
 								className={cn(
 									"flex flex-col overflow-hidden p-4",
-									cellBorders(index, metrics.length, cols)
+									cellBorders(index, metrics.length, cols),
 								)}
 							>
 								<div className="flex flex-1 flex-col gap-2">
@@ -77,7 +77,7 @@ export function HighlightMetricGrid({
 														"rounded-md px-1.5 py-0.5 text-xs font-medium",
 														metric.trend.direction === "up"
 															? "bg-success/10 text-success-foreground"
-															: "bg-warning/10 text-warning-foreground"
+															: "bg-warning/10 text-warning-foreground",
 													)}
 												>
 													{metric.trend.value}
@@ -91,7 +91,6 @@ export function HighlightMetricGrid({
 										)}
 									</div>
 								</div>
-
 							</div>
 						);
 					})}

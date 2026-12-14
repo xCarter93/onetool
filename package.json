@@ -1,34 +1,34 @@
 {
-  "name": "onetool-monorepo",
-  "private": true,
-  "devEngines": {
-    "runtime": {
-      "name": "node",
-      "version": "24.24.0",
-      "onFail": "download"
-    }
-  },
-  "scripts": {
-    "dev": "turbo dev",
-    "dev:web": "turbo dev --filter=@onetool/web",
-    "dev:mobile": "turbo dev --filter=@onetool/mobile",
-    "dev:convex": "turbo dev --filter=@onetool/backend",
-    "build": "turbo build",
-    "lint": "biome check . && turbo lint",
-    "test": "turbo test",
-    "test:once": "turbo test:once",
-    "test:coverage": "turbo test:coverage",
-    "format": "biome check --write ."
-  },
-  "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "turbo": "^2.5.0"
-  },
-  "packageManager": "pnpm@10.34.10",
-  "pnpm": {
-    "overrides": {
-      "react": "19.2.3",
-      "react-dom": "19.2.3"
-    }
-  }
+	"name": "onetool-monorepo",
+	"private": true,
+	"devEngines": {
+		"runtime": {
+			"name": "node",
+			"version": "24.24.0",
+			"onFail": "download"
+		}
+	},
+	"scripts": {
+		"dev": "turbo dev",
+		"dev:web": "turbo dev --filter=@onetool/web",
+		"dev:mobile": "turbo dev --filter=@onetool/mobile",
+		"dev:convex": "turbo dev --filter=@onetool/backend",
+		"build": "turbo build",
+		"lint": "biome check . && turbo lint",
+		"test": "turbo test",
+		"test:once": "turbo test:once",
+		"test:coverage": "turbo test:coverage",
+		"format": "biome check --write ."
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.6.11",
+		"turbo": "^2.5.0"
+	},
+	"packageManager": "pnpm@10.34.10",
+	"pnpm": {
+		"overrides": {
+			"react": "19.2.3",
+			"react-dom": "19.2.3"
+		}
+	}
 }

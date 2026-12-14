@@ -1,8 +1,8 @@
-import { pdf } from "@react-pdf/renderer";
+import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import InvoicePDF, {
 	type InvoicePDFProps,
 } from "@onetool/backend/pdf/InvoicePDF";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { pdf } from "@react-pdf/renderer";
 
 export interface BuildInvoicePdfArgs {
 	invoice: InvoicePDFProps["invoice"];

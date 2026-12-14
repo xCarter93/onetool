@@ -1,9 +1,7 @@
 "use client";
 
 import { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { StatusProgressBar } from "@/components/shared/status-progress-bar";
-import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
-import { ListTodo, FileText, Receipt, Route, Trash2 } from "lucide-react";
+import { FileText, ListTodo, Receipt, Route, Trash2 } from "lucide-react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
@@ -12,6 +10,8 @@ import {
 	isRoutableProperty,
 	useAddToRoute,
 } from "@/components/shared/add-to-route";
+import { StatusProgressBar } from "@/components/shared/status-progress-bar";
+import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
 import { usePermissions } from "@/hooks/use-permissions";
 
 interface ProjectDetailHeaderProps {

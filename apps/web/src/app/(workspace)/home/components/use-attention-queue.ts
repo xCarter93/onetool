@@ -1,10 +1,13 @@
 "use client";
 
-import { useMemo } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { daysLate, isPastDue } from "@onetool/backend/convex/lib/invoiceLateness";
+import {
+	daysLate,
+	isPastDue,
+} from "@onetool/backend/convex/lib/invoiceLateness";
+import { useQuery } from "convex/react";
+import { useMemo } from "react";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
 import { useOrgToday, useUtcToday } from "@/hooks/use-org-today";
 import { formatCurrency } from "@/lib/money";
@@ -41,7 +44,7 @@ function formatTime(time?: string): string | null {
 
 export function taskUrgency(
 	task: Task,
-	utcToday: number
+	utcToday: number,
 ): { label: string; overdue: boolean } {
 	const daysLate = getDaysLate(task.date, utcToday);
 	if (daysLate > 0) {
@@ -67,7 +70,7 @@ export type AttentionInvoice = Doc<"invoices"> & {
 
 export function invoiceUrgency(
 	invoice: AttentionInvoice,
-	orgToday: number
+	orgToday: number,
 ): {
 	label: string;
 	overdue: boolean;
@@ -92,7 +95,7 @@ export function invoiceUrgency(
 
 export function quoteUrgency(
 	quote: Doc<"quotes">,
-	utcToday: number
+	utcToday: number,
 ): {
 	label: string;
 	overdue: boolean;
@@ -153,7 +156,7 @@ export function useAttentionQueue(): AttentionQueue {
 
 	const tasks = useMemo(() => {
 		const merged = [...(overdueTasks ?? []), ...(upcomingTasks ?? [])].sort(
-			(a, b) => a.date - b.date
+			(a, b) => a.date - b.date,
 		);
 		// getOverdue and getUpcoming overlap on today's late items.
 		const seen = new Set<string>();
@@ -169,35 +172,35 @@ export function useAttentionQueue(): AttentionQueue {
 			[...((overdueInvoices ?? []) as AttentionInvoice[])].sort(
 				(a, b) =>
 					(a.earliestPaymentDueDate ?? a.dueDate) -
-					(b.earliestPaymentDueDate ?? b.dueDate)
+					(b.earliestPaymentDueDate ?? b.dueDate),
 			),
-		[overdueInvoices]
+		[overdueInvoices],
 	);
 
 	const quotes = useMemo(
 		() =>
 			[...((awaitingQuotes ?? []) as Doc<"quotes">[])].sort(
-				(a, b) => (a.validUntil ?? Infinity) - (b.validUntil ?? Infinity)
+				(a, b) => (a.validUntil ?? Infinity) - (b.validUntil ?? Infinity),
 			),
-		[awaitingQuotes]
+		[awaitingQuotes],
 	);
 
 	const clientNames = useMemo(
 		() => new Map((clients ?? []).map((c) => [c._id, c.companyName])),
-		[clients]
+		[clients],
 	);
 
 	return useMemo(() => {
 		const overdueTaskCount = tasks.filter(
-			(t) => taskUrgency(t, utcToday).overdue
+			(t) => taskUrgency(t, utcToday).overdue,
 		).length;
 		const todayTaskCount = tasks.filter(
 			(t) =>
 				getDaysUntil(t.date, utcToday) === 0 &&
-				!taskUrgency(t, utcToday).overdue
+				!taskUrgency(t, utcToday).overdue,
 		).length;
 		const overdueInvoiceCount = invoices.filter(
-			(inv) => invoiceUrgency(inv, orgToday).overdue
+			(inv) => invoiceUrgency(inv, orgToday).overdue,
 		).length;
 
 		const taskParts: string[] = [];
@@ -209,7 +212,7 @@ export function useAttentionQueue(): AttentionQueue {
 		// Remaining balance, not invoice total — partial payments already landed.
 		const outstanding = invoices.reduce(
 			(sum, inv) => sum + (inv.remainingBalance ?? inv.total),
-			0
+			0,
 		);
 
 		const expiringSoon = quotes.filter((q) => {

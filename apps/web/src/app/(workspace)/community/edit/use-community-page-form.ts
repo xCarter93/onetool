@@ -1,41 +1,34 @@
 "use client";
 
-import {
-	useState,
-	useRef,
-	useEffect,
-	useCallback,
-	useMemo,
-} from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
-import type { JSONContent } from "@tiptap/react";
-
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { copyToClipboard } from "@/lib/clipboard";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import {
-	hasRichTextContent,
-	resolveSectionConfig,
-	type CommunitySectionId,
-	type CommunitySectionSetting,
-} from "@/lib/community-sections";
-import {
-	DEFAULT_COMMUNITY_COLOR_MODE,
-	resolveColorMode,
-	type CommunityColorMode,
-} from "@/lib/community-theme";
+import type { JSONContent } from "@tiptap/react";
+import { useMutation, useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
 	DEFAULT_COMMUNITY_ACCENT,
 	normalizeAccent,
 } from "@/lib/community-accent";
 import {
 	DEFAULT_PAGE_LAYOUT,
-	resolvePageLayout,
 	type PageLayout,
+	resolvePageLayout,
 } from "@/lib/community-layouts";
+import {
+	type CommunitySectionId,
+	type CommunitySectionSetting,
+	hasRichTextContent,
+	resolveSectionConfig,
+} from "@/lib/community-sections";
+import {
+	type CommunityColorMode,
+	DEFAULT_COMMUNITY_COLOR_MODE,
+	resolveColorMode,
+} from "@/lib/community-theme";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { isValidUrl as isValidSocialUrl } from "@/lib/validators";
 
 // The banner is the one full-bleed image on the page, so it comes off a camera
@@ -394,9 +387,7 @@ export function useCommunityPageForm() {
 		JSONContent | undefined
 	>();
 	const [pricingTiers, setPricingTiers] = useState<PricingTier[]>([]);
-	const [layout, setLayout] = useState<PageLayout>(
-		DEFAULT_PAGE_LAYOUT,
-	);
+	const [layout, setLayout] = useState<PageLayout>(DEFAULT_PAGE_LAYOUT);
 	const [accent, setAccent] = useState<string>(DEFAULT_COMMUNITY_ACCENT);
 	const [colorMode, setColorMode] = useState<CommunityColorMode>(
 		DEFAULT_COMMUNITY_COLOR_MODE,
@@ -439,9 +430,9 @@ export function useCommunityPageForm() {
 	const [isUploadingBanner, setIsUploadingBanner] = useState(false);
 	const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
 	const [isUploadingGallery, setIsUploadingGallery] = useState(false);
-	const [uploadingTeamPhotoAt, setUploadingTeamPhotoAt] = useState<number | null>(
-		null,
-	);
+	const [uploadingTeamPhotoAt, setUploadingTeamPhotoAt] = useState<
+		number | null
+	>(null);
 	// Mirrors the state so the upload callback can reject an overlapping start
 	// synchronously, before React has re-rendered with the new value.
 	const uploadingTeamPhotoAtRef = useRef<number | null>(null);
@@ -538,16 +529,12 @@ export function useCommunityPageForm() {
 		setMetaDescription(doc.metaDescription || "");
 		setIsPublic(doc.isPublic);
 		setBioContent(draftBio);
-		setServicesContent(
-			doc.draftServicesContent as JSONContent | undefined,
-		);
+		setServicesContent(doc.draftServicesContent as JSONContent | undefined);
 		setDraftServiceTags(nextServiceTags);
 		setPricingMode(
 			(doc.pricingModeDraft as PricingMode | undefined) ?? "richText",
 		);
-		setPricingContent(
-			doc.draftPricingContent as JSONContent | undefined,
-		);
+		setPricingContent(doc.draftPricingContent as JSONContent | undefined);
 		setPricingTiers((doc.draftPricingTiers ?? []).map(mapDraftTier));
 		setBannerStorageId(doc.bannerStorageId || null);
 		setAvatarStorageId(doc.avatarStorageId || null);
@@ -617,71 +604,64 @@ export function useCommunityPageForm() {
 		setLayout(serverLayout);
 		const serverColorMode = resolveColorMode(doc.draftColorMode);
 		setColorMode(serverColorMode);
-		const serverAccent = normalizeAccent(
-			doc.draftAccent as string | undefined,
-		);
+		const serverAccent = normalizeAccent(doc.draftAccent as string | undefined);
 		setAccent(serverAccent);
 
 		// Normalized on the way in, so a config written before a section existed
 		// still hydrates a complete list.
-		const serverSectionConfig = resolveSectionConfig(
-			doc.draftSectionConfig,
-		);
+		const serverSectionConfig = resolveSectionConfig(doc.draftSectionConfig);
 		setSectionConfig(serverSectionConfig);
 
-		setSavedSnapshot(createSnapshot({
-			pageTitle: doc.pageTitle || "",
-			tagline: doc.draftTagline || "",
-			slug: doc.slug,
-			metaDescription: doc.metaDescription || "",
-			isPublic: doc.isPublic,
-			bannerStorageId: doc.bannerStorageId || null,
-			avatarStorageId: doc.avatarStorageId || null,
-			bioContent: draftBio,
-			servicesContent: doc.draftServicesContent as
-				| JSONContent
-				| undefined,
-			draftServiceTags: nextServiceTags,
-			pricingMode:
-				(doc.pricingModeDraft as PricingMode | undefined) ??
-				"richText",
-			pricingContent: doc.draftPricingContent as
-				| JSONContent
-				| undefined,
-			pricingTiers: (doc.draftPricingTiers ?? []).map(mapDraftTier),
-			galleryItems: (doc.galleryItemsDraft ?? [])
-				.slice()
-				.sort((a, b) => a.sortOrder - b.sortOrder)
-				.map((item) => ({
-					storageId: item.storageId,
-					sortOrder: item.sortOrder,
+		setSavedSnapshot(
+			createSnapshot({
+				pageTitle: doc.pageTitle || "",
+				tagline: doc.draftTagline || "",
+				slug: doc.slug,
+				metaDescription: doc.metaDescription || "",
+				isPublic: doc.isPublic,
+				bannerStorageId: doc.bannerStorageId || null,
+				avatarStorageId: doc.avatarStorageId || null,
+				bioContent: draftBio,
+				servicesContent: doc.draftServicesContent as JSONContent | undefined,
+				draftServiceTags: nextServiceTags,
+				pricingMode:
+					(doc.pricingModeDraft as PricingMode | undefined) ?? "richText",
+				pricingContent: doc.draftPricingContent as JSONContent | undefined,
+				pricingTiers: (doc.draftPricingTiers ?? []).map(mapDraftTier),
+				galleryItems: (doc.galleryItemsDraft ?? [])
+					.slice()
+					.sort((a, b) => a.sortOrder - b.sortOrder)
+					.map((item) => ({
+						storageId: item.storageId,
+						sortOrder: item.sortOrder,
+					})),
+				ownerName: ownerInfo?.name || "",
+				ownerTitle: ownerInfo?.title || "",
+				isLicensed: creds?.isLicensed || false,
+				isBonded: creds?.isBonded || false,
+				isInsured: creds?.isInsured || false,
+				yearEstablished: creds?.yearEstablished,
+				licenseNumber: creds?.licenseNumber || "",
+				certifications: creds?.certifications || [],
+				byAppointmentOnly: hours?.byAppointmentOnly || false,
+				businessSchedule: hours?.schedule || DEFAULT_SCHEDULE,
+				socialLinks: links || EMPTY_SOCIAL_LINKS,
+				layout: serverLayout,
+				colorMode: serverColorMode,
+				accent: serverAccent,
+				sectionConfig: serverSectionConfig,
+				faqItems: (doc.draftFaqItems ?? []).map((item) => ({
+					question: item.question,
+					answer: item.answer,
 				})),
-			ownerName: ownerInfo?.name || "",
-			ownerTitle: ownerInfo?.title || "",
-			isLicensed: creds?.isLicensed || false,
-			isBonded: creds?.isBonded || false,
-			isInsured: creds?.isInsured || false,
-			yearEstablished: creds?.yearEstablished,
-			licenseNumber: creds?.licenseNumber || "",
-			certifications: creds?.certifications || [],
-			byAppointmentOnly: hours?.byAppointmentOnly || false,
-			businessSchedule: hours?.schedule || DEFAULT_SCHEDULE,
-			socialLinks: links || EMPTY_SOCIAL_LINKS,
-			layout: serverLayout,
-			colorMode: serverColorMode,
-			accent: serverAccent,
-			sectionConfig: serverSectionConfig,
-			faqItems: (doc.draftFaqItems ?? []).map((item) => ({
-				question: item.question,
-				answer: item.answer,
-			})),
-			teamMembers: (doc.draftTeamMembers ?? []).map((member) => ({
-				name: member.name,
-				role: member.role ?? "",
-				bio: member.bio ?? "",
-				photoStorageId: member.photoStorageId,
-			})),
-		}));
+				teamMembers: (doc.draftTeamMembers ?? []).map((member) => ({
+					name: member.name,
+					role: member.role ?? "",
+					bio: member.bio ?? "",
+					photoStorageId: member.photoStorageId,
+				})),
+			}),
+		);
 	};
 
 	// Sync server data to local state whenever the server doc changes.
@@ -820,83 +800,83 @@ export function useCommunityPageForm() {
 	};
 
 	// Image upload
-	const uploadImage = useCallback(async (
-		file: File,
-		type: "banner" | "avatar" | "gallery",
-	) => {
-		const maxSize =
-			type === "banner"
-				? MAX_BANNER_SIZE
-				: type === "avatar"
-					? MAX_AVATAR_SIZE
-					: MAX_GALLERY_IMAGE_SIZE;
-		if (file.size > maxSize) {
-			toast.error(
-				"File too large",
-				`Maximum size is ${maxSize / 1024 / 1024}MB`,
-			);
-			return;
-		}
-		if (!file.type.startsWith("image/")) {
-			toast.error("Invalid file type", "Please upload an image file");
-			return;
-		}
-		if (type === "gallery" && galleryItems.length >= MAX_GALLERY_IMAGES) {
-			toast.error(
-				"Gallery full",
-				`You can upload up to ${MAX_GALLERY_IMAGES} images`,
-			);
-			return;
-		}
-
-		if (type === "banner") setIsUploadingBanner(true);
-		if (type === "avatar") setIsUploadingAvatar(true);
-		if (type === "gallery") setIsUploadingGallery(true);
-
-		const loadingTitle =
-			type === "banner"
-				? "Uploading banner…"
-				: type === "avatar"
-					? "Uploading avatar…"
-					: "Uploading gallery image…";
-		const loadingToastId = toast.loading(loadingTitle);
-
-		try {
-			const uploadUrl = await generateUploadUrl();
-			const response = await fetch(uploadUrl, {
-				method: "POST",
-				headers: { "Content-Type": file.type },
-				body: file,
-			});
-			if (!response.ok) throw new Error("Upload failed");
-			const { storageId } = await response.json();
-
-			if (type === "banner") {
-				setBannerStorageId(storageId);
-			} else if (type === "avatar") {
-				setAvatarStorageId(storageId);
-			} else {
-				setGalleryItems((prev) => [
-					...prev,
-					{
-						storageId,
-						sortOrder: prev.length,
-						url: null,
-					},
-				]);
+	const uploadImage = useCallback(
+		async (file: File, type: "banner" | "avatar" | "gallery") => {
+			const maxSize =
+				type === "banner"
+					? MAX_BANNER_SIZE
+					: type === "avatar"
+						? MAX_AVATAR_SIZE
+						: MAX_GALLERY_IMAGE_SIZE;
+			if (file.size > maxSize) {
+				toast.error(
+					"File too large",
+					`Maximum size is ${maxSize / 1024 / 1024}MB`,
+				);
+				return;
+			}
+			if (!file.type.startsWith("image/")) {
+				toast.error("Invalid file type", "Please upload an image file");
+				return;
+			}
+			if (type === "gallery" && galleryItems.length >= MAX_GALLERY_IMAGES) {
+				toast.error(
+					"Gallery full",
+					`You can upload up to ${MAX_GALLERY_IMAGES} images`,
+				);
+				return;
 			}
 
-			toast.removeToast(loadingToastId);
-			toast.success("Image uploaded", "Don't forget to save your changes");
-		} catch {
-			toast.removeToast(loadingToastId);
-			toast.error("Upload failed", "Please try again");
-		} finally {
-			if (type === "banner") setIsUploadingBanner(false);
-			if (type === "avatar") setIsUploadingAvatar(false);
-			if (type === "gallery") setIsUploadingGallery(false);
-		}
-	}, [galleryItems.length, generateUploadUrl, toast]);
+			if (type === "banner") setIsUploadingBanner(true);
+			if (type === "avatar") setIsUploadingAvatar(true);
+			if (type === "gallery") setIsUploadingGallery(true);
+
+			const loadingTitle =
+				type === "banner"
+					? "Uploading banner…"
+					: type === "avatar"
+						? "Uploading avatar…"
+						: "Uploading gallery image…";
+			const loadingToastId = toast.loading(loadingTitle);
+
+			try {
+				const uploadUrl = await generateUploadUrl();
+				const response = await fetch(uploadUrl, {
+					method: "POST",
+					headers: { "Content-Type": file.type },
+					body: file,
+				});
+				if (!response.ok) throw new Error("Upload failed");
+				const { storageId } = await response.json();
+
+				if (type === "banner") {
+					setBannerStorageId(storageId);
+				} else if (type === "avatar") {
+					setAvatarStorageId(storageId);
+				} else {
+					setGalleryItems((prev) => [
+						...prev,
+						{
+							storageId,
+							sortOrder: prev.length,
+							url: null,
+						},
+					]);
+				}
+
+				toast.removeToast(loadingToastId);
+				toast.success("Image uploaded", "Don't forget to save your changes");
+			} catch {
+				toast.removeToast(loadingToastId);
+				toast.error("Upload failed", "Please try again");
+			} finally {
+				if (type === "banner") setIsUploadingBanner(false);
+				if (type === "avatar") setIsUploadingAvatar(false);
+				if (type === "gallery") setIsUploadingGallery(false);
+			}
+		},
+		[galleryItems.length, generateUploadUrl, toast],
+	);
 
 	/**
 	 * Team photos upload one row at a time, so they take their own path rather
@@ -1078,7 +1058,9 @@ export function useCommunityPageForm() {
 		return {
 			bio: {
 				filled: hasRichTextContent(bioContent),
-				detail: hasRichTextContent(bioContent) ? "Written" : "Nothing written yet",
+				detail: hasRichTextContent(bioContent)
+					? "Written"
+					: "Nothing written yet",
 			},
 			services: {
 				filled: servicesFilled,
@@ -1200,11 +1182,32 @@ export function useCommunityPageForm() {
 			certifications.length > 0 ||
 			byAppointmentOnly ||
 			Object.values(socialLinks).some(Boolean),
-		[tagline, bioContent, servicesContent, draftServiceTags.length, pricingContent, pricingTiers.length, galleryItems.length, faqItems.length, teamMembers.length, ownerName, ownerTitle, isLicensed, isBonded, isInsured, yearEstablished, licenseNumber, certifications.length, byAppointmentOnly, socialLinks],
+		[
+			tagline,
+			bioContent,
+			servicesContent,
+			draftServiceTags.length,
+			pricingContent,
+			pricingTiers.length,
+			galleryItems.length,
+			faqItems.length,
+			teamMembers.length,
+			ownerName,
+			ownerTitle,
+			isLicensed,
+			isBonded,
+			isInsured,
+			yearEstablished,
+			licenseNumber,
+			certifications.length,
+			byAppointmentOnly,
+			socialLinks,
+		],
 	);
 
 	const hasInvalidSocialUrls = useMemo(
-		() => Object.values(socialLinks).some((url) => !!url && !isValidSocialUrl(url)),
+		() =>
+			Object.values(socialLinks).some((url) => !!url && !isValidSocialUrl(url)),
 		[socialLinks],
 	);
 
@@ -1289,10 +1292,7 @@ export function useCommunityPageForm() {
 			);
 			return true;
 		} catch (error) {
-			toast.error(
-				"Save failed",
-				convexErrorMessage(error, "Please try again"),
-			);
+			toast.error("Save failed", convexErrorMessage(error, "Please try again"));
 			return false;
 		} finally {
 			setIsSaving(false);
@@ -1365,39 +1365,41 @@ export function useCommunityPageForm() {
 
 			await publishMutation();
 			setIsPublic(true);
-			setSavedSnapshot(createSnapshot({
-				pageTitle,
-				tagline,
-				slug,
-				metaDescription,
-				isPublic: true,
-				bannerStorageId,
-				avatarStorageId,
-				bioContent,
-				servicesContent,
-				draftServiceTags,
-				pricingMode,
-				pricingContent,
-				pricingTiers,
-				galleryItems,
-				ownerName,
-				ownerTitle,
-				isLicensed,
-				isBonded,
-				isInsured,
-				yearEstablished,
-				licenseNumber,
-				certifications,
-				byAppointmentOnly,
-				businessSchedule,
-				socialLinks,
-				layout,
-				colorMode,
-				accent,
-				sectionConfig,
-				faqItems,
-				teamMembers,
-			}));
+			setSavedSnapshot(
+				createSnapshot({
+					pageTitle,
+					tagline,
+					slug,
+					metaDescription,
+					isPublic: true,
+					bannerStorageId,
+					avatarStorageId,
+					bioContent,
+					servicesContent,
+					draftServiceTags,
+					pricingMode,
+					pricingContent,
+					pricingTiers,
+					galleryItems,
+					ownerName,
+					ownerTitle,
+					isLicensed,
+					isBonded,
+					isInsured,
+					yearEstablished,
+					licenseNumber,
+					certifications,
+					byAppointmentOnly,
+					businessSchedule,
+					socialLinks,
+					layout,
+					colorMode,
+					accent,
+					sectionConfig,
+					faqItems,
+					teamMembers,
+				}),
+			);
 			toast.success("Published!", "Your community page is now live and public");
 		} catch (error) {
 			toast.error(
@@ -1413,39 +1415,41 @@ export function useCommunityPageForm() {
 		try {
 			await upsert({ isPublic: false });
 			setIsPublic(false);
-			setSavedSnapshot(createSnapshot({
-				pageTitle,
-				tagline,
-				slug,
-				metaDescription,
-				isPublic: false,
-				bannerStorageId,
-				avatarStorageId,
-				bioContent,
-				servicesContent,
-				draftServiceTags,
-				pricingMode,
-				pricingContent,
-				pricingTiers,
-				galleryItems,
-				ownerName,
-				ownerTitle,
-				isLicensed,
-				isBonded,
-				isInsured,
-				yearEstablished,
-				licenseNumber,
-				certifications,
-				byAppointmentOnly,
-				businessSchedule,
-				socialLinks,
-				layout,
-				colorMode,
-				accent,
-				sectionConfig,
-				faqItems,
-				teamMembers,
-			}));
+			setSavedSnapshot(
+				createSnapshot({
+					pageTitle,
+					tagline,
+					slug,
+					metaDescription,
+					isPublic: false,
+					bannerStorageId,
+					avatarStorageId,
+					bioContent,
+					servicesContent,
+					draftServiceTags,
+					pricingMode,
+					pricingContent,
+					pricingTiers,
+					galleryItems,
+					ownerName,
+					ownerTitle,
+					isLicensed,
+					isBonded,
+					isInsured,
+					yearEstablished,
+					licenseNumber,
+					certifications,
+					byAppointmentOnly,
+					businessSchedule,
+					socialLinks,
+					layout,
+					colorMode,
+					accent,
+					sectionConfig,
+					faqItems,
+					teamMembers,
+				}),
+			);
 			toast.success("Page is now private", "Only you can see your page");
 		} catch {
 			toast.error("Failed to update visibility");
@@ -1498,9 +1502,18 @@ export function useCommunityPageForm() {
 	};
 
 	// Stable upload handlers
-	const handleBannerUpload = useCallback((file: File) => uploadImage(file, "banner"), [uploadImage]);
-	const handleAvatarUpload = useCallback((file: File) => uploadImage(file, "avatar"), [uploadImage]);
-	const handleGalleryUpload = useCallback((file: File) => uploadImage(file, "gallery"), [uploadImage]);
+	const handleBannerUpload = useCallback(
+		(file: File) => uploadImage(file, "banner"),
+		[uploadImage],
+	);
+	const handleAvatarUpload = useCallback(
+		(file: File) => uploadImage(file, "avatar"),
+		[uploadImage],
+	);
+	const handleGalleryUpload = useCallback(
+		(file: File) => uploadImage(file, "gallery"),
+		[uploadImage],
+	);
 
 	const removeGalleryItem = (storageId: Id<"_storage">) => {
 		setGalleryItems((prev) =>

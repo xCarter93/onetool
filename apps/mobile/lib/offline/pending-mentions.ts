@@ -15,7 +15,10 @@ export type PendingMentionItem = {
  * row so they render alongside synced messages while not yet sent. Only
  * attachment-free mentions are ever queued, so `hasAttachments` is always false.
  */
-export function pendingMentions(ops: Pick<StoredOp, "id" | "args" | "capturedAt">[], authorName: string): PendingMentionItem[] {
+export function pendingMentions(
+	ops: Pick<StoredOp, "id" | "args" | "capturedAt">[],
+	authorName: string,
+): PendingMentionItem[] {
 	const items: PendingMentionItem[] = [];
 	for (const op of ops) {
 		const args = op.args as { message?: unknown } | null | undefined;

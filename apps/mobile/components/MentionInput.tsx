@@ -1,25 +1,25 @@
-import {
-	View,
-	Text,
-	TextInput,
-	StyleSheet,
-	Pressable,
-	Alert,
-	Platform,
-	ActivityIndicator,
-} from "react-native";
-import { useState, useRef } from "react";
-import { useMutation, useAction } from "convex/react";
 import { useOrganization } from "@clerk/expo";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { colors, fontFamily, spacing, radius } from "@/lib/theme";
-import { Send, Paperclip, X } from "lucide-react-native";
-import * as FileSystem from "expo-file-system/legacy";
-import { pickUpload, uploadToConvex } from "@/lib/upload";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { useAction, useMutation } from "convex/react";
+import * as FileSystem from "expo-file-system/legacy";
+import { Paperclip, Send, X } from "lucide-react-native";
+import { useRef, useState } from "react";
+import {
+	ActivityIndicator,
+	Alert,
+	Platform,
+	Pressable,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
+} from "react-native";
 import { saveOffline, useOnlineAction } from "@/lib/offline/hooks";
 import { useOffline } from "@/lib/offline/OfflineProvider";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { colors, fontFamily, radius, spacing } from "@/lib/theme";
+import { pickUpload, uploadToConvex } from "@/lib/upload";
 
 interface MentionInputProps {
 	entityType: "client" | "project" | "quote";
@@ -63,10 +63,11 @@ export function MentionInput({
 		updater:
 			| { id: Id<"users">; name: string }[]
 			| ((
-					prev: { id: Id<"users">; name: string }[]
-			  ) => { id: Id<"users">; name: string }[])
+					prev: { id: Id<"users">; name: string }[],
+			  ) => { id: Id<"users">; name: string }[]),
 	) => {
-		const next = typeof updater === "function" ? updater(mentionedUsers) : updater;
+		const next =
+			typeof updater === "function" ? updater(mentionedUsers) : updater;
 		setMentionedUsersState(next);
 		onMentionedUsersChange?.(next);
 	};
@@ -87,7 +88,7 @@ export function MentionInput({
 	const createMention = useMutation(api.notifications.createMention);
 	const syncUserFromClerk = useAction(api.users.syncUserFromClerk);
 	const generateUploadUrl = useMutation(
-		api.messageAttachments.generateUploadUrl
+		api.messageAttachments.generateUploadUrl,
 	);
 	const { online } = useOffline();
 	const onlineAction = useOnlineAction();
@@ -102,7 +103,7 @@ export function MentionInput({
 				const convexUser = convexUsers?.find(
 					(u) =>
 						u.email === clerkUser.identifier ||
-						u.externalId === clerkUser.userId
+						u.externalId === clerkUser.userId,
 				);
 
 				return {
@@ -120,7 +121,7 @@ export function MentionInput({
 
 	// Filter users based on search query
 	const filteredUsers = organizationUsers.filter((user) =>
-		user.name.toLowerCase().includes(searchQuery.toLowerCase())
+		user.name.toLowerCase().includes(searchQuery.toLowerCase()),
 	);
 
 	// Handle text input change
@@ -157,7 +158,7 @@ export function MentionInput({
 	const handleUserSelect = (
 		userId: string,
 		userName: string,
-		convexUserId?: Id<"users">
+		convexUserId?: Id<"users">,
 	) => {
 		const textBeforeCursor = message.slice(0, cursorPosition);
 		const lastAtIndex = textBeforeCursor.lastIndexOf("@");
@@ -226,7 +227,9 @@ export function MentionInput({
 				const { tempId } = attachment;
 
 				setAttachments((prev) =>
-					prev.map((a) => (a.tempId === tempId ? { ...a, uploading: true } : a))
+					prev.map((a) =>
+						a.tempId === tempId ? { ...a, uploading: true } : a,
+					),
 				);
 
 				try {
@@ -245,8 +248,8 @@ export function MentionInput({
 										uploading: false,
 										storageId: storageId as Id<"_storage">,
 									}
-								: a
-						)
+								: a,
+						),
 					);
 				} catch (error) {
 					console.error("File upload error:", error);
@@ -254,8 +257,8 @@ export function MentionInput({
 						prev.map((a) =>
 							a.tempId === tempId
 								? { ...a, uploading: false, error: "Upload failed" }
-								: a
-						)
+								: a,
+						),
 					);
 				}
 			}
@@ -313,13 +316,13 @@ export function MentionInput({
 			for (const mentionedUser of mentionedUsers) {
 				const user = organizationUsers.find(
 					(u) =>
-						u.convexUserId === mentionedUser.id || u.id === mentionedUser.id
+						u.convexUserId === mentionedUser.id || u.id === mentionedUser.id,
 				);
 
 				if (!user) {
 					// Abort rather than silently posting without tagging them.
 					throw new Error(
-						`Could not find "${mentionedUser.name}" to tag. Remove the mention and try again.`
+						`Could not find "${mentionedUser.name}" to tag. Remove the mention and try again.`,
 					);
 				}
 
@@ -330,7 +333,7 @@ export function MentionInput({
 					// rather than fail, so refuse the resolution instead of awaiting it.
 					if (!online) {
 						throw new Error(
-							`Can't tag "${mentionedUser.name}" offline. Remove the mention or reconnect.`
+							`Can't tag "${mentionedUser.name}" offline. Remove the mention or reconnect.`,
 						);
 					}
 					// Verified against Clerk server-side; null means "not a member of
@@ -341,7 +344,7 @@ export function MentionInput({
 
 				if (!convexUserId) {
 					throw new Error(
-						`Could not find "${mentionedUser.name}" to tag. Remove the mention and try again.`
+						`Could not find "${mentionedUser.name}" to tag. Remove the mention and try again.`,
 					);
 				}
 
@@ -472,9 +475,9 @@ export function MentionInput({
 				/>
 				<View style={styles.actions}>
 					<Pressable
-					onPress={() => onlineAction("Attaching a file", handleFileSelect)}
-					style={styles.actionButton}
-				>
+						onPress={() => onlineAction("Attaching a file", handleFileSelect)}
+						style={styles.actionButton}
+					>
 						<Paperclip size={20} color={colors.foreground} />
 					</Pressable>
 					<Pressable

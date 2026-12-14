@@ -1,7 +1,7 @@
-import type { FunctionReturnType } from "convex/server";
-import { addDays } from "date-fns";
 import type { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
+import { addDays } from "date-fns";
 import type { CalendarEvent } from "@/components/reui/event-calendar/event-calendar-types";
 import { utcMidnightMsToLocalDate } from "@/lib/dates";
 
@@ -64,7 +64,7 @@ const DEFAULT_TASK_MINUTES = 60;
  * all-day ends are exclusive, so spans get +1 day.
  */
 export function mapCalendarEvents(
-	data: CalendarQueryResult
+	data: CalendarQueryResult,
 ): HomeCalendarEvent[] {
 	const projectColor = KIND_BY_ID.get("project")!.color;
 	const taskColor = KIND_BY_ID.get("task")!.color;
@@ -73,7 +73,7 @@ export function mapCalendarEvents(
 	for (const project of data.projects) {
 		const start = utcMidnightMsToLocalDate(project.startDate);
 		const lastDay = utcMidnightMsToLocalDate(
-			project.endDate ?? project.startDate
+			project.endDate ?? project.startDate,
 		);
 		events.push({
 			id: project.id,

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { useAuth } from "@clerk/expo";
-import { ConvexProviderWithAuth, type ConvexReactClient } from "convex/react";
 import NetInfo from "@react-native-community/netinfo";
+import { ConvexProviderWithAuth, type ConvexReactClient } from "convex/react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef } from "react";
 
 async function isReachable(): Promise<boolean> {
 	const state = await NetInfo.fetch();
@@ -33,7 +33,8 @@ function waitForReachableOrTimeout(ms: number): Promise<void> {
 // unauthenticated and never retry, so every query would throw once signal
 // returned; waiting keeps the socket paused until a real token exists.
 function useAuthFromClerkOffline() {
-	const { isLoaded, isSignedIn, getToken, orgId, orgRole, sessionClaims } = useAuth();
+	const { isLoaded, isSignedIn, getToken, orgId, orgRole, sessionClaims } =
+		useAuth();
 	const getTokenRef = useRef(getToken);
 	const audRef = useRef(sessionClaims?.aud);
 	useEffect(() => {
@@ -67,7 +68,11 @@ function useAuthFromClerkOffline() {
 	);
 
 	return useMemo(
-		() => ({ isLoading: !isLoaded, isAuthenticated: isSignedIn ?? false, fetchAccessToken }),
+		() => ({
+			isLoading: !isLoaded,
+			isAuthenticated: isSignedIn ?? false,
+			fetchAccessToken,
+		}),
 		[isLoaded, isSignedIn, fetchAccessToken],
 	);
 }

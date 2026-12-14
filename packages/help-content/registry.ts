@@ -1,19 +1,19 @@
-import { HELP_CATEGORY_META } from "./categories";
-import type { HelpArticle, HelpCategory } from "./types";
-import { gettingStartedArticles } from "./articles/getting-started";
+import { aiAssistantArticles } from "./articles/ai-assistant";
+import { automationsArticles } from "./articles/automations";
+import { clientPortalArticles } from "./articles/client-portal";
 import { clientsArticles } from "./articles/clients";
+import { communityArticles } from "./articles/community";
+import { gettingStartedArticles } from "./articles/getting-started";
+import { inboxArticles } from "./articles/inbox";
+import { invoicesAndPaymentsArticles } from "./articles/invoices-and-payments";
+import { mobileAppArticles } from "./articles/mobile-app";
 import { projectsAndTasksArticles } from "./articles/projects-and-tasks";
 import { quotesArticles } from "./articles/quotes";
-import { invoicesAndPaymentsArticles } from "./articles/invoices-and-payments";
-import { clientPortalArticles } from "./articles/client-portal";
-import { inboxArticles } from "./articles/inbox";
-import { automationsArticles } from "./articles/automations";
-import { aiAssistantArticles } from "./articles/ai-assistant";
-import { routingArticles } from "./articles/routing";
 import { reportsArticles } from "./articles/reports";
-import { communityArticles } from "./articles/community";
+import { routingArticles } from "./articles/routing";
 import { settingsAndTeamArticles } from "./articles/settings-and-team";
-import { mobileAppArticles } from "./articles/mobile-app";
+import { HELP_CATEGORY_META } from "./categories";
+import type { HelpArticle, HelpCategory } from "./types";
 
 const ARTICLES_BY_CATEGORY: Record<string, HelpArticle[]> = {
 	"getting-started": gettingStartedArticles,
@@ -36,7 +36,7 @@ export const HELP_CATEGORIES: HelpCategory[] = HELP_CATEGORY_META.map(
 	(meta) => ({
 		...meta,
 		articles: ARTICLES_BY_CATEGORY[meta.slug] ?? [],
-	})
+	}),
 );
 
 export function getHelpCategory(slug: string): HelpCategory | undefined {
@@ -45,7 +45,7 @@ export function getHelpCategory(slug: string): HelpCategory | undefined {
 
 export function getHelpArticle(
 	categorySlug: string,
-	articleSlug: string
+	articleSlug: string,
 ): { category: HelpCategory; article: HelpArticle } | undefined {
 	const category = getHelpCategory(categorySlug);
 	const article = category?.articles.find((a) => a.slug === articleSlug);
@@ -55,7 +55,7 @@ export function getHelpArticle(
 
 /** Resolves a "category-slug/article-slug" reference. */
 export function resolveHelpRef(
-	ref: string
+	ref: string,
 ): { category: HelpCategory; article: HelpArticle } | undefined {
 	const [categorySlug, articleSlug] = ref.split("/");
 	if (!categorySlug || !articleSlug) return undefined;
@@ -64,7 +64,7 @@ export function resolveHelpRef(
 
 export function getAdjacentArticles(
 	category: HelpCategory,
-	articleSlug: string
+	articleSlug: string,
 ): { previous?: HelpArticle; next?: HelpArticle } {
 	const index = category.articles.findIndex((a) => a.slug === articleSlug);
 	if (index === -1) return {};

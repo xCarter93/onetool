@@ -1,4 +1,4 @@
-import { StyleSheet, Platform } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 // ============================================================================
 // OneTool mobile design tokens — LIGHT MODE ONLY (locked decision, PRD §5).
@@ -238,7 +238,6 @@ export const hero = {
 		"rgba(8,22,30,.9)",
 	],
 } as const;
-
 
 // ----------------------------------------------------------------------------
 // Badge tones — soft-tint pairs, quieter than the old saturated pills.

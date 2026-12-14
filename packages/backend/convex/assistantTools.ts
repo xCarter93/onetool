@@ -1,20 +1,27 @@
 import { createTool, type ToolCtx } from "@convex-dev/agent";
 import {
 	HELP_CATEGORIES,
+	type HelpSearchHit,
 	helpArticleMarkdown,
 	resolveHelpRef,
 	searchHelpArticles,
-	type HelpSearchHit,
 } from "@onetool/help-content";
-import {
-	triggerRecordObjectType,
-	type AutomationTrigger,
-} from "./lib/workflowTypes";
 import { ConvexError } from "convex/values";
 import { z } from "zod";
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { HomeStats } from "./homeStats";
+import {
+	configForGroupByKey,
+	type DateRangePreset,
+	type ReportMetric,
+} from "./lib/reportConfig";
+import {
+	DEFAULT_GROUP_BY,
+	GROUP_BY_OPTIONS,
+	REPORT_ENTITY_TYPES,
+} from "./lib/reportFields";
+import type { ReportFilters } from "./lib/reportFilters";
 import {
 	DESCRIBABLE_TABLES,
 	describeTable,
@@ -22,24 +29,17 @@ import {
 	type TableSchema,
 	type TableSummary,
 } from "./lib/schemaIntrospection";
-import type { ReportDataResult } from "./reportData";
 import {
-	configForGroupByKey,
-	type DateRangePreset,
-	type ReportMetric,
-} from "./lib/reportConfig";
-import type { ReportFilters } from "./lib/reportFilters";
+	type AutomationTrigger,
+	triggerRecordObjectType,
+} from "./lib/workflowTypes";
 import {
-	REPORT_ENTITY_TYPES,
-	GROUP_BY_OPTIONS,
-	DEFAULT_GROUP_BY,
-} from "./lib/reportFields";
-import {
-	generateAndSaveReport,
-	generateConfigForBuilder,
 	type ConfigureReportResult,
 	type CreateReportResult,
+	generateAndSaveReport,
+	generateConfigForBuilder,
 } from "./reportConfigGeneration";
+import type { ReportDataResult } from "./reportData";
 
 /**
  * Tools for the AI assistant. Every tool wraps an existing public org-scoped
@@ -89,14 +89,12 @@ const UNTRUSTED_CLOSE = "UNTRUSTED_DATA>>>";
 /** Fence a field only when its row came from the public community form. */
 export function untrustedIfPublic(
 	text: string | undefined | null,
-	source: string | undefined
+	source: string | undefined,
 ): string | undefined {
 	return source === "public_form" ? untrusted(text) : (text ?? undefined);
 }
 
-export function untrusted(
-	text: string | undefined | null
-): string | undefined {
+export function untrusted(text: string | undefined | null): string | undefined {
 	if (!text) return undefined;
 	// Defang the shared token in ANY case, not the two full markers. A near-twin
 	// such as `UNTRUSTED_DATA >>>` (extra space) or lowercase `untrusted_data>>>`
@@ -148,7 +146,9 @@ function resolveDateMs(ctx: AssistantToolCtx, date?: string): number {
 // reliable arithmetic on 13-digit timestamps. Day-precision fields (stored
 // UTC-midnight) become YYYY-MM-DD; event instants keep the full timestamp.
 function isoDay(ms: number | undefined | null): string | undefined {
-	return typeof ms === "number" ? new Date(ms).toISOString().slice(0, 10) : undefined;
+	return typeof ms === "number"
+		? new Date(ms).toISOString().slice(0, 10)
+		: undefined;
 }
 
 function isoInstant(ms: number | undefined | null): string | undefined {
@@ -383,7 +383,8 @@ interface ActivityItem {
 
 type NotFound = { found: false };
 
-type ReportVisualization = "bar" | "column" | "line" | "pie" | "radar" | "radial" | "table";
+type ReportVisualization =
+	"bar" | "column" | "line" | "pie" | "radar" | "radial" | "table";
 
 interface TeamMemberItem {
 	id: string;
@@ -480,7 +481,8 @@ function noPermissionResult(data: Record<string, unknown>): {
 
 function writeError(e: unknown): { ok: false; error: string } {
 	const forbidden = forbiddenErrorData(e);
-	if (forbidden) return { ok: false, error: noPermissionResult(forbidden).message };
+	if (forbidden)
+		return { ok: false, error: noPermissionResult(forbidden).message };
 	if (e instanceof ConvexError && typeof e.data === "string") {
 		return { ok: false, error: e.data };
 	}
@@ -598,17 +600,23 @@ export function resolveRouteFromList(
 		date?: number;
 		assigneeUserId?: Id<"users">;
 		savedRouteName?: string;
-	}
+	},
 ): RouteResolution {
 	if (criteria.savedRouteName) {
 		const savedRoutes = routes.filter((r) => (r.kind ?? "saved") !== "daily");
 		const term = criteria.savedRouteName.trim().toLowerCase();
 		const exact = savedRoutes.find((r) => r.name.toLowerCase() === term);
 		if (exact) return { found: true, route: exact };
-		const matches = savedRoutes.filter((r) => r.name.toLowerCase().includes(term));
+		const matches = savedRoutes.filter((r) =>
+			r.name.toLowerCase().includes(term),
+		);
 		if (matches.length === 1) return { found: true, route: matches[0] };
 		if (matches.length > 1) {
-			return { found: false, reason: "ambiguous", candidates: matches.map((r) => r.name) };
+			return {
+				found: false,
+				reason: "ambiguous",
+				candidates: matches.map((r) => r.name),
+			};
 		}
 		return { found: false, reason: "not_found" };
 	}
@@ -616,7 +624,7 @@ export function resolveRouteFromList(
 		(r) =>
 			(r.kind ?? "saved") === "daily" &&
 			r.date === criteria.date &&
-			r.assigneeUserId === criteria.assigneeUserId
+			r.assigneeUserId === criteria.assigneeUserId,
 	);
 	return route ? { found: true, route } : { found: false, reason: "not_found" };
 }
@@ -647,7 +655,7 @@ export function applyStopEdits(
 		removeStops?: string[];
 		reorder?: number[];
 		additions?: StopAdditionCandidate[];
-	}
+	},
 ): StopEditResult {
 	const numbered = [...currentStops]
 		.sort((a, b) => a.order - b.order)
@@ -668,14 +676,17 @@ export function applyStopEdits(
 				continue;
 			}
 			const term = trimmed.toLowerCase();
-			const matches = numbered.filter((n) => n.stop.label.toLowerCase().includes(term));
+			const matches = numbered.filter((n) =>
+				n.stop.label.toLowerCase().includes(term),
+			);
 			if (matches.length === 0) {
 				unmatched.push(entry);
 				continue;
 			}
 			for (const m of matches) toRemove.add(m.number);
 		}
-		for (const n of numbered) if (toRemove.has(n.number)) removed.push(n.stop.label);
+		for (const n of numbered)
+			if (toRemove.has(n.number)) removed.push(n.stop.label);
 		remaining = numbered.filter((n) => !toRemove.has(n.number));
 	}
 
@@ -683,7 +694,9 @@ export function applyStopEdits(
 	let error: string | undefined;
 
 	if (edits.reorder?.length) {
-		const remainingNumbers = remaining.map((n) => n.number).sort((a, b) => a - b);
+		const remainingNumbers = remaining
+			.map((n) => n.number)
+			.sort((a, b) => a - b);
 		const sortedReorder = [...edits.reorder].sort((a, b) => a - b);
 		const isPermutation =
 			edits.reorder.length === remainingNumbers.length &&
@@ -699,7 +712,7 @@ export function applyStopEdits(
 	const added: string[] = [];
 	if (!error && edits.additions?.length) {
 		const existingPropertyIds = new Set(
-			orderedStops.flatMap((s) => (s.propertyId ? [s.propertyId] : []))
+			orderedStops.flatMap((s) => (s.propertyId ? [s.propertyId] : [])),
 		);
 		for (const candidate of edits.additions) {
 			if (existingPropertyIds.has(candidate.propertyId)) continue;
@@ -740,7 +753,7 @@ export const getSchedule = createTool({
 	}),
 	execute: async (
 		ctx,
-		input
+		input,
 	): Promise<{
 		projects: ScheduleProjectItem[];
 		tasks: ScheduleTaskItem[];
@@ -766,7 +779,7 @@ export const getSchedule = createTool({
 				title: untrustedIfPublic(t.title, t.source) ?? t.title,
 				description: untrustedIfPublic(
 					truncate(t.description, TEXT_CAP),
-					t.source
+					t.source,
 				),
 				date: isoDay(t.startDate),
 				startTime: t.startTime,
@@ -830,7 +843,7 @@ export const getTasks = createTool({
 				title: untrustedIfPublic(t.title, t.source) ?? t.title,
 				description: untrustedIfPublic(
 					truncate(t.description, TEXT_CAP),
-					t.source
+					t.source,
 				),
 				date: isoDay(t.date),
 				startTime: t.startTime,
@@ -840,7 +853,7 @@ export const getTasks = createTool({
 				projectId: t.projectId,
 				assigneeUserId: t.assigneeUserId,
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -862,7 +875,7 @@ export const runReport = createTool({
 			(entity) =>
 				`- ${entity}: ${GROUP_BY_OPTIONS[entity]
 					.map((o) => `'${o.value}' (${o.label})`)
-					.join(", ")}; default = '${DEFAULT_GROUP_BY[entity]}'`
+					.join(", ")}; default = '${DEFAULT_GROUP_BY[entity]}'`,
 		),
 		"Do not invent other groupBy values.",
 	].join("\n"),
@@ -875,12 +888,12 @@ export const runReport = createTool({
 			.enum(["bar", "column", "line", "pie", "radar", "radial", "table"])
 			.optional()
 			.describe(
-				"How the result is shown to the user in chat. Pick 'column' for time-bucketed groups, 'line' for time series, 'pie' for share-of-total, 'table' for exact values. Only pick 'radar'/'radial' if the user explicitly asks for that chart type. Defaults to bar."
+				"How the result is shown to the user in chat. Pick 'column' for time-bucketed groups, 'line' for time series, 'pie' for share-of-total, 'table' for exact values. Only pick 'radar'/'radial' if the user explicitly asks for that chart type. Defaults to bar.",
 			),
 	}),
 	execute: async (
 		ctx,
-		input
+		input,
 	): Promise<ReportDataResult & { visualization: ReportVisualization }> => {
 		// Bare calls keep the entity-default grouping the tool advertises.
 		const groupBy = input.groupBy ?? DEFAULT_GROUP_BY[input.entityType];
@@ -895,7 +908,7 @@ export const runReport = createTool({
 		const { config, visualization } = configForGroupByKey(
 			input.entityType,
 			groupBy,
-			{ range, visualization: { type: input.visualization ?? "bar" } }
+			{ range, visualization: { type: input.visualization ?? "bar" } },
 		);
 		const result = await ctx.runQuery(api.reportData.executeReport, {
 			entityType: input.entityType,
@@ -941,14 +954,14 @@ export const configureReport = createTool({
 			.nullable()
 			.optional()
 			.describe(
-				"The reportBuilderConfig JSON from <current-screen>, copied verbatim; omit if not present"
+				"The reportBuilderConfig JSON from <current-screen>, copied verbatim; omit if not present",
 			),
 	}),
 	execute: async (ctx, input): Promise<ConfigureReportResult> => {
 		return await generateConfigForBuilder(
 			ctx,
 			input.request,
-			input.currentConfig ?? null
+			input.currentConfig ?? null,
 		);
 	},
 });
@@ -980,7 +993,7 @@ export const listClients = createTool({
 				leadSource: c.leadSource,
 				tags: c.tags,
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1056,7 +1069,7 @@ export const listProjects = createTool({
 				endDate: isoDay(p.endDate),
 				completedAt: isoInstant(p.completedAt),
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1119,7 +1132,7 @@ export const listQuotes = createTool({
 				sentAt: isoInstant(q.sentAt),
 				approvedAt: isoInstant(q.approvedAt),
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1172,7 +1185,9 @@ export const listInvoices = createTool({
 	description:
 		"List the organization's invoices with computed totals, optionally filtered by status, client, or project. Amounts are dollars.",
 	inputSchema: z.object({
-		status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"]).optional(),
+		status: z
+			.enum(["draft", "sent", "paid", "overdue", "cancelled"])
+			.optional(),
 		clientId: z.string().optional(),
 		projectId: z.string().optional(),
 	}),
@@ -1195,7 +1210,7 @@ export const listInvoices = createTool({
 				dueDate: isoDay(i.dueDate),
 				paidAt: isoInstant(i.paidAt),
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1268,7 +1283,7 @@ export const searchClientEmails = createTool({
 				direction: e.direction,
 				subject: untrusted(e.subject) ?? e.subject,
 				preview: untrusted(
-					e.messagePreview ?? truncate(e.messageBody, TEXT_CAP)
+					e.messagePreview ?? truncate(e.messageBody, TEXT_CAP),
 				),
 				from: untrusted(`${e.fromName ?? ""} <${e.fromEmail}>`) ?? "",
 				to: `${e.toName} <${e.toEmail}>`,
@@ -1277,7 +1292,7 @@ export const searchClientEmails = createTool({
 				clientId: e.clientId,
 				threadDocId: e.threadDocId ? String(e.threadDocId) : undefined,
 			})),
-			input.limit ?? EMAIL_CAP
+			input.limit ?? EMAIL_CAP,
 		);
 	},
 });
@@ -1301,8 +1316,8 @@ export const getEmailThread = createTool({
 						(m.visibleText?.trim() ? m.visibleText : undefined) ??
 							m.textBody ??
 							m.messageBody,
-						BODY_CAP
-					)
+						BODY_CAP,
+					),
 				),
 				from: untrusted(`${m.fromName ?? ""} <${m.fromEmail}>`) ?? "",
 				to: `${m.toName} <${m.toEmail}>`,
@@ -1322,13 +1337,15 @@ export const getDocuments = createTool({
 			.string()
 			.optional()
 			.describe(
-				"Required for client-files (a clientId) and project-files (a projectId)"
+				"Required for client-files (a clientId) and project-files (a projectId)",
 			),
 	}),
 	execute: async (
 		ctx,
-		input
-	): Promise<Capped<FileItem> | Capped<GeneratedPdfItem> | { error: string }> => {
+		input,
+	): Promise<
+		Capped<FileItem> | Capped<GeneratedPdfItem> | { error: string }
+	> => {
 		if (input.kind === "client-files") {
 			if (!input.entityId) return { error: "entityId (clientId) is required" };
 			const docs = await ctx.runQuery(api.clientDocuments.listByClient, {
@@ -1341,7 +1358,7 @@ export const getDocuments = createTool({
 					fileSize: d.fileSize,
 					uploadedAt: isoInstant(d.uploadedAt),
 				})),
-				LIST_CAP
+				LIST_CAP,
 			);
 		}
 		if (input.kind === "project-files") {
@@ -1356,7 +1373,7 @@ export const getDocuments = createTool({
 					fileSize: d.fileSize,
 					uploadedAt: isoInstant(d.uploadedAt),
 				})),
-				LIST_CAP
+				LIST_CAP,
 			);
 		}
 		const docs = await ctx.runQuery(api.documents.list, {});
@@ -1370,7 +1387,7 @@ export const getDocuments = createTool({
 				signatureStatus: d.boldsign?.status,
 				signers: d.boldsign?.sentTo.map((s) => s.name),
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1404,7 +1421,7 @@ export const getActivity = createTool({
 				timestamp: isoInstant(a._creationTime),
 				user: a.user?.name,
 			})),
-			limit
+			limit,
 		);
 	},
 });
@@ -1421,7 +1438,7 @@ export const getTeamMembers = createTool({
 				name: m.name,
 				email: m.email,
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1442,7 +1459,7 @@ export const getAutomations = createTool({
 				lastTriggeredAt: isoInstant(a.lastTriggeredAt),
 				triggerCount: a.triggerCount,
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1472,7 +1489,7 @@ export const getAutomationRuns = createTool({
 				error: truncate(r.error, TEXT_CAP),
 				nodesExecuted: r.nodesExecuted.length,
 			})),
-			limit
+			limit,
 		);
 	},
 });
@@ -1492,7 +1509,7 @@ export const listSavedReports = createTool({
 				visualization: r.visualization.type,
 				updatedAt: isoInstant(r.updatedAt),
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1553,7 +1570,7 @@ export const listSkus = createTool({
 				cost: s.cost,
 				isActive: s.isActive,
 			})),
-			LIST_CAP
+			LIST_CAP,
 		);
 	},
 });
@@ -1598,10 +1615,7 @@ export const createTask = createTool({
 		assigneeUserId: z.string().optional(),
 		status: taskStatus.optional().describe("Defaults to pending"),
 	}),
-	execute: async (
-		ctx,
-		input
-	): Promise<WriteResult<{ taskId: string }>> => {
+	execute: async (ctx, input): Promise<WriteResult<{ taskId: string }>> => {
 		try {
 			const taskId = await ctx.runMutation(api.tasks.create, {
 				title: input.title,
@@ -1635,10 +1649,7 @@ export const updateTask = createTool({
 		assigneeUserId: z.string().optional(),
 		status: taskStatus.optional(),
 	}),
-	execute: async (
-		ctx,
-		input
-	): Promise<WriteResult<{ taskId: string }>> => {
+	execute: async (ctx, input): Promise<WriteResult<{ taskId: string }>> => {
 		try {
 			const taskId = await ctx.runMutation(api.tasks.update, {
 				id: input.taskId as Id<"tasks">,
@@ -1681,10 +1692,7 @@ export const updateClient = createTool({
 		tags: z.array(z.string()).optional().describe("Replaces the full tag list"),
 		notes: z.string().optional(),
 	}),
-	execute: async (
-		ctx,
-		input
-	): Promise<WriteResult<{ clientId: string }>> => {
+	execute: async (ctx, input): Promise<WriteResult<{ clientId: string }>> => {
 		try {
 			const clientId = await ctx.runMutation(api.clients.update, {
 				id: input.clientId as Id<"clients">,
@@ -1717,10 +1725,7 @@ export const updateProject = createTool({
 		startDate: isoDate.optional().describe("YYYY-MM-DD"),
 		endDate: isoDate.optional().describe("YYYY-MM-DD"),
 	}),
-	execute: async (
-		ctx,
-		input
-	): Promise<WriteResult<{ projectId: string }>> => {
+	execute: async (ctx, input): Promise<WriteResult<{ projectId: string }>> => {
 		try {
 			const projectId = await ctx.runMutation(api.projects.update, {
 				id: input.projectId as Id<"projects">,
@@ -1758,7 +1763,7 @@ export const getRoute = createTool({
 	}),
 	execute: async (
 		ctx,
-		input
+		input,
 	): Promise<
 		| { found: true; route: ShapedRoute }
 		| { found: false; savedRouteNames: string[]; hint: string }
@@ -1770,13 +1775,14 @@ export const getRoute = createTool({
 			assigneeUserId: input.assigneeUserId as Id<"users"> | undefined,
 			savedRouteName: input.savedRouteName,
 		});
-		if (resolution.found) return { found: true, route: shapeRoute(resolution.route) };
+		if (resolution.found)
+			return { found: true, route: shapeRoute(resolution.route) };
 
 		// Daily-lookup miss: if exactly one daily route exists for the date,
 		// return it — the user usually means "my route" whatever its assignee.
 		if (!input.savedRouteName) {
 			const sameDay = routes.filter(
-				(r) => r.kind === "daily" && r.date === dateMs
+				(r) => r.kind === "daily" && r.date === dateMs,
 			);
 			if (sameDay.length === 1) {
 				return { found: true, route: shapeRoute(sameDay[0]) };
@@ -1806,11 +1812,13 @@ export const planRoute = createTool({
 		fromSavedRouteName: z
 			.string()
 			.optional()
-			.describe("copy this saved route into the day instead of seeding from the schedule"),
+			.describe(
+				"copy this saved route into the day instead of seeding from the schedule",
+			),
 	}),
 	execute: async (
 		ctx,
-		input
+		input,
 	): Promise<
 		WriteResult<{
 			routeId: string;
@@ -1883,14 +1891,19 @@ export const updateRoute = createTool({
 			.array(z.number())
 			.optional()
 			.describe(
-				"new visiting order as current stop numbers, e.g. [3,1,2]; must include every stop exactly once"
+				"new visiting order as current stop numbers, e.g. [3,1,2]; must include every stop exactly once",
 			),
 	}),
 	execute: async (
 		ctx,
-		input
+		input,
 	): Promise<
-		WriteResult<{ stopCount: number; removed: string[]; added: string[]; unmatched?: string[] }>
+		WriteResult<{
+			stopCount: number;
+			removed: string[];
+			added: string[];
+			unmatched?: string[];
+		}>
 	> => {
 		try {
 			const routes = await ctx.runQuery(api.routes.list, {});
@@ -1900,13 +1913,17 @@ export const updateRoute = createTool({
 				assigneeUserId,
 			});
 			if (!resolution.found) {
-				return { ok: false, error: "No daily route for that day — use planRoute first." };
+				return {
+					ok: false,
+					error: "No daily route for that day — use planRoute first.",
+				};
 			}
 			const route = resolution.route;
 			if ((route.kind ?? "saved") !== "daily") {
 				return {
 					ok: false,
-					error: "That resolved to a saved route; updateRoute only edits daily routes.",
+					error:
+						"That resolved to a saved route; updateRoute only edits daily routes.",
 				};
 			}
 
@@ -1920,14 +1937,14 @@ export const updateRoute = createTool({
 			if (input.addPropertyStops?.length) {
 				const { properties } = await ctx.runQuery(
 					api.clientProperties.listGeocodedWithClients,
-					{}
+					{},
 				);
 				for (const term of input.addPropertyStops) {
 					const needle = term.toLowerCase();
 					const match = properties.find(
 						(p) =>
 							p.propertyName?.toLowerCase().includes(needle) ||
-							p.clientCompanyName.toLowerCase().includes(needle)
+							p.clientCompanyName.toLowerCase().includes(needle),
 					);
 					if (!match) {
 						unmatchedAdds.push(term);
@@ -1943,9 +1960,13 @@ export const updateRoute = createTool({
 			}
 
 			const hasStopEdits = Boolean(
-				input.removeStops?.length || input.reorder?.length || additions.length
+				input.removeStops?.length || input.reorder?.length || additions.length,
 			);
-			if (!hasStopEdits && input.rename === undefined && input.roundTrip === undefined) {
+			if (
+				!hasStopEdits &&
+				input.rename === undefined &&
+				input.roundTrip === undefined
+			) {
 				return { ok: false, error: "No changes provided." };
 			}
 
@@ -1987,11 +2008,13 @@ export const optimizeRoute = createTool({
 		keepOrder: z
 			.boolean()
 			.optional()
-			.describe("true = compute times for the current order instead of optimizing"),
+			.describe(
+				"true = compute times for the current order instead of optimizing",
+			),
 	}),
 	execute: async (
 		ctx,
-		input
+		input,
 	): Promise<
 		| ({ ok: true } & {
 				optimized: boolean;
@@ -1999,7 +2022,7 @@ export const optimizeRoute = createTool({
 				totalDistanceMeters: number;
 				totalDurationSeconds: number;
 				stopOrder: string[];
-			})
+		  })
 		| { ok: false; error: string; unreachableStopNumbers?: number[] }
 	> => {
 		try {
@@ -2027,7 +2050,8 @@ export const optimizeRoute = createTool({
 				optimize: !input.keepOrder,
 			});
 			const updated = await ctx.runQuery(api.routes.get, { routeId });
-			if (!updated) return { ok: false, error: "Route not found after computation." };
+			if (!updated)
+				return { ok: false, error: "Route not found after computation." };
 			const stopOrder = [...updated.stops]
 				.sort((a, b) => a.order - b.order)
 				.map((s) => s.label);
@@ -2070,7 +2094,7 @@ export const navigate = createTool({
 	}),
 	execute: async (
 		_ctx,
-		input
+		input,
 	): Promise<{ ok: boolean; path: string; reason?: string }> => {
 		if (!isAllowedWorkspacePath(input.path)) {
 			return {
@@ -2094,7 +2118,7 @@ export const describeSchema = createTool({
 	}),
 	execute: async (
 		_ctx,
-		input
+		input,
 	): Promise<
 		| { tables: TableSummary[] }
 		| TableSchema
@@ -2132,18 +2156,18 @@ export const searchHelp = createTool({
 			.string()
 			.optional()
 			.describe(
-				'What the user wants to do or learn, e.g. "import clients from a spreadsheet"'
+				'What the user wants to do or learn, e.g. "import clients from a spreadsheet"',
 			),
 		article: z
 			.string()
 			.optional()
 			.describe(
-				'Exact "category-slug/article-slug" ref from a prior search or listing.'
+				'Exact "category-slug/article-slug" ref from a prior search or listing.',
 			),
 	}),
 	execute: async (
 		_ctx,
-		input
+		input,
 	): Promise<
 		| { results: HelpSearchHit[]; note?: string }
 		| { ref: string; url: string; title: string; markdown: string }
@@ -2208,14 +2232,14 @@ function withPermissionFallback<T extends { execute?: unknown }>(tool: T): T {
 	} as T;
 }
 
-function withPermissionFallbackAll<T extends Record<string, { execute?: unknown }>>(
-	tools: T
-): T {
+function withPermissionFallbackAll<
+	T extends Record<string, { execute?: unknown }>,
+>(tools: T): T {
 	return Object.fromEntries(
 		Object.entries(tools).map(([name, tool]) => [
 			name,
 			withPermissionFallback(tool),
-		])
+		]),
 	) as T;
 }
 

@@ -3,25 +3,29 @@
 // send metering, settlement, activity, celebration, QuickBooks, the
 // status_changed event — happen the same way regardless of who moved it
 // (workspace mutation, Stripe webhook, portal cascade, automation node).
-import type { MutationCtx } from "../_generated/server";
+
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
+import { type CascadeContext, emitStatusChangeEvent } from "../eventBus";
 import { ActivityHelpers } from "./activities";
 import { celebrateInvoicePaid } from "./celebrations";
 import type { FieldChange } from "./changeTracking";
-import { emitStatusChangeEvent, type CascadeContext } from "../eventBus";
 import {
 	consumeMeter,
 	entitlementsFromDocs,
 	entitlementsFromIdentity,
 	requireMeter,
 } from "./entitlements";
-import { maybeEnqueueQboSync } from "./quickbooksEnqueue";
+import { materializeRecurringPaymentSchedule } from "./paymentSchedule";
 // Deliberate import cycle with lib/payments.ts: settlement is the paid
 // transition's side effect, while the mark-paid cascade is one of this seam's
 // callers. Both sides are hoisted function declarations, so the cycle resolves
 // at call time.
-import { releasePendingPaymentIntent, settleOutstandingPaymentsForInvoice } from "./payments";
-import { materializeRecurringPaymentSchedule } from "./paymentSchedule";
+import {
+	releasePendingPaymentIntent,
+	settleOutstandingPaymentsForInvoice,
+} from "./payments";
+import { maybeEnqueueQboSync } from "./quickbooksEnqueue";
 
 type InvoiceStatus = Doc<"invoices">["status"];
 
@@ -74,7 +78,7 @@ export async function transitionInvoice(
 	ctx: TransitionCtx,
 	invoice: Doc<"invoices">,
 	newStatus: InvoiceStatus,
-	opts: InvoiceTransitionOpts
+	opts: InvoiceTransitionOpts,
 ): Promise<InvoiceTransitionStamps> {
 	const oldStatus = invoice.status;
 	if (newStatus === oldStatus) return {};
@@ -99,7 +103,11 @@ export async function transitionInvoice(
 		stamps.firstSentAt = now;
 	}
 	if (stamps.firstSentAt !== undefined) {
-		await materializeRecurringPaymentSchedule(ctx, invoice._id, stamps.firstSentAt);
+		await materializeRecurringPaymentSchedule(
+			ctx,
+			invoice._id,
+			stamps.firstSentAt,
+		);
 	}
 
 	if (newStatus === "paid") {
@@ -111,7 +119,7 @@ export async function transitionInvoice(
 	const updated = await ctx.db.get(invoice._id);
 	if (!updated) {
 		throw new Error(
-			`transitionInvoice: invoice ${invoice._id} disappeared mid-transition`
+			`transitionInvoice: invoice ${invoice._id} disappeared mid-transition`,
 		);
 	}
 
@@ -148,7 +156,7 @@ export async function transitionInvoice(
 				updated,
 				clientName,
 				opts.changes,
-				activityActor
+				activityActor,
 			);
 		} else {
 			await ActivityHelpers.invoiceSent(
@@ -156,7 +164,7 @@ export async function transitionInvoice(
 				updated,
 				clientName,
 				opts.changes,
-				activityActor
+				activityActor,
 			);
 		}
 	}
@@ -165,7 +173,7 @@ export async function transitionInvoice(
 		await celebrateInvoicePaid(
 			ctx,
 			updated,
-			opts.actor === "system" ? undefined : opts.actor.userId
+			opts.actor === "system" ? undefined : opts.actor.userId,
 		);
 	}
 
@@ -181,7 +189,7 @@ export async function transitionInvoice(
 			newStatus,
 			opts.source,
 			opts.correlationId,
-			opts.cascade
+			opts.cascade,
 		);
 	}
 
@@ -191,7 +199,7 @@ export async function transitionInvoice(
 /** Activity attribution for the unauthenticated paths: the org owner. */
 async function resolveSystemActor(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{ userId: Id<"users">; orgId: Id<"organizations"> } | undefined> {
 	const org = await ctx.db.get(orgId);
 	return org ? { userId: org.ownerUserId, orgId } : undefined;

@@ -4,11 +4,20 @@ export const reportsArticles: HelpArticle[] = [
 	{
 		slug: "building-a-report",
 		title: "Building a report",
-		subtitle: "Turn your client, project, quote, and invoice data into a chart or table you can save and reuse.",
+		subtitle:
+			"Turn your client, project, quote, and invoice data into a chart or table you can save and reuse.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to reports.",
-		keywords: ["analytics", "chart", "graph", "metrics", "visualization", "group by", "filters"],
+		keywords: [
+			"analytics",
+			"chart",
+			"graph",
+			"metrics",
+			"visualization",
+			"group by",
+			"filters",
+		],
 		sections: [
 			{
 				heading: "How reports work",
@@ -53,15 +62,17 @@ export const reportsArticles: HelpArticle[] = [
 							"The **Metric** section sets what the report counts and what each row stands for. Start at the top with what to measure. The target can be the count of records, a number field, or a named rate like **Conversion rate**. Number fields get an aggregation dropdown next to the target: **Sum**, **Average**, **Min**, or **Max**. To total one record type against another, report on those records themselves and group them by the linked record, so invoices summed by **Client** gives you total invoiced per client.",
 							"Under the metric, the **per** row decides what each bar, slice, or row represents, so the panel reads \"Count of records per Status\". The picker lists the source's own fields first, and entries like **Quote ›** step into a linked record, so line items can group by their quote's project or client. Typing in the search box finds fields anywhere in the chain. Date groupings offer **Day**, **Week**, and **Month** buckets, and groupings with a fixed set of values can **Include empty values** to show zero-count groups.",
 							"On a Table, a **Columns** picker sits at the bottom of the **Metric** section and chooses the fields each record row shows. A table shows grouped totals or raw records, never both, so picking columns sets **per** to **None (raw rows)**, and picking a grouping clears the columns.",
-						"On bar and column charts, **Segment by** splits each bar into stacked segments by a second field, like status within each month.",
+							"On bar and column charts, **Segment by** splits each bar into stacked segments by a second field, like status within each month.",
 							"Fine-tune a chart under **Chart options**: cap how many groups show (**Series limit**), change the ordering (**Sort**), label the axes, and draw a **Target line** at a value you set.",
 						],
 					},
 					{
 						type: "media",
 						media: "image",
-						caption: "The report builder with the preview on the left and settings on the right",
-						asset: "reports/building-a-report/report-builder-with-the-outline-panel",
+						caption:
+							"The report builder with the preview on the left and settings on the right",
+						asset:
+							"reports/building-a-report/report-builder-with-the-outline-panel",
 					},
 					{
 						type: "note",
@@ -108,7 +119,8 @@ export const reportsArticles: HelpArticle[] = [
 						type: "media",
 						media: "video",
 						caption: "Building and saving a report from start to finish",
-						asset: "reports/building-a-report/building-and-saving-a-report-from",
+						asset:
+							"reports/building-a-report/building-and-saving-a-report-from",
 					},
 				],
 			},
@@ -116,23 +128,28 @@ export const reportsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Where is the table that used to sit under my chart?",
-				answer: "It moved into Calculated values, in the bar under the chart. Expand it to see every group's value alongside the total.",
+				answer:
+					"It moved into Calculated values, in the bar under the chart. Expand it to see every group's value alongside the total.",
 			},
 			{
 				question: "Why can't I pick None (raw rows) on a chart?",
-				answer: "A chart needs grouped data to have something to draw. Switch the report type to Table to see individual records instead.",
+				answer:
+					"A chart needs grouped data to have something to draw. Switch the report type to Table to see individual records instead.",
 			},
 			{
 				question: "Is a saved report a snapshot?",
-				answer: "No. A report saves your configuration, not the numbers. It reruns on your current data every time you open it, so the results always reflect what is in OneTool right now.",
+				answer:
+					"No. A report saves your configuration, not the numbers. It reruns on your current data every time you open it, so the results always reflect what is in OneTool right now.",
 			},
 			{
 				question: "Who can see the reports I save?",
-				answer: "Teammates with access to reports. Admins grant that access in member permissions, and can scope a member down to just the reports that member created.",
+				answer:
+					"Teammates with access to reports. Admins grant that access in member permissions, and can scope a member down to just the reports that member created.",
 			},
 			{
 				question: "How much data can a report cover?",
-				answer: "Every matching record in your date range. Organizations with a very large history may see a notice that results are based on the most recent records and could be incomplete.",
+				answer:
+					"Every matching record in your date range. Organizations with a very large history may see a notice that results are based on the most recent records and could be incomplete.",
 			},
 		],
 		related: [
@@ -144,11 +161,19 @@ export const reportsArticles: HelpArticle[] = [
 	{
 		slug: "report-presets",
 		title: "Report presets",
-		subtitle: "Start from a ready-made report and adjust it, instead of building from scratch.",
+		subtitle:
+			"Start from a ready-made report and adjust it, instead of building from scratch.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to reports.",
-		keywords: ["templates", "ready-made reports", "examples", "revenue by month", "overdue invoices", "starting point"],
+		keywords: [
+			"templates",
+			"ready-made reports",
+			"examples",
+			"revenue by month",
+			"overdue invoices",
+			"starting point",
+		],
 		sections: [
 			{
 				heading: "What presets are",
@@ -225,20 +250,20 @@ export const reportsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Can I edit a preset itself?",
-				answer: "No. Presets are fixed starting points built into OneTool. The report you save from one is fully yours to edit, duplicate, or delete.",
+				answer:
+					"No. Presets are fixed starting points built into OneTool. The report you save from one is fully yours to edit, duplicate, or delete.",
 			},
 			{
 				question: "Do preset reports stay up to date?",
-				answer: "Yes. Like any saved report, a report you create from a preset stores the configuration and reruns on your current data each time you open it.",
+				answer:
+					"Yes. Like any saved report, a report you create from a preset stores the configuration and reruns on your current data each time you open it.",
 			},
 			{
 				question: "What if no preset fits?",
-				answer: "Click Start blank and build the report yourself. See [Building a report](/help/reports/building-a-report) for the full walkthrough.",
+				answer:
+					"Click Start blank and build the report yourself. See [Building a report](/help/reports/building-a-report) for the full walkthrough.",
 			},
 		],
-		related: [
-			"reports/building-a-report",
-			"ai-assistant/what-you-can-ask",
-		],
+		related: ["reports/building-a-report", "ai-assistant/what-you-can-ask"],
 	},
 ];

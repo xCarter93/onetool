@@ -15,9 +15,9 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc } from "./_generated/dataModel";
-import { internalMutation } from "./lib/triggers";
 import { transitionInvoice } from "./lib/invoiceTransitions";
 import { localHourAt, localTodayUtcMidnight } from "./lib/schedule";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * Org-local hour the sweep runs at. 01:00 is the first hour of the day after
@@ -68,7 +68,7 @@ export const sweepOverdueInvoices = internalMutation({
 	}),
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ scanned: number; dispatched: number; isDone: boolean }> => {
 		const now = args.now ?? Date.now();
 		const page = await ctx.db
@@ -81,7 +81,7 @@ export const sweepOverdueInvoices = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.invoiceOverdue.sweepOrgOverdueInvoices,
-				{ orgId: org._id }
+				{ orgId: org._id },
 			);
 			dispatched++;
 		}
@@ -90,7 +90,7 @@ export const sweepOverdueInvoices = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.invoiceOverdue.sweepOverdueInvoices,
-				{ cursor: page.continueCursor, now }
+				{ cursor: page.continueCursor, now },
 			);
 		}
 
@@ -107,7 +107,7 @@ export const sweepOrgOverdueInvoices = internalMutation({
 	returns: v.object({ flipped: v.number(), announced: v.number() }),
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ flipped: number; announced: number }> => {
 		const org = await ctx.db.get(args.orgId);
 		if (!org) return { flipped: 0, announced: 0 };
@@ -123,7 +123,7 @@ export const sweepOrgOverdueInvoices = internalMutation({
 		const overdue: Doc<"invoices">[] = await ctx.db
 			.query("invoices")
 			.withIndex("by_status_due_date", (q) =>
-				q.eq("orgId", args.orgId).eq("status", "sent").lt("dueDate", today)
+				q.eq("orgId", args.orgId).eq("status", "sent").lt("dueDate", today),
 			)
 			.order("desc")
 			.take(ORG_FLIP_CAP);

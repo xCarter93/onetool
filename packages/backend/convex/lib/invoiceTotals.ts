@@ -13,17 +13,18 @@
 //               them). Math is exactly computeQuoteTotals: percentage-or-fixed
 //               discount off the subtotal, then taxRate applied to the
 //               discounted subtotal, with taxAmount DERIVED (not caller-set).
-import type { QueryCtx, MutationCtx } from "../_generated/server";
+
+import {
+	type InvoicePricingMode,
+	resolveInvoicePricingMode,
+} from "../../pdf/invoicePricing";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { computeInvoiceTotals, computeQuoteTotals, roundCents } from "./money";
 import { maybeEnqueueQboSync } from "./quickbooksEnqueue";
-import {
-	resolveInvoicePricingMode,
-	type InvoicePricingMode,
-} from "../../pdf/invoicePricing";
 
-export { resolveInvoicePricingMode };
 export type { InvoicePricingMode };
+export { resolveInvoicePricingMode };
 
 export interface InvoiceTotals {
 	subtotal: number;
@@ -46,7 +47,7 @@ export async function calculateInvoiceTotals(
 		 * invoice.total (payment validation's legacy-invoice fallback).
 		 */
 		emptyFallback?: "zero" | "stored";
-	}
+	},
 ): Promise<InvoiceTotals> {
 	const invoice = await ctx.db.get(invoiceId);
 	if (!invoice) {
@@ -104,7 +105,7 @@ export async function calculateInvoiceTotals(
 export async function syncInvoiceTotals(
 	ctx: MutationCtx,
 	invoiceId: Id<"invoices">,
-	options?: { emptyFallback?: "zero" | "stored"; touchContent?: boolean }
+	options?: { emptyFallback?: "zero" | "stored"; touchContent?: boolean },
 ): Promise<void> {
 	const invoice = await ctx.db.get(invoiceId);
 	if (!invoice) return;

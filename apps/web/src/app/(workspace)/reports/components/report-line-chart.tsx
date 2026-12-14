@@ -4,24 +4,34 @@ import React from "react";
 import {
 	Area,
 	AreaChart,
-	XAxis,
-	YAxis,
 	CartesianGrid,
 	ReferenceLine,
+	XAxis,
+	YAxis,
 } from "recharts";
-import { ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
+import {
+	ChartConfig,
+	ChartContainer,
+	ChartTooltip,
+} from "@/components/ui/chart";
 import { CHART_CATEGORICAL } from "@/lib/chart-colors";
+import { formatReportTotal, formatReportValue } from "../report-config";
 import { ChartNoData, isChartDataEmpty } from "./chart-no-data";
+import {
+	type BucketClickHandler,
+	bucketElementClick,
+} from "./report-bucket-click";
 import {
 	COMPARE_COLOR,
 	COMPARE_KEY,
-	ReportChartTooltip,
 	hasCompareValues,
 	measureLabel,
+	ReportChartTooltip,
 } from "./report-chart-tooltip";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
-import { formatReportTotal, formatReportValue } from "../report-config";
-import { bucketElementClick, type BucketClickHandler } from "./report-bucket-click";
 
 interface DataPoint {
 	name: string;
@@ -106,8 +116,7 @@ export function ReportLineChart({
 			}
 		: DOT_STYLE;
 
-	const showCompare =
-		compareLabel !== undefined && hasCompareValues(data);
+	const showCompare = compareLabel !== undefined && hasCompareValues(data);
 
 	const chartConfig: ChartConfig = {
 		value: {
@@ -124,20 +133,22 @@ export function ReportLineChart({
 	}
 
 	// Calculate trend
-	const trend = data.length >= 2
-		? data[data.length - 1].value - data[0].value
-		: 0;
+	const trend =
+		data.length >= 2 ? data[data.length - 1].value - data[0].value : 0;
 
 	return (
 		<div className="flex flex-1 flex-col gap-4">
 			{/* Summary stats */}
 			<div className="flex items-center justify-between text-sm">
-				<span className="text-muted-foreground">
-					{data.length} data points
-				</span>
+				<span className="text-muted-foreground">{data.length} data points</span>
 				<div className="flex items-center gap-3">
 					<span className="font-medium text-foreground">
-						Total: {formatReportTotal(total, { isCurrency: totalIsCurrency, isPercent: totalIsPercent }, { compact: true })}
+						Total:{" "}
+						{formatReportTotal(
+							total,
+							{ isCurrency: totalIsCurrency, isPercent: totalIsPercent },
+							{ compact: true },
+						)}
 					</span>
 					{trend !== 0 && (
 						<span
@@ -150,7 +161,10 @@ export function ReportLineChart({
 			</div>
 
 			{/* grow fills a tall canvas; shrink-0 keeps today's height as the floor. */}
-			<ChartContainer config={chartConfig} className="min-h-[300px] w-full shrink-0 grow">
+			<ChartContainer
+				config={chartConfig}
+				className="min-h-[300px] w-full shrink-0 grow"
+			>
 				<AreaChart
 					data={data}
 					margin={{
@@ -161,14 +175,27 @@ export function ReportLineChart({
 					}}
 				>
 					<ChartStripeDefs idPrefix={patternPrefix} colors={[PRIMARY_BLUE]} />
-					<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+					<CartesianGrid
+						strokeDasharray="3 3"
+						vertical={false}
+						stroke="var(--border)"
+					/>
 					<XAxis
 						dataKey="name"
 						axisLine={false}
 						tickLine={false}
 						tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
 						tickMargin={10}
-						label={axisLabels?.x ? { ...AXIS_LABEL_STYLE, value: axisLabels.x, position: "insideBottom", offset: -18 } : undefined}
+						label={
+							axisLabels?.x
+								? {
+										...AXIS_LABEL_STYLE,
+										value: axisLabels.x,
+										position: "insideBottom",
+										offset: -18,
+									}
+								: undefined
+						}
 					/>
 					<YAxis
 						axisLine={false}
@@ -178,7 +205,16 @@ export function ReportLineChart({
 							formatReportValue(value, itemValueIsCurrency, { compact: true })
 						}
 						tickMargin={10}
-						label={axisLabels?.y ? { ...AXIS_LABEL_STYLE, value: axisLabels.y, angle: -90, position: "insideLeft" } : undefined}
+						label={
+							axisLabels?.y
+								? {
+										...AXIS_LABEL_STYLE,
+										value: axisLabels.y,
+										angle: -90,
+										position: "insideLeft",
+									}
+								: undefined
+						}
 					/>
 					<ChartTooltip
 						cursor={{ strokeDasharray: "3 3", stroke: PRIMARY_BLUE }}

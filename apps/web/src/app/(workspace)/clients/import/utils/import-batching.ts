@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
-import type { CsvImportState, ImportResultItem } from "@/types/csv-import";
 import { convexErrorMessage } from "@/lib/convex-error";
+import type { CsvImportState, ImportResultItem } from "@/types/csv-import";
 import type { ReviewRow } from "./review-types";
 
 type ImportProgress = NonNullable<CsvImportState["importProgress"]>;
@@ -91,7 +91,11 @@ export async function runImportBatches<T>({
 				? records.length
 				: results.length + batch.length;
 			while (results.length < upTo) {
-				results.push({ success: false, rowIndex: results.length, error: reason });
+				results.push({
+					success: false,
+					rowIndex: results.length,
+					error: reason,
+				});
 				failed++;
 			}
 		}
@@ -147,9 +151,7 @@ export function buildCompositeResults({
 				success: false,
 				skipped: false,
 				rowIndex: row.rowIndex,
-				error: row.errors
-					.map((e) => `${e.field}: ${e.message}`)
-					.join("; "),
+				error: row.errors.map((e) => `${e.field}: ${e.message}`).join("; "),
 			};
 		}
 

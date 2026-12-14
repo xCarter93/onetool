@@ -1,9 +1,9 @@
 "use client";
 
+import { AlertCircle, FileText, Upload, X } from "lucide-react";
 import React, { useCallback, useState } from "react";
-import { Upload, FileText, X, AlertCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Alert, AlertTitle } from "@/components/reui/alert";
+import { Button } from "@/components/ui/button";
 
 interface CsvUploadZoneProps {
 	onFileSelect: (file: File, content: string) => void;
@@ -48,7 +48,7 @@ export function CsvUploadZone({
 			};
 			reader.readAsText(file);
 		},
-		[maxSizeMB, onFileSelect]
+		[maxSizeMB, onFileSelect],
 	);
 
 	const handleDrop = useCallback(
@@ -64,7 +64,7 @@ export function CsvUploadZone({
 				handleFileRead(files[0]);
 			}
 		},
-		[disabled, handleFileRead]
+		[disabled, handleFileRead],
 	);
 
 	const handleDragOver = useCallback(
@@ -75,7 +75,7 @@ export function CsvUploadZone({
 				setIsDragging(true);
 			}
 		},
-		[disabled]
+		[disabled],
 	);
 
 	const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
@@ -93,7 +93,7 @@ export function CsvUploadZone({
 				handleFileRead(files[0]);
 			}
 		},
-		[disabled, handleFileRead]
+		[disabled, handleFileRead],
 	);
 
 	const handleClear = useCallback(() => {

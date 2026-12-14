@@ -24,7 +24,9 @@ export function LoopBackEdge({
 	// Vertical run: hug the loop container's left lane when the derived layout
 	// provides it; otherwise fall back to min X minus a fixed offset.
 	const routeLeftX =
-		typeof data?.routeLeftX === "number" ? (data.routeLeftX as number) : undefined;
+		typeof data?.routeLeftX === "number"
+			? (data.routeLeftX as number)
+			: undefined;
 	const leftX = routeLeftX ?? Math.min(sourceX, targetX) - offsetX;
 	const cornerRadius = 16;
 	// Extend below source to clear the terminal "+" stub button (50px below

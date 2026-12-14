@@ -1,9 +1,14 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { fadeUp, pop, progress, typed } from "../lib/anim";
 import { themed } from "../lib/themed";
-import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 import { Panel, StatusBadge, useTheme } from "../ui/primitives";
+import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 
 // Result card lands at RESULT_AT (200) and settles by ~220; short hold after.
 export { ASSISTANT_DURATION } from "../durations";
@@ -39,12 +44,28 @@ export const AssistantContent: React.FC = () => {
 	return (
 		<>
 			{/* Ghosted dashboard behind the panel */}
-			<div style={{ position: "absolute", inset: 0, padding: 40, opacity: 0.45, filter: "blur(1px)" }}>
+			<div
+				style={{
+					position: "absolute",
+					inset: 0,
+					padding: 40,
+					opacity: 0.45,
+					filter: "blur(1px)",
+				}}
+			>
 				<div style={{ display: "flex", gap: 24 }}>
 					{["Revenue", "Open quotes", "Jobs this week"].map((label) => (
 						<Panel key={label} style={{ flex: 1, padding: 24, height: 120 }}>
 							<div style={{ color: t.mutedFg, fontSize: 18 }}>{label}</div>
-							<div style={{ width: "60%", height: 26, marginTop: 14, borderRadius: 8, backgroundColor: t.muted }} />
+							<div
+								style={{
+									width: "60%",
+									height: 26,
+									marginTop: 14,
+									borderRadius: 8,
+									backgroundColor: t.muted,
+								}}
+							/>
 						</Panel>
 					))}
 				</div>
@@ -61,7 +82,13 @@ export const AssistantContent: React.FC = () => {
 					opacity: Math.min(1, open * 1.4),
 				}}
 			>
-				<Panel style={{ padding: 0, overflow: "hidden", boxShadow: `0 18px 50px ${t.shadow}` }}>
+				<Panel
+					style={{
+						padding: 0,
+						overflow: "hidden",
+						boxShadow: `0 18px 50px ${t.shadow}`,
+					}}
+				>
 					{/* Panel header */}
 					<div
 						style={{
@@ -87,14 +114,34 @@ export const AssistantContent: React.FC = () => {
 								<path d="M12 2l2.1 5.9L20 10l-5.9 2.1L12 18l-2.1-5.9L4 10l5.9-2.1z" />
 							</svg>
 						</span>
-						<span style={{ fontWeight: 700, fontSize: 21 }}>OneTool Assistant</span>
-						<span style={{ marginLeft: "auto", color: t.mutedFg, fontSize: 17 }}>⌘J</span>
+						<span style={{ fontWeight: 700, fontSize: 21 }}>
+							OneTool Assistant
+						</span>
+						<span
+							style={{ marginLeft: "auto", color: t.mutedFg, fontSize: 17 }}
+						>
+							⌘J
+						</span>
 					</div>
 
-					<div style={{ padding: 24, minHeight: 300, display: "flex", flexDirection: "column", gap: 16 }}>
+					<div
+						style={{
+							padding: 24,
+							minHeight: 300,
+							display: "flex",
+							flexDirection: "column",
+							gap: 16,
+						}}
+					>
 						{/* User message */}
 						{sent ? (
-							<div style={{ alignSelf: "flex-end", maxWidth: "80%", ...fadeUp(frame, 108, 10, 10) }}>
+							<div
+								style={{
+									alignSelf: "flex-end",
+									maxWidth: "80%",
+									...fadeUp(frame, 108, 10, 10),
+								}}
+							>
 								<div
 									style={{
 										backgroundColor: t.primary,
@@ -127,7 +174,13 @@ export const AssistantContent: React.FC = () => {
 								>
 									{done ? (
 										<svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-											<path d="M4 12.5 9.5 18 20 6.5" stroke={t.success} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+											<path
+												d="M4 12.5 9.5 18 20 6.5"
+												stroke={t.success}
+												strokeWidth={3}
+												strokeLinecap="round"
+												strokeLinejoin="round"
+											/>
 										</svg>
 									) : (
 										<svg
@@ -137,7 +190,12 @@ export const AssistantContent: React.FC = () => {
 											fill="none"
 											style={{ rotate: `${(frame - step.at) * 14}deg` }}
 										>
-											<path d="M12 2 a10 10 0 0 1 10 10" stroke={t.primary} strokeWidth={3} strokeLinecap="round" />
+											<path
+												d="M12 2 a10 10 0 0 1 10 10"
+												stroke={t.primary}
+												strokeWidth={3}
+												strokeLinecap="round"
+											/>
 										</svg>
 									)}
 									{step.label}
@@ -153,7 +211,15 @@ export const AssistantContent: React.FC = () => {
 									opacity: progress(frame, RESULT_AT, 8),
 								}}
 							>
-								<Panel style={{ padding: 20, display: "flex", alignItems: "center", gap: 18, backgroundColor: t.muted }}>
+								<Panel
+									style={{
+										padding: 20,
+										display: "flex",
+										alignItems: "center",
+										gap: 18,
+										backgroundColor: t.muted,
+									}}
+								>
 									<span
 										style={{
 											width: 52,
@@ -165,13 +231,26 @@ export const AssistantContent: React.FC = () => {
 											justifyContent: "center",
 										}}
 									>
-										<svg width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={t.primary} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+										<svg
+											width={26}
+											height={26}
+											viewBox="0 0 24 24"
+											fill="none"
+											stroke={t.primary}
+											strokeWidth={2}
+											strokeLinecap="round"
+											strokeLinejoin="round"
+										>
 											<path d="M9 6.5 11 8.5 14.5 5M9 13.5 11 15.5 14.5 12M17 7h4M17 14h4M4 20h17" />
 										</svg>
 									</span>
 									<div style={{ flex: 1 }}>
-										<div style={{ fontWeight: 700, fontSize: 21 }}>Follow-up visit — Henderson Residence</div>
-										<div style={{ color: t.mutedFg, fontSize: 17 }}>Tomorrow · 9:00 AM · assigned to you</div>
+										<div style={{ fontWeight: 700, fontSize: 21 }}>
+											Follow-up visit — Henderson Residence
+										</div>
+										<div style={{ color: t.mutedFg, fontSize: 17 }}>
+											Tomorrow · 9:00 AM · assigned to you
+										</div>
 									</div>
 									<StatusBadge status="scheduled" size={17} />
 								</Panel>
@@ -190,10 +269,18 @@ export const AssistantContent: React.FC = () => {
 								borderRadius: 14,
 								padding: "14px 20px",
 								backgroundColor: t.card,
-								boxShadow: sent ? "none" : `0 0 0 4px color-mix(in oklch, ${t.primary} 12%, transparent)`,
+								boxShadow: sent
+									? "none"
+									: `0 0 0 4px color-mix(in oklch, ${t.primary} 12%, transparent)`,
 							}}
 						>
-							<span style={{ flex: 1, fontSize: 20, color: sent ? t.mutedFg : t.fg }}>
+							<span
+								style={{
+									flex: 1,
+									fontSize: 20,
+									color: sent ? t.mutedFg : t.fg,
+								}}
+							>
 								{sent ? "Ask anything about your business…" : text}
 								{!sent && Math.floor(frame / 14) % 2 === 0 ? (
 									<span
@@ -217,10 +304,25 @@ export const AssistantContent: React.FC = () => {
 									display: "inline-flex",
 									alignItems: "center",
 									justifyContent: "center",
-									scale: String(1 - interpolate(frame, [104, 108, 114], [0, 0.12, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" })),
+									scale: String(
+										1 -
+											interpolate(frame, [104, 108, 114], [0, 0.12, 0], {
+												extrapolateLeft: "clamp",
+												extrapolateRight: "clamp",
+											}),
+									),
 								}}
 							>
-								<svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+								<svg
+									width={20}
+									height={20}
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="white"
+									strokeWidth={2.4}
+									strokeLinecap="round"
+									strokeLinejoin="round"
+								>
 									<path d="M12 19V5M5 12l7-7 7 7" />
 								</svg>
 							</span>

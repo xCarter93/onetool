@@ -1,16 +1,16 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { ORG_FLIP_CAP } from "./invoiceOverdue";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
 	createTestInvoice,
+	createTestOrg,
 } from "./test.helpers";
-import { ORG_FLIP_CAP } from "./invoiceOverdue";
+import { setupConvexTest } from "./test.setup";
 
 const DAY = 24 * 60 * 60 * 1000;
 // 06:00 UTC = 01:00 America/New_York (EST, the sweep hour) and 00:00
@@ -53,14 +53,14 @@ describe("invoice overdue sweep", () => {
 		return {
 			...seed,
 			asUser: t.withIdentity(
-				createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+				createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 			),
 		};
 	}
 
 	async function createInvoice(
 		org: SeededOrg,
-		opts: { number: string; dueDate: number; send: boolean }
+		opts: { number: string; dueDate: number; send: boolean },
 	): Promise<Id<"invoices">> {
 		const invoiceId = await org.asUser.mutation(api.invoices.create, {
 			clientId: org.clientId,
@@ -89,21 +89,21 @@ describe("invoice overdue sweep", () => {
 	const sweepEvents = () =>
 		t.run(async (ctx) =>
 			(await ctx.db.query("domainEvents").collect()).filter(
-				(e) => e.eventSource === "invoices.overdueSweep"
-			)
+				(e) => e.eventSource === "invoices.overdueSweep",
+			),
 		);
 
 	const overdueNotifications = (orgId: Id<"organizations">) =>
 		t.run(async (ctx) =>
 			(await ctx.db.query("notifications").collect()).filter(
-				(n) => n.orgId === orgId && n.notificationType === "invoice_overdue"
-			)
+				(n) => n.orgId === orgId && n.notificationType === "invoice_overdue",
+			),
 		);
 
 	const clientSendsUsed = (orgId: Id<"organizations">) =>
 		t.run(async (ctx) => {
 			const rows = (await ctx.db.query("planUsage").collect()).filter(
-				(r) => r.orgId === orgId && r.meter === "clientSends"
+				(r) => r.orgId === orgId && r.meter === "clientSends",
 			);
 			return rows.reduce((sum, row) => sum + row.used, 0);
 		});
@@ -300,7 +300,7 @@ describe("invoice overdue sweep", () => {
 
 		const dispatch = await t.mutation(
 			internal.invoiceOverdue.sweepOverdueInvoices,
-			{}
+			{},
 		);
 		expect(dispatch).toMatchObject({ dispatched: 1, isDone: true });
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -322,7 +322,7 @@ describe("invoice overdue sweep", () => {
 		vi.setSystemTime(NOW + 60 * 60 * 1000);
 		const dispatch = await t.mutation(
 			internal.invoiceOverdue.sweepOverdueInvoices,
-			{ now: NOW }
+			{ now: NOW },
 		);
 		expect(dispatch).toMatchObject({ dispatched: 1 });
 		await t.finishAllScheduledFunctions(vi.runAllTimers);

@@ -1,7 +1,12 @@
 import React from "react";
 import { QUOTE_TO_PAID_DURATION } from "./durations";
-import { themed, type FeatureCompositionProps } from "./lib/themed";
-import { STORY_CHAPTERS, STORY_REEL_DURATION, VIDEO_CONFIG, type FeatureKey } from "./manifest";
+import { type FeatureCompositionProps, themed } from "./lib/themed";
+import {
+	type FeatureKey,
+	STORY_CHAPTERS,
+	STORY_REEL_DURATION,
+	VIDEO_CONFIG,
+} from "./manifest";
 import { Assistant } from "./scenes/assistant";
 import { Automations } from "./scenes/automations";
 import { Clients } from "./scenes/clients";
@@ -12,11 +17,11 @@ import { QuoteToPaid } from "./scenes/quote-to-paid";
 import { Reports } from "./scenes/reports";
 import { Routing } from "./scenes/routing";
 import { TasksSchedule } from "./scenes/tasks-schedule";
-import { Showcase, SHOWCASE_DURATION } from "./showcase";
+import { SHOWCASE_DURATION, Showcase } from "./showcase";
 import { StoryReel } from "./story-reel";
 
-export { themed, VIDEO_CONFIG };
 export type { FeatureCompositionProps, FeatureKey };
+export { themed, VIDEO_CONFIG };
 
 export interface FeatureVideo {
 	id: string;

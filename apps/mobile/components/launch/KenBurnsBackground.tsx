@@ -23,10 +23,7 @@ export function KenBurnsBackground() {
 	}, [reduceMotion, t]);
 
 	const style = useAnimatedStyle(() => ({
-		transform: [
-			{ scale: 1.02 + t.value * 0.1 },
-			{ translateY: t.value * -10 },
-		],
+		transform: [{ scale: 1.02 + t.value * 0.1 }, { translateY: t.value * -10 }],
 	}));
 
 	return (

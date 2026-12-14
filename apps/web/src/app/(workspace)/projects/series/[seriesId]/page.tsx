@@ -1,9 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { useParams, useSearchParams } from "next/navigation";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import {
 	CalendarDays,
 	ChevronLeft,
@@ -13,9 +12,19 @@ import {
 	Repeat,
 	Square,
 } from "lucide-react";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import type { Route } from "next";
+import Link from "next/link";
+import { useParams, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { StatusBadge } from "@/components/domain/status-badge";
+import {
+	Frame,
+	FrameDescription,
+	FrameHeader,
+	FramePanel,
+	FrameTitle,
+} from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -30,31 +39,22 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { EmptyState } from "@/components/domain/empty-state";
-import { StatusBadge } from "@/components/domain/status-badge";
-import {
-	Frame,
-	FrameDescription,
-	FrameHeader,
-	FramePanel,
-	FrameTitle,
-} from "@/components/reui/frame";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { usePermissions } from "@/hooks/use-permissions";
-import {
-	describeRecurrence,
-	durationCountFromOffset,
-} from "../../components/recurrence/rule";
 import {
 	formatVisitDate,
 	stateLabel,
 } from "../../components/recurrence/labels";
+import {
+	describeRecurrence,
+	durationCountFromOffset,
+} from "../../components/recurrence/rule";
 import { RecurrenceScheduleForm } from "../../components/recurrence/schedule-form";
 import { SeriesAgreementPanel } from "./series-agreement-panel";
 import {
-	SeriesLifecycleDialog,
 	type LifecycleAction,
+	SeriesLifecycleDialog,
 } from "./series-lifecycle-dialog";
 import { SeriesOccurrences } from "./series-occurrences";
 import {

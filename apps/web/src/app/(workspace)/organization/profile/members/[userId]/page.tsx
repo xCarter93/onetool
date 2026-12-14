@@ -1,11 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
 import { useOrganization } from "@clerk/nextjs";
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	ACCESS_LEVELS,
+	type AccessLevel,
+	DEFAULT_MEMBER_PERMISSIONS,
+	isScopable,
+	type ObjectGrant,
+	PERMISSION_OBJECTS,
+	type PermissionGrants,
+	type PermissionObject,
+} from "@onetool/backend/convex/lib/permissionKeys";
+import { type ColumnDef, useTable } from "@tanstack/react-table";
 import { useMutation, useQuery } from "convex/react";
-import { useTable, type ColumnDef } from "@tanstack/react-table";
 import {
 	ArrowLeft,
 	CircleCheck,
@@ -14,34 +24,15 @@ import {
 	Lock,
 	ShieldCheck,
 } from "lucide-react";
-
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import {
-	ACCESS_LEVELS,
-	DEFAULT_MEMBER_PERMISSIONS,
-	isScopable,
-	PERMISSION_OBJECTS,
-	type AccessLevel,
-	type ObjectGrant,
-	type PermissionGrants,
-	type PermissionObject,
-} from "@onetool/backend/convex/lib/permissionKeys";
-
-import {
-	Avatar,
-	AvatarFallback,
-	AvatarImage,
-} from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
+import { useParams, useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { SegmentedControl } from "@/components/domain/segmented-control";
 import { Badge } from "@/components/reui/badge";
 import {
 	DataGrid,
-	dataGridFeatures,
 	type DataGridFeatures,
+	dataGridFeatures,
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
 import { DataGridScrollArea } from "@/components/reui/data-grid/data-grid-scroll-area";
@@ -54,12 +45,15 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import { EmptyState } from "@/components/domain/empty-state";
-import { SegmentedControl } from "@/components/domain/segmented-control";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 
 const ADMIN_ROLE = "org:admin";
 const MEMBER_ROLE = "org:member";
@@ -147,7 +141,7 @@ function levelIndex(level: AccessLevel): number {
 
 function grantFor(
 	grants: PermissionGrants,
-	object: PermissionObject
+	object: PermissionObject,
 ): ObjectGrant {
 	return grants[object] ?? { level: "none" };
 }
@@ -186,7 +180,7 @@ type MasterState = "on" | "off" | "mixed";
 
 function masterState(
 	grants: PermissionGrants,
-	satisfied: (object: PermissionObject, g: ObjectGrant) => boolean
+	satisfied: (object: PermissionObject, g: ObjectGrant) => boolean,
 ): MasterState {
 	let all = true;
 	let none = true;
@@ -214,8 +208,8 @@ function AccessMatrixTable({
 	onToggleAllRecords: (object: PermissionObject, on: boolean) => void;
 }) {
 	const columns = useMemo<ColumnDef<DataGridFeatures, MatrixRow>[]>(() => {
-		const levelColumns: ColumnDef<DataGridFeatures, MatrixRow>[] = LEVEL_COLUMNS.map(
-			(level) => ({
+		const levelColumns: ColumnDef<DataGridFeatures, MatrixRow>[] =
+			LEVEL_COLUMNS.map((level) => ({
 				id: level,
 				header: ({ column }) => (
 					<DataGridColumnHeader
@@ -227,8 +221,7 @@ function AccessMatrixTable({
 				cell: ({ row }) => {
 					const { object } = row.original;
 					if (
-						levelIndex(PERMISSION_OBJECTS[object].maxLevel) <
-						levelIndex(level)
+						levelIndex(PERMISSION_OBJECTS[object].maxLevel) < levelIndex(level)
 					) {
 						return null; // above this area's ceiling (e.g. Community caps at Modify)
 					}
@@ -249,8 +242,7 @@ function AccessMatrixTable({
 					headerClassName: "text-center!",
 					cellClassName: "text-center!",
 				},
-			})
-		);
+			}));
 
 		return [
 			{
@@ -365,17 +357,17 @@ export default function MemberAccessPage() {
 
 	const target = useQuery(
 		api.permissions.memberPermissions,
-		hasFullAccess ? { userId: targetUserId } : "skip"
+		hasFullAccess ? { userId: targetUserId } : "skip",
 	);
 	const setMemberPermissions = useMutation(
-		api.permissions.setMemberPermissions
+		api.permissions.setMemberPermissions,
 	);
 
 	// Clerk membership powers the role control (member.update syncs our role
 	// column via webhook). Small-team product: one page covers the org.
 	const { memberships } = useOrganization({ memberships: { pageSize: 100 } });
 	const clerkMember = memberships?.data?.find(
-		(m) => m.publicUserData?.userId === target?.externalId
+		(m) => m.publicUserData?.userId === target?.externalId,
 	);
 
 	// Draft-and-save (not save-per-toggle): edits accumulate locally, the
@@ -416,9 +408,7 @@ export default function MemberAccessPage() {
 					action={
 						<Button
 							variant="outline"
-							onClick={() =>
-								router.push("/organization/profile?tab=team")
-							}
+							onClick={() => router.push("/organization/profile?tab=team")}
 						>
 							Back to team
 						</Button>
@@ -443,10 +433,7 @@ export default function MemberAccessPage() {
 
 	// Ladder toggle: switching a level ON raises to it; switching OFF drops
 	// just below it. All three off = None.
-	const handleToggleLevel = (
-		object: PermissionObject,
-		column: AccessLevel
-	) => {
+	const handleToggleLevel = (object: PermissionObject, column: AccessLevel) => {
 		const current = grantFor(grants, object);
 		const on = levelIndex(current.level) >= levelIndex(column);
 		const nextLevel: AccessLevel = on
@@ -472,22 +459,23 @@ export default function MemberAccessPage() {
 	// §3.4 master toggles — stateless select-all controls over the matrix.
 	const viewState = masterState(
 		grants,
-		(o, g) => levelIndex(g.level) >= levelIndex("view") && scopeSatisfied(o, g)
+		(o, g) => levelIndex(g.level) >= levelIndex("view") && scopeSatisfied(o, g),
 	);
 	const modifyState = masterState(grants, (o, g) => {
 		const cap = Math.min(
 			levelIndex("modify"),
-			levelIndex(PERMISSION_OBJECTS[o].maxLevel)
+			levelIndex(PERMISSION_OBJECTS[o].maxLevel),
 		);
 		return levelIndex(g.level) >= cap && scopeSatisfied(o, g);
 	});
 	const deleteState = masterState(
 		grants,
-		(o, g) => g.level === PERMISSION_OBJECTS[o].maxLevel && scopeSatisfied(o, g)
+		(o, g) =>
+			g.level === PERMISSION_OBJECTS[o].maxLevel && scopeSatisfied(o, g),
 	);
 
 	const bulkApply = (
-		compute: (object: PermissionObject, g: ObjectGrant) => ObjectGrant
+		compute: (object: PermissionObject, g: ObjectGrant) => ObjectGrant,
 	) => {
 		const next: PermissionGrants = {};
 		for (const object of OBJECT_ORDER) {
@@ -501,11 +489,10 @@ export default function MemberAccessPage() {
 			checked
 				? {
 						// Rows above view keep their higher level; scope widens.
-						level:
-							levelIndex(g.level) > levelIndex("view") ? g.level : "view",
+						level: levelIndex(g.level) > levelIndex("view") ? g.level : "view",
 						...(isScopable(object) ? { allRecords: true } : {}),
 					}
-				: { level: "none" }
+				: { level: "none" },
 		);
 
 	const handleModifyAll = (checked: boolean) =>
@@ -517,7 +504,9 @@ export default function MemberAccessPage() {
 				return {
 					// Rows above modify (e.g. delete) keep their higher level.
 					level:
-						levelIndex(g.level) > levelIndex(modifyLevel) ? g.level : modifyLevel,
+						levelIndex(g.level) > levelIndex(modifyLevel)
+							? g.level
+							: modifyLevel,
 					...(isScopable(object) ? { allRecords: true } : {}),
 				};
 			}
@@ -525,9 +514,7 @@ export default function MemberAccessPage() {
 			return levelIndex(g.level) >= levelIndex(modifyLevel)
 				? {
 						level: "view",
-						...(g.allRecords && isScopable(object)
-							? { allRecords: true }
-							: {}),
+						...(g.allRecords && isScopable(object) ? { allRecords: true } : {}),
 					}
 				: g;
 		});
@@ -571,12 +558,12 @@ export default function MemberAccessPage() {
 			setDraft(null);
 			toast.success(
 				"Access updated",
-				`${displayName}'s access takes effect immediately.`
+				`${displayName}'s access takes effect immediately.`,
 			);
 		} catch (error) {
 			toast.error(
 				"Couldn't update access",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		} finally {
 			setSaving(false);
@@ -590,13 +577,12 @@ export default function MemberAccessPage() {
 		// Client-side last-admin guard (§3.6); Clerk-side errors surface via toast.
 		if (nextRole === MEMBER_ROLE) {
 			const adminCount =
-				memberships?.data?.filter((m) =>
-					m.role.toLowerCase().includes("admin")
-				).length ?? 0;
+				memberships?.data?.filter((m) => m.role.toLowerCase().includes("admin"))
+					.length ?? 0;
 			if (adminCount <= 1) {
 				toast.error(
 					"Organization needs an admin",
-					"Promote another member to admin before demoting this one."
+					"Promote another member to admin before demoting this one.",
 				);
 				return;
 			}
@@ -633,54 +619,53 @@ export default function MemberAccessPage() {
 			</div>
 
 			<div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<div className="flex items-center gap-3">
-							<Avatar className="size-11">
-								{target.image ? (
-									<AvatarImage src={target.image} alt="" />
-								) : null}
-								<AvatarFallback>{initials}</AvatarFallback>
-							</Avatar>
-							<div className="min-w-0">
-								<h1 className="truncate text-2xl font-semibold">
-									{displayName}
-								</h1>
-								{target.email ? (
-									<p className="truncate text-sm text-muted-foreground">
-										{target.email}
-									</p>
-								) : null}
-							</div>
-						</div>
-						{target.isOwner ? (
-							<Badge variant="secondary" className="w-fit gap-1.5">
-								<Lock className="h-3 w-3" aria-hidden="true" />
-								Owner
-							</Badge>
-						) : (
-							<div className="flex items-center gap-2">
-								{rolePending ? (
-									<Loader2
-										className="h-4 w-4 animate-spin text-muted-foreground"
-										aria-hidden="true"
-									/>
-								) : null}
-								<SegmentedControl
-									value={roleValue}
-									onValueChange={(value) => void handleRoleChange(value)}
-									options={[
-										{ value: MEMBER_ROLE, label: "Member" },
-										{ value: ADMIN_ROLE, label: "Admin" },
-									]}
-								/>
-							</div>
-						)}
+				<div className="flex items-center gap-3">
+					<Avatar className="size-11">
+						{target.image ? <AvatarImage src={target.image} alt="" /> : null}
+						<AvatarFallback>{initials}</AvatarFallback>
+					</Avatar>
+					<div className="min-w-0">
+						<h1 className="truncate text-2xl font-semibold">{displayName}</h1>
+						{target.email ? (
+							<p className="truncate text-sm text-muted-foreground">
+								{target.email}
+							</p>
+						) : null}
+					</div>
+				</div>
+				{target.isOwner ? (
+					<Badge variant="secondary" className="w-fit gap-1.5">
+						<Lock className="h-3 w-3" aria-hidden="true" />
+						Owner
+					</Badge>
+				) : (
+					<div className="flex items-center gap-2">
+						{rolePending ? (
+							<Loader2
+								className="h-4 w-4 animate-spin text-muted-foreground"
+								aria-hidden="true"
+							/>
+						) : null}
+						<SegmentedControl
+							value={roleValue}
+							onValueChange={(value) => void handleRoleChange(value)}
+							options={[
+								{ value: MEMBER_ROLE, label: "Member" },
+								{ value: ADMIN_ROLE, label: "Admin" },
+							]}
+						/>
+					</div>
+				)}
 			</div>
 
 			{target.isAdmin ? (
 				<Frame>
 					<FramePanel>
 						<div className="flex items-start gap-3">
-							<ShieldCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+							<ShieldCheck
+								className="mt-0.5 size-4 shrink-0 text-primary"
+								aria-hidden="true"
+							/>
 							<div>
 								<h2 className="text-sm font-medium">
 									{target.isOwner ? "Owners" : "Admins"} have full access
@@ -769,10 +754,7 @@ export default function MemberAccessPage() {
 								className="w-full sm:w-auto"
 							>
 								{saving ? (
-									<Loader2
-										className="size-4 animate-spin"
-										aria-hidden="true"
-									/>
+									<Loader2 className="size-4 animate-spin" aria-hidden="true" />
 								) : null}
 								Save changes
 							</Button>

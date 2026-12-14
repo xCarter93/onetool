@@ -1,15 +1,14 @@
 "use client";
 
-import * as React from "react";
 import { format } from "date-fns";
-
-import { cn } from "@/lib/utils";
+import * as React from "react";
 import { Calendar } from "@/components/ui/calendar";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface DateFilterValueProps {
 	/** Filter values — a single ["yyyy-MM-dd"] string. */
@@ -46,7 +45,7 @@ export function DateFilterValue({
 			<PopoverTrigger
 				className={cn(
 					"flex items-center gap-1.5 outline-none",
-					!selected && "text-muted-foreground"
+					!selected && "text-muted-foreground",
 				)}
 			>
 				{selected ? format(selected, "LLL d, y") : placeholder}
@@ -75,7 +74,7 @@ export function DateFilterValue({
 export function matchesDateFilter(
 	recordTs: number | null | undefined,
 	operator: string,
-	isoDay: unknown
+	isoDay: unknown,
 ): boolean {
 	if (recordTs == null) return false;
 	if (typeof isoDay !== "string" || !isoDay) return true;

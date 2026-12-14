@@ -17,8 +17,8 @@ import { literals } from "convex-helpers/validators";
 // only touch the other's bindings at call time, never at module init.
 import {
 	REPORT_RELATIONS,
-	resolveReportPath,
 	type ReportRelationTarget,
+	resolveReportPath,
 } from "./reportRelations";
 
 export const REPORT_ENTITY_TYPES = [
@@ -38,11 +38,7 @@ export type ReportEntityType = (typeof REPORT_ENTITY_TYPES)[number];
 export const reportEntityTypeValidator = literals(...REPORT_ENTITY_TYPES);
 
 export type ReportFieldType =
-	| "string"
-	| "number"
-	| "currency"
-	| "timestamp"
-	| "boolean";
+	"string" | "number" | "currency" | "timestamp" | "boolean";
 
 export interface ReportFieldDef {
 	type: ReportFieldType;
@@ -228,7 +224,14 @@ export const REPORT_FIELDS: Record<ReportEntityType, ReportEntityFields> = {
 			status: {
 				type: "string",
 				label: "Status",
-				options: ["pending", "sent", "paid", "refunded", "overdue", "cancelled"],
+				options: [
+					"pending",
+					"sent",
+					"paid",
+					"refunded",
+					"overdue",
+					"cancelled",
+				],
 			},
 			paymentAmount: { type: "currency", label: "Amount" },
 			dueDate: { type: "timestamp", label: "Due Date" },
@@ -423,7 +426,7 @@ export interface ReportGroupableFk {
 
 export function getGroupableFk(
 	entityType: ReportEntityType,
-	field: string
+	field: string,
 ): ReportGroupableFk | undefined {
 	const edge = REPORT_RELATIONS[entityType][field];
 	return edge ? { refType: edge.refType } : undefined;
@@ -437,7 +440,7 @@ export const GROUP_BY_FIELD_ALIASES: Record<string, string> = {
 /** Resolve a groupBy field name to its row property + def, honoring aliases. */
 export function resolveGroupByField(
 	entityType: ReportEntityType,
-	field: string
+	field: string,
 ): { sourceField: string; def: ReportFieldDef } | undefined {
 	const sourceField = GROUP_BY_FIELD_ALIASES[field] ?? field;
 	const def = getReportField(entityType, sourceField);
@@ -528,7 +531,7 @@ export const DEFAULT_DETAIL_COLUMNS: Record<ReportEntityType, string[]> = {
  */
 export function isGenericGroupBy(
 	entityType: ReportEntityType,
-	groupBy: string
+	groupBy: string,
 ): boolean {
 	try {
 		const { terminal } = resolveReportPath(entityType, groupBy);
@@ -545,7 +548,7 @@ export function isGenericGroupBy(
 /** Look up a field def, or undefined if unknown for this entity. */
 export function getReportField(
 	entityType: ReportEntityType,
-	field: string
+	field: string,
 ): ReportFieldDef | undefined {
 	return REPORT_FIELDS[entityType].fields[field];
 }

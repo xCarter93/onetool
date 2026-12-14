@@ -1,5 +1,5 @@
-import type { ConditionGroup, FormulaResource } from "./workflowTypes";
 import { collectReferencedPaths, parseFormula } from "./formula";
+import type { ConditionGroup, FormulaResource } from "./workflowTypes";
 
 /**
  * Static scan of an automation definition for one-hop relation references
@@ -48,11 +48,13 @@ function collectPathsFromValue(value: unknown, paths: Set<string>): void {
 
 function collectFormulaPaths(
 	formulas: FormulaResource[] | undefined,
-	paths: Set<string>
+	paths: Set<string>,
 ): void {
 	for (const formula of formulas ?? []) {
 		try {
-			for (const path of collectReferencedPaths(parseFormula(formula.expression))) {
+			for (const path of collectReferencedPaths(
+				parseFormula(formula.expression),
+			)) {
 				paths.add(path);
 			}
 		} catch {
@@ -71,7 +73,7 @@ function relationCandidate(fieldPath: string): string | undefined {
 export function collectRelationRefs(
 	nodes: unknown,
 	trigger: unknown,
-	formulas: FormulaResource[] | undefined
+	formulas: FormulaResource[] | undefined,
 ): RelationRefs {
 	const paths = new Set<string>();
 	collectPathsFromValue(nodes, paths);
@@ -111,7 +113,7 @@ export function collectRelationRefs(
  * where that record and its type are known.
  */
 export function dottedRuleFieldCandidates(
-	groups: ConditionGroup[]
+	groups: ConditionGroup[],
 ): Set<string> {
 	const out = new Set<string>();
 	for (const group of groups) {

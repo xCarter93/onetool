@@ -11,8 +11,8 @@ import {
 import {
 	isDrillableTarget,
 	REPORT_RELATIONS,
-	resolveReportPath,
 	type ReportRelationTarget,
+	resolveReportPath,
 } from "@onetool/backend/convex/lib/reportRelations";
 
 export type PathOption = {
@@ -74,7 +74,7 @@ function drillablePaths(entityType: ReportEntityType): RelationPath[] {
 		const next: RelationPath[] = [];
 		for (const path of level) {
 			for (const [field, edge] of Object.entries(
-				REPORT_RELATIONS[path.entityType]
+				REPORT_RELATIONS[path.entityType],
 			)) {
 				if (!isDrillableTarget(edge.refType)) continue;
 				next.push({
@@ -106,7 +106,7 @@ function fieldOptions(path: RelationPath, group: string): PathOption[] {
 			};
 			if (def.type === "timestamp") option.isTimestamp = true;
 			return option;
-		}
+		},
 	);
 }
 
@@ -114,7 +114,7 @@ function fieldOptions(path: RelationPath, group: string): PathOption[] {
 export function filterFieldOptions(entityType: ReportEntityType): PathOption[] {
 	const options = fieldOptions(
 		{ segments: [], entityType, crumb: "" },
-		DIRECT_GROUP
+		DIRECT_GROUP,
 	);
 	for (const path of drillablePaths(entityType)) {
 		options.push(...fieldOptions(path, path.crumb));
@@ -131,7 +131,7 @@ export function groupByPathOptions(entityType: ReportEntityType): PathOption[] {
 	const options: PathOption[] = [];
 	for (const path of drillablePaths(entityType)) {
 		for (const [field, edge] of Object.entries(
-			REPORT_RELATIONS[path.entityType]
+			REPORT_RELATIONS[path.entityType],
 		)) {
 			const label = appendCrumb(path.crumb, PATH_ENTITY_LABELS[edge.refType]);
 			options.push({
@@ -157,7 +157,7 @@ export function pathLabel(entityType: ReportEntityType, path: string): string {
 		crumbs.push(
 			terminal.kind === "fk"
 				? PATH_ENTITY_LABELS[terminal.refType]
-				: terminal.def.label
+				: terminal.def.label,
 		);
 		return crumbs.join(SEPARATOR);
 	} catch {

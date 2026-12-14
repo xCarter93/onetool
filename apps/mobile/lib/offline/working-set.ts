@@ -13,10 +13,19 @@ export type WorkingSetInput = {
 
 export const WORKING_SET_LIMIT = 60;
 
-const KINDS = new Set<string>(["task", "project", "client", "quote", "invoice"]);
+const KINDS = new Set<string>([
+	"task",
+	"project",
+	"client",
+	"quote",
+	"invoice",
+]);
 
 /** The day's records first, then what they link to, then recents; deduped and capped. */
-export function selectWorkingSet(input: WorkingSetInput, limit = WORKING_SET_LIMIT): RecordRef[] {
+export function selectWorkingSet(
+	input: WorkingSetInput,
+	limit = WORKING_SET_LIMIT,
+): RecordRef[] {
 	const refs: RecordRef[] = [];
 	const seen = new Set<string>();
 	const add = (kind: RecordKind, id: string | undefined) => {

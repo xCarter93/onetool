@@ -1,8 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { useRoleAccess } from "@/hooks/use-role-access";
 
@@ -34,7 +34,10 @@ export function PremiumGate({ children }: { children: ReactNode }) {
 						Only organization administrators can create and edit automations.
 					</p>
 					<div className="mt-6 flex justify-center gap-3">
-						<Button variant="outline" onClick={() => router.push("/automations")}>
+						<Button
+							variant="outline"
+							onClick={() => router.push("/automations")}
+						>
 							Back
 						</Button>
 					</div>

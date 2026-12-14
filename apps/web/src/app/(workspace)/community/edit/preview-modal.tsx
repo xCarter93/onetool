@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import { X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import {
 	CommunityPageView,
 	type CommunityPageViewData,
@@ -52,7 +52,7 @@ export function PreviewModal({ open, onOpenChange, data }: PreviewModalProps) {
 			const overlay = overlayRef.current;
 			if (!overlay) return;
 			const focusable = Array.from(
-				overlay.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+				overlay.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
 			).filter((el) => el.offsetWidth > 0 || el.offsetHeight > 0);
 			if (focusable.length === 0) return;
 			const first = focusable[0];
@@ -83,7 +83,9 @@ export function PreviewModal({ open, onOpenChange, data }: PreviewModalProps) {
 		>
 			{/* Header bar */}
 			<div className="sticky top-0 z-10 flex items-center justify-between px-4 py-3 bg-background border-b border-border/60 shadow-sm">
-				<h2 className="text-base font-semibold text-foreground">Page Preview</h2>
+				<h2 className="text-base font-semibold text-foreground">
+					Page Preview
+				</h2>
 				<button
 					ref={closeRef}
 					onClick={() => onOpenChange(false)}

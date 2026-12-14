@@ -1,10 +1,14 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo, type ReactNode } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
+import {
+	type ActionNodeConfig,
+	OBJECT_TYPE_LABELS,
+	type ValueRef,
+} from "../../lib/node-types";
 import { stepIdentity } from "../../lib/step-family";
-import { OBJECT_TYPE_LABELS, type ActionNodeConfig, type ValueRef } from "../../lib/node-types";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
@@ -20,7 +24,9 @@ function valueText(value: ValueRef | undefined): string | null {
 function targetLabel(action: Extract<Action, { target: unknown }>): string {
 	return action.target === "self"
 		? "this record"
-		: OBJECT_TYPE_LABELS[(action.target as { related: keyof typeof OBJECT_TYPE_LABELS }).related];
+		: OBJECT_TYPE_LABELS[
+				(action.target as { related: keyof typeof OBJECT_TYPE_LABELS }).related
+			];
 }
 
 function sentence(action: Action): ReactNode {
@@ -29,7 +35,8 @@ function sentence(action: Action): ReactNode {
 			return (
 				<>
 					Set <SummarySlot value={action.field || null} /> to{" "}
-					<SummarySlot value={valueText(action.value)} /> on {targetLabel(action)}
+					<SummarySlot value={valueText(action.value)} /> on{" "}
+					{targetLabel(action)}
 				</>
 			);
 		case "update_fields": {
@@ -39,7 +46,8 @@ function sentence(action: Action): ReactNode {
 				return (
 					<>
 						Set <SummarySlot value={row?.field || null} /> to{" "}
-						<SummarySlot value={row ? valueText(row.value) : null} /> on {targetLabel(action)}
+						<SummarySlot value={row ? valueText(row.value) : null} /> on{" "}
+						{targetLabel(action)}
 					</>
 				);
 			}
@@ -62,7 +70,9 @@ function sentence(action: Action): ReactNode {
 			return (
 				<>
 					Create a {label} with{" "}
-					<SummarySlot value={rows.length ? rows.map((r) => r.field).join(", ") : null} />
+					<SummarySlot
+						value={rows.length ? rows.map((r) => r.field).join(", ") : null}
+					/>
 					{action.linkToScope ? ", linked to the record in scope" : null}
 				</>
 			);
@@ -77,8 +87,8 @@ function sentence(action: Action): ReactNode {
 		case "send_team_message":
 			return (
 				<>
-					Post <SummarySlot value={action.title || null} /> to the team feed with message{" "}
-					<SummarySlot value={action.message || null} />
+					Post <SummarySlot value={action.title || null} /> to the team feed
+					with message <SummarySlot value={action.message || null} />
 				</>
 			);
 		case "send_email":
@@ -102,7 +112,9 @@ function sentence(action: Action): ReactNode {
 	}
 }
 
-function recipientLabel(recipient: Extract<Action, { type: "send_notification" }>["recipient"]): string {
+function recipientLabel(
+	recipient: Extract<Action, { type: "send_notification" }>["recipient"],
+): string {
 	if (recipient === "all_members") return "all members";
 	if (recipient === "org_admins") return "org admins";
 	if ("userId" in recipient) return "a member";
@@ -110,8 +122,12 @@ function recipientLabel(recipient: Extract<Action, { type: "send_notification" }
 }
 
 export const ActionNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as ActionNodeConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const config = (data as Record<string, unknown>)?.config as
+		| ActionNodeConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("action", config?.action.type);
 
 	return (

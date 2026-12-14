@@ -1,14 +1,14 @@
 "use client";
 
+import { MessageSquare } from "lucide-react";
 import { useState } from "react";
-import { MentionInput } from "./mention-input";
-import { MentionFeed } from "./mention-feed";
 import {
 	GlassCard,
-	GlassCardHeader,
 	GlassCardContent,
+	GlassCardHeader,
 } from "@/components/shared/glass-card";
-import { MessageSquare } from "lucide-react";
+import { MentionFeed } from "./mention-feed";
+import { MentionInput } from "./mention-input";
 
 interface MentionSectionProps {
 	entityType: "client" | "project" | "quote";
@@ -57,7 +57,11 @@ export function MentionSection({
 			</div>
 
 			<div key={refreshKey}>
-				<MentionFeed entityType={entityType} entityId={entityId} pageSize={pageSize} />
+				<MentionFeed
+					entityType={entityType}
+					entityId={entityId}
+					pageSize={pageSize}
+				/>
 			</div>
 		</div>
 	);
@@ -73,13 +77,8 @@ export function MentionSection({
 
 	return (
 		<GlassCard>
-			<GlassCardHeader>
-				{headerContent}
-			</GlassCardHeader>
-			<GlassCardContent className="space-y-6">
-				{bodyContent}
-			</GlassCardContent>
+			<GlassCardHeader>{headerContent}</GlassCardHeader>
+			<GlassCardContent className="space-y-6">{bodyContent}</GlassCardContent>
 		</GlassCard>
 	);
 }
-

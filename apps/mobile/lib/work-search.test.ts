@@ -2,24 +2,24 @@ import { describe, expect, it } from "vitest";
 import {
 	buildClientNameMap,
 	CHIP_ORDER,
+	type ClientInput,
 	formatTaskDate,
 	fromClientHit,
 	fromInvoiceHit,
 	fromProjectHit,
 	fromQuoteHit,
+	type InvoiceInput,
 	KIND_LABEL,
+	type ProjectInput,
 	pathForRecord,
+	type QuoteInput,
 	sortByRecency,
+	type TaskInput,
 	toClientRecord,
 	toInvoiceRecord,
 	toProjectRecord,
 	toQuoteRecord,
 	toTaskRecord,
-	type ClientInput,
-	type InvoiceInput,
-	type ProjectInput,
-	type QuoteInput,
-	type TaskInput,
 	type WorkChipKind,
 	type WorkRecord,
 } from "./work-search";
@@ -77,7 +77,7 @@ const task = (over: Partial<TaskInput> = {}): TaskInput => ({
 // (notably an undefined `updatedAt`, which real Convex docs never yield).
 const record = (
 	kind: WorkChipKind,
-	over: Partial<WorkRecord> & { id: string }
+	over: Partial<WorkRecord> & { id: string },
 ): WorkRecord =>
 	({
 		kind,
@@ -115,7 +115,7 @@ describe("chip vocabulary", () => {
 describe("list adapters", () => {
 	it("maps a client, preferring description over tags for the meta line", () => {
 		const r = toClientRecord(
-			client({ companyDescription: "Commercial grounds", tags: ["vip"] })
+			client({ companyDescription: "Commercial grounds", tags: ["vip"] }),
 		);
 		expect(r.kind).toBe("client");
 		expect(r.id).toBe("c1");
@@ -127,7 +127,7 @@ describe("list adapters", () => {
 
 	it("falls back client meta to tags, then to the creation date", () => {
 		expect(toClientRecord(client({ tags: ["vip", "retainer"] })).meta).toBe(
-			"vip · retainer"
+			"vip · retainer",
 		);
 		expect(toClientRecord(client()).meta).toMatch(/^Added /);
 	});
@@ -148,7 +148,7 @@ describe("list adapters", () => {
 
 	it("titles a quote by title, then number, then a literal", () => {
 		expect(toQuoteRecord(quote({ title: "Patio rebuild" })).title).toBe(
-			"Patio rebuild"
+			"Patio rebuild",
 		);
 		expect(toQuoteRecord(quote({ quoteNumber: "Q-14" })).title).toBe("Q-14");
 		expect(toQuoteRecord(quote()).title).toBe("Quote");
@@ -157,7 +157,7 @@ describe("list adapters", () => {
 	it("ranks quote recency approvedAt > sentAt > creation", () => {
 		expect(
 			toQuoteRecord(quote({ sentAt: T0 + DAY, approvedAt: T0 + 2 * DAY }))
-				.updatedAt
+				.updatedAt,
 		).toBe(T0 + 2 * DAY);
 		expect(toQuoteRecord(quote({ sentAt: T0 + DAY })).updatedAt).toBe(T0 + DAY);
 		expect(toQuoteRecord(quote()).updatedAt).toBe(T0);
@@ -172,29 +172,30 @@ describe("list adapters", () => {
 
 	it("displays a past-due sent invoice as overdue", () => {
 		expect(toInvoiceRecord(invoice(), { orgToday: T0 + 60 * DAY }).status).toBe(
-			"overdue"
+			"overdue",
 		);
 	});
 
 	it("leaves an invoice due TODAY alone", () => {
 		// The clock is the org's calendar day, so lateness starts the day AFTER
 		// the deadline — not at UTC midnight of the deadline itself.
-		expect(
-			toInvoiceRecord(invoice(), { orgToday: T0 + 30 * DAY }).status
-		).toBe("sent");
+		expect(toInvoiceRecord(invoice(), { orgToday: T0 + 30 * DAY }).status).toBe(
+			"sent",
+		);
 	});
 
 	it("leaves a not-yet-due sent invoice alone, and never re-flags paid", () => {
 		expect(toInvoiceRecord(invoice(), { orgToday: T0 }).status).toBe("sent");
 		expect(
-			toInvoiceRecord(invoice({ status: "paid" }), { orgToday: T0 + 60 * DAY }).status
+			toInvoiceRecord(invoice({ status: "paid" }), { orgToday: T0 + 60 * DAY })
+				.status,
 		).toBe("paid");
 	});
 
 	it("maps a task with its UTC day and optional start time", () => {
 		expect(toTaskRecord(task()).meta).toBe("Jul 1, 2026");
 		expect(toTaskRecord(task({ startTime: "14:00" })).meta).toBe(
-			"Jul 1, 2026 · 14:00"
+			"Jul 1, 2026 · 14:00",
 		);
 		expect(toTaskRecord(task()).status).toBe("pending");
 	});
@@ -219,7 +220,7 @@ describe("search-hit adapters", () => {
 				kind: "contact",
 				label: "Acme",
 				detail: "Jane Doe",
-			})
+			}),
 		).toMatchObject({ id: "c9", title: "Acme", meta: "Contact · Jane Doe" });
 		expect(
 			fromClientHit({
@@ -227,16 +228,16 @@ describe("search-hit adapters", () => {
 				kind: "property",
 				label: "Acme",
 				detail: "12 Elm St, Boston",
-			})
+			}),
 		).toMatchObject({ meta: "Property · 12 Elm St, Boston" });
 	});
 
 	it("maps project/quote/invoice hits with detail as the meta line", () => {
 		expect(
-			fromProjectHit({ projectId: "p9", label: "Deck", detail: "PRJ-9" })
+			fromProjectHit({ projectId: "p9", label: "Deck", detail: "PRJ-9" }),
 		).toMatchObject({ kind: "project", id: "p9", meta: "PRJ-9" });
 		expect(
-			fromQuoteHit({ quoteId: "q9", label: "Patio", detail: "Acme" })
+			fromQuoteHit({ quoteId: "q9", label: "Patio", detail: "Acme" }),
 		).toMatchObject({ kind: "quote", id: "q9", meta: "Acme" });
 		expect(fromInvoiceHit({ invoiceId: "i9", label: "INV-1" })).toMatchObject({
 			kind: "invoice",
@@ -269,13 +270,13 @@ describe("sortByRecency", () => {
 			sortByRecency([
 				record("client", { id: "a", updatedAt: undefined }),
 				record("client", { id: "b", updatedAt: undefined }),
-			]).map((r) => r.id)
+			]).map((r) => r.id),
 		).toEqual(["a", "b"]);
 		expect(
 			sortByRecency([
 				record("client", { id: "a", updatedAt: T0 }),
 				record("client", { id: "b", updatedAt: T0 }),
-			]).map((r) => r.id)
+			]).map((r) => r.id),
 		).toEqual(["a", "b"]);
 	});
 
@@ -299,7 +300,7 @@ describe("pathForRecord", () => {
 
 	it("routes a task to the form sheet, matching Today's agenda rows", () => {
 		expect(pathForRecord(record("task", { id: "t1" }))).toBe(
-			"/tasks/form?taskId=t1"
+			"/tasks/form?taskId=t1",
 		);
 	});
 });

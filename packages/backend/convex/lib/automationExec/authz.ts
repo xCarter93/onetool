@@ -1,14 +1,14 @@
-import type { PermissionObject } from "../permissionKeys";
+import type { Doc } from "../../_generated/dataModel";
 import type { UserMutationCtx, UserQueryCtx } from "../factories";
+import type { PermissionObject } from "../permissionKeys";
+import { collectRelationRefs } from "../relationRefs";
+import type { WorkflowNodeConfig } from "../workflowTypes";
 import {
-	triggerRecordObjectType,
 	type AutomationObjectType,
 	type AutomationTrigger,
 	type FormulaResource,
+	triggerRecordObjectType,
 } from "../workflowTypes";
-import type { WorkflowNodeConfig } from "../workflowTypes";
-import { collectRelationRefs } from "../relationRefs";
-import type { Doc } from "../../_generated/dataModel";
 
 /**
  * The shape `collectDefinitionObjectTypes` needs from a node. Deliberately
@@ -52,7 +52,7 @@ const AUTOMATION_PERMISSION_OBJECT: Record<
  * separately by validateWorkflowDefinition).
  */
 export function computeLoopBodyScopeTypes(
-	nodes: DefinitionNode[]
+	nodes: DefinitionNode[],
 ): Map<string, AutomationObjectType | undefined> {
 	const byId = new Map(nodes.map((n) => [n.id, n]));
 	const bodyScopeType = new Map<string, AutomationObjectType | undefined>();
@@ -92,7 +92,7 @@ export function computeLoopBodyScopeTypes(
 export function collectDefinitionObjectTypes(
 	trigger: AutomationTrigger,
 	nodes: DefinitionNode[],
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): { reads: Set<AutomationObjectType>; writes: Set<AutomationObjectType> } {
 	const reads = new Set<AutomationObjectType>();
 	const writes = new Set<AutomationObjectType>();
@@ -106,7 +106,7 @@ export function collectDefinitionObjectTypes(
 	const noteTarget = (
 		target: unknown,
 		nodeId: string,
-		into: Set<AutomationObjectType>
+		into: Set<AutomationObjectType>,
 	) => {
 		if (target && typeof target === "object" && "related" in target) {
 			const related = (target as { related: AutomationObjectType }).related;
@@ -200,12 +200,12 @@ export async function requireDefinitionObjectAccess(
 	// (`f1 = trigger.record.client.portalAccessId`), and the executor hydrates
 	// formula relation refs at run time. Omitting it makes the gate asymmetric —
 	// the same payload written inline is caught, via a formula is not.
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): Promise<void> {
 	const { reads, writes } = collectDefinitionObjectTypes(
 		trigger,
 		nodes,
-		formulas
+		formulas,
 	);
 
 	for (const type of writes) await gateObject(ctx, type, "modify");
@@ -218,7 +218,7 @@ export async function requireDefinitionObjectAccess(
 async function gateObject(
 	ctx: UserQueryCtx | UserMutationCtx,
 	type: AutomationObjectType,
-	level: "view" | "modify"
+	level: "view" | "modify",
 ): Promise<void> {
 	const permissionObject = AUTOMATION_PERMISSION_OBJECT[type];
 	if (!permissionObject) {
@@ -245,14 +245,14 @@ function storedDefinitionObjectTypes(automation: Doc<"workflowAutomations">): {
 	const combined = collectDefinitionObjectTypes(
 		automation.trigger as AutomationTrigger,
 		automation.nodes as DefinitionNode[],
-		automation.formulas
+		automation.formulas,
 	);
 	const snapshot = automation.publishedSnapshot;
 	if (snapshot) {
 		const fromSnapshot = collectDefinitionObjectTypes(
 			snapshot.trigger as AutomationTrigger,
 			snapshot.nodes as DefinitionNode[],
-			snapshot.formulas
+			snapshot.formulas,
 		);
 		for (const type of fromSnapshot.reads) combined.reads.add(type);
 		for (const type of fromSnapshot.writes) combined.writes.add(type);
@@ -269,7 +269,7 @@ function storedDefinitionObjectTypes(automation: Doc<"workflowAutomations">): {
  */
 export async function canReadExecutionDetail(
 	ctx: UserQueryCtx | UserMutationCtx,
-	automation: Doc<"workflowAutomations">
+	automation: Doc<"workflowAutomations">,
 ): Promise<boolean> {
 	const { reads, writes } = storedDefinitionObjectTypes(automation);
 	for (const type of new Set([...reads, ...writes])) {
@@ -284,7 +284,7 @@ export async function canReadExecutionDetail(
 /** Throwing form of {@link canReadExecutionDetail}. */
 export async function requireExecutionReadAccess(
 	ctx: UserQueryCtx | UserMutationCtx,
-	automation: Doc<"workflowAutomations">
+	automation: Doc<"workflowAutomations">,
 ): Promise<void> {
 	const { reads, writes } = storedDefinitionObjectTypes(automation);
 	for (const type of writes) await gateObject(ctx, type, "modify");

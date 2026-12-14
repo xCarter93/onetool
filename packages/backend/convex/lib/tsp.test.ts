@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { haversineMeters, solveStopOrder, type LatLng } from "./tsp";
+import { describe, expect, it } from "vitest";
+import { haversineMeters, type LatLng, solveStopOrder } from "./tsp";
 
 const p = (latitude: number, longitude: number): LatLng => ({
 	latitude,
@@ -10,7 +10,7 @@ function orderedLength(
 	start: LatLng,
 	stops: LatLng[],
 	order: number[],
-	roundTrip: boolean
+	roundTrip: boolean,
 ): number {
 	let total = 0;
 	let prev = start;
@@ -65,7 +65,7 @@ describe("solveStopOrder", () => {
 		const solved = solveStopOrder(p(0, 0), stops, false);
 		const worst = [0, 1, 2, 3, 4]; // 5,1,4,2,3 — zig-zag
 		expect(orderedLength(p(0, 0), stops, solved, false)).toBeLessThan(
-			orderedLength(p(0, 0), stops, worst, false)
+			orderedLength(p(0, 0), stops, worst, false),
 		);
 	});
 
@@ -82,12 +82,15 @@ describe("solveStopOrder", () => {
 		const permute = (arr: number[], cur: number[]) => {
 			if (arr.length === 0) perms.push(cur);
 			arr.forEach((x, i) =>
-				permute(arr.filter((_, j) => j !== i), [...cur, x])
+				permute(
+					arr.filter((_, j) => j !== i),
+					[...cur, x],
+				),
 			);
 		};
 		permute([0, 1, 2, 3], []);
 		const best = Math.min(
-			...perms.map((o) => orderedLength(start, stops, o, true))
+			...perms.map((o) => orderedLength(start, stops, o, true)),
 		);
 		expect(len).toBeCloseTo(best, 6);
 	});

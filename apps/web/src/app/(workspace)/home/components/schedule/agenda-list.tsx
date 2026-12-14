@@ -14,8 +14,8 @@ import { EventCard } from "./event-card";
 import {
 	FILTER_ITEMS,
 	matchesFilter,
-	sortEvents,
 	type ScheduleFilter,
+	sortEvents,
 } from "./schedule-data";
 
 export function AgendaList({

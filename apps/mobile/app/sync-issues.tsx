@@ -1,16 +1,27 @@
-import { useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CloudOff, X } from "lucide-react-native";
-import { fontFamily, radii, spacing, type, useTokens } from "@/lib/theme";
-import { Button } from "@/components/ui";
+import { useMemo, useState } from "react";
+import {
+	Alert,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CenteredModal } from "@/components/ipad/centered-modal";
-import { useDevice } from "@/lib/use-device";
+import { Button } from "@/components/ui";
+import type { StoredOp } from "@/lib/offline/db";
 import { useOffline } from "@/lib/offline/OfflineProvider";
 import { isOpen } from "@/lib/offline/queue";
-import { isPaymentOp, opStatusText, sortSyncIssues } from "@/lib/offline/sync-copy";
-import type { StoredOp } from "@/lib/offline/db";
+import {
+	isPaymentOp,
+	opStatusText,
+	sortSyncIssues,
+} from "@/lib/offline/sync-copy";
+import { fontFamily, radii, spacing, type, useTokens } from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 
 // Sync issues form-sheet — same chrome idiom as /org-switch and /notifications
 // (sheet options in app/_layout.tsx). Lists every open outbox op, most severe
@@ -47,7 +58,11 @@ export default function SyncIssuesSheet() {
 			`${op.display.title} will stop appearing in your sync issues. This does not send it to the server.`,
 			[
 				{ text: "Cancel", style: "cancel" },
-				{ text: "Mark handled", style: "destructive", onPress: () => void resolve(op.id) },
+				{
+					text: "Mark handled",
+					style: "destructive",
+					onPress: () => void resolve(op.id),
+				},
 			],
 		);
 	};
@@ -59,12 +74,16 @@ export default function SyncIssuesSheet() {
 					<CloudOff size={18} color={t.frostedInk} strokeWidth={2} />
 				</View>
 				<View style={styles.headerText}>
-					<Text style={[styles.title, { color: t.ink }]} accessibilityRole="header">
+					<Text
+						style={[styles.title, { color: t.ink }]}
+						accessibilityRole="header"
+					>
 						Sync issues
 					</Text>
 					{sorted.length > 0 ? (
 						<Text style={[styles.subtitle, { color: t.sub }]}>
-							{sorted.length} {sorted.length === 1 ? "item" : "items"} need attention
+							{sorted.length} {sorted.length === 1 ? "item" : "items"} need
+							attention
 						</Text>
 					) : null}
 				</View>
@@ -73,7 +92,10 @@ export default function SyncIssuesSheet() {
 					hitSlop={8}
 					accessibilityRole="button"
 					accessibilityLabel="Close"
-					style={({ pressed }) => [styles.headerBtn, pressed && { backgroundColor: t.secondary }]}
+					style={({ pressed }) => [
+						styles.headerBtn,
+						pressed && { backgroundColor: t.secondary },
+					]}
 				>
 					<X size={20} color={t.sub} strokeWidth={2} />
 				</Pressable>
@@ -81,7 +103,9 @@ export default function SyncIssuesSheet() {
 
 			{sorted.length === 0 ? (
 				<View style={styles.empty}>
-					<Text style={[styles.emptyTitle, { color: t.ink }]}>Nothing needs your attention</Text>
+					<Text style={[styles.emptyTitle, { color: t.ink }]}>
+						Nothing needs your attention
+					</Text>
 					<Text style={[styles.emptySub, { color: t.sub }]}>
 						Everything on this phone has synced.
 					</Text>
@@ -89,36 +113,60 @@ export default function SyncIssuesSheet() {
 			) : (
 				<ScrollView
 					style={styles.list}
-					contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacing.lg }]}
+					contentContainerStyle={[
+						styles.listContent,
+						{ paddingBottom: insets.bottom + spacing.lg },
+					]}
 				>
 					{sorted.map((op, index) => {
 						const status = opStatusText(op, now);
 						const payment = isPaymentOp(op);
-						const needsConfirm = op.status === "pending" && !op.replayConfirmed && status.tone === "warning";
-						const showRetry = op.status === "failed" || op.status === "conflict";
+						const needsConfirm =
+							op.status === "pending" &&
+							!op.replayConfirmed &&
+							status.tone === "warning";
+						const showRetry =
+							op.status === "failed" || op.status === "conflict";
 						return (
 							<View
 								key={op.id}
 								style={[
 									styles.row,
-									{ borderTopColor: t.lineSoft, borderTopWidth: index === 0 ? 0 : 1 },
+									{
+										borderTopColor: t.lineSoft,
+										borderTopWidth: index === 0 ? 0 : 1,
+									},
 								]}
 							>
-								{payment && (op.status === "conflict" || op.status === "failed") ? (
-									<Text style={[styles.paymentFlag, { color: t.danger }]}>PAYMENT — NEEDS ATTENTION</Text>
+								{payment &&
+								(op.status === "conflict" || op.status === "failed") ? (
+									<Text style={[styles.paymentFlag, { color: t.danger }]}>
+										PAYMENT — NEEDS ATTENTION
+									</Text>
 								) : null}
-								<Text style={[styles.rowTitle, { color: t.ink }]}>{op.display.title}</Text>
+								<Text style={[styles.rowTitle, { color: t.ink }]}>
+									{op.display.title}
+								</Text>
 								{op.display.detail ? (
-									<Text style={[styles.rowDetail, { color: t.sub }]}>{op.display.detail}</Text>
+									<Text style={[styles.rowDetail, { color: t.sub }]}>
+										{op.display.detail}
+									</Text>
 								) : null}
-								<Text style={[styles.rowStatus, { color: t[status.tone] }]}>{status.text}</Text>
+								<Text style={[styles.rowStatus, { color: t[status.tone] }]}>
+									{status.text}
+								</Text>
 								<Text style={[styles.rowMeta, { color: t.faint }]}>
 									Captured {new Date(op.capturedAt).toLocaleString()}
 								</Text>
 								{(showRetry || needsConfirm) && (
 									<View style={styles.actions}>
 										{showRetry ? (
-											<Button title="Retry" size="sm" variant="solid" onPress={() => void retry(op.id)} />
+											<Button
+												title="Retry"
+												size="sm"
+												variant="solid"
+												onPress={() => void retry(op.id)}
+											/>
 										) : null}
 										{needsConfirm ? (
 											<Button
@@ -149,13 +197,20 @@ export default function SyncIssuesSheet() {
 	if (device === "ipad") {
 		return (
 			<CenteredModal onScrimPress={() => router.back()} maxHeight="86%">
-				<View style={[styles.padCard, { backgroundColor: t.card }]}>{content}</View>
+				<View style={[styles.padCard, { backgroundColor: t.card }]}>
+					{content}
+				</View>
 			</CenteredModal>
 		);
 	}
 
 	return (
-		<View style={[styles.container, { backgroundColor: t.card, paddingBottom: insets.bottom }]}>
+		<View
+			style={[
+				styles.container,
+				{ backgroundColor: t.card, paddingBottom: insets.bottom },
+			]}
+		>
 			<View style={[styles.grabber, { backgroundColor: t.border }]} />
 			{content}
 		</View>

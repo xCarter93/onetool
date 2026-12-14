@@ -33,7 +33,7 @@ export interface SignatureDisplay {
 }
 
 export function getSignatureDisplay(
-	doc: SignatureDisplaySource
+	doc: SignatureDisplaySource,
 ): SignatureDisplay {
 	const { boldsign } = doc;
 	const isDraft = boldsign.status === "Draft";

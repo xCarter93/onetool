@@ -1,28 +1,28 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-	CheckCircleIcon,
-	UserIcon,
 	BriefcaseIcon,
-	DocumentTextIcon,
-	CurrencyDollarIcon,
-	ClipboardDocumentListIcon,
 	BuildingOfficeIcon,
-	UserGroupIcon,
+	CheckCircleIcon,
+	ClipboardDocumentListIcon,
+	CurrencyDollarIcon,
+	DocumentTextIcon,
 	EnvelopeIcon,
 	ShieldCheckIcon,
+	UserGroupIcon,
+	UserIcon,
 } from "@heroicons/react/24/solid";
 import { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import {
-	TimelineItem,
-	TimelineIndicator,
-	TimelineSeparator,
-	TimelineContent,
-} from "@/components/reui/timeline";
 import { StatusBadge } from "@/components/domain/status-badge";
+import {
+	TimelineContent,
+	TimelineIndicator,
+	TimelineItem,
+	TimelineSeparator,
+} from "@/components/reui/timeline";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { formatCurrency } from "@/lib/money";
 import ActivityChangesTooltip, {
 	type FieldChange,
 } from "./activity-changes-tooltip";
-import { formatCurrency } from "@/lib/money";
 
 // Real activity data from Convex
 export interface ActivityWithUser extends Doc<"activities"> {
@@ -188,7 +188,7 @@ function getInitials(name: string): string {
 
 // Helper function to check if activity is from Convex
 function isConvexActivity(
-	activity: ActivityItemType
+	activity: ActivityItemType,
 ): activity is ActivityWithUser {
 	return "activityType" in activity && "user" in activity;
 }
@@ -245,7 +245,7 @@ function getActivityStyle(activityType: string): {
 				: activityType === "project_completed"
 					? BriefcaseIcon
 					: activityType === "task_completed" ||
-						  activityType === "route_completed"
+							activityType === "route_completed"
 						? ClipboardDocumentListIcon
 						: DocumentTextIcon;
 		return {
@@ -490,7 +490,10 @@ function getActivityRenderParts(activity: ActivityItemType) {
 			</AvatarFallback>
 		</Avatar>
 	) : isSuccess ? (
-		<CheckCircleIcon aria-hidden="true" className="size-4 text-success-foreground" />
+		<CheckCircleIcon
+			aria-hidden="true"
+			className="size-4 text-success-foreground"
+		/>
 	) : style.icon ? (
 		<style.icon
 			aria-hidden="true"
@@ -534,9 +537,7 @@ function getActivityRenderParts(activity: ActivityItemType) {
 					return (
 						<ActivityChangesTooltip changes={changes}>
 							<p className="text-sm text-muted-foreground leading-snug min-w-0 cursor-help border-b border-dashed border-muted-foreground/30">
-								<span className="font-medium text-foreground">
-									{userName}
-								</span>{" "}
+								<span className="font-medium text-foreground">{userName}</span>{" "}
 								{describeEvent(activity)}
 							</p>
 						</ActivityChangesTooltip>
@@ -598,7 +599,7 @@ export default function ActivityItem({ activity, isLast }: ActivityItemProps) {
 			<div
 				className={classNames(
 					isLast ? "h-6" : "-bottom-5",
-					"absolute left-0 top-0 flex w-8 justify-center"
+					"absolute left-0 top-0 flex w-8 justify-center",
 				)}
 			>
 				<div className="w-px bg-primary/15" />
@@ -608,7 +609,7 @@ export default function ActivityItem({ activity, isLast }: ActivityItemProps) {
 			<div
 				className={classNames(
 					"relative flex size-8 flex-none items-center justify-center rounded-full ring-4 ring-background",
-					indicatorClassName
+					indicatorClassName,
 				)}
 			>
 				{indicatorContent}
@@ -641,7 +642,7 @@ export function ActivityTimelineItem({
 				<span
 					className={classNames(
 						"flex size-full items-center justify-center rounded-full",
-						indicatorClassName
+						indicatorClassName,
 					)}
 				>
 					{indicatorContent}

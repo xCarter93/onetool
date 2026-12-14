@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // sendToClient schedules a fire-and-forget email action. The action short-
 // circuits on this sentinel before touching the Resend component (unregistered
@@ -51,7 +51,7 @@ describe("invoices.sendToClient", () => {
 					});
 				}
 				return { orgId, clientId, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
@@ -97,7 +97,7 @@ describe("invoices.sendToClient", () => {
 			return rows.filter(
 				(row) =>
 					row.name.includes("generateInvoicePdf") &&
-					row.state.kind === "pending"
+					row.state.kind === "pending",
 			);
 		});
 		expect(pending.length).toBe(1);
@@ -106,8 +106,8 @@ describe("invoices.sendToClient", () => {
 
 		const docs = await t.run(async (ctx) =>
 			(await ctx.db.query("documents").collect()).filter(
-				(d) => d.documentType === "invoice" && d.documentId === invoiceId
-			)
+				(d) => d.documentType === "invoice" && d.documentId === invoiceId,
+			),
 		);
 		expect(docs.length).toBe(1);
 	});
@@ -119,7 +119,7 @@ describe("invoices.sendToClient", () => {
 		});
 		await t.run(async (ctx) => {
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-existing"], { type: "application/pdf" })
+				new Blob(["%PDF-existing"], { type: "application/pdf" }),
 			);
 			await ctx.db.insert("documents", {
 				orgId,
@@ -150,7 +150,9 @@ describe("invoices.sendToClient", () => {
 			contactEmail: "client@example.com",
 		});
 		await t.run(async (ctx) => {
-			const storageId = await ctx.storage.store(new Blob(["%PDF-pre-issue"], { type: "application/pdf" }));
+			const storageId = await ctx.storage.store(
+				new Blob(["%PDF-pre-issue"], { type: "application/pdf" }),
+			);
 			await ctx.db.insert("documents", {
 				orgId,
 				documentType: "invoice",
@@ -174,12 +176,24 @@ describe("invoices.sendToClient", () => {
 		await asUser.mutation(api.invoices.sendToClient, { id: invoiceId });
 
 		const { payments, pendingPdfRenders } = await t.run(async (ctx) => ({
-			payments: await ctx.db.query("payments").withIndex("by_invoice_sort", (q) => q.eq("invoiceId", invoiceId)).collect(),
-			pendingPdfRenders: (await ctx.db.system.query("_scheduled_functions").collect()).filter(
-				(row) => row.name.includes("generateInvoicePdf") && row.state.kind === "pending"
+			payments: await ctx.db
+				.query("payments")
+				.withIndex("by_invoice_sort", (q) => q.eq("invoiceId", invoiceId))
+				.collect(),
+			pendingPdfRenders: (
+				await ctx.db.system.query("_scheduled_functions").collect()
+			).filter(
+				(row) =>
+					row.name.includes("generateInvoicePdf") &&
+					row.state.kind === "pending",
 			),
 		}));
-		expect(payments.map(({ paymentAmount, sortOrder }) => ({ paymentAmount, sortOrder }))).toEqual([
+		expect(
+			payments.map(({ paymentAmount, sortOrder }) => ({
+				paymentAmount,
+				sortOrder,
+			})),
+		).toEqual([
 			{ paymentAmount: 400, sortOrder: 0 },
 			{ paymentAmount: 600, sortOrder: 1 },
 		]);
@@ -196,7 +210,7 @@ describe("invoices.sendToClient", () => {
 		// editable, so this state arises without any revert.
 		await t.run(async (ctx) => {
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-stale"], { type: "application/pdf" })
+				new Blob(["%PDF-stale"], { type: "application/pdf" }),
 			);
 			await ctx.db.insert("documents", {
 				orgId,
@@ -258,7 +272,7 @@ describe("invoices.sendToClient", () => {
 		});
 
 		await expect(
-			asUser.mutation(api.invoices.sendToClient, { id: invoiceId })
+			asUser.mutation(api.invoices.sendToClient, { id: invoiceId }),
 		).rejects.toThrow(/email/i);
 	});
 
@@ -275,7 +289,7 @@ describe("invoices.sendToClient", () => {
 					id: invoiceId,
 					mode: "custom",
 					html: "<p>Custom invoice message</p>",
-				})
+				}),
 			).rejects.toThrow(/Portal links aren't configured/);
 
 			const invoice = await asUser.query(api.invoices.get, { id: invoiceId });
@@ -307,8 +321,8 @@ describe("invoices.sendToClient", () => {
 
 		const after = await t.run(async (ctx) =>
 			(await ctx.db.query("payments").collect()).filter(
-				(p) => p.invoiceId === invoiceId
-			)
+				(p) => p.invoiceId === invoiceId,
+			),
 		);
 		expect(after.length).toBe(1);
 		expect(after[0]!.paymentAmount).toBe(1000);
@@ -346,8 +360,8 @@ describe("invoices.sendToClient", () => {
 
 		const rows = await t.run(async (ctx) =>
 			(await ctx.db.query("payments").collect()).filter(
-				(p) => p.invoiceId === invoiceId
-			)
+				(p) => p.invoiceId === invoiceId,
+			),
 		);
 		expect(rows.length).toBe(1);
 		expect(rows[0]!.description).toBe("Deposit");
@@ -361,7 +375,7 @@ describe("invoices.sendToClient", () => {
 		});
 
 		await expect(
-			asUser.mutation(api.invoices.sendToClient, { id: invoiceId })
+			asUser.mutation(api.invoices.sendToClient, { id: invoiceId }),
 		).rejects.toThrow(/paid/i);
 	});
 });

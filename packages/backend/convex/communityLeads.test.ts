@@ -1,9 +1,13 @@
 import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import { addMemberToOrg, createTestIdentity, createTestOrg } from "./test.helpers";
 import { Id } from "./_generated/dataModel";
+import {
+	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /** Stands in for the IP hash the Next.js route derives and attests. */
 const TEST_IP_HASH = "test-community-ip-hash";
@@ -24,7 +28,7 @@ describe("Community leads", () => {
 			message?: string;
 			service?: string;
 			website?: string;
-		}
+		},
 	) {
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		await asUser.mutation(api.communityPages.upsert, {
@@ -33,11 +37,17 @@ describe("Community leads", () => {
 			draftServiceTags: ["Lawn Care"],
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH, slug, ...submission });
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
+			slug,
+			...submission,
+		});
 	}
 
 	beforeEach(async () => {
@@ -107,7 +117,8 @@ describe("Community leads", () => {
 			name: "First Person",
 			email: "first@example.com",
 		});
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "lead-filter-test",
 			name: "Second Person",
 			email: "second@example.com",
@@ -122,7 +133,9 @@ describe("Community leads", () => {
 			status: "contacted",
 		});
 
-		const newOnly = await asUser.query(api.communityLeads.list, { status: "new" });
+		const newOnly = await asUser.query(api.communityLeads.list, {
+			status: "new",
+		});
 		expect(newOnly.leads).toHaveLength(1);
 		expect(newOnly.leads[0].name).toBe("Second Person");
 		// Counts describe the whole inbox, not the filtered slice.
@@ -181,11 +194,17 @@ describe("Community leads", () => {
 		const before = await asUser.query(api.communityLeads.list, {});
 		const leadId = before.leads[0]._id;
 
-		const first = await asUser.mutation(api.communityLeads.promoteToClient, { leadId });
-		const second = await asUser.mutation(api.communityLeads.promoteToClient, { leadId });
+		const first = await asUser.mutation(api.communityLeads.promoteToClient, {
+			leadId,
+		});
+		const second = await asUser.mutation(api.communityLeads.promoteToClient, {
+			leadId,
+		});
 
 		expect(second).toBe(first);
-		const clients = await t.run(async (ctx) => ctx.db.query("clients").collect());
+		const clients = await t.run(async (ctx) =>
+			ctx.db.query("clients").collect(),
+		);
 		expect(clients).toHaveLength(1);
 	});
 
@@ -196,13 +215,14 @@ describe("Community leads", () => {
 		});
 
 		const asAdmin = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
-		const leadId = (await asAdmin.query(api.communityLeads.list, {})).leads[0]._id;
+		const leadId = (await asAdmin.query(api.communityLeads.list, {})).leads[0]
+			._id;
 
 		const member = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, orgId, { clerkUserId: "member_leads_rbac" })
+			addMemberToOrg(ctx, orgId, { clerkUserId: "member_leads_rbac" }),
 		);
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, clerkOrgId)
+			createTestIdentity(member.clerkUserId, clerkOrgId),
 		);
 
 		await expect(asMember.query(api.communityLeads.list, {})).rejects.toThrow();
@@ -210,10 +230,10 @@ describe("Community leads", () => {
 			asMember.mutation(api.communityLeads.updateStatus, {
 				leadId,
 				status: "contacted",
-			})
+			}),
 		).rejects.toThrow();
 		await expect(
-			asMember.mutation(api.communityLeads.promoteToClient, { leadId })
+			asMember.mutation(api.communityLeads.promoteToClient, { leadId }),
 		).rejects.toThrow();
 	});
 });
@@ -230,7 +250,9 @@ describe("Community analytics", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
@@ -246,18 +268,21 @@ describe("Community analytics", () => {
 	it("recordView buckets repeat views into one day row", async () => {
 		await publishPage("views-bucket-test");
 
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-bucket-test",
 		});
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-bucket-test",
 		});
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-bucket-test",
 		});
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].count).toBe(3);
@@ -278,13 +303,17 @@ describe("Community analytics", () => {
 			isPublic: false,
 		});
 
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-draft-test",
 		});
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH, slug: "no-such-page" });
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
+			slug: "no-such-page",
+		});
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(0);
 	});
@@ -293,18 +322,20 @@ describe("Community analytics", () => {
 		await publishPage("views-owner-test");
 
 		// The beacon route passes the signed-in viewer's active Clerk org.
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-owner-test",
 			viewerClerkOrgId: clerkOrgId,
 		});
 		// A signed-in user from some other org is a real visitor.
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-owner-test",
 			viewerClerkOrgId: "org_somebody_else",
 		});
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].count).toBe(1);
@@ -313,7 +344,8 @@ describe("Community analytics", () => {
 	it("classifies view sources and ranks them in the dashboard", async () => {
 		await publishPage("views-sources-test");
 		const record = (extra: { src?: string; referrer?: string }) =>
-			t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+			t.mutation(internal.communityAnalytics.recordView, {
+				ipHash: TEST_IP_HASH,
 				slug: "views-sources-test",
 				...extra,
 			});
@@ -328,7 +360,7 @@ describe("Community analytics", () => {
 		await record({});
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(6);
 
@@ -349,14 +381,15 @@ describe("Community analytics", () => {
 
 	it("rows from before channels existed read as direct", async () => {
 		await publishPage("views-legacy-test");
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-legacy-test",
 			src: "qr",
 		});
 		// A pre-P5b row: same page and day, no source field at all.
 		await t.run(async (ctx) => {
 			const page = (await ctx.db.query("communityPages").collect()).find(
-				(row) => row.slug === "views-legacy-test"
+				(row) => row.slug === "views-legacy-test",
 			);
 			await ctx.db.insert("communityPageViews", {
 				orgId: page!.orgId,
@@ -388,18 +421,19 @@ describe("Community analytics", () => {
 		try {
 			// 01:00 UTC is 9pm the previous evening in New York.
 			vi.setSystemTime(new Date("2026-08-10T01:00:00.000Z"));
-			await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+			await t.mutation(internal.communityAnalytics.recordView, {
+				ipHash: TEST_IP_HASH,
 				slug: "views-timezone-test",
 			});
 
 			const rows = await t.run(async (ctx) =>
-				ctx.db.query("communityPageViews").collect()
+				ctx.db.query("communityPageViews").collect(),
 			);
 			expect(rows).toHaveLength(1);
 			expect(rows[0].day).toBe("2026-08-09");
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const stats = await asUser.query(api.communityAnalytics.dashboard, {
 				days: 7,
@@ -416,13 +450,16 @@ describe("Community analytics", () => {
 
 	it("dashboard divides requests by views and counts what is waiting", async () => {
 		await publishPage("views-conversion-test");
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-conversion-test",
 		});
-		await t.mutation(internal.communityAnalytics.recordView, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityAnalytics.recordView, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-conversion-test",
 		});
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-conversion-test",
 			name: "Converting Visitor",
 			email: "converting@example.com",
@@ -443,14 +480,16 @@ describe("Community analytics", () => {
 
 	it("first response time is stamped once, on the move off new", async () => {
 		await publishPage("views-response-test");
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "views-response-test",
 			name: "Waiting Person",
 			email: "waiting@example.com",
 		});
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
-		const leadId = (await asUser.query(api.communityLeads.list, {})).leads[0]._id;
+		const leadId = (await asUser.query(api.communityLeads.list, {})).leads[0]
+			._id;
 
 		await asUser.mutation(api.communityLeads.updateStatus, {
 			leadId,
@@ -491,7 +530,9 @@ describe("Community public write endpoints", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
@@ -544,7 +585,7 @@ describe("Community public write endpoints", () => {
 
 		expect(res.status).toBe(401);
 		const leads = await t.run(async (ctx) =>
-			ctx.db.query("communityLeads").collect()
+			ctx.db.query("communityLeads").collect(),
 		);
 		expect(leads).toHaveLength(0);
 	});
@@ -560,12 +601,12 @@ describe("Community public write endpoints", () => {
 				email: "bot@example.com",
 				ipHash: "forged-hash",
 			},
-			"not-the-secret"
+			"not-the-secret",
 		);
 
 		expect(res.status).toBe(401);
 		const leads = await t.run(async (ctx) =>
-			ctx.db.query("communityLeads").collect()
+			ctx.db.query("communityLeads").collect(),
 		);
 		expect(leads).toHaveLength(0);
 	});
@@ -581,12 +622,12 @@ describe("Community public write endpoints", () => {
 				email: "real@example.com",
 				ipHash: "server-derived-hash",
 			},
-			SECRET
+			SECRET,
 		);
 
 		expect(res.status).toBe(200);
 		const leads = await t.run(async (ctx) =>
-			ctx.db.query("communityLeads").collect()
+			ctx.db.query("communityLeads").collect(),
 		);
 		expect(leads).toHaveLength(1);
 		expect(leads[0].email).toBe("real@example.com");
@@ -602,7 +643,7 @@ describe("Community public write endpoints", () => {
 
 		expect(res.status).toBe(401);
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(0);
 	});
@@ -613,12 +654,12 @@ describe("Community public write endpoints", () => {
 		const res = await post(
 			"/community/view",
 			{ slug: "gate-view-ok-test", ipHash: "server-derived-hash" },
-			SECRET
+			SECRET,
 		);
 
 		expect(res.status).toBe(200);
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].count).toBe(1);
@@ -632,12 +673,12 @@ describe("Community public write endpoints", () => {
 		const res = await post(
 			"/community/view",
 			{ slug: "gate-fallback-test", ipHash: "server-derived-hash" },
-			"portal-fallback-secret"
+			"portal-fallback-secret",
 		);
 
 		expect(res.status).toBe(200);
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("communityPageViews").collect()
+			ctx.db.query("communityPageViews").collect(),
 		);
 		expect(rows).toHaveLength(1);
 	});
@@ -650,7 +691,7 @@ describe("Community public write endpoints", () => {
 		const res = await post(
 			"/community/view",
 			{ slug: "gate-unconfigured-test", ipHash: "server-derived-hash" },
-			""
+			"",
 		);
 
 		expect(res.status).toBe(401);

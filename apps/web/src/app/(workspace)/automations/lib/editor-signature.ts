@@ -1,4 +1,8 @@
-import type { FormulaResource, TriggerConfig, WorkflowNode } from "./node-types";
+import type {
+	FormulaResource,
+	TriggerConfig,
+	WorkflowNode,
+} from "./node-types";
 
 /**
  * Content signatures for the editor's dirty / needs-publish state.
@@ -22,8 +26,8 @@ function stableStringify(value: unknown): string {
 	const entries = keys.map(
 		(k) =>
 			`${JSON.stringify(k)}:${stableStringify(
-				(value as Record<string, unknown>)[k]
-			)}`
+				(value as Record<string, unknown>)[k],
+			)}`,
 	);
 	return `{${entries.join(",")}}`;
 }
@@ -40,7 +44,7 @@ type DefinitionNode = Pick<
 export function definitionSignature(
 	trigger: TriggerConfig | null | undefined,
 	nodes: DefinitionNode[],
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): string {
 	return stableStringify({
 		trigger: trigger ?? null,

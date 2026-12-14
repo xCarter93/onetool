@@ -84,9 +84,7 @@ export function routeLineFeature(encoded: string): RouteLineFeature {
 }
 
 /** Bounding box for Camera.fitBounds; null when there are no coordinates. */
-export function boundsFor(
-	coords: LngLat[],
-): { ne: LngLat; sw: LngLat } | null {
+export function boundsFor(coords: LngLat[]): { ne: LngLat; sw: LngLat } | null {
 	if (coords.length === 0) return null;
 	let minLng = Infinity;
 	let minLat = Infinity;
@@ -116,7 +114,10 @@ export function nextPendingStop(stops: RouteStop[]): RouteStop | null {
 }
 
 /** Run progress: skipped counts as done — the run moved past that stop. */
-export function runProgress(stops: RouteStop[]): { done: number; total: number } {
+export function runProgress(stops: RouteStop[]): {
+	done: number;
+	total: number;
+} {
 	const done = stops.filter(
 		(s) => s.status === "visited" || s.status === "skipped",
 	).length;
@@ -236,7 +237,12 @@ export function googleMapsUrl(lat: number, lng: number): string {
 }
 
 /** Shape of a queued op this module needs — matches lib/offline/queue.ts's OutboxOp. */
-export type RouteOverlayOp = { id: number; chainKey: string; operation: string; args: unknown };
+export type RouteOverlayOp = {
+	id: number;
+	chainKey: string;
+	operation: string;
+	args: unknown;
+};
 
 export type RouteOverlay = {
 	/** Undefined = no queued start/finish for this route; defer to the server state. */
@@ -246,15 +252,25 @@ export type RouteOverlay = {
 	stopStatuses: QueuedStopStatus[];
 };
 
-export type StopRef = Pick<RouteStop, "propertyId" | "taskId" | "projectId" | "label" | "latitude" | "longitude">;
-type QueuedStopStatus = { order: number; stopRef?: StopRef; status: RouteStopStatus };
+export type StopRef = Pick<
+	RouteStop,
+	"propertyId" | "taskId" | "projectId" | "label" | "latitude" | "longitude"
+>;
+type QueuedStopStatus = {
+	order: number;
+	stopRef?: StopRef;
+	status: RouteStopStatus;
+};
 
 /**
  * Optimistic route/stop state from open outbox ops on one route's chain. Ops
  * apply in id order — a re-start after a queued finish (or vice versa) resolves
  * to whichever happened last, same as a stop status flipped twice offline.
  */
-export function routeOverlay(ops: RouteOverlayOp[], routeId: string): RouteOverlay {
+export function routeOverlay(
+	ops: RouteOverlayOp[],
+	routeId: string,
+): RouteOverlay {
 	const chainKey = `route:${routeId}`;
 	let started: boolean | undefined;
 	let completed: boolean | undefined;
@@ -286,10 +302,19 @@ function stopRefMatches(stop: RouteStop, ref: StopRef): boolean {
 }
 
 // Mirrors routes.setStopStatus: the stopRef follows a stop through a reorder; order breaks ties and covers ops without one.
-function queuedTargetOrder(stops: RouteStop[], queued: QueuedStopStatus): number | undefined {
-	if (!queued.stopRef) return stops.some((s) => s.order === queued.order) ? queued.order : undefined;
+function queuedTargetOrder(
+	stops: RouteStop[],
+	queued: QueuedStopStatus,
+): number | undefined {
+	if (!queued.stopRef)
+		return stops.some((s) => s.order === queued.order)
+			? queued.order
+			: undefined;
 	const matches = stops.filter((s) => stopRefMatches(s, queued.stopRef!));
-	const target = matches.length === 1 ? matches[0] : matches.find((s) => s.order === queued.order);
+	const target =
+		matches.length === 1
+			? matches[0]
+			: matches.find((s) => s.order === queued.order);
 	return target?.order;
 }
 
@@ -321,13 +346,13 @@ export function applyRouteOverlay<
 			overlay.started === undefined
 				? route.startedAt
 				: overlay.started
-					? route.startedAt ?? Date.now()
+					? (route.startedAt ?? Date.now())
 					: undefined,
 		completedAt:
 			overlay.completed === undefined
 				? route.completedAt
 				: overlay.completed
-					? route.completedAt ?? Date.now()
+					? (route.completedAt ?? Date.now())
 					: undefined,
 	};
 }

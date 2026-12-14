@@ -15,14 +15,7 @@
 // a usable payload and skips rendering <SignatureCard /> so we don't have to
 // simulate canvas drawing or font loading.
 
-import {
-	describe,
-	it,
-	expect,
-	vi,
-	beforeEach,
-	afterEach,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
 	cleanup,
@@ -215,9 +208,7 @@ describe("ApprovalRail", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: /Approve quote/i }));
 		await waitFor(() =>
-			expect(
-				screen.getByText(/Slow down a moment/i),
-			).toBeInTheDocument(),
+			expect(screen.getByText(/Slow down a moment/i)).toBeInTheDocument(),
 		);
 		expect(
 			screen.getByRole("button", { name: /Approve quote/i }),
@@ -285,7 +276,9 @@ describe("ApprovalRail", () => {
 		);
 		fireEvent.click(screen.getByRole("button", { name: /Approve quote/i }));
 		const alert = await screen.findByRole("alert");
-		expect(alert.textContent ?? "").toMatch(/no longer|already|reload|pending/i);
+		expect(alert.textContent ?? "").toMatch(
+			/no longer|already|reload|pending/i,
+		);
 	});
 
 	it("Test 10 (Gap 2): 500 / network error shows visible unknown-error banner", async () => {

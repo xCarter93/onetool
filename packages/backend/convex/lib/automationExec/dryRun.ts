@@ -1,77 +1,77 @@
 import { ConvexError } from "convex/values";
 import { Id } from "../../_generated/dataModel";
 import { MutationCtx } from "../../_generated/server";
+import { AUTOMATION_EMAIL_DAILY_CAP, rateLimiter } from "../../rateLimits";
 import {
 	evaluateConditionGroups,
 	interpolateTemplate,
-	resolveValueRef,
 	type RelatedRecords,
+	resolveValueRef,
 	type VariableScope,
 } from "../conditionEval";
-import { collectRelationRefs, type RelationRefs } from "../relationRefs";
-import {
-	FIELD_REGISTRY,
-	getFieldDefinition,
-	isCreatableObjectType,
-} from "../fieldRegistry";
 import {
 	entitlementsFromDocs,
 	isFeatureAllowed,
 	PLAN_LIMIT_ERROR_CODE,
 	requireMeter,
 } from "../entitlements";
-import { AUTOMATION_EMAIL_DAILY_CAP, rateLimiter } from "../../rateLimits";
-import { getMembership } from "../memberships";
 import {
-	MAX_LOOP_ITEM_ERRORS,
-	MAX_LOOP_ITERATIONS,
-	isFetchOnlyObjectType,
-	LOOP_FETCH_ONLY_ERROR,
+	FIELD_REGISTRY,
+	getFieldDefinition,
+	isCreatableObjectType,
+} from "../fieldRegistry";
+import { getMembership } from "../memberships";
+import { collectRelationRefs, type RelationRefs } from "../relationRefs";
+import {
 	type ActionTarget,
 	type AutomationAction,
-	type ValueRef,
 	type AutomationObjectType,
 	type ExecutedNode,
+	isFetchOnlyObjectType,
+	LOOP_FETCH_ONLY_ERROR,
 	type LoopSummary,
+	MAX_LOOP_ITEM_ERRORS,
+	MAX_LOOP_ITERATIONS,
+	type ValueRef,
 	type WorkflowNodeConfig,
 } from "../workflowTypes";
+import {
+	buildCreateRecordPayload,
+	checkCreateRecordPlanCap,
+	coerceFieldValue,
+	isValidStatus,
+	NO_SCOPE_RECORD_ERROR,
+	resolveClientInScope,
+	resolveEmailRecipients,
+	resolveMemberUserIds,
+	resolveRecordFieldUsers,
+	resolveTargetV2,
+	resolveTeamMessageMention,
+	resolveTeamMessageRecipients,
+	resolveTextValue,
+} from "./actions";
+import {
+	getObject,
+	hydrateRelations,
+	hydrateTriggerRelations,
+	runAdjustTimeNode,
+	runAggregateNode,
+	runFetchNode,
+	sampleRecordLabel,
+	WALK_SCAN_BUDGET,
+	withLazyRuleRelations,
+} from "./fetch";
 import type {
 	AutomationDoc,
 	AutomationNode,
-	ScopeRecord,
 	FetchOutput,
+	ScopeRecord,
 } from "./types";
 import {
-	WALK_SCAN_BUDGET,
-	runFetchNode,
-	runAggregateNode,
-	runAdjustTimeNode,
-	hydrateRelations,
-	hydrateTriggerRelations,
-	withLazyRuleRelations,
-	sampleRecordLabel,
-	getObject,
-} from "./fetch";
-import {
-	NO_SCOPE_RECORD_ERROR,
-	isValidStatus,
-	coerceFieldValue,
-	resolveTargetV2,
-	resolveTextValue,
-	checkCreateRecordPlanCap,
-	buildCreateRecordPayload,
-	resolveMemberUserIds,
-	resolveRecordFieldUsers,
-	resolveTeamMessageMention,
-	resolveTeamMessageRecipients,
-	resolveClientInScope,
-	resolveEmailRecipients,
-} from "./actions";
-import {
+	computeDelayResume,
 	MAX_EXECUTED_ENTRIES,
 	MAX_ITEM_ERROR_CHARS,
 	mergeContinuationFor,
-	computeDelayResume,
 } from "./walk";
 
 // ---------------------------------------------------------------------------
@@ -196,7 +196,7 @@ async function dryUpdateFieldsAction(
 	target: ActionTarget,
 	fields: Array<{ field: string; value: ValueRef }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: DryEnv
+	env: DryEnv,
 ): Promise<DryNodeResult> {
 	if (!scopeRecord) {
 		return { success: false, error: NO_SCOPE_RECORD_ERROR };
@@ -207,7 +207,7 @@ async function dryUpdateFieldsAction(
 		scopeRecord.type,
 		scopeRecord.id,
 		scopeRecord.record,
-		env.orgId
+		env.orgId,
 	);
 	if (!targetInfo) {
 		return {
@@ -252,7 +252,7 @@ async function dryUpdateFieldsAction(
 		const coerced = coerceFieldValue(
 			fieldDef,
 			raw,
-			env.scope.workflow?.tz ?? "UTC"
+			env.scope.workflow?.tz ?? "UTC",
 		);
 		if (!coerced.ok) {
 			return { success: false, error: coerced.error };
@@ -281,7 +281,7 @@ async function dryUpdateFieldsAction(
 			ctx,
 			targetInfo.type,
 			targetInfo.id,
-			env.orgId
+			env.orgId,
 		)) as Record<string, unknown> | null;
 		const alreadyDebited =
 			Boolean(record?.firstSentAt) || Boolean(record?.sentAt);
@@ -329,7 +329,7 @@ async function dryCreateRecordAction(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "create_record" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: DryEnv
+	env: DryEnv,
 ): Promise<DryNodeResult> {
 	const objectType = action.objectType;
 	if (!isCreatableObjectType(objectType)) {
@@ -347,7 +347,7 @@ async function dryCreateRecordAction(
 			ctx,
 			objectType,
 			built.payload,
-			env.orgId
+			env.orgId,
 		);
 		if (capError) return { success: false, error: capError };
 	}
@@ -371,7 +371,7 @@ async function dryExecuteAction(
 	ctx: MutationCtx,
 	action: AutomationAction,
 	scopeRecord: ScopeRecord | undefined,
-	env: DryEnv
+	env: DryEnv,
 ): Promise<DryNodeResult> {
 	switch (action.type) {
 		case "update_field":
@@ -381,7 +381,7 @@ async function dryExecuteAction(
 				action.target,
 				[{ field: action.field, value: action.value }],
 				scopeRecord,
-				env
+				env,
 			);
 		case "update_fields":
 			return dryUpdateFieldsAction(
@@ -389,18 +389,21 @@ async function dryExecuteAction(
 				action.target,
 				action.fields,
 				scopeRecord,
-				env
+				env,
 			);
 		case "create_task": {
 			const title = resolveTextValue(action.title, env.scope);
 			if (!title) {
-				return { success: false, error: "Task title resolved to an empty value" };
+				return {
+					success: false,
+					error: "Task title resolved to an empty value",
+				};
 			}
 			if (action.assigneeUserId) {
 				const membership = await getMembership(
 					ctx,
 					action.assigneeUserId as Id<"users">,
-					env.orgId
+					env.orgId,
 				);
 				if (!membership) {
 					return {
@@ -422,13 +425,21 @@ async function dryExecuteAction(
 			if (action.recipient === "org_admins") {
 				const ids = await resolveMemberUserIds(ctx, env.orgId, true);
 				if (ids.length === 0) {
-					return { success: true, skipped: true, output: { note: "No admins to notify" } };
+					return {
+						success: true,
+						skipped: true,
+						output: { note: "No admins to notify" },
+					};
 				}
 				count = ids.length;
 			} else if (action.recipient === "all_members") {
 				const ids = await resolveMemberUserIds(ctx, env.orgId, false);
 				if (ids.length === 0) {
-					return { success: true, skipped: true, output: { note: "No members to notify" } };
+					return {
+						success: true,
+						skipped: true,
+						output: { note: "No members to notify" },
+					};
 				}
 				count = ids.length;
 			} else if (typeof action.recipient === "string") {
@@ -445,7 +456,7 @@ async function dryExecuteAction(
 					target,
 					field,
 					scopeRecord,
-					env.orgId
+					env.orgId,
 				);
 				if (!res.resolved) {
 					return {
@@ -466,12 +477,13 @@ async function dryExecuteAction(
 				const membership = await getMembership(
 					ctx,
 					action.recipient.userId as Id<"users">,
-					env.orgId
+					env.orgId,
 				);
 				if (!membership) {
 					return {
 						success: false,
-						error: "Notification recipient is not a member of this organization",
+						error:
+							"Notification recipient is not a member of this organization",
 					};
 				}
 				count = 1;
@@ -522,7 +534,7 @@ async function dryExecuteAction(
 			const recipientIds = await resolveTeamMessageRecipients(
 				ctx,
 				action.recipients,
-				env.orgId
+				env.orgId,
 			);
 			// Mirror the real action: resolve target (default self) + mentions.
 			let post: {
@@ -537,7 +549,7 @@ async function dryExecuteAction(
 					scopeRecord.type,
 					scopeRecord.id,
 					scopeRecord.record,
-					env.orgId
+					env.orgId,
 				);
 				if (targetInfo) {
 					if (
@@ -552,14 +564,14 @@ async function dryExecuteAction(
 						action.mention,
 						targetInfo.type,
 						targetInfo.id,
-						env.orgId
+						env.orgId,
 					);
 				}
 			}
 			// Bell recipients = broadcast recipients ∪ resolved mentions (deduped),
 			// mirroring the production executor exactly.
 			const bellIds = Array.from(
-				new Set<Id<"users">>([...recipientIds, ...mentionIds])
+				new Set<Id<"users">>([...recipientIds, ...mentionIds]),
 			);
 			if (!post && bellIds.length === 0) {
 				return {
@@ -590,7 +602,7 @@ async function dryExecuteAction(
 			const creator = await ctx.db.get(env.createdBy);
 			const premium = isFeatureAllowed(
 				entitlementsFromDocs(org, creator).plan,
-				"automationEmails"
+				"automationEmails",
 			);
 			if (!premium) {
 				return {
@@ -605,10 +617,14 @@ async function dryExecuteAction(
 				action,
 				scopeRecord,
 				client,
-				env.orgId
+				env.orgId,
 			);
 			if (!resolved.ok) {
-				return { success: true, skipped: true, output: { note: resolved.reason } };
+				return {
+					success: true,
+					skipped: true,
+					output: { note: resolved.reason },
+				};
 			}
 			if (resolved.recipients.length === 0) {
 				return {
@@ -626,7 +642,10 @@ async function dryExecuteAction(
 			}
 			const bodyText = interpolateTemplate(action.body, env.scope).trim();
 			if (!bodyText) {
-				return { success: false, error: "Email body resolved to an empty value" };
+				return {
+					success: false,
+					error: "Email body resolved to an empty value",
+				};
 			}
 			// Peek — a preview must never consume the daily budget.
 			const cap = await rateLimiter.check(ctx, "automationEmailSends", {
@@ -670,7 +689,7 @@ async function dryExecuteAction(
  */
 function projectThroughRegistry(
 	record: Record<string, unknown>,
-	recordType: AutomationObjectType | undefined
+	recordType: AutomationObjectType | undefined,
 ): Record<string, unknown> {
 	if (!recordType) return {};
 	const allowed = new Set(FIELD_REGISTRY[recordType].map((f) => f.key));
@@ -689,7 +708,7 @@ async function dryExecuteNode(
 	ctx: MutationCtx,
 	node: AutomationNode,
 	scopeRecord: ScopeRecord | undefined,
-	env: DryEnv
+	env: DryEnv,
 ): Promise<DryNodeResult> {
 	const config = node.config;
 	if (config?.kind === "condition") {
@@ -721,7 +740,7 @@ async function dryExecuteNode(
 			config.groups,
 			record,
 			recordType,
-			related
+			related,
 		);
 		const conditionMet = evaluateConditionGroups(
 			config.logic,
@@ -729,7 +748,7 @@ async function dryExecuteNode(
 			record,
 			env.scope,
 			recordType,
-			related
+			related,
 		);
 		return {
 			success: true,
@@ -758,7 +777,7 @@ async function dryRunLoopNode(
 	ctx: MutationCtx,
 	env: DryEnv,
 	node: AutomationNode,
-	config: Extract<WorkflowNodeConfig, { kind: "loop" }>
+	config: Extract<WorkflowNodeConfig, { kind: "loop" }>,
 ): Promise<"chain_done" | "ended" | "failed"> {
 	const source = env.fetchOutputs[config.sourceNodeId];
 	if (!source) {
@@ -779,7 +798,7 @@ async function dryRunLoopNode(
 	const total = Math.min(
 		source.records.length,
 		config.maxIterations ?? MAX_LOOP_ITERATIONS,
-		MAX_LOOP_ITERATIONS
+		MAX_LOOP_ITERATIONS,
 	);
 	const sampled = Math.min(total, DRY_LOOP_SAMPLE);
 	if (source.truncated) env.dataTruncated = true;
@@ -840,7 +859,7 @@ async function dryRunLoopNode(
 							source.objectType,
 							item,
 							loopRelations,
-							env.relationCache
+							env.relationCache,
 						)
 					: undefined,
 			};
@@ -855,7 +874,7 @@ async function dryRunLoopNode(
 				env,
 				node.bodyStartNodeId,
 				itemScope,
-				true
+				true,
 			);
 
 			if (outcome === "failed") {
@@ -899,7 +918,7 @@ async function dryRunWalk(
 	env: DryEnv,
 	startNodeId: string | undefined,
 	scopeRecord: ScopeRecord | undefined,
-	inLoop: boolean
+	inLoop: boolean,
 ): Promise<DryWalkOutcome> {
 	let currentNodeId = startNodeId;
 	const visited = new Set<string>();
@@ -924,7 +943,11 @@ async function dryRunWalk(
 		if (config?.kind === "fetch_records") {
 			const fetched = await runFetchNode(ctx, env, node.id, config);
 			if (!fetched.ok) {
-				pushDry(env, { nodeId: node.id, result: "failed", error: fetched.error });
+				pushDry(env, {
+					nodeId: node.id,
+					result: "failed",
+					error: fetched.error,
+				});
 				return "failed";
 			}
 			if (fetched.output.truncated) env.dataTruncated = true;
@@ -1021,7 +1044,11 @@ async function dryRunWalk(
 			}
 			const resume = computeDelayResume(config, env.scope);
 			if (!resume.ok) {
-				pushDry(env, { nodeId: node.id, result: "failed", error: resume.error });
+				pushDry(env, {
+					nodeId: node.id,
+					result: "failed",
+					error: resume.error,
+				});
 				return "failed";
 			}
 			// Dry runs don't actually wait — record the intent and continue.
@@ -1092,7 +1119,7 @@ export async function buildDryPlan(
 	triggerObject: Record<string, unknown>,
 	eventOldValue: string | undefined,
 	eventNewValue: string | undefined,
-	globals: Pick<VariableScope, "workflow" | "org" | "user" | "run">
+	globals: Pick<VariableScope, "workflow" | "org" | "user" | "run">,
 ): Promise<{
 	plan: ExecutedNode[];
 	/** The walk stopped on a failure, rather than running past skipped items. */
@@ -1123,7 +1150,7 @@ export async function buildDryPlan(
 		relationRefs: collectRelationRefs(
 			automation.nodes,
 			automation.trigger,
-			automation.formulas
+			automation.formulas,
 		),
 		relationCache: new Map(),
 		nodeStartedAt: Date.now(),
@@ -1134,7 +1161,13 @@ export async function buildDryPlan(
 
 	let outcome: DryWalkOutcome = "chain_done";
 	if (automation.nodes.length > 0) {
-		outcome = await dryRunWalk(ctx, env, automation.nodes[0].id, scopeRecord, false);
+		outcome = await dryRunWalk(
+			ctx,
+			env,
+			automation.nodes[0].id,
+			scopeRecord,
+			false,
+		);
 	}
 	return {
 		plan: env.entries,

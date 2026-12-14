@@ -8,32 +8,33 @@
  * stays with its two existing writers (BoldSign, approval commit), so a
  * regenerate can never freeze the portal on a stale version.
  */
-import { internalQuery } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
+
 import { ConvexError, v } from "convex/values";
+import type { Doc, Id } from "./_generated/dataModel";
+import { internalQuery } from "./_generated/server";
+import { getCurrentUserOrgId } from "./lib/auth";
 import { projectInvoiceGroups } from "./lib/invoiceGroups";
+import { requireLevel } from "./lib/permissions";
 import { bindAgreementApprovalDocument } from "./lib/projectSeriesAgreements";
 import { quoteDocumentIsCurrent } from "./lib/quoteApprovalDocument";
-import type { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
-import { requireLevel } from "./lib/permissions";
 import {
 	attachQuoteDocumentSnapshot,
 	buildQuoteContentSnapshot,
 	loadCurrentQuoteContentSnapshot,
 	MAX_QUOTE_SNAPSHOT_LINES,
-	quoteContentSnapshotValidator,
 	quoteContentSnapshotsEqual,
+	quoteContentSnapshotValidator,
 } from "./lib/quoteContentSnapshot";
+import { internalMutation } from "./lib/triggers";
 
 async function primaryProperty(
 	ctx: { db: import("./_generated/server").QueryCtx["db"] },
-	clientId: Id<"clients">
+	clientId: Id<"clients">,
 ): Promise<Doc<"clientProperties"> | null> {
 	const primary = await ctx.db
 		.query("clientProperties")
 		.withIndex("by_primary", (q) =>
-			q.eq("clientId", clientId).eq("isPrimary", true)
+			q.eq("clientId", clientId).eq("isPrimary", true),
 		)
 		.first();
 	if (primary) return primary;
@@ -62,20 +63,36 @@ export const _getQuoteRenderData = internalQuery({
 		if (!client) throw new ConvexError({ code: "NOT_FOUND" });
 		const organization = await ctx.db.get(args.orgId);
 		const project = quote.projectId ? await ctx.db.get(quote.projectId) : null;
-		const projectProperty = project?.orgId === args.orgId && project.clientId === quote.clientId && project.propertyId
-			? await ctx.db.get(project.propertyId) : null;
-		const property = projectProperty?.orgId === args.orgId && projectProperty.clientId === quote.clientId
-			? projectProperty : client ? await primaryProperty(ctx, client._id) : null;
+		const projectProperty =
+			project?.orgId === args.orgId &&
+			project.clientId === quote.clientId &&
+			project.propertyId
+				? await ctx.db.get(project.propertyId)
+				: null;
+		const property =
+			projectProperty?.orgId === args.orgId &&
+			projectProperty.clientId === quote.clientId
+				? projectProperty
+				: client
+					? await primaryProperty(ctx, client._id)
+					: null;
 		const loadedCountersigner =
 			quote.requiresCountersignature && quote.countersignerId
 				? await ctx.db.get(quote.countersignerId)
 				: null;
 		const countersignerMembership = loadedCountersigner
-			? await ctx.db.query("organizationMemberships").withIndex("by_org_user", (q) => q.eq("orgId", args.orgId).eq("userId", loadedCountersigner._id)).first()
+			? await ctx.db
+					.query("organizationMemberships")
+					.withIndex("by_org_user", (q) =>
+						q.eq("orgId", args.orgId).eq("userId", loadedCountersigner._id),
+					)
+					.first()
 			: null;
 		const countersigner = countersignerMembership ? loadedCountersigner : null;
 		if (quote.requiresCountersignature && !countersigner)
-			throw new ConvexError("The configured countersigner is not a member of this organization");
+			throw new ConvexError(
+				"The configured countersigner is not a member of this organization",
+			);
 		return {
 			quote,
 			lineItems,
@@ -114,7 +131,15 @@ export const _getInvoiceRenderData = internalQuery({
 		const organization = await ctx.db.get(args.orgId);
 		const property = client ? await primaryProperty(ctx, client._id) : null;
 		const invoiceGroups = await projectInvoiceGroups(ctx, invoice);
-		return { invoice, lineItems, payments, client, organization, property, invoiceGroups };
+		return {
+			invoice,
+			lineItems,
+			payments,
+			client,
+			organization,
+			property,
+			invoiceGroups,
+		};
 	},
 });
 
@@ -137,21 +162,31 @@ export const _ensureQuotePdfAuth = internalQuery({
 		// flow pins this id into the audit row, and a revert→edit→resend cycle
 		// (or a validUntil extension) leaves the stored render behind the
 		// document the client is agreeing to. Stale ⇒ render fresh.
-		const currentSnapshot = await loadCurrentQuoteContentSnapshot(ctx, quote._id);
+		const currentSnapshot = await loadCurrentQuoteContentSnapshot(
+			ctx,
+			quote._id,
+		);
 		if (!currentSnapshot) throw new ConvexError({ code: "NOT_FOUND" });
 		const isCurrent = async (document: Doc<"documents"> | null) =>
-			document !== null && (await quoteDocumentIsCurrent(ctx, document, quote, currentSnapshot));
+			document !== null &&
+			(await quoteDocumentIsCurrent(ctx, document, quote, currentSnapshot));
 		// Pinned version wins (BoldSign flow); else newest row.
-		const pinned = quote.latestDocumentId ? await ctx.db.get(quote.latestDocumentId) : null;
-		if (await isCurrent(pinned)) return { orgId, existingDocumentId: pinned!._id };
+		const pinned = quote.latestDocumentId
+			? await ctx.db.get(quote.latestDocumentId)
+			: null;
+		if (await isCurrent(pinned))
+			return { orgId, existingDocumentId: pinned!._id };
 		const newest = await ctx.db
 			.query("documents")
 			.withIndex("by_document_version", (q) =>
-				q.eq("documentType", "quote").eq("documentId", args.quoteId)
+				q.eq("documentType", "quote").eq("documentId", args.quoteId),
 			)
 			.order("desc")
 			.first();
-		return { orgId, existingDocumentId: (await isCurrent(newest)) ? newest!._id : null };
+		return {
+			orgId,
+			existingDocumentId: (await isCurrent(newest)) ? newest!._id : null,
+		};
 	},
 });
 
@@ -173,12 +208,20 @@ export const _insertGeneratedDocument = internalMutation({
 		let quoteContentSnapshot = args.quoteContentSnapshot;
 		if (quoteContentSnapshot) {
 			if (args.documentType !== "quote")
-				throw new ConvexError("Quote content snapshots can only be attached to quote documents");
+				throw new ConvexError(
+					"Quote content snapshots can only be attached to quote documents",
+				);
 			const quote = await ctx.db.get(args.documentId as Id<"quotes">);
-			if (!quote || quote.orgId !== args.orgId) throw new ConvexError({ code: "NOT_FOUND" });
+			if (!quote || quote.orgId !== args.orgId)
+				throw new ConvexError({ code: "NOT_FOUND" });
 			const current = await loadCurrentQuoteContentSnapshot(ctx, quote._id);
-			if (!current || !quoteContentSnapshotsEqual(quoteContentSnapshot, current))
-				throw new ConvexError("Quote changed while the PDF was generated; generate it again");
+			if (
+				!current ||
+				!quoteContentSnapshotsEqual(quoteContentSnapshot, current)
+			)
+				throw new ConvexError(
+					"Quote changed while the PDF was generated; generate it again",
+				);
 			quoteContentSnapshot = current;
 		}
 		const newest = await ctx.db
@@ -186,11 +229,12 @@ export const _insertGeneratedDocument = internalMutation({
 			.withIndex("by_document_version", (q) =>
 				q
 					.eq("documentType", args.documentType)
-					.eq("documentId", args.documentId)
+					.eq("documentId", args.documentId),
 			)
 			.order("desc")
 			.first();
-		if (newest && newest.orgId !== args.orgId) throw new ConvexError({ code: "NOT_FOUND" });
+		if (newest && newest.orgId !== args.orgId)
+			throw new ConvexError({ code: "NOT_FOUND" });
 		const maxVersion = newest?.version ?? 0;
 		const id = await ctx.db.insert("documents", {
 			orgId: args.orgId,
@@ -202,9 +246,19 @@ export const _insertGeneratedDocument = internalMutation({
 		});
 		if (quoteContentSnapshot) {
 			const document = await ctx.db.get(id);
-			if (!document) throw new ConvexError("Generated quote document was not found");
-			await attachQuoteDocumentSnapshot(ctx, document, quoteContentSnapshot, "server");
-			await bindAgreementApprovalDocument(ctx, args.documentId as Id<"quotes">, id);
+			if (!document)
+				throw new ConvexError("Generated quote document was not found");
+			await attachQuoteDocumentSnapshot(
+				ctx,
+				document,
+				quoteContentSnapshot,
+				"server",
+			);
+			await bindAgreementApprovalDocument(
+				ctx,
+				args.documentId as Id<"quotes">,
+				id,
+			);
 		}
 		return { documentId: id, version: maxVersion + 1 };
 	},

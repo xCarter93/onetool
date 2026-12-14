@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
 	Combobox,
@@ -14,6 +13,7 @@ import {
 	ComboboxTrigger,
 } from "@/components/ui/combobox";
 import { TIMEZONES } from "@/lib/timezones";
+import { cn } from "@/lib/utils";
 
 export function TimezoneCombobox({
 	value,

@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
-import { Play, Loader2 } from "lucide-react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { Loader2, Play } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Popover,
@@ -52,7 +52,7 @@ export function ManualRunButton({
 	const startManualRun = useMutation(api.automationExecutor.startManualRun);
 	const sampleRecords = useQuery(
 		api.automationExecutor.getSampleRecords,
-		open && needsRecord ? { automationId } : "skip"
+		open && needsRecord ? { automationId } : "skip",
 	);
 	const records = useMemo(() => sampleRecords ?? [], [sampleRecords]);
 	// Query in flight (enabled but unresolved) — distinct from "resolved empty".
@@ -77,7 +77,7 @@ export function ManualRunButton({
 		} catch (error) {
 			toast.error(
 				"Couldn't start run",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		} finally {
 			setIsRunning(false);

@@ -13,11 +13,7 @@
  */
 
 export type StoredInvoiceStatus =
-	| "draft"
-	| "sent"
-	| "paid"
-	| "overdue"
-	| "cancelled";
+	"draft" | "sent" | "paid" | "overdue" | "cancelled";
 
 export interface DatedInvoice {
 	status: StoredInvoiceStatus;
@@ -36,7 +32,7 @@ export function isPastDue(dueDate: number, todayUtcMidnight: number): boolean {
  */
 export function deriveInvoiceStatus(
 	invoice: DatedInvoice,
-	todayUtcMidnight: number
+	todayUtcMidnight: number,
 ): StoredInvoiceStatus {
 	if (invoice.status === "sent" && isPastDue(invoice.dueDate, todayUtcMidnight))
 		return "overdue";

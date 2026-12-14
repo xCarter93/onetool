@@ -1,7 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
 import { convexTest } from "convex-test";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
 	createTestClient,
 	createTestIdentity,
@@ -10,6 +9,7 @@ import {
 	createTestProject,
 	createTestQuote,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("invoice group projections", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -71,7 +71,9 @@ describe("invoice group projections", () => {
 			const owner = await createTestOrg(ctx);
 			const clientId = await createTestClient(ctx, owner.orgId);
 			const projectId = await createTestProject(ctx, owner.orgId, clientId);
-			const invoiceId = await createTestInvoice(ctx, owner.orgId, clientId, { projectId });
+			const invoiceId = await createTestInvoice(ctx, owner.orgId, clientId, {
+				projectId,
+			});
 			const otherOrgId = await ctx.db.insert("organizations", {
 				clerkOrganizationId: "other-org",
 				name: "Other Org",
@@ -80,16 +82,24 @@ describe("invoice group projections", () => {
 			const otherClient = await createTestClient(ctx, otherOrgId);
 			const quoteId = await createTestQuote(ctx, otherOrgId, otherClient);
 			await ctx.db.insert("invoiceGroups", {
-				orgId: owner.orgId, invoiceId, sourceProjectId: projectId,
-				sourceQuoteId: quoteId, serviceDate: Date.UTC(2026, 8, 6),
-				subtotal: 100, discountAmount: 0, taxAmount: 0, total: 100, sortOrder: 0,
+				orgId: owner.orgId,
+				invoiceId,
+				sourceProjectId: projectId,
+				sourceQuoteId: quoteId,
+				serviceDate: Date.UTC(2026, 8, 6),
+				subtotal: 100,
+				discountAmount: 0,
+				taxAmount: 0,
+				total: 100,
+				sortOrder: 0,
 			});
 			return { ...owner, invoiceId };
 		});
-		await expect(t
-			.withIdentity(createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId))
-			.query(api.invoices.getGroups, { invoiceId: seeded.invoiceId }))
-			.rejects.toThrow("Invoice group source does not match");
+		await expect(
+			t
+				.withIdentity(createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId))
+				.query(api.invoices.getGroups, { invoiceId: seeded.invoiceId }),
+		).rejects.toThrow("Invoice group source does not match");
 	});
 
 	it("blocks global pricing edits that would desynchronize visit snapshots", async () => {
@@ -97,21 +107,33 @@ describe("invoice group projections", () => {
 			const org = await createTestOrg(ctx);
 			const clientId = await createTestClient(ctx, org.orgId);
 			const projectId = await createTestProject(ctx, org.orgId, clientId);
-			const quoteId = await createTestQuote(ctx, org.orgId, clientId, { projectId });
-			const invoiceId = await createTestInvoice(ctx, org.orgId, clientId, { projectId });
+			const quoteId = await createTestQuote(ctx, org.orgId, clientId, {
+				projectId,
+			});
+			const invoiceId = await createTestInvoice(ctx, org.orgId, clientId, {
+				projectId,
+			});
 			await ctx.db.insert("invoiceGroups", {
-				orgId: org.orgId, invoiceId, sourceProjectId: projectId,
-				sourceQuoteId: quoteId, serviceDate: Date.UTC(2026, 8, 6),
-				subtotal: 100, discountAmount: 0, taxAmount: 0, total: 100, sortOrder: 0,
+				orgId: org.orgId,
+				invoiceId,
+				sourceProjectId: projectId,
+				sourceQuoteId: quoteId,
+				serviceDate: Date.UTC(2026, 8, 6),
+				subtotal: 100,
+				discountAmount: 0,
+				taxAmount: 0,
+				total: 100,
+				sortOrder: 0,
 			});
 			return { ...org, invoiceId };
 		});
-		await expect(t
-			.withIdentity(createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId))
-			.mutation(api.invoices.update, {
-				id: seeded.invoiceId,
-				discountAmount: 10,
-			}))
-			.rejects.toThrow("GROUPED_INVOICE_LOCKED");
+		await expect(
+			t
+				.withIdentity(createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId))
+				.mutation(api.invoices.update, {
+					id: seeded.invoiceId,
+					discountAmount: 10,
+				}),
+		).rejects.toThrow("GROUPED_INVOICE_LOCKED");
 	});
 });

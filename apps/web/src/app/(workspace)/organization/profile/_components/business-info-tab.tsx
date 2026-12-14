@@ -1,49 +1,32 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import Image from "next/image";
 import { useOrganization } from "@clerk/nextjs";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
-import { Lock, Mail, Phone, Users, Building2, Globe } from "lucide-react";
+import { Building2, Globe, Lock, Mail, Phone, Users } from "lucide-react";
+import Image from "next/image";
+import { useCallback, useState } from "react";
 import { formatPhoneNumber } from "react-phone-number-input";
-
-import { parseLegacyPhone } from "@/lib/phone";
-import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/domain/segmented-control";
 import {
-	InputGroup,
-	InputGroupAddon,
-	InputGroupInput,
-	InputGroupText,
-} from "@/components/ui/input-group";
+	Frame,
+	FrameDescription,
+	FrameHeader,
+	FramePanel,
+	FrameTitle,
+} from "@/components/reui/frame";
 import { PhoneInput } from "@/components/reui/phone-input";
+import SelectService from "@/components/shared/choice-set";
 import {
-	Field,
-	FieldLabel,
-	FieldError,
-	FieldDescription,
-} from "@/components/ui/field";
-import { Switch } from "@/components/ui/switch";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import {
-	Item,
-	ItemContent,
-	ItemTitle,
-	ItemDescription,
-	ItemActions,
-} from "@/components/ui/item";
+	localPartOf,
+	ReceivingAddressField,
+	type ReceivingAddressState,
+} from "@/components/shared/receiving-address-field";
+import { TimezoneCombobox } from "@/components/shared/timezone-combobox";
 import {
 	AddressAutocomplete,
 	type AddressData,
 } from "@/components/ui/address-autocomplete";
-import SelectService from "@/components/shared/choice-set";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import {
-	ReceivingAddressField,
-	localPartOf,
-	type ReceivingAddressState,
-} from "@/components/shared/receiving-address-field";
-import { Button } from "@/components/ui/button";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -54,17 +37,33 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { TimezoneCombobox } from "@/components/shared/timezone-combobox";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
-	Frame,
-	FrameHeader,
-	FrameTitle,
-	FrameDescription,
-	FramePanel,
-} from "@/components/reui/frame";
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+	InputGroup,
+	InputGroupAddon,
+	InputGroupInput,
+	InputGroupText,
+} from "@/components/ui/input-group";
+import {
+	Item,
+	ItemActions,
+	ItemContent,
+	ItemDescription,
+	ItemTitle,
+} from "@/components/ui/item";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { api } from "@onetool/backend/convex/_generated/api";
+import { parseLegacyPhone } from "@/lib/phone";
+import { cn } from "@/lib/utils";
 import { useOrgOwner } from "../_hooks/use-org-owner";
 import { useSaveValidation } from "../_hooks/use-save-validation";
 import { useRegisterSettingsSave } from "../_hooks/use-settings-save";
@@ -95,7 +94,6 @@ function RequiredMark() {
 		</span>
 	);
 }
-
 
 type BusinessFormState = {
 	email: string;
@@ -173,7 +171,9 @@ export function BusinessInfoTab() {
 	const { organization: clerkOrganization } = useOrganization();
 	const clerkOrgImageUrl = clerkOrganization?.imageUrl;
 	const updateOrganization = useMutation(api.organizations.update);
-	const setReceivingAddress = useMutation(api.organizations.setReceivingAddress);
+	const setReceivingAddress = useMutation(
+		api.organizations.setReceivingAddress,
+	);
 	const { showErrors, markSaveAttempt, clearErrors } = useSaveValidation();
 
 	const [businessForm, setBusinessForm] =
@@ -185,7 +185,8 @@ export function BusinessInfoTab() {
 	const [savingBusiness, setSavingBusiness] = useState(false);
 
 	const controlsDisabled = !isOwner || savingBusiness;
-	const audienceDisabled = controlsDisabled || !businessForm.celebrationsEnabled;
+	const audienceDisabled =
+		controlsDisabled || !businessForm.celebrationsEnabled;
 
 	// Receiving (inbound email) address. Saved on its own — it is claimed through
 	// setReceivingAddress, not the tab's blanket organizations.update.
@@ -227,11 +228,14 @@ export function BusinessInfoTab() {
 			const fullAddress = await setReceivingAddress({
 				localPart: addressLocalPart,
 			});
-			toast.success("Email address updated", `Clients can now reach you at ${fullAddress}.`);
+			toast.success(
+				"Email address updated",
+				`Clients can now reach you at ${fullAddress}.`,
+			);
 		} catch (error) {
 			toast.error(
 				"Update failed",
-				convexErrorMessage(error, "Failed to update your email address.")
+				convexErrorMessage(error, "Failed to update your email address."),
 			);
 		} finally {
 			setSavingAddress(false);
@@ -370,7 +374,7 @@ export function BusinessInfoTab() {
 		} catch (error) {
 			toast.error(
 				"Update failed",
-				convexErrorMessage(error, "Failed to save business information.")
+				convexErrorMessage(error, "Failed to save business information."),
 			);
 		} finally {
 			setSavingBusiness(false);
@@ -426,7 +430,9 @@ export function BusinessInfoTab() {
 	// Live preview derivations — read straight off `businessForm` so the
 	// letterhead mock updates on every keystroke.
 	const orgName = clerkOrganization?.name?.trim() || "Your business name";
-	const orgInitial = (clerkOrganization?.name?.trim()?.charAt(0) || "B").toUpperCase();
+	const orgInitial = (
+		clerkOrganization?.name?.trim()?.charAt(0) || "B"
+	).toUpperCase();
 	const previewStreet = businessForm.addressStreet.trim();
 	const previewCityState = [
 		businessForm.addressCity.trim(),

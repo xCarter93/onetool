@@ -5,7 +5,7 @@
  * floating knockout plate carrying real content, a celebrate element, the
  * OneTool beacon prop, cast-shadow silhouettes, a few motes. No ground line.
  */
-import { isoGrid, ISO_T } from "../iso";
+import { ISO_T, isoGrid } from "../iso";
 import { OneToolMark } from "../mark";
 
 /* ---------------------------------------------------------------- helpers */
@@ -177,10 +177,20 @@ function AllCaughtUpScene({ hero }: { hero: boolean }) {
 			<Beacon g={g} a={-1.6} b={2.6} markSize={16 * s} />
 
 			{/* motes */}
-			<circle cx={56 * s} cy={22 * s} r={2 * s} className="illo-celebrate-soft" />
+			<circle
+				cx={56 * s}
+				cy={22 * s}
+				r={2 * s}
+				className="illo-celebrate-soft"
+			/>
 			<circle cx={36 * s} cy={54 * s} r={1.8 * s} className="illo-mote" />
 			<circle cx={176 * s} cy={52 * s} r={1.6 * s} className="illo-mote" />
-			<circle cx={168 * s} cy={96 * s} r={2.2 * s} className="illo-accent-soft" />
+			<circle
+				cx={168 * s}
+				cy={96 * s}
+				r={2.2 * s}
+				className="illo-accent-soft"
+			/>
 			{hero && (
 				<>
 					{/* hero-only: drifting confetti + a second, smaller plate behind */}
@@ -426,7 +436,12 @@ function QuoteSignedScene({ hero }: { hero: boolean }) {
 				className="illo-accent-soft"
 			/>
 			<circle cx={34 * s} cy={24 * s} r={2 * s} className="illo-mote" />
-			<circle cx={166 * s} cy={60 * s} r={2.2 * s} className="illo-accent-soft" />
+			<circle
+				cx={166 * s}
+				cy={60 * s}
+				r={2.2 * s}
+				className="illo-accent-soft"
+			/>
 			<circle cx={172 * s} cy={98 * s} r={1.8 * s} className="illo-mote" />
 			{hero && (
 				<>
@@ -439,12 +454,7 @@ function QuoteSignedScene({ hero }: { hero: boolean }) {
 						transform="rotate(14 254.5 150.5)"
 						className="illo-celebrate-soft"
 					/>
-					<circle
-						cx={292}
-						cy={62}
-						r={2.6}
-						className="illo-celebrate-soft"
-					/>
+					<circle cx={292} cy={62} r={2.6} className="illo-celebrate-soft" />
 					<circle cx={44} cy={158} r={2.2} className="illo-mote" />
 				</>
 			)}
@@ -992,7 +1002,12 @@ function FirstClientAddedScene({ hero }: { hero: boolean }) {
 				className="illo-accent-soft"
 			/>
 			<circle cx={44 * s} cy={28 * s} r={2 * s} className="illo-mote" />
-			<circle cx={172 * s} cy={52 * s} r={2.2 * s} className="illo-accent-soft" />
+			<circle
+				cx={172 * s}
+				cy={52 * s}
+				r={2.2 * s}
+				className="illo-accent-soft"
+			/>
 			<circle cx={28 * s} cy={62 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>

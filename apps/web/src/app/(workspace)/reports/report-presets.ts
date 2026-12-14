@@ -1,8 +1,13 @@
-import { DollarSign, TrendingUp, Briefcase, type LucideIcon } from "lucide-react";
 import {
 	REPORT_PRESETS,
 	type ReportPresetDefinition,
 } from "@onetool/backend/convex/lib/reportPresets";
+import {
+	Briefcase,
+	DollarSign,
+	type LucideIcon,
+	TrendingUp,
+} from "lucide-react";
 import { visualizationIcons } from "./report-config";
 
 export type PresetCategoryId = "revenue" | "sales" | "operations";
@@ -78,9 +83,11 @@ export const PRESET_LIST: PresetListItem[] = REPORT_PRESETS.map((preset) => ({
 
 /** Tonal icon-box classes per category (shared by the dialog rail/rows and the create panel). */
 export const PRESET_TONE_BOX: Record<PresetCategoryTone, string> = {
-	emerald: "bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400",
+	emerald:
+		"bg-emerald-500/15 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400",
 	sky: "bg-sky-500/15 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300",
-	violet: "bg-violet-500/15 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400",
+	violet:
+		"bg-violet-500/15 text-violet-600 dark:bg-violet-500/20 dark:text-violet-400",
 };
 
 const FEATURED_PRESET_IDS = [
@@ -92,5 +99,5 @@ const FEATURED_PRESET_IDS = [
 
 /** Popular presets surfaced on the reports page create panel. */
 export const FEATURED_PRESETS: PresetListItem[] = FEATURED_PRESET_IDS.map(
-	(id) => PRESET_LIST.find((p) => p.id === id)
+	(id) => PRESET_LIST.find((p) => p.id === id),
 ).filter((p): p is PresetListItem => p !== undefined);

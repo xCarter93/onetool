@@ -1,6 +1,3 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { notFound } from "next/navigation";
 import {
 	ArrowLeft,
 	ArrowRight,
@@ -9,6 +6,13 @@ import {
 	Sparkles,
 	UserRound,
 } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArticleSections } from "@/components/help/article-blocks";
+import { ArticleFeedback } from "@/components/help/article-feedback";
+import { HelpMedia } from "@/components/help/help-media";
+import { renderInlineText } from "@/components/help/inline-text";
 import {
 	Accordion,
 	AccordionContent,
@@ -23,14 +27,10 @@ import {
 	BreadcrumbPage,
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { ArticleFeedback } from "@/components/help/article-feedback";
-import { ArticleSections } from "@/components/help/article-blocks";
-import { renderInlineText } from "@/components/help/inline-text";
-import { HelpMedia } from "@/components/help/help-media";
 import {
-	HELP_CATEGORIES,
 	getAdjacentArticles,
 	getHelpArticle,
+	HELP_CATEGORIES,
 	resolveHelpRef,
 	slugifyHeading,
 } from "@/lib/help";
@@ -40,7 +40,7 @@ export function generateStaticParams() {
 		category.articles.map((article) => ({
 			category: category.slug,
 			article: article.slug,
-		}))
+		})),
 	);
 }
 

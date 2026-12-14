@@ -11,9 +11,8 @@ import {
 	formatRecurringPaymentRule,
 	formatRecurringSchedule,
 } from "@onetool/backend/pdf/recurringAgreementFormat";
-
-import { formatMoney } from "@/lib/portal/format";
 import { TotalsBreakdown } from "@/components/portal/totals-breakdown";
+import { formatMoney } from "@/lib/portal/format";
 
 export interface QuotePaperLineItem {
 	description: string;
@@ -44,7 +43,11 @@ export interface QuotePaperProps {
 	businessName: string;
 }
 
-export function QuotePaper({ quote, lineItems, businessName }: QuotePaperProps) {
+export function QuotePaper({
+	quote,
+	lineItems,
+	businessName,
+}: QuotePaperProps) {
 	const subtotal = quote.subtotal ?? 0;
 	const tax = quote.taxAmount ?? 0;
 	const total = quote.total ?? 0;
@@ -137,45 +140,75 @@ export function QuotePaper({ quote, lineItems, businessName }: QuotePaperProps) 
 					</h2>
 					{quote.recurringInheritedAt && !quote.recurringQuoteOverride ? (
 						<p className="mt-1 text-sm font-medium text-foreground">
-							Approved under recurring agreement {quote.recurringAgreementTerms.agreementReference}
+							Approved under recurring agreement{" "}
+							{quote.recurringAgreementTerms.agreementReference}
 						</p>
 					) : null}
 					<dl className="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
 						<dt className="text-muted-foreground">Agreement</dt>
 						<dd className="font-medium text-foreground">
-							{quote.recurringAgreementTerms.agreementReference}, revision {quote.recurringAgreementTerms.revisionNumber}
+							{quote.recurringAgreementTerms.agreementReference}, revision{" "}
+							{quote.recurringAgreementTerms.revisionNumber}
 						</dd>
 						{quote.recurringAgreementTerms.property ? (
 							<>
 								<dt className="text-muted-foreground">Service property</dt>
 								<dd className="whitespace-pre-wrap text-foreground">
-									{[quote.recurringAgreementTerms.property.name, quote.recurringAgreementTerms.property.address].filter(Boolean).join("\n")}
+									{[
+										quote.recurringAgreementTerms.property.name,
+										quote.recurringAgreementTerms.property.address,
+									]
+										.filter(Boolean)
+										.join("\n")}
 								</dd>
 							</>
 						) : null}
 						<dt className="text-muted-foreground">Service scope</dt>
 						<dd className="whitespace-pre-wrap text-foreground">
-							{[quote.recurringAgreementTerms.scope.title, quote.recurringAgreementTerms.scope.description].filter(Boolean).join("\n")}
+							{[
+								quote.recurringAgreementTerms.scope.title,
+								quote.recurringAgreementTerms.scope.description,
+							]
+								.filter(Boolean)
+								.join("\n")}
 						</dd>
 						<dt className="text-muted-foreground">Schedule</dt>
 						<dd className="text-foreground">
-							{formatRecurringSchedule(quote.recurringAgreementTerms.schedule.rule)}. Starts {quote.recurringAgreementTerms.schedule.anchorDateKey}. Timezone: {quote.recurringAgreementTerms.schedule.timezone}.
+							{formatRecurringSchedule(
+								quote.recurringAgreementTerms.schedule.rule,
+							)}
+							. Starts {quote.recurringAgreementTerms.schedule.anchorDateKey}.
+							Timezone: {quote.recurringAgreementTerms.schedule.timezone}.
 						</dd>
 						<dt className="text-muted-foreground">Price</dt>
-						<dd className="font-medium tabular-nums text-foreground">{commitment.perVisit}</dd>
-						<dt className="text-muted-foreground">{commitment.commitmentLabel}</dt>
-						<dd className="tabular-nums text-foreground">{commitment.commitment}</dd>
+						<dd className="font-medium tabular-nums text-foreground">
+							{commitment.perVisit}
+						</dd>
+						<dt className="text-muted-foreground">
+							{commitment.commitmentLabel}
+						</dt>
+						<dd className="tabular-nums text-foreground">
+							{commitment.commitment}
+						</dd>
 						<dt className="text-muted-foreground">Billing</dt>
 						<dd className="text-foreground">{commitment.billing}</dd>
-						{quote.recurringAgreementTerms.paymentChangeActivation === "next_full_month_after_all_approvals" ? (
+						{quote.recurringAgreementTerms.paymentChangeActivation ===
+						"next_full_month_after_all_approvals" ? (
 							<>
 								<dt className="text-muted-foreground">Payment change</dt>
-								<dd className="text-foreground">This payment change starts on the first full calendar month after you approve this agreement and any other recurring agreements it affects. Your current payment terms apply until then.</dd>
+								<dd className="text-foreground">
+									This payment change starts on the first full calendar month
+									after you approve this agreement and any other recurring
+									agreements it affects. Your current payment terms apply until
+									then.
+								</dd>
 							</>
 						) : null}
 						<dt className="text-muted-foreground">Payment</dt>
 						<dd className="text-foreground">
-							{formatRecurringPaymentRule(quote.recurringAgreementTerms.paymentRule)}
+							{formatRecurringPaymentRule(
+								quote.recurringAgreementTerms.paymentRule,
+							)}
 						</dd>
 					</dl>
 				</section>

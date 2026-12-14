@@ -1,17 +1,31 @@
-import { View, Text, Pressable, ScrollView, StyleSheet, Switch } from "react-native";
-import { useEffect, useState } from "react";
-import { router } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
+import { router } from "expo-router";
 import { Bell, BellRing, X } from "lucide-react-native";
-import { ListRow } from "@/components/ui/list-row";
+import { useEffect, useState } from "react";
+import {
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Switch,
+	Text,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Panel } from "@/components/canvas";
-import { fontFamily, radii, spacing, touch, type, useTokens } from "@/lib/theme";
 import { CenteredModal } from "@/components/ipad/centered-modal";
+import { PushPrePrompt } from "@/components/push/PushPrePrompt";
+import { ListRow } from "@/components/ui/list-row";
+import {
+	fontFamily,
+	radii,
+	spacing,
+	touch,
+	type,
+	useTokens,
+} from "@/lib/theme";
 import { useDevice } from "@/lib/use-device";
 import { usePushRegistration } from "@/lib/use-push-registration";
-import { PushPrePrompt } from "@/components/push/PushPrePrompt";
 
 type PrefKey = "mentions" | "automations" | "paymentsApprovals";
 
@@ -106,7 +120,10 @@ export default function NotificationPreferencesSheet() {
 				<Bell size={18} color={t.frostedInk} strokeWidth={2} />
 			</View>
 			<View style={styles.headerText}>
-				<Text style={[styles.title, { color: t.ink }]} accessibilityRole="header">
+				<Text
+					style={[styles.title, { color: t.ink }]}
+					accessibilityRole="header"
+				>
 					Notifications
 				</Text>
 			</View>
@@ -115,7 +132,10 @@ export default function NotificationPreferencesSheet() {
 				hitSlop={8}
 				accessibilityRole="button"
 				accessibilityLabel="Close"
-				style={({ pressed }) => [styles.headerBtn, pressed && { backgroundColor: t.secondary }]}
+				style={({ pressed }) => [
+					styles.headerBtn,
+					pressed && { backgroundColor: t.secondary },
+				]}
 			>
 				<X size={20} color={t.sub} strokeWidth={2} />
 			</Pressable>

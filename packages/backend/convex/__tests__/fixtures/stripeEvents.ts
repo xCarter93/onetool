@@ -18,7 +18,9 @@ type StripeEventOverrides = {
 	data?: { object: unknown; previous_attributes?: unknown };
 };
 
-export function buildStripeEvent(overrides: StripeEventOverrides): Stripe.Event {
+export function buildStripeEvent(
+	overrides: StripeEventOverrides,
+): Stripe.Event {
 	const now = Math.floor(Date.now() / 1000);
 	return {
 		id: overrides.id ?? `evt_test_${Math.random().toString(36).slice(2, 10)}`,
@@ -44,7 +46,7 @@ export function buildStripeEvent(overrides: StripeEventOverrides): Stripe.Event 
 export function buildSignedWebhookRequest(
 	event: Stripe.Event,
 	secret: string,
-	timestamp: number = Math.floor(Date.now() / 1000)
+	timestamp: number = Math.floor(Date.now() / 1000),
 ): { rawBody: string; signature: string; timestamp: number } {
 	const rawBody = JSON.stringify(event);
 	const signature = Stripe.webhooks.generateTestHeaderString({
@@ -73,8 +75,7 @@ export function buildPayoutPaidEvent(opts: {
 				object: "payout",
 				amount: opts.amount ?? 5000,
 				currency: opts.currency ?? "usd",
-				arrival_date:
-					opts.arrivalDate ?? Math.floor(Date.now() / 1000) + 86400,
+				arrival_date: opts.arrivalDate ?? Math.floor(Date.now() / 1000) + 86400,
 				status: "paid",
 				type: "bank_account",
 				failure_code: null,

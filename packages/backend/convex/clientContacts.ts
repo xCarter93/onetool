@@ -1,23 +1,23 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { internalMutation, mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { ActivityHelpers } from "./lib/activities";
-import { ValidationPatterns } from "./lib/shared";
-import {
-	validateParentAccess,
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
+import { getCurrentUserOrgId } from "./lib/auth";
 import { computeFieldChanges } from "./lib/changeTracking";
 import {
+	filterUndefined,
+	requireUpdates,
+	validateParentAccess,
+} from "./lib/crud";
+import {
 	optionalUserQuery,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
+import { emptyListResult } from "./lib/queries";
+import { ValidationPatterns } from "./lib/shared";
+import { internalMutation, mutation } from "./lib/triggers";
 
 /**
  * Client Contact operations
@@ -41,7 +41,7 @@ export function normalizeContactEmail(email?: string): string | undefined {
 async function validateClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	clientId: Id<"clients">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(ctx, "clients", clientId, "Client", existingOrgId);
 }
@@ -53,12 +53,12 @@ async function validateClientAccess(
 async function handlePrimaryContact(
 	ctx: MutationCtx,
 	clientId: Id<"clients">,
-	currentContactId?: Id<"clientContacts">
+	currentContactId?: Id<"clientContacts">,
 ): Promise<void> {
 	const existingPrimary = await ctx.db
 		.query("clientContacts")
 		.withIndex("by_primary", (q) =>
-			q.eq("clientId", clientId).eq("isPrimary", true)
+			q.eq("clientId", clientId).eq("isPrimary", true),
 		)
 		.unique();
 
@@ -72,7 +72,7 @@ async function handlePrimaryContact(
  */
 async function createContactWithOrg(
 	ctx: UserMutationCtx,
-	data: Omit<Doc<"clientContacts">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"clientContacts">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"clientContacts">> {
 	// Validate client access
 	await validateClientAccess(ctx, data.clientId, ctx.orgId);
@@ -109,7 +109,7 @@ export const listByClient = optionalUserQuery({
 			.withIndex("by_client", (q) => q.eq("clientId", args.clientId))
 			.collect();
 		return await ctx.applyReadScope("clients", contacts, (row, s) =>
-			s.clientIds.has(row.clientId)
+			s.clientIds.has(row.clientId),
 		);
 	},
 });
@@ -125,7 +125,10 @@ export const get = optionalUserQuery({
 		try {
 			return await ctx.orgEntity("clientContacts", args.id);
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in clientContacts:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in clientContacts:")
+			) {
 				return null;
 			}
 			throw error;
@@ -149,7 +152,7 @@ export const getPrimaryContact = optionalUserQuery({
 		return await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", args.clientId).eq("isPrimary", true)
+				q.eq("clientId", args.clientId).eq("isPrimary", true),
 			)
 			.unique();
 	},
@@ -260,7 +263,7 @@ export const update = userMutation({
 		const changes = computeFieldChanges(
 			"clientContact",
 			currentContact as unknown as Record<string, unknown>,
-			filteredUpdates as Record<string, unknown>
+			filteredUpdates as Record<string, unknown>,
 		);
 
 		await ctx.db.patch(id, filteredUpdates);
@@ -313,7 +316,7 @@ export const bulkCreate = userMutation({
 				phone: v.optional(v.string()),
 				jobTitle: v.optional(v.string()),
 				isPrimary: v.boolean(),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<ClientContactId[]> => {
@@ -342,7 +345,7 @@ export const bulkCreate = userMutation({
 			const existingPrimary = await ctx.db
 				.query("clientContacts")
 				.withIndex("by_primary", (q) =>
-					q.eq("clientId", args.clientId).eq("isPrimary", true)
+					q.eq("clientId", args.clientId).eq("isPrimary", true),
 				)
 				.unique();
 
@@ -404,7 +407,7 @@ export const setPrimary = userMutation({
 		const existingPrimary = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", contact.clientId).eq("isPrimary", true)
+				q.eq("clientId", contact.clientId).eq("isPrimary", true),
 			)
 			.unique();
 
@@ -438,7 +441,7 @@ export const normalizeEmailCase = internalMutation({
 	}),
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ scanned: number; patched: number; isDone: boolean }> => {
 		const page = await ctx.db.query("clientContacts").paginate({
 			numItems: NORMALIZE_BATCH_SIZE,
@@ -457,7 +460,7 @@ export const normalizeEmailCase = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.clientContacts.normalizeEmailCase,
-				{ cursor: page.continueCursor }
+				{ cursor: page.continueCursor },
 			);
 		}
 

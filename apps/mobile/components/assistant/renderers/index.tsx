@@ -65,7 +65,9 @@ export function ToolResult({
 		return <ToolChip name={name} state="output-error" />;
 	}
 	return (
-		<RendererErrorBoundary fallback={<ToolChip name={name} state="output-error" />}>
+		<RendererErrorBoundary
+			fallback={<ToolChip name={name} state="output-error" />}
+		>
 			<Renderer output={output} />
 		</RendererErrorBoundary>
 	);

@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useCallback, useRef, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation } from "convex/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
+import { trackEvent } from "@/lib/analytics";
+import { AnalyticsEvents } from "@/lib/analytics-events";
 import { convexErrorMessage } from "@/lib/convex-error";
 import type {
 	CsvAnalysisResult,
@@ -14,19 +16,17 @@ import type {
 	ImportResult,
 	RecordValidationError,
 } from "@/types/csv-import";
+import type { ImportStep } from "../components/import-step-nav";
 import {
-	parseCsvData,
-	buildImportRecords,
-	validateImportRecords,
-} from "../utils/transform-csv";
-import {
-	runImportBatches,
 	buildCompositeResults,
+	runImportBatches,
 } from "../utils/import-batching";
 import type { ReviewRow } from "../utils/review-types";
-import type { ImportStep } from "../components/import-step-nav";
-import { trackEvent } from "@/lib/analytics";
-import { AnalyticsEvents } from "@/lib/analytics-events";
+import {
+	buildImportRecords,
+	parseCsvData,
+	validateImportRecords,
+} from "../utils/transform-csv";
 
 const STEP_ORDER: ImportStep[] = ["upload", "map", "review"];
 
@@ -34,9 +34,12 @@ function isValidStep(s: string | null): s is ImportStep {
 	return s !== null && STEP_ORDER.includes(s as ImportStep);
 }
 
-export function useImportWizard(options?: { embedded?: boolean; source?: 'clients_page' | 'onboarding' }) {
+export function useImportWizard(options?: {
+	embedded?: boolean;
+	source?: "clients_page" | "onboarding";
+}) {
 	const embedded = options?.embedded ?? false;
-	const source = options?.source ?? 'clients_page';
+	const source = options?.source ?? "clients_page";
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const toast = useToast();
@@ -96,14 +99,16 @@ export function useImportWizard(options?: { embedded?: boolean; source?: 'client
 	>(null);
 
 	const [manualOverrides, setManualOverrides] = useState<Set<string>>(
-		new Set()
+		new Set(),
 	);
 	const [analysisError, setAnalysisError] = useState<string | null>(null);
 
 	// --- Navigation helpers ---
 	const navigateTo = useCallback(
 		(step: ImportStep) => {
-			const durationSeconds = Math.round((Date.now() - stepStartTime.current) / 1000);
+			const durationSeconds = Math.round(
+				(Date.now() - stepStartTime.current) / 1000,
+			);
 			trackEvent(AnalyticsEvents.CSV_IMPORT_STEP_TRANSITION, {
 				from_step: currentStep,
 				to_step: step,
@@ -229,7 +234,7 @@ export function useImportWizard(options?: { embedded?: boolean; source?: 'client
 				setAnalysisError(errorMessage);
 
 				trackEvent(AnalyticsEvents.CSV_IMPORT_ERROR, {
-					error_type: 'analysis_failure',
+					error_type: "analysis_failure",
 					error_message: errorMessage,
 					source,
 				});
@@ -310,123 +315,133 @@ export function useImportWizard(options?: { embedded?: boolean; source?: 'client
 		navigateTo("map");
 	}, [state.mappings, state.fileContent, navigateTo]);
 
-	const handleImportData = useCallback(async (preBuiltRecords: ImportRecord[], reviewRows: ReviewRow[]) => {
-		// Under the server's 500-row per-call cap; small enough for progress to move.
-		const BATCH_SIZE = 100;
+	const handleImportData = useCallback(
+		async (preBuiltRecords: ImportRecord[], reviewRows: ReviewRow[]) => {
+			// Under the server's 500-row per-call cap; small enough for progress to move.
+			const BATCH_SIZE = 100;
 
-		// Track which reviewRow indices were sent to backend
-		const importedIndices: number[] = [];
-		for (let i = 0; i < reviewRows.length; i++) {
-			const row = reviewRows[i];
-			if (!row.skipImport && row.status !== "error") {
-				importedIndices.push(i);
+			// Track which reviewRow indices were sent to backend
+			const importedIndices: number[] = [];
+			for (let i = 0; i < reviewRows.length; i++) {
+				const row = reviewRows[i];
+				if (!row.skipImport && row.status !== "error") {
+					importedIndices.push(i);
+				}
 			}
-		}
 
-		// Initialize progress
-		setState((prev) => ({
-			...prev,
-			isImporting: true,
-			importProgress: { current: 0, total: preBuiltRecords.length, succeeded: 0, failed: 0 },
-		}));
-
-		try {
-			const {
-				results: allBackendResults,
-				succeeded,
-				failed,
-				limitMessage,
-			} = await runImportBatches({
-				records: preBuiltRecords,
-				batchSize: BATCH_SIZE,
-				// eslint-disable-next-line @typescript-eslint/no-explicit-any
-				send: (batch) => bulkCreateClients({ clients: batch as any }),
-				onProgress: (importProgress) =>
-					setState((prev) => ({ ...prev, importProgress })),
-			});
-
-			// Build composite results merging backend results with skipped/error rows
-			const compositeItems = buildCompositeResults({
-				backendResults: allBackendResults,
-				reviewRows,
-				importedIndices,
-			});
-
-			const skippedCount = compositeItems.filter((i) => i.skipped).length;
-			const warningCount = allBackendResults.filter(
-				(i) => i.success && i.warnings?.length,
-			).length;
-
-			const result: ImportResult = {
-				successCount: succeeded,
-				failureCount: failed,
-				skippedCount,
-				items: compositeItems,
-			};
-
-			trackEvent(AnalyticsEvents.CSV_IMPORT_COMPLETED, {
-				total_rows: reviewRows.length,
-				imported_count: succeeded,
-				failed_count: failed,
-				skipped_count: skippedCount,
-				has_contacts: preBuiltRecords.some(r => r.contacts && r.contacts.length > 0),
-				source,
-			});
-
+			// Initialize progress
 			setState((prev) => ({
 				...prev,
-				isImporting: false,
-				importProgress: undefined,
-				importResult: result,
-			}));
-
-			// Contextual toast message
-			const parts: string[] = [];
-			parts.push(`${succeeded} imported`);
-			if (failed > 0) parts.push(`${failed} failed`);
-			if (skippedCount > 0) parts.push(`${skippedCount} skipped`);
-
-			if (limitMessage) {
-				toast.error("Import Stopped", limitMessage);
-			} else if (failed > 0) {
-				toast.error("Import Finished", parts.join(", "));
-			} else if (warningCount > 0) {
-				toast.success(
-					"Import Complete",
-					`${succeeded} client${succeeded !== 1 ? "s" : ""} imported (${warningCount} with warnings)${skippedCount > 0 ? `, ${skippedCount} skipped` : ""}`,
-				);
-			} else {
-				toast.success(
-					"Import Complete",
-					`Successfully imported ${succeeded} client${succeeded !== 1 ? "s" : ""}${skippedCount > 0 ? `, ${skippedCount} skipped` : ""}`,
-				);
-			}
-		} catch (err) {
-			console.error("Error importing data:", err);
-
-			trackEvent(AnalyticsEvents.CSV_IMPORT_ERROR, {
-				error_type: "batch_failure",
-				error_message: err instanceof Error ? err.message : String(err),
-				source: options?.source ?? "standalone",
-			});
-
-			setState((prev) => ({
-				...prev,
-				isImporting: false,
-				importProgress: undefined,
-				importResult: {
-					successCount: 0,
-					failureCount: 1,
-					items: [{ success: false, rowIndex: 0, error: String(err) }],
+				isImporting: true,
+				importProgress: {
+					current: 0,
+					total: preBuiltRecords.length,
+					succeeded: 0,
+					failed: 0,
 				},
 			}));
 
-			toast.error(
-				"Import Failed",
-				convexErrorMessage(err, "Failed to import data"),
-			);
-		}
-	}, [bulkCreateClients, toast]);
+			try {
+				const {
+					results: allBackendResults,
+					succeeded,
+					failed,
+					limitMessage,
+				} = await runImportBatches({
+					records: preBuiltRecords,
+					batchSize: BATCH_SIZE,
+					// eslint-disable-next-line @typescript-eslint/no-explicit-any
+					send: (batch) => bulkCreateClients({ clients: batch as any }),
+					onProgress: (importProgress) =>
+						setState((prev) => ({ ...prev, importProgress })),
+				});
+
+				// Build composite results merging backend results with skipped/error rows
+				const compositeItems = buildCompositeResults({
+					backendResults: allBackendResults,
+					reviewRows,
+					importedIndices,
+				});
+
+				const skippedCount = compositeItems.filter((i) => i.skipped).length;
+				const warningCount = allBackendResults.filter(
+					(i) => i.success && i.warnings?.length,
+				).length;
+
+				const result: ImportResult = {
+					successCount: succeeded,
+					failureCount: failed,
+					skippedCount,
+					items: compositeItems,
+				};
+
+				trackEvent(AnalyticsEvents.CSV_IMPORT_COMPLETED, {
+					total_rows: reviewRows.length,
+					imported_count: succeeded,
+					failed_count: failed,
+					skipped_count: skippedCount,
+					has_contacts: preBuiltRecords.some(
+						(r) => r.contacts && r.contacts.length > 0,
+					),
+					source,
+				});
+
+				setState((prev) => ({
+					...prev,
+					isImporting: false,
+					importProgress: undefined,
+					importResult: result,
+				}));
+
+				// Contextual toast message
+				const parts: string[] = [];
+				parts.push(`${succeeded} imported`);
+				if (failed > 0) parts.push(`${failed} failed`);
+				if (skippedCount > 0) parts.push(`${skippedCount} skipped`);
+
+				if (limitMessage) {
+					toast.error("Import Stopped", limitMessage);
+				} else if (failed > 0) {
+					toast.error("Import Finished", parts.join(", "));
+				} else if (warningCount > 0) {
+					toast.success(
+						"Import Complete",
+						`${succeeded} client${succeeded !== 1 ? "s" : ""} imported (${warningCount} with warnings)${skippedCount > 0 ? `, ${skippedCount} skipped` : ""}`,
+					);
+				} else {
+					toast.success(
+						"Import Complete",
+						`Successfully imported ${succeeded} client${succeeded !== 1 ? "s" : ""}${skippedCount > 0 ? `, ${skippedCount} skipped` : ""}`,
+					);
+				}
+			} catch (err) {
+				console.error("Error importing data:", err);
+
+				trackEvent(AnalyticsEvents.CSV_IMPORT_ERROR, {
+					error_type: "batch_failure",
+					error_message: err instanceof Error ? err.message : String(err),
+					source: options?.source ?? "standalone",
+				});
+
+				setState((prev) => ({
+					...prev,
+					isImporting: false,
+					importProgress: undefined,
+					importResult: {
+						successCount: 0,
+						failureCount: 1,
+						items: [{ success: false, rowIndex: 0, error: String(err) }],
+					},
+				}));
+
+				toast.error(
+					"Import Failed",
+					convexErrorMessage(err, "Failed to import data"),
+				);
+			}
+		},
+		[bulkCreateClients, toast],
+	);
 
 	return {
 		embedded,

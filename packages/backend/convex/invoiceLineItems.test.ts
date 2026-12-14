@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestInvoice,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("InvoiceLineItems", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -18,14 +18,18 @@ describe("InvoiceLineItems", () => {
 
 	describe("create", () => {
 		it("should create an invoice line item with valid data", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -51,14 +55,18 @@ describe("InvoiceLineItems", () => {
 		});
 
 		it("should calculate total correctly (quantity * unitPrice)", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -75,14 +83,18 @@ describe("InvoiceLineItems", () => {
 		});
 
 		it("should record the skuId the line was filled from", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const skuId = await asUser.mutation(api.skus.create, {
 				name: "Gutter Cleaning",
@@ -117,12 +129,14 @@ describe("InvoiceLineItems", () => {
 		});
 
 		it("should reject a skuId from another organization", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
 			const other = await t.run(async (ctx) => {
 				const { clerkUserId, clerkOrgId } = await createTestOrg(ctx, {
@@ -132,7 +146,7 @@ describe("InvoiceLineItems", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 			const asOtherUser = t.withIdentity(
-				createTestIdentity(other.clerkUserId, other.clerkOrgId)
+				createTestIdentity(other.clerkUserId, other.clerkOrgId),
 			);
 			const foreignSkuId = await asOtherUser.mutation(api.skus.create, {
 				name: "Foreign SKU",
@@ -140,7 +154,9 @@ describe("InvoiceLineItems", () => {
 				rate: 100,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.invoiceLineItems.create, {
@@ -150,19 +166,23 @@ describe("InvoiceLineItems", () => {
 					unitPrice: 100,
 					sortOrder: 0,
 					skuId: foreignSkuId,
-				})
+				}),
 			).rejects.toThrow(/organization/i);
 		});
 
 		it("should validate required fields", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Should throw error for empty description
 			await expect(
@@ -172,21 +192,25 @@ describe("InvoiceLineItems", () => {
 					quantity: 1,
 					unitPrice: 1000,
 					sortOrder: 0,
-				})
+				}),
 			).rejects.toThrowError();
 		});
 	});
 
 	describe("listByInvoice", () => {
 		it("should return line items for a specific invoice", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create multiple line items
 			await asUser.mutation(api.invoiceLineItems.create, {
@@ -211,14 +235,18 @@ describe("InvoiceLineItems", () => {
 		});
 
 		it("should return line items sorted by sortOrder", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create items out of order
 			await asUser.mutation(api.invoiceLineItems.create, {
@@ -246,14 +274,18 @@ describe("InvoiceLineItems", () => {
 
 	describe("update", () => {
 		it("should update line item fields and recalculate total", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -279,14 +311,18 @@ describe("InvoiceLineItems", () => {
 
 	describe("remove", () => {
 		it("should delete a line item", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -307,23 +343,45 @@ describe("InvoiceLineItems", () => {
 
 	describe("bulkCreate", () => {
 		it("should create multiple line items at once", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
-			const createdIds = await asUser.mutation(api.invoiceLineItems.bulkCreate, {
-				invoiceId,
-				lineItems: [
-					{ description: "Bulk Item 1", quantity: 1, unitPrice: 1000, sortOrder: 0 },
-					{ description: "Bulk Item 2", quantity: 2, unitPrice: 2000, sortOrder: 1 },
-					{ description: "Bulk Item 3", quantity: 3, unitPrice: 3000, sortOrder: 2 },
-				],
-			});
+			const createdIds = await asUser.mutation(
+				api.invoiceLineItems.bulkCreate,
+				{
+					invoiceId,
+					lineItems: [
+						{
+							description: "Bulk Item 1",
+							quantity: 1,
+							unitPrice: 1000,
+							sortOrder: 0,
+						},
+						{
+							description: "Bulk Item 2",
+							quantity: 2,
+							unitPrice: 2000,
+							sortOrder: 1,
+						},
+						{
+							description: "Bulk Item 3",
+							quantity: 3,
+							unitPrice: 3000,
+							sortOrder: 2,
+						},
+					],
+				},
+			);
 
 			expect(createdIds).toHaveLength(3);
 
@@ -337,14 +395,18 @@ describe("InvoiceLineItems", () => {
 
 	describe("duplicate", () => {
 		it("should duplicate a line item with (Copy) suffix", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const originalId = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -354,9 +416,12 @@ describe("InvoiceLineItems", () => {
 				sortOrder: 0,
 			});
 
-			const duplicateId = await asUser.mutation(api.invoiceLineItems.duplicate, {
-				id: originalId,
-			});
+			const duplicateId = await asUser.mutation(
+				api.invoiceLineItems.duplicate,
+				{
+					id: originalId,
+				},
+			);
 
 			const duplicate = await asUser.query(api.invoiceLineItems.get, {
 				id: duplicateId,
@@ -372,14 +437,18 @@ describe("InvoiceLineItems", () => {
 
 	describe("reorder", () => {
 		it("should reorder line items", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const id1 = await asUser.mutation(api.invoiceLineItems.create, {
 				invoiceId,
@@ -412,14 +481,18 @@ describe("InvoiceLineItems", () => {
 
 	describe("getStats", () => {
 		it("should return correct statistics", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.invoiceLineItems.bulkCreate, {
 				invoiceId,
@@ -443,14 +516,18 @@ describe("InvoiceLineItems", () => {
 		});
 
 		it("should return zero stats for empty invoice", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const stats = await asUser.query(api.invoiceLineItems.getStats, {
 				invoiceId,
@@ -468,9 +545,7 @@ describe("InvoiceLineItems", () => {
 			const { lineItemId1, clerkUserId2, clerkOrgId2 } = await t.run(
 				async (ctx) => {
 					// Create first org with invoice and line item (directly in db)
-					const {
-						orgId: orgId1,
-					} = await createTestOrg(ctx, {
+					const { orgId: orgId1 } = await createTestOrg(ctx, {
 						clerkUserId: "user_1",
 						clerkOrgId: "org_1",
 					});
@@ -489,23 +564,25 @@ describe("InvoiceLineItems", () => {
 					});
 
 					// Create second org
-					const {
-						clerkUserId: clerkUserId2,
-						clerkOrgId: clerkOrgId2,
-					} = await createTestOrg(ctx, {
-						clerkUserId: "user_2",
-						clerkOrgId: "org_2",
-					});
+					const { clerkUserId: clerkUserId2, clerkOrgId: clerkOrgId2 } =
+						await createTestOrg(ctx, {
+							clerkUserId: "user_2",
+							clerkOrgId: "org_2",
+						});
 
 					return { lineItemId1, clerkUserId2, clerkOrgId2 };
-				}
+				},
 			);
 
 			// User 2 should get an error when trying to access Org 1's line item
-			const asUser2 = t.withIdentity(createTestIdentity(clerkUserId2, clerkOrgId2));
+			const asUser2 = t.withIdentity(
+				createTestIdentity(clerkUserId2, clerkOrgId2),
+			);
 			await expect(
-				asUser2.query(api.invoiceLineItems.get, { id: lineItemId1 })
-			).rejects.toThrowError("Invoice line item does not belong to your organization");
+				asUser2.query(api.invoiceLineItems.get, { id: lineItemId1 }),
+			).rejects.toThrowError(
+				"Invoice line item does not belong to your organization",
+			);
 		});
 	});
 });

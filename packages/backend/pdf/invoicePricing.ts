@@ -47,7 +47,7 @@ export function resolveInvoicePricingMode(
 	invoice: Pick<
 		InvoicePricingFields,
 		"discountEnabled" | "discountType" | "taxEnabled" | "taxRate"
-	>
+	>,
 ): InvoicePricingMode {
 	return invoice.discountEnabled != null ||
 		invoice.discountType != null ||
@@ -67,7 +67,7 @@ function formatRate(rate: number): string {
  * Never persists anything — display only.
  */
 export function deriveInvoiceDisplayPricing(
-	invoice: InvoicePricingFields
+	invoice: InvoicePricingFields,
 ): InvoiceDisplayPricing {
 	const mode = resolveInvoicePricingMode(invoice);
 	const subtotal = invoice.subtotal ?? 0;
@@ -123,7 +123,7 @@ export function deriveInvoiceDisplayPricing(
 export function legacyTaxRateFromAmounts(
 	subtotal: number,
 	discountDollars: number,
-	taxAmount: number
+	taxAmount: number,
 ): number {
 	const afterDiscount = subtotal - discountDollars;
 	if (afterDiscount <= 0 || taxAmount <= 0) return 0;

@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // The mobile "share pay link" surface is backend-served: getPortalLink reuses
 // buildPortalInvoiceUrl (the invite email's URL builder) so the portal origin
@@ -55,7 +55,7 @@ describe("invoices.getPortalLink / invoices.getByQuote", () => {
 			id: invoiceId,
 		});
 		expect(url).toBe(
-			`https://portal.example.com/portal/c/portal-abc-123/invoices/${invoiceId}`
+			`https://portal.example.com/portal/c/portal-abc-123/invoices/${invoiceId}`,
 		);
 	});
 
@@ -78,7 +78,7 @@ describe("invoices.getPortalLink / invoices.getByQuote", () => {
 		});
 		const asOther = t.withIdentity(createTestIdentity(otherUserId, otherOrgId));
 		await expect(
-			asOther.query(api.invoices.getPortalLink, { id: invoiceId })
+			asOther.query(api.invoices.getPortalLink, { id: invoiceId }),
 		).rejects.toThrow(/does not belong to your organization/);
 	});
 
@@ -97,15 +97,13 @@ describe("invoices.getPortalLink / invoices.getByQuote", () => {
 			total: 100,
 		});
 
-		expect(
-			await asUser.query(api.invoices.getByQuote, { quoteId })
-		).toBeNull();
+		expect(await asUser.query(api.invoices.getByQuote, { quoteId })).toBeNull();
 
 		const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 			quoteId,
 		});
-		expect(
-			await asUser.query(api.invoices.getByQuote, { quoteId })
-		).toEqual({ _id: invoiceId });
+		expect(await asUser.query(api.invoices.getByQuote, { quoteId })).toEqual({
+			_id: invoiceId,
+		});
 	});
 });

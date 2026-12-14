@@ -1,14 +1,14 @@
 "use client";
 
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import { ExternalLink, FileText } from "lucide-react";
 import { useState } from "react";
-import Modal from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
+import Modal from "@/components/ui/modal";
 import { usePermissions } from "@/hooks/use-permissions";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { FileText, ExternalLink } from "lucide-react";
 
 interface DocumentSelectionModalProps {
 	isOpen: boolean;
@@ -22,14 +22,14 @@ export function DocumentSelectionModal({
 	onConfirm,
 }: DocumentSelectionModalProps) {
 	const [selectedIds, setSelectedIds] = useState<Id<"organizationDocuments">[]>(
-		[]
+		[],
 	);
 	const { can, isLoading: permissionsLoading } = usePermissions();
 	// list throws FORBIDDEN without an orgDocuments grant, so skip until open and permitted
 	const canViewOrgDocuments = !permissionsLoading && can("orgDocuments");
 	const allDocuments = useQuery(
 		api.organizationDocuments.list,
-		isOpen && canViewOrgDocuments ? {} : "skip"
+		isOpen && canViewOrgDocuments ? {} : "skip",
 	);
 	// Appending merges with pdf-lib, which can only consume PDFs; the documents
 	// library itself now accepts other types too. Undefined while permissions
@@ -42,7 +42,7 @@ export function DocumentSelectionModal({
 
 	const handleToggle = (id: Id<"organizationDocuments">) => {
 		setSelectedIds((prev) =>
-			prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+			prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
 		);
 	};
 
@@ -94,11 +94,7 @@ export function DocumentSelectionModal({
 						<p className="text-[13px] text-muted-foreground mb-4">
 							Upload documents on the Documents page to use them in quotes
 						</p>
-						<a
-							href="/documents"
-							target="_blank"
-							rel="noopener noreferrer"
-						>
+						<a href="/documents" target="_blank" rel="noopener noreferrer">
 							<Button variant="outline" size="sm">
 								<ExternalLink className="h-3 w-3 mr-2" />
 								Go to Documents
@@ -151,7 +147,7 @@ export function DocumentSelectionModal({
 								selected
 							</span>
 						) : (
-						<span className="text-muted-foreground italic">
+							<span className="text-muted-foreground italic">
 								No documents selected
 							</span>
 						)}

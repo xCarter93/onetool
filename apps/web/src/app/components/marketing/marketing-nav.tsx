@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import {
+	BookOpen,
+	ChevronDown,
+	CircleHelp,
+	Compass,
+	LifeBuoy,
+	Menu,
+	X,
+} from "lucide-react";
 import Image from "next/image";
-import { BookOpen, ChevronDown, CircleHelp, Compass, LifeBuoy, Menu, X } from "lucide-react";
-import { SecondaryButton } from "./buttons";
+import { useEffect, useId, useRef, useState } from "react";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
+import { SecondaryButton } from "./buttons";
 import { FEATURES } from "./features";
 import { usePrefersReducedMotion } from "./use-reduced-motion";
 
@@ -20,7 +32,11 @@ const LINKS = [
 const LINK_CLASS =
 	"inline-flex items-center rounded-lg px-3 py-2 text-sm font-medium text-(--ink-2) transition-colors hover:bg-(--rule) hover:text-(--ink) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent-ink) pointer-coarse:min-h-11";
 
-const FEATURE_COLUMNS = [FEATURES.slice(0, 5), FEATURES.slice(5, 9), FEATURES.slice(9)];
+const FEATURE_COLUMNS = [
+	FEATURES.slice(0, 5),
+	FEATURES.slice(5, 9),
+	FEATURES.slice(9),
+];
 
 const RESOURCE_ITEMS = [
 	{
@@ -69,7 +85,10 @@ const TILE_CLASS =
 	"mt-px flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-(--rule) bg-(--accent-wash) text-(--accent-ink)";
 
 const focusFirstLink = (panelId: string) =>
-	document.getElementById(panelId)?.querySelector<HTMLElement>("a[href]")?.focus();
+	document
+		.getElementById(panelId)
+		?.querySelector<HTMLElement>("a[href]")
+		?.focus();
 
 function useFlyout() {
 	const [open, setOpen] = useState(false);
@@ -91,7 +110,8 @@ function useFlyout() {
 			if (!boundaryRef.current?.contains(e.target as Node)) setOpen(false);
 		};
 		document.addEventListener("pointerdown", closeOnOutsidePointer);
-		return () => document.removeEventListener("pointerdown", closeOnOutsidePointer);
+		return () =>
+			document.removeEventListener("pointerdown", closeOnOutsidePointer);
 	}, [open, panelId]);
 
 	const boundaryProps = {
@@ -143,7 +163,7 @@ function FlyoutTrigger({ children, ...props }: React.ComponentProps<"button">) {
 			{...props}
 			className={cn(
 				LINK_CLASS,
-				"group inline-flex cursor-pointer items-center gap-1 aria-expanded:bg-(--rule) aria-expanded:text-(--ink)"
+				"group inline-flex cursor-pointer items-center gap-1 aria-expanded:bg-(--rule) aria-expanded:text-(--ink)",
 			)}
 		>
 			{children}
@@ -177,14 +197,22 @@ function FlyoutPanel({
 	return (
 		<div
 			onTransitionEnd={(e) => {
-				if (!open && e.target === e.currentTarget && e.propertyName === "opacity") setPresent(false);
+				if (
+					!open &&
+					e.target === e.currentTarget &&
+					e.propertyName === "opacity"
+				)
+					setPresent(false);
 			}}
 			className={cn(
 				"absolute top-full z-10 pt-3",
 				align === "left" ? "left-0" : "right-0",
 				// No transition classes at all when still: landing.css forces transition-property under reduced motion.
 				!still && "transition-[opacity,translate] ease-(--ease-out-quint)",
-				!still && (open ? "duration-200 starting:translate-y-3 starting:opacity-0" : "translate-y-3 opacity-0 duration-150")
+				!still &&
+					(open
+						? "duration-200 starting:translate-y-3 starting:opacity-0"
+						: "translate-y-3 opacity-0 duration-150"),
 			)}
 		>
 			{children}
@@ -193,19 +221,20 @@ function FlyoutPanel({
 }
 
 function FeaturesFlyout() {
-	const { open, instant, close, panelId, boundaryProps, triggerProps } = useFlyout();
+	const { open, instant, close, panelId, boundaryProps, triggerProps } =
+		useFlyout();
 
 	return (
 		<div {...boundaryProps}>
-			<FlyoutTrigger {...triggerProps}>
-				Features
-			</FlyoutTrigger>
+			<FlyoutTrigger {...triggerProps}>Features</FlyoutTrigger>
 			<FlyoutPanel open={open} instant={instant} align="left">
 				<div
 					id={panelId}
 					className={cn(PANEL_CLASS, "w-[min(47.5rem,calc(100vw-2.5rem))]")}
 				>
-					<p className={cn(EYEBROW_CLASS, "px-3 pb-1 pt-3")}>Everything inside</p>
+					<p className={cn(EYEBROW_CLASS, "px-3 pb-1 pt-3")}>
+						Everything inside
+					</p>
 					<div className="grid grid-cols-3 gap-1 px-2 pb-2">
 						{FEATURE_COLUMNS.map((column, i) => (
 							<div key={i}>
@@ -234,19 +263,18 @@ function FeaturesFlyout() {
 }
 
 function ResourcesFlyout() {
-	const { open, instant, close, panelId, boundaryProps, triggerProps } = useFlyout();
+	const { open, instant, close, panelId, boundaryProps, triggerProps } =
+		useFlyout();
 
 	return (
 		<div {...boundaryProps}>
-			<FlyoutTrigger {...triggerProps}>
-				Resources
-			</FlyoutTrigger>
+			<FlyoutTrigger {...triggerProps}>Resources</FlyoutTrigger>
 			<FlyoutPanel open={open} instant={instant} align="right">
 				<div
 					id={panelId}
 					className={cn(
 						PANEL_CLASS,
-						"grid w-[min(28rem,calc(100vw-2.5rem))] grid-cols-[1.5fr_1fr] gap-1 p-2"
+						"grid w-[min(28rem,calc(100vw-2.5rem))] grid-cols-[1.5fr_1fr] gap-1 p-2",
 					)}
 				>
 					<div>
@@ -291,7 +319,6 @@ function ResourcesFlyout() {
 	);
 }
 
-
 export function MarketingNav() {
 	const [menuOpen, setMenuOpen] = useState(false);
 	const menuTriggerRef = useRef<HTMLButtonElement>(null);
@@ -300,7 +327,9 @@ export function MarketingNav() {
 		if (!menuOpen) return;
 		const previous = document.body.style.overflow;
 		const desktop = window.matchMedia("(min-width: 1280px)");
-		const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
+		const closeOnDesktop = () => {
+			if (desktop.matches) setMenuOpen(false);
+		};
 		document.body.style.overflow = "hidden";
 		desktop.addEventListener("change", closeOnDesktop);
 		return () => {
@@ -311,12 +340,18 @@ export function MarketingNav() {
 
 	return (
 		// The observer corrects this server-rendered hero state after hydration.
-		<header ref={headerRef} data-menu-open={menuOpen ? "" : undefined} onKeyDown={(event) => {
-			if (event.key === "Escape" && menuOpen) {
-				setMenuOpen(false);
-				menuTriggerRef.current?.focus();
-			}
-		}} style={{ transition: "none" }} className="sticky top-0 z-40 border-b border-(--rule) bg-[color-mix(in_srgb,var(--paper)_94%,transparent)] backdrop-blur-[14px] backdrop-saturate-[1.4]">
+		<header
+			ref={headerRef}
+			data-menu-open={menuOpen ? "" : undefined}
+			onKeyDown={(event) => {
+				if (event.key === "Escape" && menuOpen) {
+					setMenuOpen(false);
+					menuTriggerRef.current?.focus();
+				}
+			}}
+			style={{ transition: "none" }}
+			className="sticky top-0 z-40 border-b border-(--rule) bg-[color-mix(in_srgb,var(--paper)_94%,transparent)] backdrop-blur-[14px] backdrop-saturate-[1.4]"
+		>
 			<div className="mx-auto flex h-16 max-w-[1560px] items-center justify-between gap-x-6 gap-y-2 px-(--lp-gutter) py-2">
 				{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- plain anchor: no prefetch of the page we are already on */}
 				<a
@@ -335,7 +370,10 @@ export function MarketingNav() {
 					/>
 				</a>
 
-				<nav aria-label="Primary" className="hidden items-center gap-0.5 xl:flex">
+				<nav
+					aria-label="Primary"
+					className="hidden items-center gap-0.5 xl:flex"
+				>
 					<FeaturesFlyout />
 					{LINKS.map((link) => (
 						<a key={link.href} href={link.href} className={LINK_CLASS}>
@@ -348,13 +386,22 @@ export function MarketingNav() {
 				<div className="flex shrink-0 items-center gap-2.5">
 					<ThemeSwitcher className="pointer-coarse:size-11" />
 					{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load, see note above LINKS */}
-					<a href="/sign-in" className={cn(LINK_CLASS, "hidden items-center pointer-coarse:min-h-11 sm:inline-flex")}>
+					<a
+						href="/sign-in"
+						className={cn(
+							LINK_CLASS,
+							"hidden items-center pointer-coarse:min-h-11 sm:inline-flex",
+						)}
+					>
 						Sign in
 					</a>
-					<SecondaryButton href="/sign-up" size="sm" className="pointer-coarse:min-h-11">
+					<SecondaryButton
+						href="/sign-up"
+						size="sm"
+						className="pointer-coarse:min-h-11"
+					>
 						Start free
 					</SecondaryButton>
-
 
 					<button
 						ref={menuTriggerRef}
@@ -362,7 +409,9 @@ export function MarketingNav() {
 						onClick={() => setMenuOpen((v) => !v)}
 						aria-expanded={menuOpen}
 						aria-controls="marketing-nav-panel"
-						aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+						aria-label={
+							menuOpen ? "Close navigation menu" : "Open navigation menu"
+						}
 						className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-(--ink-2) transition-colors hover:bg-(--rule) hover:text-(--ink) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent-ink) xl:hidden"
 					>
 						{menuOpen ? (
@@ -374,20 +423,28 @@ export function MarketingNav() {
 				</div>
 			</div>
 
-
 			<div
 				id="marketing-nav-panel"
 				inert={!menuOpen}
 				className={cn(
 					"absolute inset-x-0 top-full grid overflow-hidden border-(--rule) bg-(--paper) transition-[grid-template-rows,opacity] duration-300 ease-(--lp-ease) xl:hidden",
-					menuOpen ? "grid-rows-[1fr] border-t opacity-100" : "grid-rows-[0fr] opacity-0"
+					menuOpen
+						? "grid-rows-[1fr] border-t opacity-100"
+						: "grid-rows-[0fr] opacity-0",
 				)}
 			>
 				<div className="min-h-0 max-h-[calc(100dvh-4rem)] overflow-y-auto">
-					<nav aria-label="Primary mobile" className="space-y-1 px-[calc(var(--lp-gutter)-0.75rem)] py-3">
+					<nav
+						aria-label="Primary mobile"
+						className="space-y-1 px-[calc(var(--lp-gutter)-0.75rem)] py-3"
+					>
 						<div className="mb-2 border-b border-(--rule) pb-3 sm:hidden">
 							{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load, see note above LINKS */}
-							<a href="/sign-in" onClick={() => setMenuOpen(false)} className={MENU_ROW_CLASS}>
+							<a
+								href="/sign-in"
+								onClick={() => setMenuOpen(false)}
+								className={MENU_ROW_CLASS}
+							>
 								Sign in
 							</a>
 						</div>
@@ -402,7 +459,12 @@ export function MarketingNav() {
 							</a>
 						))}
 						<Collapsible className="mt-2 border-t border-(--rule) pt-3">
-							<CollapsibleTrigger className={cn(MENU_ROW_CLASS, "group w-full cursor-pointer justify-between")}>
+							<CollapsibleTrigger
+								className={cn(
+									MENU_ROW_CLASS,
+									"group w-full cursor-pointer justify-between",
+								)}
+							>
 								Features
 								<ChevronDown
 									aria-hidden="true"

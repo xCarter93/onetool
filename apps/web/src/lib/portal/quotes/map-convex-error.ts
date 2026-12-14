@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
 import { ConvexError } from "convex/values";
+import { NextResponse } from "next/server";
 
 /** Convex error to HTTP response mapper shared by approve and decline routes. */
 export function mapConvexError(err: unknown): NextResponse {
@@ -25,8 +25,7 @@ export function mapConvexError(err: unknown): NextResponse {
 		case "QUOTE_VERSION_STALE":
 			return NextResponse.json(
 				{
-					error:
-						"This quote was updated. Please reload to see the latest.",
+					error: "This quote was updated. Please reload to see the latest.",
 					code: "stale",
 				},
 				{ status: 409 },
@@ -43,8 +42,7 @@ export function mapConvexError(err: unknown): NextResponse {
 		case "RATE_LIMITED":
 			return NextResponse.json(
 				{
-					error:
-						"Too many requests. Please wait a moment and try again.",
+					error: "Too many requests. Please wait a moment and try again.",
 					code: "rate_limited",
 					retryAfterSeconds:
 						typeof data.retryAfter === "number"
@@ -80,16 +78,12 @@ export function mapConvexError(err: unknown): NextResponse {
 			);
 		case "INVALID_SIGNATURE_FORMAT":
 		case "SIGNATURE_TOO_LARGE":
-			return NextResponse.json(
-				{ error: "Invalid signature" },
-				{ status: 400 },
-			);
+			return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
 		// Phase 15 — invoice payment-intent codes.
 		case "PAYMENTS_NOT_ENABLED":
 			return NextResponse.json(
 				{
-					error:
-						"Online payments aren't available for this invoice yet.",
+					error: "Online payments aren't available for this invoice yet.",
 					code: "payments_not_enabled",
 				},
 				{ status: 422 },

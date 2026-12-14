@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
 	createTestIdentity,
+	createTestOrg,
 	createTestTask,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Tasks", () => {
 	let t: ReturnType<typeof setupConvexTest>;
@@ -117,7 +117,7 @@ describe("Tasks", () => {
 					status: "pending",
 					clientId,
 					type: "external",
-				})
+				}),
 			).rejects.toThrowError("Task title is required");
 		});
 
@@ -164,7 +164,7 @@ describe("Tasks", () => {
 					status: "pending",
 					clientId,
 					type: "external",
-				})
+				}),
 			).rejects.toThrowError("Invalid start time format");
 		});
 
@@ -212,7 +212,7 @@ describe("Tasks", () => {
 					status: "pending",
 					clientId,
 					type: "external",
-				})
+				}),
 			).rejects.toThrowError("End time must be after start time");
 		});
 
@@ -308,7 +308,7 @@ describe("Tasks", () => {
 					date: Date.now(),
 					status: "pending",
 					type: "external",
-				})
+				}),
 			).rejects.toThrowError("External tasks require a client");
 		});
 
@@ -806,7 +806,7 @@ describe("Tasks", () => {
 				asUser.mutation(api.tasks.update, {
 					id: taskId,
 					title: "",
-				})
+				}),
 			).rejects.toThrowError("Task title cannot be empty");
 		});
 
@@ -865,16 +865,18 @@ describe("Tasks", () => {
 				asOrgB.mutation(api.tasks.update, {
 					id: taskId,
 					title: "Hijacked",
-				})
+				}),
 			).rejects.toThrowError();
 		});
 
 		it("expectedValues mismatch throws CONFLICT/FIELD_CHANGED and applies no patch", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run(createTestOrg);
 			const taskId = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { title: "Original", status: "pending" })
+				createTestTask(ctx, orgId, { title: "Original", status: "pending" }),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Someone else already renamed it — base value is stale.
 			await asUser.mutation(api.tasks.update, { id: taskId, title: "Renamed" });
@@ -884,7 +886,7 @@ describe("Tasks", () => {
 					id: taskId,
 					title: "Offline edit",
 					expectedValues: { title: "Original" },
-				})
+				}),
 			).rejects.toThrow(/FIELD_CHANGED/);
 
 			const task = await asUser.query(api.tasks.get, { id: taskId });
@@ -894,9 +896,11 @@ describe("Tasks", () => {
 		it("expectedValues match applies the patch", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run(createTestOrg);
 			const taskId = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { title: "Original", status: "pending" })
+				createTestTask(ctx, orgId, { title: "Original", status: "pending" }),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.tasks.update, {
 				id: taskId,
@@ -911,9 +915,11 @@ describe("Tasks", () => {
 		it("idempotencyKey/expectedValues never land on the stored document", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run(createTestOrg);
 			const taskId = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { title: "Original", status: "pending" })
+				createTestTask(ctx, orgId, { title: "Original", status: "pending" }),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.tasks.update, {
 				id: taskId,
@@ -1082,7 +1088,7 @@ describe("Tasks", () => {
 				user.mutation(api.tasks.update, {
 					id: taskId,
 					type: "external",
-				})
+				}),
 			).rejects.toThrow(/External tasks require a client/);
 		});
 
@@ -1226,7 +1232,7 @@ describe("Tasks", () => {
 					clientId,
 					propertyId,
 					type: "external",
-				})
+				}),
 			).rejects.toThrow(/does not belong to the selected client/);
 		});
 
@@ -1309,7 +1315,7 @@ describe("Tasks", () => {
 				user.mutation(api.tasks.update, {
 					id: taskId,
 					clientId: newClientId,
-				})
+				}),
 			).rejects.toThrow(/does not belong to the selected client/);
 		});
 
@@ -1342,7 +1348,7 @@ describe("Tasks", () => {
 					status: "pending",
 					propertyId,
 					type: "internal",
-				})
+				}),
 			).rejects.toThrow(/does not belong to the selected client/);
 		});
 	});
@@ -1449,13 +1455,13 @@ describe("Tasks", () => {
 				return await ctx.db
 					.query("domainEvents")
 					.withIndex("by_org_status", (q) =>
-						q.eq("orgId", orgId).eq("status", "pending")
+						q.eq("orgId", orgId).eq("status", "pending"),
 					)
 					.collect();
 			});
 
 			const statusChanged = events.filter(
-				(e) => e.eventType === "entity.status_changed"
+				(e) => e.eventType === "entity.status_changed",
 			);
 			expect(statusChanged).toHaveLength(1);
 			expect(statusChanged[0].eventSource).toBe("tasks.complete");
@@ -1464,7 +1470,7 @@ describe("Tasks", () => {
 			expect(statusChanged[0].payload.newValue).toBe("completed");
 
 			const recordUpdated = events.filter(
-				(e) => e.eventType === "entity.record_updated"
+				(e) => e.eventType === "entity.record_updated",
 			);
 			expect(recordUpdated).toHaveLength(1);
 			expect(recordUpdated[0].eventSource).toBe("tasks.complete");
@@ -1521,28 +1527,32 @@ describe("Tasks", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.tasks.complete, { id: taskId })
+				asUser.mutation(api.tasks.complete, { id: taskId }),
 			).rejects.toThrowError("Task is already completed");
 		});
 
 		it("throws a typed CONFLICT/TASK_ALREADY_COMPLETED", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run(createTestOrg);
 			const taskId = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { status: "completed" })
+				createTestTask(ctx, orgId, { status: "completed" }),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
-				asUser.mutation(api.tasks.complete, { id: taskId })
+				asUser.mutation(api.tasks.complete, { id: taskId }),
 			).rejects.toThrow(/TASK_ALREADY_COMPLETED/);
 		});
 
 		it("idempotencyKey: replays return the original result without re-running effects", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run(createTestOrg);
 			const taskId = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { status: "pending" })
+				createTestTask(ctx, orgId, { status: "pending" }),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const first = await asUser.mutation(api.tasks.complete, {
 				id: taskId,
@@ -1555,27 +1565,29 @@ describe("Tasks", () => {
 			expect(second).toEqual(first);
 
 			const events = await t.run((ctx) =>
-				ctx.db.query("domainEvents").collect()
+				ctx.db.query("domainEvents").collect(),
 			);
 			// One status-change event, not two — the replay never re-ran the handler.
 			expect(
 				events.filter(
 					(e) =>
 						e.eventType === "entity.status_changed" &&
-						e.eventSource === "tasks.complete"
-				)
+						e.eventSource === "tasks.complete",
+				),
 			).toHaveLength(1);
 		});
 
 		it("idempotencyKey reused with different args throws IDEMPOTENCY_KEY_REUSED", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run(createTestOrg);
 			const taskA = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { status: "pending" })
+				createTestTask(ctx, orgId, { status: "pending" }),
 			);
 			const taskB = await t.run((ctx) =>
-				createTestTask(ctx, orgId, { status: "pending" })
+				createTestTask(ctx, orgId, { status: "pending" }),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.tasks.complete, {
 				id: taskA,
@@ -1585,7 +1597,7 @@ describe("Tasks", () => {
 				asUser.mutation(api.tasks.complete, {
 					id: taskB,
 					idempotencyKey: "reused-key",
-				})
+				}),
 			).rejects.toThrow(/IDEMPOTENCY_KEY_REUSED/);
 		});
 	});
@@ -1890,7 +1902,7 @@ describe("Tasks", () => {
 			const { orgA, sharedUserId } = await seedDualOrgUser();
 
 			const asOrgAAdmin = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 
 			const tasks = await asOrgAAdmin.query(api.tasks.list, {
@@ -1905,7 +1917,7 @@ describe("Tasks", () => {
 			const { orgA, sharedUserId } = await seedDualOrgUser();
 
 			const asOrgAAdmin = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 
 			const tasks = await asOrgAAdmin.query(api.tasks.getByUser, {

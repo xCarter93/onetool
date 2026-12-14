@@ -10,9 +10,10 @@ import {
 	Users,
 	Wrench,
 } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
-import { ListProvider } from "@/components/shared/sortable-list";
 import { SegmentedControl } from "@/components/domain/segmented-control";
+import { ListProvider } from "@/components/shared/sortable-list";
+import { Switch } from "@/components/ui/switch";
+import { type PageLayout } from "@/lib/community-layouts";
 import {
 	COMMUNITY_LAYOUT_LABELS,
 	COMMUNITY_SECTION_LABELS,
@@ -21,7 +22,6 @@ import {
 	type CommunitySectionLayout,
 	type CommunitySectionSetting,
 } from "@/lib/community-sections";
-import { type PageLayout } from "@/lib/community-layouts";
 import { cn } from "@/lib/utils";
 
 /** Where the quote form lands in each layout — it is not always last. */
@@ -73,7 +73,10 @@ export function PageSectionsSection({
 		);
 	};
 
-	const setLayout = (id: CommunitySectionId, layout: CommunitySectionLayout) => {
+	const setLayout = (
+		id: CommunitySectionId,
+		layout: CommunitySectionLayout,
+	) => {
 		setSectionConfig(
 			sectionConfig.map((entry) =>
 				entry.id === id ? { ...entry, layout } : entry,
@@ -123,7 +126,9 @@ export function PageSectionsSection({
 							<Icon
 								className={cn(
 									"mt-0.5 size-4 shrink-0",
-									item.visible ? "text-muted-foreground" : "text-muted-foreground/60",
+									item.visible
+										? "text-muted-foreground"
+										: "text-muted-foreground/60",
 								)}
 								aria-hidden
 							/>
@@ -132,7 +137,9 @@ export function PageSectionsSection({
 									<p
 										className={cn(
 											"truncate text-sm font-medium",
-											item.visible ? "text-foreground" : "text-muted-foreground",
+											item.visible
+												? "text-foreground"
+												: "text-muted-foreground",
 										)}
 									>
 										{label}

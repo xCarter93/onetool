@@ -1,13 +1,13 @@
+import { MenuView } from "@expo/ui/community/menu";
+import { type LucideIcon, MoreHorizontal } from "lucide-react-native";
 import React from "react";
 import {
+	type DimensionValue,
 	Pressable,
 	StyleSheet,
 	Text,
 	View,
-	type DimensionValue,
 } from "react-native";
-import { MenuView } from "@expo/ui/community/menu";
-import { MoreHorizontal, type LucideIcon } from "lucide-react-native";
 import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
 
 // Shared chassis for the client + project detail screens. Both used to carry
@@ -278,7 +278,11 @@ const styles = StyleSheet.create({
 	},
 	personBody: { flex: 1, minWidth: 0 },
 	personName: { fontFamily: fontFamily.semibold, fontSize: type.rowTitle },
-	personSub: { fontFamily: fontFamily.regular, fontSize: type.meta, marginTop: 2 },
+	personSub: {
+		fontFamily: fontFamily.regular,
+		fontSize: type.meta,
+		marginTop: 2,
+	},
 	personBtn: {
 		width: 32,
 		height: 32,

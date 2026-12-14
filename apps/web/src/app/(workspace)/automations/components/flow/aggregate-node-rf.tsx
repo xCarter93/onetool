@@ -1,10 +1,13 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
+import type {
+	AggregateNodeConfig,
+	AggregateOperation,
+} from "../../lib/node-types";
 import { stepIdentity } from "../../lib/step-family";
-import type { AggregateNodeConfig, AggregateOperation } from "../../lib/node-types";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
@@ -16,8 +19,12 @@ const OP_LABELS: Record<AggregateOperation, string> = {
 };
 
 export const AggregateNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as AggregateNodeConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const config = (data as Record<string, unknown>)?.config as
+		| AggregateNodeConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("aggregate");
 
 	return (

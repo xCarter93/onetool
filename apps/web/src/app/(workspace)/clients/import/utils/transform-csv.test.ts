@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { FieldMapping } from "@/types/csv-import";
 import {
 	buildImportRecords,
-	validateImportRecords,
 	transformValue,
+	validateImportRecords,
 } from "./transform-csv";
-import type { FieldMapping } from "@/types/csv-import";
 
 describe("buildImportRecords", () => {
 	it("should produce contacts array from contact.firstName mapping", () => {
@@ -145,9 +145,7 @@ describe("buildImportRecords", () => {
 
 describe("validateImportRecords", () => {
 	it("should return error for missing companyName", () => {
-		const records = [
-			{ companyName: "", status: "active" as const },
-		];
+		const records = [{ companyName: "", status: "active" as const }];
 
 		const errors = validateImportRecords(records);
 		expect(errors.length).toBeGreaterThan(0);
@@ -158,9 +156,7 @@ describe("validateImportRecords", () => {
 	});
 
 	it("should return error for invalid status value", () => {
-		const records = [
-			{ companyName: "Acme", status: "bogus" as any },
-		];
+		const records = [{ companyName: "Acme", status: "bogus" as any }];
 
 		const errors = validateImportRecords(records);
 		expect(errors.length).toBeGreaterThan(0);
@@ -185,7 +181,9 @@ describe("validateImportRecords", () => {
 			{
 				companyName: "Acme",
 				status: "active" as const,
-				contacts: [{ firstName: "John", lastName: "Doe", email: "not-an-email" }],
+				contacts: [
+					{ firstName: "John", lastName: "Doe", email: "not-an-email" },
+				],
 			},
 		];
 
@@ -201,7 +199,9 @@ describe("validateImportRecords", () => {
 			{
 				companyName: "Acme",
 				status: "active" as const,
-				contacts: [{ firstName: "John", lastName: "Doe", email: "user@example.com" }],
+				contacts: [
+					{ firstName: "John", lastName: "Doe", email: "user@example.com" },
+				],
 			},
 		];
 
@@ -236,7 +236,11 @@ describe("validateImportRecords", () => {
 
 	it("should not return error for valid leadSource value", () => {
 		const records = [
-			{ companyName: "Acme", status: "active" as const, leadSource: "referral" },
+			{
+				companyName: "Acme",
+				status: "active" as const,
+				leadSource: "referral",
+			},
 		];
 
 		const errors = validateImportRecords(records);
@@ -246,7 +250,11 @@ describe("validateImportRecords", () => {
 
 	it("should return error for invalid communicationPreference value", () => {
 		const records = [
-			{ companyName: "Acme", status: "active" as const, communicationPreference: "fax" },
+			{
+				companyName: "Acme",
+				status: "active" as const,
+				communicationPreference: "fax",
+			},
 		];
 
 		const errors = validateImportRecords(records);
@@ -256,7 +264,11 @@ describe("validateImportRecords", () => {
 
 	it("should not return error for valid communicationPreference value", () => {
 		const records = [
-			{ companyName: "Acme", status: "active" as const, communicationPreference: "email" },
+			{
+				companyName: "Acme",
+				status: "active" as const,
+				communicationPreference: "email",
+			},
 		];
 
 		const errors = validateImportRecords(records);

@@ -2,18 +2,18 @@
 // key at construction and sendEmail throws "API key is not set" on "".
 process.env.RESEND_API_KEY = process.env.RESEND_API_KEY ?? "re_test_dummy_key";
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestClient,
-	createTestClientContact,
-	createTestIdentity,
-} from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { OutboundMessage } from "./email/types";
+import {
+	createTestClient,
+	createTestClientContact,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // Observe the provider payload without changing behavior (same shape as
 // resend.test.ts) — a plain spy can't intercept the ESM binding.
@@ -28,7 +28,7 @@ vi.mock("./email/outbound", async (importOriginal) => {
 		sendOutbound: async (
 			ctx: Parameters<typeof actual.sendOutbound>[0],
 			orgId: Parameters<typeof actual.sendOutbound>[1],
-			msg: OutboundMessage
+			msg: OutboundMessage,
 		) => {
 			sentMessages.push(msg);
 			return actual.sendOutbound(ctx, orgId, msg);
@@ -60,7 +60,7 @@ describe("unified quote/invoice email sending", () => {
 	});
 
 	async function seedQuote(
-		opts: { contactEmail?: string; status?: "draft" | "sent" } = {}
+		opts: { contactEmail?: string; status?: "draft" | "sent" } = {},
 	) {
 		const { orgId, clientId, clerkUserId, clerkOrgId } = await t.run(
 			async (ctx) => {
@@ -74,7 +74,7 @@ describe("unified quote/invoice email sending", () => {
 					email: opts.contactEmail ?? "ada@example.test",
 				});
 				return { ...org, clientId };
-			}
+			},
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		// Created through the API so triggers fire (aggregates + searchText).
@@ -95,8 +95,8 @@ describe("unified quote/invoice email sending", () => {
 	const threadsForClient = (clientId: Id<"clients">) =>
 		t.run(async (ctx) =>
 			(await ctx.db.query("emailThreads").collect()).filter(
-				(row) => row.clientId === clientId
-			)
+				(row) => row.clientId === clientId,
+			),
 		);
 
 	async function sendUsage(orgId: Id<"organizations">) {
@@ -104,7 +104,7 @@ describe("unified quote/invoice email sending", () => {
 			const rows = await ctx.db
 				.query("planUsage")
 				.withIndex("by_org_meter_period", (q) =>
-					q.eq("orgId", orgId).eq("meter", "clientSends")
+					q.eq("orgId", orgId).eq("meter", "clientSends"),
 				)
 				.collect();
 			return rows[0]?.used ?? 0;
@@ -121,8 +121,8 @@ describe("unified quote/invoice email sending", () => {
 	async function statusEvents() {
 		return await t.run(async (ctx) =>
 			(await ctx.db.query("domainEvents").collect()).filter(
-				(row) => row.eventSource === "quotes.sendToClient"
-			)
+				(row) => row.eventSource === "quotes.sendToClient",
+			),
 		);
 	}
 
@@ -241,7 +241,7 @@ describe("unified quote/invoice email sending", () => {
 				id: quoteId,
 				mode: "custom",
 				html: "   ",
-			})
+			}),
 		).rejects.toThrow(/Write a message/);
 	});
 
@@ -311,7 +311,7 @@ describe("unified quote/invoice email sending", () => {
 			asUser.mutation(api.quotes.sendToClient, {
 				id: quoteId,
 				cc: ["bounced@example.test"],
-			})
+			}),
 		).rejects.toThrow(/can't receive email/);
 	});
 
@@ -322,7 +322,9 @@ describe("unified quote/invoice email sending", () => {
 	it("writes outbound attachment rows and defers the send to the manual transport", async () => {
 		const { asUser, quoteId, orgId } = await seedQuote();
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["%PDF-1.7 fake"], { type: "application/pdf" }))
+			ctx.storage.store(
+				new Blob(["%PDF-1.7 fake"], { type: "application/pdf" }),
+			),
 		);
 		await asUser.mutation(api.emailAttachments.registerUpload, {
 			storageId,
@@ -360,8 +362,8 @@ describe("unified quote/invoice email sending", () => {
 		const pending = await t.run(async (ctx) =>
 			(await ctx.db.system.query("_scheduled_functions").collect()).filter(
 				(row) =>
-					row.name.includes("attachmentSend") && row.state.kind === "pending"
-			)
+					row.name.includes("attachmentSend") && row.state.kind === "pending",
+			),
 		);
 		expect(pending).toHaveLength(1);
 	});
@@ -369,7 +371,7 @@ describe("unified quote/invoice email sending", () => {
 	it("rechecks suppression before a deferred attachment reaches the provider", async () => {
 		const { asUser, quoteId, orgId } = await seedQuote();
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["attachment"], { type: "text/plain" }))
+			ctx.storage.store(new Blob(["attachment"], { type: "text/plain" })),
 		);
 		await asUser.mutation(api.emailAttachments.registerUpload, {
 			storageId,
@@ -407,7 +409,7 @@ describe("unified quote/invoice email sending", () => {
 				expect.stringContaining("email.attachmentSend.deliver failed"),
 				expect.objectContaining({
 					message: "A recipient was suppressed before delivery.",
-				})
+				}),
 			);
 		} finally {
 			errorSpy.mockRestore();
@@ -431,16 +433,21 @@ describe("unified quote/invoice email sending", () => {
 			asUser.mutation(api.quotes.sendToClient, {
 				id: quoteId,
 				attachments: [
-					{ storageId, filename: "gone.pdf", mimeType: "application/pdf", size: 1 },
+					{
+						storageId,
+						filename: "gone.pdf",
+						mimeType: "application/pdf",
+						size: 1,
+					},
 				],
-			})
+			}),
 		).rejects.toThrow(/no longer available/);
 	});
 
 	it("refuses a storageId another org uploaded", async () => {
 		const { asUser, quoteId } = await seedQuote();
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["other org file"], { type: "text/plain" }))
+			ctx.storage.store(new Blob(["other org file"], { type: "text/plain" })),
 		);
 		// Fake timers freeze Date.now(), so the helper's default clerk ids would
 		// collide with the first org's.
@@ -448,11 +455,11 @@ describe("unified quote/invoice email sending", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_other_org",
 				clerkOrgId: "org_other_org",
-			})
+			}),
 		);
 		await t
 			.withIdentity(
-				createTestIdentity(otherOrg.clerkUserId, otherOrg.clerkOrgId)
+				createTestIdentity(otherOrg.clerkUserId, otherOrg.clerkOrgId),
 			)
 			.mutation(api.emailAttachments.registerUpload, {
 				storageId,
@@ -480,7 +487,7 @@ describe("unified quote/invoice email sending", () => {
 	it("refuses a blocked extension renamed onto a registered upload", async () => {
 		const { asUser, quoteId } = await seedQuote();
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["MZ"], { type: "application/octet-stream" }))
+			ctx.storage.store(new Blob(["MZ"], { type: "application/octet-stream" })),
 		);
 		await asUser.mutation(api.emailAttachments.registerUpload, {
 			storageId,
@@ -509,7 +516,7 @@ describe("unified quote/invoice email sending", () => {
 		const { asUser, quoteId, orgId } = await seedQuote();
 		const storageId = await t.run(async (ctx) => {
 			const id = await ctx.storage.store(
-				new Blob(["%PDF-1.7 generated"], { type: "application/pdf" })
+				new Blob(["%PDF-1.7 generated"], { type: "application/pdf" }),
 			);
 			await ctx.db.insert("documents", {
 				orgId,
@@ -563,7 +570,7 @@ describe("unified quote/invoice email sending", () => {
 					email: "ada@example.test",
 				});
 				return { ...org, clientId };
-			}
+			},
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -644,7 +651,7 @@ describe("unified quote/invoice email sending", () => {
 	it("carries cc, bcc and attachments through an inbox send", async () => {
 		const { asUser, clientId, orgId } = await seedQuote();
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["hello"], { type: "text/plain" }))
+			ctx.storage.store(new Blob(["hello"], { type: "text/plain" })),
 		);
 		await asUser.mutation(api.emailAttachments.registerUpload, {
 			storageId,
@@ -699,7 +706,7 @@ describe("unified quote/invoice email sending", () => {
 				contentType: "application/pdf",
 				size: 42,
 				receivedAt: Date.now(),
-			})
+			}),
 		);
 
 		const legacy = await t.run(async (ctx) => ctx.db.get(legacyId));

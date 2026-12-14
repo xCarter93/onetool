@@ -85,12 +85,15 @@ export function tokenize(src: string): Token[] {
 			if (i >= len || src[i] !== "}") {
 				throw new FormulaError(
 					"SYNTAX",
-					`Unterminated or invalid variable reference starting at position ${start}`
+					`Unterminated or invalid variable reference starting at position ${start}`,
 				);
 			}
 			const path = src.slice(pathStart, i);
 			if (path.length === 0) {
-				throw new FormulaError("SYNTAX", `Empty variable reference at position ${start}`);
+				throw new FormulaError(
+					"SYNTAX",
+					`Empty variable reference at position ${start}`,
+				);
 			}
 			i++; // consume '}'
 			tokens.push({ type: "VAR", value: path, pos: start });
@@ -140,7 +143,10 @@ export function tokenize(src: string): Token[] {
 				i++;
 			}
 			if (!closed) {
-				throw new FormulaError("SYNTAX", `Unterminated string literal starting at position ${start}`);
+				throw new FormulaError(
+					"SYNTAX",
+					`Unterminated string literal starting at position ${start}`,
+				);
 			}
 			tokens.push({ type: "STRING", value, pos: start });
 			continue;
@@ -165,7 +171,10 @@ export function tokenize(src: string): Token[] {
 			const raw = src.slice(start, i);
 			const num = Number(raw);
 			if (!Number.isFinite(num)) {
-				throw new FormulaError("SYNTAX", `Invalid number literal "${raw}" at position ${start}`);
+				throw new FormulaError(
+					"SYNTAX",
+					`Invalid number literal "${raw}" at position ${start}`,
+				);
 			}
 			tokens.push({ type: "NUMBER", value: raw, num, pos: start });
 			continue;
@@ -177,7 +186,12 @@ export function tokenize(src: string): Token[] {
 			const raw = src.slice(start, i);
 			const lower = raw.toLowerCase();
 			if (lower === "true" || lower === "false") {
-				tokens.push({ type: "BOOLEAN", value: raw, bool: lower === "true", pos: start });
+				tokens.push({
+					type: "BOOLEAN",
+					value: raw,
+					bool: lower === "true",
+					pos: start,
+				});
 			} else {
 				tokens.push({ type: "IDENT", value: raw, pos: start });
 			}
@@ -196,7 +210,10 @@ export function tokenize(src: string): Token[] {
 		}
 		if (matched) continue;
 
-		throw new FormulaError("SYNTAX", `Unexpected character "${ch}" at position ${i}`);
+		throw new FormulaError(
+			"SYNTAX",
+			`Unexpected character "${ch}" at position ${i}`,
+		);
 	}
 
 	tokens.push({ type: "EOF", value: "", pos: len });

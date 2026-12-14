@@ -1,24 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Braces, X } from "lucide-react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { useQuery } from "convex/react";
+import { Braces, X } from "lucide-react";
+import { useMemo, useState } from "react";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-	getAvailableVariables,
-	partitionVariableGroups,
-	type VariableOption,
-} from "../../../lib/variables";
-import {
-	FieldCascader,
 	type CascaderNode,
+	FieldCascader,
 } from "@/components/shared/field-cascader";
 import { PickerChip } from "@/components/shared/picker-chip";
 import {
@@ -26,9 +14,16 @@ import {
 	type RecordPickerOption,
 } from "@/components/shared/record-picker";
 import {
-	TypedPrimitiveControl,
 	type PrimitiveValue,
+	TypedPrimitiveControl,
 } from "@/components/shared/typed-primitive-control";
+import { Button } from "@/components/ui/button";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import type {
 	AutomationTrigger,
 	FieldDefinition,
@@ -38,17 +33,25 @@ import type {
 	ValueRef,
 	WorkflowNode,
 } from "../../../lib/node-types";
+import {
+	getAvailableVariables,
+	partitionVariableGroups,
+	type VariableOption,
+} from "../../../lib/variables";
 
 /** Shared variable lookup for the popover used by ValueInput and VariableInsertButton. */
 function useAvailableVariables(
 	nodes: WorkflowNode[],
 	trigger: TriggerConfig | AutomationTrigger | null,
 	targetNodeId: string,
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): VariableOption[] {
 	return useMemo(
-		() => (trigger ? getAvailableVariables(nodes, trigger, targetNodeId, formulas) : []),
-		[nodes, trigger, targetNodeId, formulas]
+		() =>
+			trigger
+				? getAvailableVariables(nodes, trigger, targetNodeId, formulas)
+				: [],
+		[nodes, trigger, targetNodeId, formulas],
 	);
 }
 
@@ -63,7 +66,7 @@ const RELATION_PREFIX = "relation:";
 function buildVariableNodes(
 	variables: VariableOption[],
 	hint?: (option: VariableOption) => string | undefined,
-	sortWithin?: (options: VariableOption[]) => VariableOption[]
+	sortWithin?: (options: VariableOption[]) => VariableOption[],
 ): CascaderNode<VariableOption>[] {
 	const { rootGroups, relationPages } = partitionVariableGroups(variables);
 	const toNode = (option: VariableOption): CascaderNode<VariableOption> => ({
@@ -98,12 +101,14 @@ export type ValueInputFieldSpec = {
 /** A stored fallback that doesn't match the field's type (legacy / hand-authored). */
 function fallbackTypeError(
 	type: FieldType,
-	fallback: string | number | boolean | undefined
+	fallback: string | number | boolean | undefined,
 ): string | null {
 	if (fallback === undefined) return null;
 	switch (type) {
 		case "boolean":
-			return typeof fallback === "boolean" ? null : "Fallback must be true or false.";
+			return typeof fallback === "boolean"
+				? null
+				: "Fallback must be true or false.";
 		case "number":
 		case "currency":
 			return typeof fallback === "number" ? null : "Fallback must be a number.";
@@ -133,7 +138,7 @@ function variableNeedsConversion(
 	target: FieldType,
 	optionType?: FieldType,
 	targetRefType?: FieldDefinition["refType"],
-	optionRefType?: FieldDefinition["refType"]
+	optionRefType?: FieldDefinition["refType"],
 ): boolean {
 	if (!optionType) return false;
 	switch (target) {
@@ -159,7 +164,10 @@ function variableNeedsConversion(
 	}
 }
 
-const REF_PLACEHOLDER: Record<NonNullable<FieldDefinition["refType"]>, string> = {
+const REF_PLACEHOLDER: Record<
+	NonNullable<FieldDefinition["refType"]>,
+	string
+> = {
 	client: "Select a client",
 	project: "Select a project",
 	user: "Select a member",
@@ -185,19 +193,28 @@ function IdValueControl({
 	placeholder?: string;
 	invalid?: boolean;
 }) {
-	const clients = useQuery(api.clients.listNamesForOrg, refType === "client" ? {} : "skip");
-	const projects = useQuery(api.projects.list, refType === "project" ? {} : "skip");
+	const clients = useQuery(
+		api.clients.listNamesForOrg,
+		refType === "client" ? {} : "skip",
+	);
+	const projects = useQuery(
+		api.projects.list,
+		refType === "project" ? {} : "skip",
+	);
 	const users = useQuery(api.users.listByOrg, refType === "user" ? {} : "skip");
 	const quotes = useQuery(api.quotes.list, refType === "quote" ? {} : "skip");
 	const invoices = useQuery(
 		api.invoices.list,
-		refType === "invoice" ? {} : "skip"
+		refType === "invoice" ? {} : "skip",
 	);
 
 	const options = useMemo<RecordPickerOption[]>(() => {
 		switch (refType) {
 			case "client":
-				return (clients ?? []).map((c) => ({ id: c._id, label: c.companyName }));
+				return (clients ?? []).map((c) => ({
+					id: c._id,
+					label: c.companyName,
+				}));
 			case "project":
 				return (projects ?? []).map((p) => ({ id: p._id, label: p.title }));
 			case "user":
@@ -350,7 +367,12 @@ export function ValueInput({
 	arrayResolution = "first",
 }: ValueInputProps) {
 	const [open, setOpen] = useState(false);
-	const variables = useAvailableVariables(nodes, trigger, targetNodeId, formulas);
+	const variables = useAvailableVariables(
+		nodes,
+		trigger,
+		targetNodeId,
+		formulas,
+	);
 
 	if (value?.kind === "var") {
 		const selected = variables.find((v) => v.path === value.path);
@@ -364,7 +386,10 @@ export function ValueInput({
 						type="button"
 						aria-label="Remove variable"
 						onClick={() =>
-							onChange({ kind: "static", value: field.type === "boolean" ? false : null })
+							onChange({
+								kind: "static",
+								value: field.type === "boolean" ? false : null,
+							})
 						}
 						className="text-muted-foreground hover:text-destructive focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none rounded-sm cursor-pointer shrink-0"
 					>
@@ -424,7 +449,7 @@ export function ValueInput({
 									field.type,
 									option.fieldType,
 									field.refType,
-									option.refType
+									option.refType,
 								);
 							const items = buildVariableNodes(
 								variables,
@@ -433,7 +458,8 @@ export function ValueInput({
 									// An array feeding this single-valued field resolves per
 									// arrayResolution — say so rather than let the author assume
 									// all of them land.
-									if (!option.isArray || arrayResolution === "none") return undefined;
+									if (!option.isArray || arrayResolution === "none")
+										return undefined;
 									return arrayResolution === "first"
 										? "Uses the first value"
 										: "Matches any value";
@@ -442,8 +468,8 @@ export function ValueInput({
 								(options) =>
 									[...options].sort(
 										(a, b) =>
-											Number(needsConversion(a)) - Number(needsConversion(b))
-									)
+											Number(needsConversion(a)) - Number(needsConversion(b)),
+									),
 							);
 							return (
 								<FieldCascader
@@ -460,7 +486,7 @@ export function ValueInput({
 													"w-full truncate text-start",
 													node.data &&
 														needsConversion(node.data) &&
-														"text-muted-foreground"
+														"text-muted-foreground",
 												)}
 											>
 												{node.label}
@@ -507,7 +533,12 @@ export function VariableInsertButton({
 	className?: string;
 }) {
 	const [open, setOpen] = useState(false);
-	const variables = useAvailableVariables(nodes, trigger, targetNodeId, formulas);
+	const variables = useAvailableVariables(
+		nodes,
+		trigger,
+		targetNodeId,
+		formulas,
+	);
 	const items = buildVariableNodes(variables);
 
 	return (

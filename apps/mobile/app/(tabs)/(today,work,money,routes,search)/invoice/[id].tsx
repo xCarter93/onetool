@@ -1,8 +1,13 @@
-import { useOfflinePartition } from "@/lib/offline/partition-context";
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, Share, StyleSheet, Text, View } from "react-native";
+import { useUser } from "@clerk/expo";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { Id } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	daysLate,
+	deriveInvoiceStatus,
+} from "@onetool/backend/convex/lib/invoiceLateness";
+import { deriveInvoiceDisplayPricing } from "@onetool/backend/pdf/invoicePricing";
 import { useMutation } from "convex/react";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import {
 	CalendarX2,
 	Check,
@@ -12,46 +17,58 @@ import {
 	Share as ShareIcon,
 	Wallet,
 } from "lucide-react-native";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useEffect, useMemo, useState } from "react";
+import { Pressable, Share, StyleSheet, Text, View } from "react-native";
 import {
-	daysLate,
-	deriveInvoiceStatus,
-} from "@onetool/backend/convex/lib/invoiceLateness";
-import { useOrgToday } from "@/lib/use-org-today";
-import { badgeTone, fontFamily, radii, type, useTokens } from "@/lib/theme";
+	CanvasScroll,
+	Panel,
+	SectionLabel,
+	Stepper,
+	type StepperStep,
+} from "@/components/canvas";
 import { PaneHeader } from "@/components/ipad/pane-header";
-import { CanvasScroll, Panel, SectionLabel, Stepper, type StepperStep } from "@/components/canvas";
-import { TotalsBlock } from "@/components/ui";
 import { DocumentHeaderCard } from "@/components/money/document-header-card";
-import { QuickActionRow, OverflowMenuButton } from "@/components/money/quick-action-row";
-import { SendPreviewSheet } from "@/components/money/send-preview-sheet";
 import {
-	RecordPaymentSheet,
-	type ManualMethod,
-} from "@/components/money/record-payment-sheet";
-import {
-	LineItemSheet,
 	type LineItemDraft,
 	type LineItemInitial,
+	LineItemSheet,
 } from "@/components/money/line-item-sheet";
 import {
-	resolveInvoiceActions,
+	OverflowMenuButton,
+	QuickActionRow,
+} from "@/components/money/quick-action-row";
+import {
+	type ManualMethod,
+	RecordPaymentSheet,
+} from "@/components/money/record-payment-sheet";
+import { SendPreviewSheet } from "@/components/money/send-preview-sheet";
+import { TotalsBlock } from "@/components/ui";
+import { formatCurrency, formatDocumentDate } from "@/lib/format";
+import {
+	saveOffline,
+	useOnlineAction,
+	useOpenOps,
+	useRequireOnline,
+} from "@/lib/offline/hooks";
+import { useOffline } from "@/lib/offline/OfflineProvider";
+import { useOfflinePartition } from "@/lib/offline/partition-context";
+import {
+	pendingPaymentsForInvoice,
+	remainingAfterPending,
+} from "@/lib/offline/pending-payments";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { recordRecentView } from "@/lib/recents";
+import {
 	type InvoiceStatus,
 	type RecordActionKey,
+	resolveInvoiceActions,
 } from "@/lib/record-actions";
-import { useShellNav } from "@/lib/shell-nav";
-import { useInvoiceCapabilities } from "@/lib/use-record-capabilities";
-import { useCachedCan, usePermissions } from "@/lib/use-permissions";
-import { deriveInvoiceDisplayPricing } from "@onetool/backend/pdf/invoicePricing";
-import { formatCurrency, formatDocumentDate } from "@/lib/format";
-import { recordRecentView } from "@/lib/recents";
-import { useUser } from "@clerk/expo";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { useOffline } from "@/lib/offline/OfflineProvider";
-import { useOnlineAction, useRequireOnline, useOpenOps, saveOffline } from "@/lib/offline/hooks";
-import { pendingPaymentsForInvoice, remainingAfterPending } from "@/lib/offline/pending-payments";
 import { useScreenChrome } from "@/lib/shell-chrome";
+import { useShellNav } from "@/lib/shell-nav";
+import { badgeTone, fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { useOrgToday } from "@/lib/use-org-today";
+import { useCachedCan, usePermissions } from "@/lib/use-permissions";
+import { useInvoiceCapabilities } from "@/lib/use-record-capabilities";
 
 const METHOD_LABEL: Record<string, string> = {
 	cash: "Cash",
@@ -64,10 +81,12 @@ const METHOD_LABEL: Record<string, string> = {
 // (done/current/todo only) — the status Badge carries that read instead.
 function invoiceStepperSteps(
 	invoice: { issuedDate: number; firstSentAt?: number; paidAt?: number },
-	status: InvoiceStatus
+	status: InvoiceStatus,
 ): StepperStep[] {
 	const issued = formatDocumentDate(invoice.issuedDate);
-	const sent = invoice.firstSentAt ? formatDocumentDate(invoice.firstSentAt) : undefined;
+	const sent = invoice.firstSentAt
+		? formatDocumentDate(invoice.firstSentAt)
+		: undefined;
 	const paid = invoice.paidAt ? formatDocumentDate(invoice.paidAt) : undefined;
 
 	switch (status) {
@@ -128,32 +147,34 @@ export function InvoiceDetailBody({
 
 	const invoice = useCachedQuery(
 		api.invoices.get,
-		id ? { id: id as Id<"invoices"> } : "skip"
+		id ? { id: id as Id<"invoices"> } : "skip",
 	);
 	const items = useCachedQuery(
 		api.invoiceLineItems.listByInvoice,
-		id ? { invoiceId: id as Id<"invoices"> } : "skip"
+		id ? { invoiceId: id as Id<"invoices"> } : "skip",
 	);
 	// optionalUserQuery (same as invoices.get) — returns null, never throws.
 	// undefined = Payments section loading; null = LOADED invoice-derived fallback.
 	// NOT a screen-state driver — invoices.get owns the undefined/null branches.
 	const withPayments = useCachedQuery(
 		api.invoices.getWithPayments,
-		id ? { id: id as Id<"invoices"> } : "skip"
+		id ? { id: id as Id<"invoices"> } : "skip",
 	);
 	const clients = useCachedQuery(api.clients.list, {});
 	// Backend-served portal URL (one source of truth with the invite email).
 	// Null when the client has no portal access; the resolver disables Share.
 	const portalLink = useCachedQuery(
 		api.invoices.getPortalLink,
-		invoice ? { id: invoice._id } : "skip"
+		invoice ? { id: invoice._id } : "skip",
 	);
 	const capsData = useInvoiceCapabilities(invoice);
 	const { can } = usePermissions();
 	const canView = useCachedCan();
 	const parentProject = useCachedQuery(
 		api.projects.get,
-		invoice?.projectId && canView("projects") ? { id: invoice.projectId } : "skip"
+		invoice?.projectId && canView("projects")
+			? { id: invoice.projectId }
+			: "skip",
 	);
 	// Web-parity staleness hint: the saved PDF is older than the content.
 	// Gated useQuery throws on missing permission, so gate with can().
@@ -161,14 +182,17 @@ export function InvoiceDetailBody({
 		api.documents.getLatest,
 		invoice && can("documents", "view")
 			? { documentType: "invoice" as const, documentId: id }
-			: "skip"
+			: "skip",
 	);
 	const { online } = useOffline();
 	const onlineAction = useOnlineAction();
 	const requireOnline = useRequireOnline();
 	// Payments queued on the outbox but not yet synced — chainKey is invoice:<id>
 	// and only ever holds recordManualPayment ops.
-	const pendingPayments = pendingPaymentsForInvoice(useOpenOps(`invoice:${id}`), id ?? "");
+	const pendingPayments = pendingPaymentsForInvoice(
+		useOpenOps(`invoice:${id}`),
+		id ?? "",
+	);
 
 	const sendToClient = useMutation(api.invoices.sendToClient);
 	const createLineItem = useMutation(api.invoiceLineItems.create);
@@ -203,7 +227,9 @@ export function InvoiceDetailBody({
 		? (deriveInvoiceStatus(invoice, orgToday) as InvoiceStatus)
 		: undefined;
 	const actions =
-		capsData && displayStatus ? resolveInvoiceActions(displayStatus, capsData.caps) : [];
+		capsData && displayStatus
+			? resolveInvoiceActions(displayStatus, capsData.caps)
+			: [];
 
 	// Tray (phone only): Record payment primary, Resend secondary. Everything
 	// else lives behind the "…" menu. Hooks must run every render, so this is
@@ -234,7 +260,7 @@ export function InvoiceDetailBody({
 						});
 					}
 					const resendAction = actions.find(
-						(a) => a.key === "send_invoice" || a.key === "resend_invoice"
+						(a) => a.key === "send_invoice" || a.key === "resend_invoice",
 					);
 					if (resendAction) {
 						built.push({
@@ -243,7 +269,8 @@ export function InvoiceDetailBody({
 							icon: Send,
 							onPress: () => setSendOpen(true),
 							disabledReason:
-								resendAction.disabledReason ?? (!online ? "Needs a connection" : undefined),
+								resendAction.disabledReason ??
+								(!online ? "Needs a connection" : undefined),
 						});
 					}
 					return built;
@@ -257,7 +284,9 @@ export function InvoiceDetailBody({
 		return (
 			<View style={[styles.flex, { backgroundColor: t.bg }]}>
 				{headerMode === "pane" ? (
-					onBack ? <PaneHeader onBack={onBack} /> : null
+					onBack ? (
+						<PaneHeader onBack={onBack} />
+					) : null
 				) : null}
 				<CanvasScroll>
 					<View
@@ -267,10 +296,16 @@ export function InvoiceDetailBody({
 						]}
 					/>
 					<View
-						style={[styles.skeletonRow, { backgroundColor: t.muted, marginTop: 14 }]}
+						style={[
+							styles.skeletonRow,
+							{ backgroundColor: t.muted, marginTop: 14 },
+						]}
 					/>
 					<View
-						style={[styles.skeletonRow, { backgroundColor: t.muted, marginTop: 10 }]}
+						style={[
+							styles.skeletonRow,
+							{ backgroundColor: t.muted, marginTop: 10 },
+						]}
 					/>
 				</CanvasScroll>
 			</View>
@@ -282,12 +317,17 @@ export function InvoiceDetailBody({
 		return (
 			<View style={[styles.flex, { backgroundColor: t.bg }]}>
 				{headerMode === "pane" ? (
-					onBack ? <PaneHeader onBack={onBack} /> : null
+					onBack ? (
+						<PaneHeader onBack={onBack} />
+					) : null
 				) : null}
 				<View style={styles.notFound}>
-					<Text style={[styles.notFoundTitle, { color: t.ink }]}>Not found</Text>
+					<Text style={[styles.notFoundTitle, { color: t.ink }]}>
+						Not found
+					</Text>
 					<Text style={[styles.notFoundBody, { color: t.sub }]}>
-						This invoice may have been removed or belongs to another organization.
+						This invoice may have been removed or belongs to another
+						organization.
 					</Text>
 				</View>
 			</View>
@@ -352,7 +392,8 @@ export function InvoiceDetailBody({
 	// payment row, freezes the content surface). Deliberately looser than the
 	// quote's draft-only rule: an invoice is a bill, not an offer under review.
 	const hasSettledPayment = payments.some(
-		(p) => p.status === "paid" || p.status === "refunded" || p.disputed === true
+		(p) =>
+			p.status === "paid" || p.status === "refunded" || p.disputed === true,
 	);
 	const contentEditable =
 		(capsData?.caps.canModify ?? false) &&
@@ -456,7 +497,7 @@ export function InvoiceDetailBody({
 	const submitPayment = async (
 		amount: number,
 		method: ManualMethod,
-		note?: string
+		note?: string,
 	) => {
 		return await saveOffline(
 			"payments.recordManualPayment",
@@ -466,7 +507,7 @@ export function InvoiceDetailBody({
 					title: `Payment ${formatCurrency(amount, { exact: true })} on ${invoice.invoiceNumber}`,
 					detail: `${METHOD_LABEL[method]} · collected by ${collectorName}`,
 				},
-			}
+			},
 		);
 	};
 
@@ -495,7 +536,9 @@ export function InvoiceDetailBody({
 	return (
 		<View style={[styles.flex, { backgroundColor: t.bg }]}>
 			{headerMode === "pane" ? (
-				onBack ? <PaneHeader onBack={onBack} /> : null
+				onBack ? (
+					<PaneHeader onBack={onBack} />
+				) : null
 			) : null}
 			<CanvasScroll>
 				{/* Header block — number/badge, the large total, title, client link. */}
@@ -506,7 +549,10 @@ export function InvoiceDetailBody({
 					onClientPress={canView("clients") ? openClient : undefined}
 					project={
 						parentProject
-							? { title: parentProject.title, onPress: () => openProject(parentProject._id) }
+							? {
+									title: parentProject.title,
+									onPress: () => openProject(parentProject._id),
+								}
 							: undefined
 					}
 					amount={invoice.total}
@@ -531,7 +577,10 @@ export function InvoiceDetailBody({
 					}
 					menu={
 						headerMode === "root" ? (
-							<OverflowMenuButton actions={overflowActions} onAction={onAction} />
+							<OverflowMenuButton
+								actions={overflowActions}
+								onAction={onAction}
+							/>
 						) : undefined
 					}
 				>
@@ -540,8 +589,7 @@ export function InvoiceDetailBody({
 							<QuickActionRow actions={actions} onAction={onAction} />
 						</View>
 					) : null}
-					{portalLink &&
-					(status === "sent" || status === "overdue") ? (
+					{portalLink && (status === "sent" || status === "overdue") ? (
 						<Pressable
 							accessibilityRole="button"
 							accessibilityLabel="Share the portal payment link"
@@ -593,7 +641,9 @@ export function InvoiceDetailBody({
 							</View>
 
 							{withPayments === undefined ? (
-								<View style={[styles.barSkeleton, { backgroundColor: t.muted }]} />
+								<View
+									style={[styles.barSkeleton, { backgroundColor: t.muted }]}
+								/>
 							) : hasRows && summary ? (
 								<Text style={[styles.summaryLine, { color: t.ink }]}>
 									Paid {formatCurrency(summary.paidAmount, { exact: true })} of{" "}
@@ -645,11 +695,19 @@ export function InvoiceDetailBody({
 												</View>
 												{!last ? (
 													<View
-														style={[styles.timelineLine, { backgroundColor: t.line }]}
+														style={[
+															styles.timelineLine,
+															{ backgroundColor: t.line },
+														]}
 													/>
 												) : null}
 											</View>
-											<View style={[styles.timelineBody, !last && styles.timelineGap]}>
+											<View
+												style={[
+													styles.timelineBody,
+													!last && styles.timelineGap,
+												]}
+											>
 												<View style={styles.timelineTop}>
 													<Text
 														style={[
@@ -666,7 +724,9 @@ export function InvoiceDetailBody({
 															{ color: paid ? t.ink : t.sub },
 														]}
 													>
-														{formatCurrency(payment.paymentAmount, { exact: true })}
+														{formatCurrency(payment.paymentAmount, {
+															exact: true,
+														})}
 													</Text>
 												</View>
 												<Text style={[styles.paySub, { color: t.faint }]}>
@@ -719,11 +779,16 @@ export function InvoiceDetailBody({
 										/>
 										{!last ? (
 											<View
-												style={[styles.timelineLine, { backgroundColor: t.line }]}
+												style={[
+													styles.timelineLine,
+													{ backgroundColor: t.line },
+												]}
 											/>
 										) : null}
 									</View>
-									<View style={[styles.timelineBody, !last && styles.timelineGap]}>
+									<View
+										style={[styles.timelineBody, !last && styles.timelineGap]}
+									>
 										<View style={styles.timelineTop}>
 											<Text
 												style={[styles.payLabel, { color: t.sub }]}
@@ -749,18 +814,26 @@ export function InvoiceDetailBody({
 				    description sub-lines, right-aligned tabular amounts, totals foot. */}
 				<View style={styles.section}>
 					<SectionLabel
-						title={items && items.length > 0 ? `Line items · ${items.length}` : "Line items"}
+						title={
+							items && items.length > 0
+								? `Line items · ${items.length}`
+								: "Line items"
+						}
 						right={
 							latestDoc &&
 							invoice.contentUpdatedAt &&
 							invoice.contentUpdatedAt > latestDoc.generatedAt ? (
-								<Text style={[styles.staleHint, { color: t.faint }]}>PDF outdated</Text>
+								<Text style={[styles.staleHint, { color: t.faint }]}>
+									PDF outdated
+								</Text>
 							) : undefined
 						}
 					/>
 					<Panel
 						header={
-							<View style={[styles.tableHead, { backgroundColor: t.secondary }]}>
+							<View
+								style={[styles.tableHead, { backgroundColor: t.secondary }]}
+							>
 								<Text style={[styles.thItem, { color: t.sub }]}>ITEM</Text>
 								<Text style={[styles.thQty, { color: t.sub }]}>QTY</Text>
 								<Text style={[styles.thAmt, { color: t.sub }]}>AMOUNT</Text>
@@ -854,10 +927,16 @@ export function InvoiceDetailBody({
 					<SectionLabel title="Details" />
 					<Panel>
 						<MetaRow label="Invoice #" value={invoice.invoiceNumber} />
-						<MetaRow label="Issued" value={formatDocumentDate(invoice.issuedDate)} />
+						<MetaRow
+							label="Issued"
+							value={formatDocumentDate(invoice.issuedDate)}
+						/>
 						<MetaRow label="Due" value={formatDocumentDate(invoice.dueDate)} />
 						{invoice.paidAt ? (
-							<MetaRow label="Paid" value={formatDocumentDate(invoice.paidAt)} />
+							<MetaRow
+								label="Paid"
+								value={formatDocumentDate(invoice.paidAt)}
+							/>
 						) : null}
 					</Panel>
 				</View>

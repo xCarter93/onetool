@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { SearchX } from "lucide-react";
+import Image from "next/image";
 import { SecuredByOneTool } from "@/components/portal/powered-by-onetool";
 
 /**
@@ -39,9 +39,9 @@ export default function PortalNotFound() {
 							We couldn&apos;t find that page
 						</h1>
 						<p className="text-sm text-muted-foreground">
-							This link may be incorrect or no longer active. Please use
-							the link from your most recent email, or contact the
-							business that sent it.
+							This link may be incorrect or no longer active. Please use the
+							link from your most recent email, or contact the business that
+							sent it.
 						</p>
 					</div>
 

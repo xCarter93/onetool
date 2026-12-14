@@ -57,5 +57,7 @@ export function localDateFromDateId(dateId: string): Date {
 }
 
 export function dateIdFromLocalDate(date: Date): string {
-	return dateIdFromUtcMs(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+	return dateIdFromUtcMs(
+		Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
+	);
 }

@@ -1,11 +1,18 @@
+import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
+import { useRouter } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { useRouter } from "expo-router";
-import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
 import { Button } from "@/components/ui";
-import { fontFamily, frame, radii, spacing, type, useTokens } from "@/lib/theme";
+import {
+	fontFamily,
+	frame,
+	radii,
+	spacing,
+	type,
+	useTokens,
+} from "@/lib/theme";
 
 // Post-auth "finish setup" screen. The app is SIGN-IN ONLY (Apple 3.1.1) — it no
 // longer creates organizations. Reached only when the session has NO active org.
@@ -24,8 +31,11 @@ export default function CompleteSetupScreen() {
 	const router = useRouter();
 	const { signOut } = useAuth();
 	const { organization: activeOrg } = useOrganization();
-	const { userMemberships, setActive, isLoaded: listLoaded } =
-		useOrganizationList({ userMemberships: true });
+	const {
+		userMemberships,
+		setActive,
+		isLoaded: listLoaded,
+	} = useOrganizationList({ userMemberships: true });
 
 	const memberships = userMemberships?.data ?? [];
 	const firstOrgId = memberships[0]?.organization?.id ?? null;
@@ -87,7 +97,9 @@ export default function CompleteSetupScreen() {
 	// transient → spinner.
 	if (!activationError && !noMembership) {
 		return (
-			<View style={[styles.screen, styles.center, { backgroundColor: frame.rail }]}>
+			<View
+				style={[styles.screen, styles.center, { backgroundColor: frame.rail }]}
+			>
 				<StatusBar style="light" />
 				<ActivityIndicator color={frame.railMuted} />
 				<Text style={[styles.loadingBody, { color: frame.railText }]}>
@@ -102,11 +114,16 @@ export default function CompleteSetupScreen() {
 			style={[
 				styles.screen,
 				styles.center,
-				{ backgroundColor: frame.rail, paddingBottom: insets.bottom + spacing.lg },
+				{
+					backgroundColor: frame.rail,
+					paddingBottom: insets.bottom + spacing.lg,
+				},
 			]}
 		>
 			<StatusBar style="light" />
-			<View style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}>
+			<View
+				style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}
+			>
 				<Text style={[styles.title, { color: t.ink }]}>
 					{activationError ? "Couldn't open your workspace" : "Almost there"}
 				</Text>

@@ -36,7 +36,12 @@ export function canSignOffline(
 	document: CachedQuoteDocument | null | undefined,
 ): boolean {
 	if (!isDocumentFresh(quote, document)) return false;
-	if (!document.quoteContentSnapshotId && !document.quoteContentSnapshot) return false;
-	if (quote.recurringAgreementTerms && document.quoteSnapshotSource !== "server") return false;
+	if (!document.quoteContentSnapshotId && !document.quoteContentSnapshot)
+		return false;
+	if (
+		quote.recurringAgreementTerms &&
+		document.quoteSnapshotSource !== "server"
+	)
+		return false;
 	return true;
 }

@@ -1,16 +1,10 @@
 "use client";
 
-import * as React from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { Check, ChevronDownIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import {
-	SidebarGroup,
-	SidebarGroupContent,
-	useSidebar,
-} from "@/components/ui/sidebar";
-import { Skeleton } from "@/components/ui/skeleton";
+import * as React from "react";
 import {
 	Frame,
 	FrameHeader,
@@ -18,8 +12,14 @@ import {
 	FrameTitle,
 } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
+import {
+	SidebarGroup,
+	SidebarGroupContent,
+	useSidebar,
+} from "@/components/ui/sidebar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import type { FunctionReturnType } from "convex/server";
+import { cn } from "@/lib/utils";
 
 // Derived from the backend query so the step list can't drift from the API.
 type JourneyProgress = NonNullable<
@@ -114,7 +114,7 @@ export function NavGettingStarted() {
 	// The collapsed rail renders nothing, so don't hold the subscription open.
 	const journeyProgress = useQuery(
 		api.homeStats.getJourneyProgress,
-		state === "collapsed" ? "skip" : {}
+		state === "collapsed" ? "skip" : {},
 	);
 	const [isOpen, setIsOpen] = React.useState(false);
 	const checklistId = React.useId();
@@ -136,7 +136,7 @@ export function NavGettingStarted() {
 
 	// Calculate completion
 	const completedCount = journeySteps.filter(
-		(step) => journeyProgress[step.completionKey]
+		(step) => journeyProgress[step.completionKey],
 	).length;
 	const totalSteps = journeySteps.length;
 	const percentage = Math.round((completedCount / totalSteps) * 100);
@@ -186,47 +186,47 @@ export function NavGettingStarted() {
 						id={checklistId}
 						className={cn(
 							"relative overflow-hidden transition-all duration-500 ease-in-out motion-reduce:transition-none",
-							isOpen ? "max-h-[32rem]" : "max-h-0"
+							isOpen ? "max-h-[32rem]" : "max-h-0",
 						)}
 					>
 						<FramePanel>
 							{/* Checklist */}
 							<div className="space-y-0.5">
 								{journeySteps.map((step) => {
-										const isCompleted = journeyProgress[step.completionKey];
-										return (
+									const isCompleted = journeyProgress[step.completionKey];
+									return (
+										<div
+											key={step.id}
+											className={cn(
+												"flex items-center gap-2 rounded-md px-1 py-1 text-sm",
+												isCompleted
+													? "text-muted-foreground"
+													: "text-foreground",
+											)}
+										>
+											{/* Completed steps use the frosted-blue treatment */}
 											<div
-												key={step.id}
 												className={cn(
-													"flex items-center gap-2 rounded-md px-1 py-1 text-sm",
+													"flex size-4 shrink-0 items-center justify-center rounded-full border",
 													isCompleted
-														? "text-muted-foreground"
-														: "text-foreground"
+														? "border-primary/30 bg-primary/10 text-primary shadow-sm backdrop-blur-sm"
+														: "border-border",
 												)}
 											>
-												{/* Completed steps use the frosted-blue treatment */}
-												<div
-													className={cn(
-														"flex size-4 shrink-0 items-center justify-center rounded-full border",
-														isCompleted
-															? "border-primary/30 bg-primary/10 text-primary shadow-sm backdrop-blur-sm"
-															: "border-border"
-													)}
-												>
-													{isCompleted && <Check className="size-2.5" />}
-												</div>
-												<span
-													className={cn(
-														"truncate",
-														isCompleted && "line-through"
-													)}
-												>
-													{step.label}
-												</span>
+												{isCompleted && <Check className="size-2.5" />}
 											</div>
-										);
-									})}
-								</div>
+											<span
+												className={cn(
+													"truncate",
+													isCompleted && "line-through",
+												)}
+											>
+												{step.label}
+											</span>
+										</div>
+									);
+								})}
+							</div>
 						</FramePanel>
 
 						{/* Fades the peek into the panel while collapsed */}
@@ -234,7 +234,7 @@ export function NavGettingStarted() {
 							aria-hidden="true"
 							className={cn(
 								"from-(--frame-panel-bg) pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-linear-to-t to-transparent transition-opacity duration-300 motion-reduce:transition-none",
-								isOpen ? "opacity-0" : "opacity-100"
+								isOpen ? "opacity-0" : "opacity-100",
 							)}
 						/>
 					</div>
@@ -253,7 +253,7 @@ export function NavGettingStarted() {
 								aria-hidden="true"
 								className={cn(
 									"transition-transform duration-300 motion-reduce:transition-none",
-									isOpen && "rotate-180"
+									isOpen && "rotate-180",
 								)}
 							/>
 							<span className="sr-only">

@@ -4,7 +4,8 @@ export const aiAssistantArticles: HelpArticle[] = [
 	{
 		slug: "meet-the-assistant",
 		title: "Meet the assistant",
-		subtitle: "Ask questions about your business and hand off small jobs from any page in OneTool.",
+		subtitle:
+			"Ask questions about your business and hand off small jobs from any page in OneTool.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -97,7 +98,8 @@ export const aiAssistantArticles: HelpArticle[] = [
 	{
 		slug: "what-you-can-ask",
 		title: "What you can ask",
-		subtitle: "See what the assistant can look up, the changes it can make, and how to phrase your requests.",
+		subtitle:
+			"See what the assistant can look up, the changes it can make, and how to phrase your requests.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -163,13 +165,13 @@ export const aiAssistantArticles: HelpArticle[] = [
 					{
 						type: "list",
 						items: [
-							"\"What's on the schedule tomorrow?\"",
-							"\"Which invoices are overdue?\"",
-							"\"Create a task to service the Hendersons' AC on Friday morning.\"",
-							"\"Mark the Riverside cleanup project as completed.\"",
-							"\"Show me revenue by month this year as a chart.\"",
-							"\"Plan tomorrow's route and put the stops in the best order.\"",
-							"\"Did the Garcias email us back about the fence quote?\"",
+							'"What\'s on the schedule tomorrow?"',
+							'"Which invoices are overdue?"',
+							'"Create a task to service the Hendersons\' AC on Friday morning."',
+							'"Mark the Riverside cleanup project as completed."',
+							'"Show me revenue by month this year as a chart."',
+							'"Plan tomorrow\'s route and put the stops in the best order."',
+							'"Did the Garcias email us back about the fence quote?"',
 						],
 					},
 				],

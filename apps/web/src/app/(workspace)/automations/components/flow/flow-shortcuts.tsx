@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
 import { Keyboard } from "lucide-react";
+import { useId, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import {
@@ -19,7 +19,7 @@ export function useIsApplePlatform() {
 	return useSyncExternalStore(
 		subscribeToPlatform,
 		() => /Mac|iPhone|iPad/.test(navigator.userAgent),
-		() => true
+		() => true,
 	);
 }
 
@@ -79,7 +79,10 @@ export function FlowShortcuts({ className }: { className?: string }) {
 				</PopoverHeader>
 				<dl className="flex flex-col gap-2 text-sm">
 					{SHORTCUTS.map((shortcut) => (
-						<div key={shortcut.label} className="flex items-center justify-between gap-4">
+						<div
+							key={shortcut.label}
+							className="flex items-center justify-between gap-4"
+						>
 							<dt className="text-muted-foreground">{shortcut.label}</dt>
 							<dd>
 								<ShortcutKeys keys={shortcut.keys} />

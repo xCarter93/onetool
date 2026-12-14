@@ -1,14 +1,18 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { fontFamily, type, useTokens } from "@/lib/theme";
-import type { SelectionTab } from "@/lib/selection-context";
 import { Illustration } from "@/components/illustrations";
+import type { SelectionTab } from "@/lib/selection-context";
+import { fontFamily, type, useTokens } from "@/lib/theme";
 
 // "Select an item" empty state for the landscape detail pane. Intentional product
 // copy, NOT a fallback — NEVER auto-select the first list item. Copy is VERBATIM
 // and locked (UI-SPEC Copywriting Contract).
 
-export function DetailPlaceholder({ context: _context }: { context: SelectionTab }) {
+export function DetailPlaceholder({
+	context: _context,
+}: {
+	context: SelectionTab;
+}) {
 	const t = useTokens();
 
 	return (

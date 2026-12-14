@@ -1,8 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
-import { Sun, Monitor, Moon } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const OPTIONS = [

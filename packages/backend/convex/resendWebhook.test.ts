@@ -1,10 +1,10 @@
-import { convexTest } from "convex-test";
 import type { EmailId } from "@convex-dev/resend";
-import { describe, it, expect, beforeEach } from "vitest";
+import { convexTest } from "convex-test";
+import { beforeEach, describe, expect, it } from "vitest";
 import { internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestClient } from "./test.helpers";
 import { Id } from "./_generated/dataModel";
+import { createTestClient, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Lifecycle-event handling (handleEmailEvent, invoked by the @convex-dev/resend
@@ -81,7 +81,7 @@ describe("resendWebhook.handleEmailEvent", () => {
 		const { message, suppressions } = await t.run(async (ctx) => ({
 			message: await ctx.db.get(messageId),
 			suppressions: (await ctx.db.query("emailSuppressions").collect()).filter(
-				(sup) => sup.email === "jane@client.com"
+				(sup) => sup.email === "jane@client.com",
 			),
 		}));
 		expect(message?.status).toBe("bounced");
@@ -129,7 +129,7 @@ describe("resendWebhook.handleEmailEvent", () => {
 				activities: all.filter(
 					(a) =>
 						a.activityType === "email_delivered" &&
-						a.metadata?.emailId === messageId
+						a.metadata?.emailId === messageId,
 				),
 			};
 		});
@@ -169,7 +169,7 @@ describe("resendWebhook.handleEmailEvent", () => {
 		const { message, suppressions } = await t.run(async (ctx) => ({
 			message: await ctx.db.get(messageId),
 			suppressions: (await ctx.db.query("emailSuppressions").collect()).filter(
-				(sup) => sup.email === "jane@client.com"
+				(sup) => sup.email === "jane@client.com",
 			),
 		}));
 		expect(message?.status).toBe("complained");

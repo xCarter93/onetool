@@ -2,12 +2,13 @@
 // Internal action so only the portal OTP flow (via scheduler) can dispatch
 // these messages. Imports the React-Email template that lives co-located in
 // this package (Plan 01 Wave 0) so no workspace alias is needed.
-import { internalAction, internalQuery } from "../_generated/server";
-import { v } from "convex/values";
+
 import { render } from "@react-email/render";
-import { resend } from "../resend";
-import { PortalOtpEmail } from "../emails/portalOtp";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
+import { internalAction, internalQuery } from "../_generated/server";
+import { PortalOtpEmail } from "../emails/portalOtp";
+import { resend } from "../resend";
 
 // TODO(ops): verify DNS in Resend dashboard for onetool.biz before phase ships.
 // Locked per CONTEXT — sender is OneTool, not the business name.
@@ -48,7 +49,7 @@ export const sendPortalOtpEmail = internalAction({
 				code,
 				businessName,
 				expiresInMinutes: EXPIRES_MINUTES,
-			})
+			}),
 		);
 
 		// [Review fix WR-05] In test runs the Resend component isn't
@@ -67,7 +68,7 @@ export const sendPortalOtpEmail = internalAction({
 				throw new Error(
 					"RESEND_API_KEY is set to 'test-key' outside a test runner — " +
 						"refusing to silently drop portal OTP emails. Set a real key " +
-						"or unset RESEND_API_KEY in this environment."
+						"or unset RESEND_API_KEY in this environment.",
 				);
 			}
 			return { ok: true, skipped: "test" as const };

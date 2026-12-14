@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { Check, Copy, Tag } from "lucide-react";
-import { cn } from "@/lib/utils";
+import * as React from "react";
 import { LAUNCH_PROMO, useLaunchPromoActive } from "@/lib/promo";
+import { cn } from "@/lib/utils";
 
 /**
  * Copyable promo-code chip. One click copies the code; feedback is the quiet
@@ -47,10 +47,7 @@ export function PromoCodeChip({
 				{copied ? (
 					<Check className="size-3.5 text-success" aria-label="Copied" />
 				) : (
-					<Copy
-						className="size-3.5 text-muted-foreground"
-						aria-hidden="true"
-					/>
+					<Copy className="size-3.5 text-muted-foreground" aria-hidden="true" />
 				)}
 			</span>
 		</button>
@@ -81,16 +78,12 @@ export function LaunchPromoBanner({ className }: { className?: string }) {
 				</p>
 			</div>
 			<div className="mt-3 flex flex-col gap-2.5 sm:flex-row sm:gap-6">
-				{([LAUNCH_PROMO.annual, LAUNCH_PROMO.monthly] as const).map(
-					(offer) => (
-						<div key={offer.code} className="flex items-center gap-2.5">
-							<PromoCodeChip code={offer.code} />
-							<span className="text-sm text-muted-foreground">
-								{offer.label}
-							</span>
-						</div>
-					),
-				)}
+				{([LAUNCH_PROMO.annual, LAUNCH_PROMO.monthly] as const).map((offer) => (
+					<div key={offer.code} className="flex items-center gap-2.5">
+						<PromoCodeChip code={offer.code} />
+						<span className="text-sm text-muted-foreground">{offer.label}</span>
+					</div>
+				))}
 			</div>
 			<p className="mt-3 text-xs text-muted-foreground">
 				Copy your code, then enter it at checkout under “Add promo code”.

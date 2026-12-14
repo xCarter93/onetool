@@ -1,15 +1,11 @@
 "use client";
 
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { Button } from "@/components/ui/button";
-import { MentionSection } from "@/components/shared/mention-section";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
 import { Eye, Pencil } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	Frame,
 	FrameFooter,
@@ -25,16 +21,20 @@ import { LineItemsTotals } from "@/components/shared/line-items/line-items-total
 import { PricingFooter } from "@/components/shared/line-items/pricing-footer";
 import { SaveStateIndicator } from "@/components/shared/line-items/save-state-indicator";
 import { SelectionActions } from "@/components/shared/line-items/selection-actions";
-import { useQuoteLineItemsController } from "@/components/shared/line-items/use-quote-line-items-controller";
 import {
 	computeDisplayTotals,
 	type LineItemsPricingSettings,
 } from "@/components/shared/line-items/types";
+import { useQuoteLineItemsController } from "@/components/shared/line-items/use-quote-line-items-controller";
+import { MentionSection } from "@/components/shared/mention-section";
+import { Button } from "@/components/ui/button";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 
 interface OverviewTabProps {
 	quote: Doc<"quotes">;

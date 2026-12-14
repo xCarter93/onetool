@@ -28,7 +28,11 @@ export const ROUTE_HELP: Array<{ pattern: RegExp; refs: string[] }> = [
 	},
 	{
 		pattern: /^\/clients\/import/,
-		refs: ["clients/importing-clients", "clients/managing-clients", "settings-and-team/limits-and-fair-use"],
+		refs: [
+			"clients/importing-clients",
+			"clients/managing-clients",
+			"settings-and-team/limits-and-fair-use",
+		],
 	},
 	{
 		pattern: /^\/clients\/[^/]+$/,
@@ -103,7 +107,11 @@ export const ROUTE_HELP: Array<{ pattern: RegExp; refs: string[] }> = [
 	},
 	{
 		pattern: /^\/reports/,
-		refs: ["reports/building-a-report", "reports/report-presets", "settings-and-team/limits-and-fair-use"],
+		refs: [
+			"reports/building-a-report",
+			"reports/report-presets",
+			"settings-and-team/limits-and-fair-use",
+		],
 	},
 	{
 		pattern: /^\/automations/,
@@ -146,7 +154,5 @@ export const DEFAULT_HELP_REFS = [
 ];
 
 export function getRouteHelpRefs(pathname: string): string[] {
-	return (
-		ROUTE_HELP.find((entry) => entry.pattern.test(pathname))?.refs ?? []
-	);
+	return ROUTE_HELP.find((entry) => entry.pattern.test(pathname))?.refs ?? [];
 }

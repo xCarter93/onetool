@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
-import { collectSubtree, collectLoopBody, findParent } from "./graph-utils";
+import { describe, expect, it } from "vitest";
+import { collectLoopBody, collectSubtree, findParent } from "./graph-utils";
 import type { WorkflowNode } from "./node-types";
 
 const action = (newStatus: string): WorkflowNode["config"] => ({
@@ -18,7 +18,13 @@ const condition = (value: string): WorkflowNode["config"] => ({
 	groups: [
 		{
 			logic: "and",
-			rules: [{ field: "status", operator: "equals", value: { kind: "static", value } }],
+			rules: [
+				{
+					field: "status",
+					operator: "equals",
+					value: { kind: "static", value },
+				},
+			],
 		},
 	],
 });
@@ -80,16 +86,21 @@ describe("graph-utils", () => {
 				{ id: "a1", type: "action", config: action("done") },
 				{ id: "a2", type: "action", config: action("inactive") },
 				{ id: "nested1", type: "action", config: action("active") },
-				{ id: "keep1", type: "action", config: action("active"), nextNodeId: "keep2" },
+				{
+					id: "keep1",
+					type: "action",
+					config: action("active"),
+					nextNodeId: "keep2",
+				},
 				{ id: "keep2", type: "action", config: action("done") },
 			];
 
 			expect(collectSubtree("c1", nodes, { excludeRootMerge: true })).toEqual(
-				new Set(["c1", "c2", "a1", "a2", "nested1"])
+				new Set(["c1", "c2", "a1", "a2", "nested1"]),
 			);
 			// Without the flag the continuation chain is part of the subtree.
 			expect(collectSubtree("c1", nodes)).toEqual(
-				new Set(["c1", "c2", "a1", "a2", "nested1", "keep1", "keep2"])
+				new Set(["c1", "c2", "a1", "a2", "nested1", "keep1", "keep2"]),
 			);
 		});
 

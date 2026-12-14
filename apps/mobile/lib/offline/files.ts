@@ -1,15 +1,21 @@
-import * as FileSystem from "expo-file-system/legacy";
 import * as Crypto from "expo-crypto";
+import * as FileSystem from "expo-file-system/legacy";
 import { OfflineTimeoutError } from "./errors";
 
 // Document storage survives low-disk purges; the cache directory does not.
 const OUTBOX_DIR = `${FileSystem.documentDirectory}offline-outbox/`;
 
-export type DurableFile = { id: string; path: string; mime: string; bytes: number };
+export type DurableFile = {
+	id: string;
+	path: string;
+	mime: string;
+	bytes: number;
+};
 
 async function ensureDir() {
 	const info = await FileSystem.getInfoAsync(OUTBOX_DIR);
-	if (!info.exists) await FileSystem.makeDirectoryAsync(OUTBOX_DIR, { intermediates: true });
+	if (!info.exists)
+		await FileSystem.makeDirectoryAsync(OUTBOX_DIR, { intermediates: true });
 }
 
 async function sizeOf(path: string): Promise<number> {
@@ -17,7 +23,11 @@ async function sizeOf(path: string): Promise<number> {
 	return info.exists && "size" in info ? info.size : 0;
 }
 
-export async function writeDurableText(text: string, mime: string, extension: string): Promise<DurableFile> {
+export async function writeDurableText(
+	text: string,
+	mime: string,
+	extension: string,
+): Promise<DurableFile> {
 	await ensureDir();
 	const id = Crypto.randomUUID();
 	const path = `${OUTBOX_DIR}${id}.${extension}`;
@@ -25,7 +35,11 @@ export async function writeDurableText(text: string, mime: string, extension: st
 	return { id, path, mime, bytes: await sizeOf(path) };
 }
 
-export async function copyToDurable(uri: string, mime: string, extension: string): Promise<DurableFile> {
+export async function copyToDurable(
+	uri: string,
+	mime: string,
+	extension: string,
+): Promise<DurableFile> {
 	await ensureDir();
 	const id = Crypto.randomUUID();
 	const path = `${OUTBOX_DIR}${id}.${extension}`;
@@ -34,7 +48,9 @@ export async function copyToDurable(uri: string, mime: string, extension: string
 }
 
 export async function deleteDurable(paths: string[]): Promise<void> {
-	await Promise.all(paths.map((path) => FileSystem.deleteAsync(path, { idempotent: true })));
+	await Promise.all(
+		paths.map((path) => FileSystem.deleteAsync(path, { idempotent: true })),
+	);
 }
 
 export async function durableExists(path: string): Promise<boolean> {
@@ -42,7 +58,12 @@ export async function durableExists(path: string): Promise<boolean> {
 }
 
 /** POSTs the file body to a Convex upload URL and returns the storage id. */
-export async function uploadDurable(uploadUrl: string, path: string, mime: string, timeoutMs: number): Promise<string> {
+export async function uploadDurable(
+	uploadUrl: string,
+	path: string,
+	mime: string,
+	timeoutMs: number,
+): Promise<string> {
 	const task = FileSystem.createUploadTask(uploadUrl, path, {
 		httpMethod: "POST",
 		uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
@@ -63,7 +84,8 @@ export async function uploadDurable(uploadUrl: string, path: string, mime: strin
 	} finally {
 		clearTimeout(timer);
 	}
-	if (timedOut || !result) throw new OfflineTimeoutError("Timed out uploading the file");
+	if (timedOut || !result)
+		throw new OfflineTimeoutError("Timed out uploading the file");
 	if (result.status < 200 || result.status >= 300) {
 		throw new Error(`Upload failed (HTTP ${result.status})`);
 	}

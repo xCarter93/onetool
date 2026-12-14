@@ -97,9 +97,7 @@ export function EntityEmailPreview({
 					<p className="text-lg font-semibold text-foreground">
 						Your {isQuote ? "quote" : "invoice"} is ready
 					</p>
-					<p className="text-sm text-muted-foreground">
-						Hi {greetingName},
-					</p>
+					<p className="text-sm text-muted-foreground">Hi {greetingName},</p>
 					<p className="text-sm text-foreground">
 						{isQuote
 							? `${orgName} has prepared a quote for you. You can review the details and approve it from your client portal.`
@@ -140,8 +138,8 @@ export function EntityEmailPreview({
 				</div>
 
 				<p className="text-center text-xs text-muted-foreground">
-					For security, they will be asked to sign in with their email
-					address before viewing the {isQuote ? "quote" : "invoice"}.
+					For security, they will be asked to sign in with their email address
+					before viewing the {isQuote ? "quote" : "invoice"}.
 				</p>
 			</div>
 

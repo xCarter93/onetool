@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import { Check, Loader2, X } from "lucide-react";
-
-import { api } from "@onetool/backend/convex/_generated/api";
-import { cn } from "@/lib/utils";
-import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { useEffect, useId, useRef } from "react";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
 	InputGroupText,
 } from "@/components/ui/input-group";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { cn } from "@/lib/utils";
 
 /** Domain every org receiving address lives under. Mirrors the backend constant. */
 export const INBOUND_EMAIL_DOMAIN = "inbound.onetool.biz";
@@ -100,12 +99,7 @@ export function localPartOf(receivingAddress: string | undefined): string {
 }
 
 export type ReceivingAddressStatus =
-	| "empty"
-	| "current"
-	| "invalid"
-	| "checking"
-	| "available"
-	| "taken";
+	"empty" | "current" | "invalid" | "checking" | "available" | "taken";
 
 export interface ReceivingAddressState {
 	status: ReceivingAddressStatus;
@@ -237,7 +231,10 @@ export function ReceivingAddressField({
 							aria-hidden="true"
 						/>
 					) : isNegative ? (
-						<X className="size-4 shrink-0 text-destructive" aria-hidden="true" />
+						<X
+							className="size-4 shrink-0 text-destructive"
+							aria-hidden="true"
+						/>
 					) : null}
 				</InputGroupAddon>
 			</InputGroup>

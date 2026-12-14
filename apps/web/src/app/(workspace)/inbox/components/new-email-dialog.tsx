@@ -1,35 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { Check, ChevronsUpDown } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import {
-	Dialog,
-	DialogContent,
-	DialogHeader,
-	DialogTitle,
-	DialogDescription,
-} from "@/components/ui/dialog";
-import {
-	Command,
-	CommandEmpty,
-	CommandGroup,
-	CommandInput,
-	CommandItem,
-	CommandList,
-} from "@/components/ui/command";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+	type ComposerAttachment,
+	toOutboundAttachments,
+} from "@/components/shared/email/attachment-types";
 import {
 	EmailComposer,
 	type EmailComposerPayload,
@@ -40,11 +19,31 @@ import {
 	NO_RECIPIENTS,
 	type RecipientsValue,
 } from "@/components/shared/email/email-recipients-field";
-import {
-	toOutboundAttachments,
-	type ComposerAttachment,
-} from "@/components/shared/email/attachment-types";
 import { emailSendErrorMessage } from "@/components/shared/email/send-error";
+import { Button } from "@/components/ui/button";
+import {
+	Command,
+	CommandEmpty,
+	CommandGroup,
+	CommandInput,
+	CommandItem,
+	CommandList,
+} from "@/components/ui/command";
+import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogHeader,
+	DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface NewEmailDialogProps {
 	open: boolean;
@@ -64,11 +63,11 @@ export function NewEmailDialog({ open, onOpenChange }: NewEmailDialogProps) {
 
 	const contacts = useQuery(
 		api.clientContacts.listByClient,
-		clientId ? { clientId } : "skip"
+		clientId ? { clientId } : "skip",
 	);
 	const primaryContact = useQuery(
 		api.clientContacts.getPrimaryContact,
-		clientId ? { clientId } : "skip"
+		clientId ? { clientId } : "skip",
 	);
 
 	const [lastClientId, setLastClientId] = useState<Id<"clients"> | null>(null);
@@ -90,12 +89,12 @@ export function NewEmailDialog({ open, onOpenChange }: NewEmailDialogProps) {
 						name: `${contact.firstName} ${contact.lastName}`.trim(),
 					},
 				]
-			: []
+			: [],
 	);
 
 	const selectedContact = contacts?.find(
 		(contact) =>
-			contact.email?.toLowerCase() === recipients.to[0]?.toLowerCase()
+			contact.email?.toLowerCase() === recipients.to[0]?.toLowerCase(),
 	);
 
 	const resetAndClose = () => {
@@ -107,7 +106,7 @@ export function NewEmailDialog({ open, onOpenChange }: NewEmailDialogProps) {
 	};
 
 	const handleSend = async (
-		payload: EmailComposerPayload
+		payload: EmailComposerPayload,
 	): Promise<boolean> => {
 		if (!clientId) {
 			toast.error("Pick a client", "Choose who this email is for.");
@@ -139,7 +138,7 @@ export function NewEmailDialog({ open, onOpenChange }: NewEmailDialogProps) {
 		} catch (error) {
 			toast.error(
 				"Couldn't send",
-				emailSendErrorMessage(error, "Please try again.")
+				emailSendErrorMessage(error, "Please try again."),
 			);
 			return false;
 		} finally {
@@ -267,7 +266,10 @@ function ClientPicker({
 }) {
 	const [open, setOpen] = useState(false);
 	// Subscribe only while the picker is open or a name needs resolving.
-	const clients = useQuery(api.clients.listNamesForOrg, open || value ? {} : "skip");
+	const clients = useQuery(
+		api.clients.listNamesForOrg,
+		open || value ? {} : "skip",
+	);
 	const selected = value ? clients?.find((c) => c._id === value) : null;
 
 	return (
@@ -313,7 +315,7 @@ function ClientPicker({
 										<Check
 											className={cn(
 												"size-4",
-												client._id === value ? "opacity-100" : "opacity-0"
+												client._id === value ? "opacity-100" : "opacity-0",
 											)}
 											aria-hidden="true"
 										/>

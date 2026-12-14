@@ -7,7 +7,7 @@
  */
 export function buildEntityUrl(
 	entityType: "client" | "project" | "quote",
-	entityId: string
+	entityId: string,
 ): string {
 	return `/${entityType}s/${entityId}`;
 }
@@ -94,7 +94,7 @@ export function formatRelativeTime(timestamp: number): string {
  * Returns the userId if found, or null
  */
 export function parseMessageForMention(
-	message: string
+	message: string,
 ): { userId: string; displayText: string } | null {
 	// Look for @[userId:displayName] pattern
 	const mentionRegex = /@\[([^:]+):([^\]]+)\]/;
@@ -142,7 +142,9 @@ export function stripAuthorIdFromMessage(message: string): string {
  * Uses a special delimiter format: @[username] to identify actual mentions
  * This allows us to distinguish between selected mentions and random @ text
  */
-export function parseMessageParts(message: string): Array<{ text: string; isMention: boolean }> {
+export function parseMessageParts(
+	message: string,
+): Array<{ text: string; isMention: boolean }> {
 	const parts: Array<{ text: string; isMention: boolean }> = [];
 	// Match @[username] format - this is how we store actual mentions
 	// Supports usernames with spaces, dots, hyphens, @ symbols, and underscores
@@ -158,16 +160,16 @@ export function parseMessageParts(message: string): Array<{ text: string; isMent
 				isMention: false,
 			});
 		}
-		
+
 		// Add mention - just the username without @[]
 		parts.push({
 			text: `@${match[1]}`,
 			isMention: true,
 		});
-		
+
 		lastIndex = match.index + match[0].length;
 	}
-	
+
 	// Add remaining text
 	if (lastIndex < message.length) {
 		parts.push({
@@ -175,7 +177,7 @@ export function parseMessageParts(message: string): Array<{ text: string; isMent
 			isMention: false,
 		});
 	}
-	
+
 	return parts.length > 0 ? parts : [{ text: message, isMention: false }];
 }
 
@@ -195,4 +197,3 @@ export function truncateText(text: string, maxLength: number): string {
 	}
 	return text.slice(0, maxLength).trim() + "...";
 }
-

@@ -6,11 +6,11 @@ import { useQuery } from "convex/react";
 import { usePathname } from "next/navigation";
 import {
 	createContext,
+	type ReactNode,
 	useContext,
 	useEffect,
 	useMemo,
 	useState,
-	type ReactNode,
 } from "react";
 
 /**
@@ -69,19 +69,19 @@ export function useCurrentRecord(): CurrentRecord | null {
 
 	const client = useQuery(
 		api.clients.get,
-		kind === "clients" ? { id: id as Id<"clients"> } : "skip"
+		kind === "clients" ? { id: id as Id<"clients"> } : "skip",
 	);
 	const project = useQuery(
 		api.projects.get,
-		kind === "projects" ? { id: id as Id<"projects"> } : "skip"
+		kind === "projects" ? { id: id as Id<"projects"> } : "skip",
 	);
 	const quote = useQuery(
 		api.quotes.get,
-		kind === "quotes" ? { id: id as Id<"quotes"> } : "skip"
+		kind === "quotes" ? { id: id as Id<"quotes"> } : "skip",
 	);
 	const invoice = useQuery(
 		api.invoices.get,
-		kind === "invoices" ? { id: id as Id<"invoices"> } : "skip"
+		kind === "invoices" ? { id: id as Id<"invoices"> } : "skip",
 	);
 
 	if (override) return override;
@@ -116,8 +116,7 @@ export function useCurrentRecord(): CurrentRecord | null {
 			if (invoice === null) return null;
 			return {
 				kindLabel: "Invoice",
-				name:
-					invoice === undefined ? undefined : `#${invoice.invoiceNumber}`,
+				name: invoice === undefined ? undefined : `#${invoice.invoiceNumber}`,
 				status: invoice?.status,
 			};
 		default:

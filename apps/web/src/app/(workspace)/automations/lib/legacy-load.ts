@@ -35,7 +35,7 @@ export type DbWorkflowNode = {
  * dirty, exactly like the scheduled-trigger objectType drop below.
  */
 export function normalizeNodeConfig(
-	config: WorkflowNodeConfig | undefined
+	config: WorkflowNodeConfig | undefined,
 ): WorkflowNodeConfig | undefined {
 	if (config?.kind === "action" && config.action.type === "update_field") {
 		return {
@@ -65,7 +65,9 @@ export function legacyNodeToV2(node: DbWorkflowNode): WorkflowNode {
 }
 
 /** Adapt a stored DB trigger to the editor's in-progress TriggerConfig draft. */
-export function legacyTriggerToDraft(trigger: AutomationTrigger): TriggerConfig {
+export function legacyTriggerToDraft(
+	trigger: AutomationTrigger,
+): TriggerConfig {
 	switch (trigger.type) {
 		case "status_changed":
 			return {

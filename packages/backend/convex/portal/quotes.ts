@@ -3,33 +3,42 @@
 // Approve is an action because it stores the signature blob; DB validation and
 // commit work are delegated to internal queries/mutations so scope checks,
 // status changes, audit rows, and event emission stay transactional.
-import { action, internalQuery, query, type MutationCtx } from "../_generated/server";
-import { internalMutation, mutation } from "../lib/triggers";
+
 import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { getPortalSessionOrThrow } from "./helpers";
-import { rateLimiter } from "../rateLimits";
+import {
+	action,
+	internalQuery,
+	type MutationCtx,
+	query,
+} from "../_generated/server";
 import { emitStatusChangeEvent } from "../eventBus";
 import { ActivityHelpers } from "../lib/activities";
 import { celebrateQuoteApproved } from "../lib/celebrations";
-import { calculateQuoteTotals } from "../lib/quoteTotals";
 import {
 	boundIpAddress,
 	requirePortalAttestation,
 } from "../lib/portalAttestation";
+import { activateAgreementApproval } from "../lib/projectSeriesAgreements";
 import {
 	resolveQuoteApprovalDocument,
 	selectPresentedQuoteDocument,
 } from "../lib/quoteApprovalDocument";
-import { activateAgreementApproval } from "../lib/projectSeriesAgreements";
-import { recordQuoteDecision } from "../lib/quoteDecisionEvidence";
-import { portalAgreementContext, portalApprovedAgreementDocument } from "./recurringAgreement";
 import {
 	loadCurrentQuoteContentSnapshot,
 	quoteContentSnapshotsEqual,
 	quoteContentSnapshotValidator,
 } from "../lib/quoteContentSnapshot";
+import { recordQuoteDecision } from "../lib/quoteDecisionEvidence";
+import { calculateQuoteTotals } from "../lib/quoteTotals";
+import { internalMutation, mutation } from "../lib/triggers";
+import { rateLimiter } from "../rateLimits";
+import { getPortalSessionOrThrow } from "./helpers";
+import {
+	portalAgreementContext,
+	portalApprovedAgreementDocument,
+} from "./recurringAgreement";
 
 // ---------------------------------------------------------------------------
 // Public queries
@@ -59,19 +68,22 @@ export const list = query({
 			.sort((a, b) => (b.sentAt ?? 0) - (a.sentAt ?? 0));
 		// Stored total: syncQuoteTotals keeps it current, and a recompute would read
 		// every line item per quote on a live subscription. `get` still recomputes.
-		return Promise.all(visible.map(async (q) => ({
-			_id: q._id,
-			quoteNumber: q.quoteNumber,
-			title: q.title,
-			status: q.status,
-			sentAt: q.sentAt,
-			validUntil: q.validUntil,
-			total: q.total,
-			latestDocumentId: q.latestDocumentId,
-			approvedAt: q.approvedAt,
-			declinedAt: q.declinedAt,
-			recurringAgreement: (await portalAgreementContext(ctx, q))?.metadata ?? null,
-		})));
+		return Promise.all(
+			visible.map(async (q) => ({
+				_id: q._id,
+				quoteNumber: q.quoteNumber,
+				title: q.title,
+				status: q.status,
+				sentAt: q.sentAt,
+				validUntil: q.validUntil,
+				total: q.total,
+				latestDocumentId: q.latestDocumentId,
+				approvedAt: q.approvedAt,
+				declinedAt: q.declinedAt,
+				recurringAgreement:
+					(await portalAgreementContext(ctx, q))?.metadata ?? null,
+			})),
+		);
 	},
 });
 
@@ -90,10 +102,7 @@ export const get = query({
 		if (!contact || contact.orgId !== session.orgId) {
 			throw new ConvexError({ code: "FORBIDDEN" });
 		}
-		if (
-			contact.clientId !== quote.clientId ||
-			quote.orgId !== session.orgId
-		) {
+		if (contact.clientId !== quote.clientId || quote.orgId !== session.orgId) {
 			throw new ConvexError({ code: "FORBIDDEN" });
 		}
 		// Drafts are never exposed to the portal — masquerade as NOT_FOUND so
@@ -157,7 +166,9 @@ export const get = query({
 		}
 
 		const agreement = await portalAgreementContext(ctx, quote);
-		const approvedDocument = agreement && (await portalApprovedAgreementDocument(ctx, quote, agreement));
+		const approvedDocument =
+			agreement &&
+			(await portalApprovedAgreementDocument(ctx, quote, agreement));
 		const calculatedTotals = await calculateQuoteTotals(ctx, quoteId, {
 			discountEnabled: quote.discountEnabled,
 			discountAmount: quote.discountAmount,
@@ -180,7 +191,9 @@ export const get = query({
 			clientEmail,
 			latestApproval,
 			recurringAgreement: agreement?.metadata ?? null,
-			sourceAgreementDocument: approvedDocument ? { _id: approvedDocument._id, version: approvedDocument.version } : null,
+			sourceAgreementDocument: approvedDocument
+				? { _id: approvedDocument._id, version: approvedDocument.version }
+				: null,
 		};
 	},
 });
@@ -212,10 +225,7 @@ export const getDownloadUrl = query({
 		if (!contact || contact.orgId !== session.orgId) {
 			throw new ConvexError({ code: "FORBIDDEN" });
 		}
-		if (
-			contact.clientId !== quote.clientId ||
-			quote.orgId !== session.orgId
-		) {
+		if (contact.clientId !== quote.clientId || quote.orgId !== session.orgId) {
 			throw new ConvexError({ code: "FORBIDDEN" });
 		}
 		if (quote.status === "draft") {
@@ -237,13 +247,23 @@ export const getAgreementDownloadUrl = query({
 		const session = await getPortalSessionOrThrow(ctx);
 		const contact = await ctx.db.get(session.clientContactId);
 		const quote = await ctx.db.get(quoteId);
-		if (!quote || quote.status === "draft") throw new ConvexError({ code: "NOT_FOUND" });
-		if (!contact || contact.orgId !== session.orgId || quote.orgId !== session.orgId || quote.clientId !== contact.clientId)
+		if (!quote || quote.status === "draft")
+			throw new ConvexError({ code: "NOT_FOUND" });
+		if (
+			!contact ||
+			contact.orgId !== session.orgId ||
+			quote.orgId !== session.orgId ||
+			quote.clientId !== contact.clientId
+		)
 			throw new ConvexError({ code: "FORBIDDEN" });
 		const agreement = await portalAgreementContext(ctx, quote);
-		const document = agreement && (await portalApprovedAgreementDocument(ctx, quote, agreement));
+		const document =
+			agreement &&
+			(await portalApprovedAgreementDocument(ctx, quote, agreement));
 		if (!document) return null;
-		const url = await ctx.storage.getUrl(document.signedStorageId ?? document.storageId);
+		const url = await ctx.storage.getUrl(
+			document.signedStorageId ?? document.storageId,
+		);
 		return url ? { url } : null;
 	},
 });
@@ -323,7 +343,10 @@ export const _preflightApproval = internalQuery({
 		if (quote.status !== "sent") {
 			throw new ConvexError({ code: "QUOTE_NOT_PENDING" });
 		}
-		const contentSnapshot = await loadCurrentQuoteContentSnapshot(ctx, args.quoteId);
+		const contentSnapshot = await loadCurrentQuoteContentSnapshot(
+			ctx,
+			args.quoteId,
+		);
 		if (!contentSnapshot) throw new ConvexError({ code: "NOT_FOUND" });
 		return {
 			documentVersion: document.version,
@@ -384,9 +407,7 @@ export const _commitApproval = internalMutation({
 		action: v.union(v.literal("approved"), v.literal("declined")),
 		declineReason: v.optional(v.string()),
 		signatureStorageId: v.optional(v.id("_storage")),
-		signatureMode: v.optional(
-			v.union(v.literal("typed"), v.literal("drawn")),
-		),
+		signatureMode: v.optional(v.union(v.literal("typed"), v.literal("drawn"))),
 		signatureRawData: v.optional(v.string()),
 		ipAddress: v.string(),
 		userAgent: v.string(),
@@ -436,7 +457,10 @@ export const _commitApproval = internalMutation({
 		if (quote.status !== "sent") {
 			throw new ConvexError({ code: "QUOTE_NOT_PENDING" });
 		}
-		const currentContent = await loadCurrentQuoteContentSnapshot(ctx, args.quoteId);
+		const currentContent = await loadCurrentQuoteContentSnapshot(
+			ctx,
+			args.quoteId,
+		);
 		if (!currentContent) {
 			throw new ConvexError({
 				code: "QUOTE_VERSION_STALE",
@@ -455,7 +479,10 @@ export const _commitApproval = internalMutation({
 			document.version !== args.documentVersion ||
 			!quoteContentSnapshotsEqual(currentContent, suppliedContent) ||
 			(args.expectedContentSnapshot &&
-				!quoteContentSnapshotsEqual(currentContent, args.expectedContentSnapshot))
+				!quoteContentSnapshotsEqual(
+					currentContent,
+					args.expectedContentSnapshot,
+				))
 		) {
 			throw new ConvexError({
 				code: "QUOTE_VERSION_STALE",
@@ -500,8 +527,14 @@ export const _commitApproval = internalMutation({
 			createdAt: now,
 		});
 
-		const decision = await recordQuoteDecision(ctx, { quote, document, action: args.action,
-			channel: "portal", decidedAt: now, quoteApprovalId: auditId });
+		const decision = await recordQuoteDecision(ctx, {
+			quote,
+			document,
+			action: args.action,
+			channel: "portal",
+			decidedAt: now,
+			quoteApprovalId: auditId,
+		});
 
 		// 2. Patch quote status SECOND.
 		const newStatus = args.action === "approved" ? "approved" : "declined";
@@ -511,7 +544,8 @@ export const _commitApproval = internalMutation({
 				: { status: newStatus as "declined", declinedAt: now };
 		const oldStatus = quote.status;
 		await ctx.db.patch(args.quoteId, patch);
-		if (args.action === "approved") await activateAgreementApproval(ctx, args.quoteId, decision.evidenceId);
+		if (args.action === "approved")
+			await activateAgreementApproval(ctx, args.quoteId, decision.evidenceId);
 
 		const updatedQuote = await ctx.db.get(args.quoteId);
 
@@ -586,7 +620,10 @@ export const approve = action({
 		if (args.signatureMode === "typed" && args.intentAffirmed !== true) {
 			throw new ConvexError({ code: "INTENT_AFFIRMATION_REQUIRED" });
 		}
-		const session = await ctx.runQuery(internal.portal.quotes._getPortalSessionForAction, {});
+		const session = await ctx.runQuery(
+			internal.portal.quotes._getPortalSessionForAction,
+			{},
+		);
 		await ctx.runMutation(internal.portal.quotes._rateLimitPreflight, {
 			jti: session.tokenJti,
 			bucket: "portalQuoteApprove",

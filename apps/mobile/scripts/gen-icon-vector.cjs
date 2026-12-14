@@ -71,10 +71,16 @@ function traceMask(grayBuf, w, h, fill) {
 		const max = Math.max(r, g, b);
 		if (b === max && b - r > 15) {
 			blue[i] = 0; // wrench (blue dominant)
-			bs[0] += r; bs[1] += g; bs[2] += b; bn++;
+			bs[0] += r;
+			bs[1] += g;
+			bs[2] += b;
+			bn++;
 		} else if (g === max && g - r > 15) {
 			green[i] = 0; // check (green dominant)
-			gs[0] += r; gs[1] += g; gs[2] += b; gn++;
+			gs[0] += r;
+			gs[1] += g;
+			gs[2] += b;
+			gn++;
 		}
 		// else near-white interior/edge -> background
 	}

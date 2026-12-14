@@ -149,7 +149,9 @@ const TERMINAL_EXTENT: Extent = {
 };
 
 function isTerminalRef(edge: LayoutEdgeInput): boolean {
-	return edge.data?.isTerminal === true || edge.target.startsWith("__terminal__");
+	return (
+		edge.data?.isTerminal === true || edge.target.startsWith("__terminal__")
+	);
 }
 
 function buildChildMap(edges: LayoutEdgeInput[]): Map<string, ChildMap> {
@@ -194,7 +196,7 @@ export function computeDerivedLayout(
 	nodes: LayoutNodeInput[],
 	edges: LayoutEdgeInput[],
 	rootId: string,
-	getSize: SizeLookup
+	getSize: SizeLookup,
 ): DerivedLayoutResult {
 	const nodeTypes = new Map(nodes.map((n) => [n.id, n.type]));
 	const children = buildChildMap(edges);
@@ -260,7 +262,7 @@ export function computeDerivedLayout(
 			const noDx = bothLanes && noE ? BRANCH_H_GAP / 2 + noE.left : 0;
 			const branchesBottom = Math.max(
 				yesE ? yesGap + yesE.height : 0,
-				noE ? noGap + noE.height : 0
+				noE ? noGap + noE.height : 0,
 			);
 
 			// A merge dot exists when the adapter synthesized one for this
@@ -277,16 +279,8 @@ export function computeDerivedLayout(
 			});
 
 			extent = {
-				left: Math.max(
-					half,
-					yesE ? -yesDx + yesE.left : 0,
-					mergeE?.left ?? 0
-				),
-				right: Math.max(
-					half,
-					noE ? noDx + noE.right : 0,
-					mergeE?.right ?? 0
-				),
+				left: Math.max(half, yesE ? -yesDx + yesE.left : 0, mergeE?.left ?? 0),
+				right: Math.max(half, noE ? noDx + noE.right : 0, mergeE?.right ?? 0),
 				height:
 					size.height +
 					branchesBottom +
@@ -303,7 +297,9 @@ export function computeDerivedLayout(
 			const containerLeft = contentLeft + LOOP_LANE_LEFT;
 			const containerRight = contentRight + LOOP_PAD_RIGHT;
 			const containerBottom =
-				size.height + (bodyE ? bodyGap + bodyE.height : 0) + LOOP_BOTTOM_CLEARANCE;
+				size.height +
+				(bodyE ? bodyGap + bodyE.height : 0) +
+				LOOP_BOTTOM_CLEARANCE;
 			loopMeta.set(nodeId, { containerLeft, containerRight, containerBottom });
 
 			const afterE = measureChild(kids.after);
@@ -369,7 +365,8 @@ export function computeDerivedLayout(
 			const noDx = meta?.noDx ?? BRANCH_H_GAP;
 			if (kids.yes)
 				placeChild(kids.yes, spineX + yesDx, bottom + gapAbove(kids.yes));
-			if (kids.no) placeChild(kids.no, spineX + noDx, bottom + gapAbove(kids.no));
+			if (kids.no)
+				placeChild(kids.no, spineX + noDx, bottom + gapAbove(kids.no));
 			if (meta?.mergeId) {
 				// place() recurses into the dot's continuation chain/stub.
 				place(meta.mergeId, spineX, bottom + meta.branchesBottom + MERGE_DROP);
@@ -379,7 +376,8 @@ export function computeDerivedLayout(
 
 		if (kids.each || kids.after) {
 			const meta = loopMeta.get(nodeId);
-			if (kids.each) placeChild(kids.each, spineX, bottom + gapAbove(kids.each));
+			if (kids.each)
+				placeChild(kids.each, spineX, bottom + gapAbove(kids.each));
 			if (meta) {
 				const rect: ContainerRect = {
 					x: Math.round(spineX - meta.containerLeft),
@@ -388,10 +386,17 @@ export function computeDerivedLayout(
 					height: LOOP_PAD_TOP + meta.containerBottom,
 				};
 				containers.set(nodeId, rect);
-				afterLastRouteRightX.set(nodeId, rect.x + rect.width + AFTER_ROUTE_CLEARANCE);
+				afterLastRouteRightX.set(
+					nodeId,
+					rect.x + rect.width + AFTER_ROUTE_CLEARANCE,
+				);
 				loopBackRouteLeftX.set(nodeId, rect.x + LOOP_BACK_ROUTE_INSET);
 				if (kids.after) {
-					placeChild(kids.after, spineX, topY + meta.containerBottom + AFTER_GAP);
+					placeChild(
+						kids.after,
+						spineX,
+						topY + meta.containerBottom + AFTER_GAP,
+					);
 				}
 			} else if (kids.after) {
 				placeChild(kids.after, spineX, bottom + gapAbove(kids.after));

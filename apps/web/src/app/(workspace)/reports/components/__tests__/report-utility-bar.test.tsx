@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import {
 	act,
 	cleanup,
@@ -8,6 +8,7 @@ import {
 	screen,
 	within,
 } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 vi.mock("convex/react", () => ({
@@ -15,8 +16,8 @@ vi.mock("convex/react", () => ({
 }));
 
 import { useQuery } from "convex/react";
-import { ReportUtilityBar } from "../report-utility-bar";
 import type { ReportConfigV2 } from "../../report-config";
+import { ReportUtilityBar } from "../report-utility-bar";
 
 const mockedUseQuery = vi.mocked(useQuery);
 
@@ -50,7 +51,7 @@ function bar(
 	config: ReportConfigV2,
 	groupByLabel: string,
 	showCsvDownload = true,
-	extra: Partial<React.ComponentProps<typeof ReportUtilityBar>> = {}
+	extra: Partial<React.ComponentProps<typeof ReportUtilityBar>> = {},
 ) {
 	return (
 		<ReportUtilityBar
@@ -70,14 +71,20 @@ describe("ReportUtilityBar — a rejected query stays inside the bar", () => {
 			throw new Error("This report can't run");
 		});
 		// React logs the caught error; the assertion is that render() returns.
-		const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
 
 		render(bar(byStatus, "Status"));
 
 		expect(
-			screen.getByText("Calculated values are unavailable for this configuration.")
+			screen.getByText(
+				"Calculated values are unavailable for this configuration.",
+			),
 		).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /calculated values/i })).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: /calculated values/i }),
+		).toBeNull();
 		consoleError.mockRestore();
 	});
 });
@@ -87,7 +94,7 @@ describe("ReportUtilityBar — CSV waits for the debounced args to settle", () =
 		render(bar(byStatus, "Status", false));
 
 		expect(
-			screen.queryByRole("button", { name: /Download CSV/ })
+			screen.queryByRole("button", { name: /Download CSV/ }),
 		).not.toBeInTheDocument();
 	});
 
@@ -112,7 +119,8 @@ describe("ReportUtilityBar — CSV waits for the debounced args to settle", () =
 });
 
 describe("ReportUtilityBar — View contributing data", () => {
-	const contributing = () => screen.queryByRole("button", { name: /View contributing data/ });
+	const contributing = () =>
+		screen.queryByRole("button", { name: /View contributing data/ });
 
 	it("is absent unless the surface wires it up", () => {
 		render(bar(byStatus, "Status"));
@@ -132,13 +140,17 @@ describe("ReportUtilityBar — View contributing data", () => {
 		render(
 			<ReportUtilityBar
 				saved={{
-					config: { version: 2, entityType: "clients", metric: { op: "count" } },
+					config: {
+						version: 2,
+						entityType: "clients",
+						metric: { op: "count" },
+					},
 					visualization: { type: "table" },
 				}}
 				reportName="Clients"
 				rangeLabel="Last 30 days"
 				onViewContributingData={vi.fn()}
-			/>
+			/>,
 		);
 
 		expect(contributing()).not.toBeInTheDocument();
@@ -147,10 +159,12 @@ describe("ReportUtilityBar — View contributing data", () => {
 	it("config change mid-debounce disables it, re-enabling once args settle", () => {
 		const onViewContributingData = vi.fn();
 		const { rerender } = render(
-			bar(byStatus, "Status", true, { onViewContributingData })
+			bar(byStatus, "Status", true, { onViewContributingData }),
 		);
 
-		rerender(bar(byMonth, "Created by Month", true, { onViewContributingData }));
+		rerender(
+			bar(byMonth, "Created by Month", true, { onViewContributingData }),
+		);
 		expect(contributing()).toBeDisabled();
 
 		act(() => {
@@ -202,7 +216,7 @@ describe("ReportUtilityBar — comparison stats (R11)", () => {
 		fireEvent.click(screen.getByRole("button", { name: /Calculated values/ }));
 
 		expect(
-			screen.getByRole("columnheader", { name: "Previous" })
+			screen.getByRole("columnheader", { name: "Previous" }),
 		).toBeInTheDocument();
 	});
 

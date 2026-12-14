@@ -36,7 +36,8 @@ export function parseInline(text: string): InlineNode[] {
 			nodes.push({ type: "text", text: text.slice(lastIndex, m.index) });
 		}
 		if (m[1] !== undefined) nodes.push({ type: "code", text: m[1] });
-		else if (m[2] !== undefined) nodes.push({ type: "link", text: m[2], href: m[3] });
+		else if (m[2] !== undefined)
+			nodes.push({ type: "link", text: m[2], href: m[3] });
 		else if (m[4] !== undefined) nodes.push({ type: "bold", text: m[4] });
 		else if (m[5] !== undefined) nodes.push({ type: "bold", text: m[5] });
 		else if (m[6] !== undefined) nodes.push({ type: "italic", text: m[6] });

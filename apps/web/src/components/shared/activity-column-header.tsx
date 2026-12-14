@@ -1,13 +1,12 @@
 "use client";
 
 import { CircleHelp } from "lucide-react";
-
-import { cn } from "@/lib/utils";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 
 // Shades are inverted vs the sparkline stroke: the tooltip surface is
 // `bg-foreground`, so the lighter shade contrasts in light mode and the
@@ -54,7 +53,7 @@ export function ActivityColumnHeader() {
 									<span
 										className={cn(
 											"h-0.5 w-4 shrink-0 rounded-full",
-											item.swatch
+											item.swatch,
 										)}
 									/>
 									<span>{item.label}</span>

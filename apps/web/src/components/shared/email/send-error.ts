@@ -5,7 +5,10 @@ import { ConvexError } from "convex/values";
  * cap, recipient cap) in `ConvexError.data.message`. Prefer that over the
  * serialized wrapper `error.message` exposes.
  */
-export function emailSendErrorMessage(error: unknown, fallback: string): string {
+export function emailSendErrorMessage(
+	error: unknown,
+	fallback: string,
+): string {
 	if (error instanceof ConvexError) {
 		const data = error.data as { message?: unknown } | undefined;
 		if (typeof data?.message === "string" && data.message.trim()) {

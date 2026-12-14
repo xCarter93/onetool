@@ -1,16 +1,23 @@
 "use client";
 
-import { useMemo } from "react";
-import Link from "next/link";
-import type { FunctionReturnType } from "convex/server";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { ColumnDef, useTable } from "@tanstack/react-table";
-import { Download, TriangleAlert } from "lucide-react";
 import type { ReportFieldType } from "@onetool/backend/convex/lib/reportFields";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { ColumnDef, useTable } from "@tanstack/react-table";
+import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { Download, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { useMemo } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
+import {
+	DataGrid,
+	DataGridContainer,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { Button } from "@/components/ui/button";
 import {
 	Sheet,
 	SheetContent,
@@ -19,27 +26,20 @@ import {
 	SheetHeader,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import {
-	DataGrid,
-	DataGridContainer,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
+import { Skeleton } from "@/components/ui/skeleton";
 import { buildCsv, downloadCsv, sanitizeCsvFilename } from "@/lib/csv-export";
 import { formatCurrency } from "@/lib/money";
-import { reportResultToCsv } from "../report-csv";
 import {
+	type EntityType,
 	effectiveDetailColumns,
 	entityLabels,
 	formatDate,
-	resolveReportQueryArgs,
-	TRUNCATION_NOTICE,
-	type EntityType,
 	type ReportConfigV2,
 	type ReportVisualization,
+	resolveReportQueryArgs,
+	TRUNCATION_NOTICE,
 } from "../report-config";
+import { reportResultToCsv } from "../report-csv";
 
 type ReportResult = FunctionReturnType<typeof api.reportData.executeReport>;
 type DetailResult = NonNullable<ReportResult["detail"]>;
@@ -95,12 +95,14 @@ function recordHref(entityType: EntityType, row: DetailRow) {
 
 function formatCell(
 	value: string | number | boolean | null,
-	type: ReportFieldType
+	type: ReportFieldType,
 ): string {
 	if (value === null) return "—";
 	// Records show exact cents; only stats and charts round to whole dollars.
-	if (type === "currency" && typeof value === "number") return formatCurrency(value);
-	if (type === "timestamp" && typeof value === "number") return formatDate(value);
+	if (type === "currency" && typeof value === "number")
+		return formatCurrency(value);
+	if (type === "timestamp" && typeof value === "number")
+		return formatDate(value);
 	if (type === "boolean") return value ? "Yes" : "No";
 	if (type === "number" && typeof value === "number") {
 		return value.toLocaleString("en-US");
@@ -156,7 +158,8 @@ export function ReportContributingSheet({
 			meta: { skeleton: <Skeleton className="h-4 w-24" /> },
 			cell: ({ row }) => {
 				const text = formatCell(row.original[col.field], col.type);
-				const href = index === 0 ? recordHref(entityType, row.original) : undefined;
+				const href =
+					index === 0 ? recordHref(entityType, row.original) : undefined;
 				const className = isNumericType(col.type) ? "tabular-nums" : undefined;
 				if (!href) {
 					return <span className={className}>{text}</span>;
@@ -244,7 +247,10 @@ export function ReportContributingSheet({
 							table={table}
 							recordCount={detail.rows.length}
 							emptyMessage={
-								<EmptyState size="sm" title="No records behind this selection." />
+								<EmptyState
+									size="sm"
+									title="No records behind this selection."
+								/>
 							}
 							tableLayout={{ width: "auto", headerBackground: true }}
 						>

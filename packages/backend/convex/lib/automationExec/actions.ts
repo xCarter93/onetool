@@ -1,66 +1,67 @@
 import { ConvexError } from "convex/values";
 import { Doc, Id } from "../../_generated/dataModel";
 import { MutationCtx } from "../../_generated/server";
-import { trackServerException } from "../posthog";
-import { ActivityHelpers } from "../activities";
-import { isAdminRole } from "../permissions";
-import {
-	entitlementsFromDocs,
-	isFeatureAllowed,
-	requireMeter,
-	consumeMeter,
-	PLAN_LIMIT_ERROR_CODE,
-} from "../entitlements";
-import { getMembership, listMembershipsByOrg } from "../memberships";
-import { celebrateQuoteApproved } from "../celebrations";
-import { transitionInvoice } from "../invoiceTransitions";
-import { insertTeamMessage } from "../../teamMessages";
-import { AUTOMATION_EMAIL_DAILY_CAP, rateLimiter } from "../../rateLimits";
 import {
 	buildEmailHtml,
 	resolveFromEmail,
 	resolveReplyToEmail,
 } from "../../email/branding";
-import { formatEmailFrom } from "../emailFrom";
+import { isSuppressed } from "../../email/suppressions";
 import {
-	getOrCreateOutboundThread,
 	bumpThread,
+	getOrCreateOutboundThread,
 	plusTagAddress,
 } from "../../email/threads";
-import { isSuppressed } from "../../email/suppressions";
 import type { OutboundMessage } from "../../email/types";
-import { runExternalEffect } from "./externalEffects";
 import {
-	emitStatusChangeEvent,
 	emitRecordCreatedEvent,
 	emitRecordUpdatedEvent,
+	emitStatusChangeEvent,
 } from "../../eventBus";
+import { AUTOMATION_EMAIL_DAILY_CAP, rateLimiter } from "../../rateLimits";
+import { insertTeamMessage } from "../../teamMessages";
+import { ActivityHelpers } from "../activities";
+import { celebrateQuoteApproved } from "../celebrations";
 import {
 	evaluateConditionGroups,
 	interpolateTemplate,
-	resolveValueRef,
 	type RelatedRecords,
+	resolveValueRef,
 	type VariableScope,
 } from "../conditionEval";
-import { calendarDayEpoch } from "../formula";
-import { checkClientCapacity, checkProjectCapacity } from "../planCaps";
+import { formatEmailFrom } from "../emailFrom";
 import {
-	RELATION_FIELD,
+	consumeMeter,
+	entitlementsFromDocs,
+	isFeatureAllowed,
+	PLAN_LIMIT_ERROR_CODE,
+	requireMeter,
+} from "../entitlements";
+import {
+	type FieldDefinition,
 	getFieldDefinition,
 	getRequiredCreateFields,
 	getStatusOptions,
 	isCreatableObjectType,
-	type FieldDefinition,
+	RELATION_FIELD,
 } from "../fieldRegistry";
+import { calendarDayEpoch } from "../formula";
+import { transitionInvoice } from "../invoiceTransitions";
+import { getMembership, listMembershipsByOrg } from "../memberships";
+import { isAdminRole } from "../permissions";
+import { checkClientCapacity, checkProjectCapacity } from "../planCaps";
+import { trackServerException } from "../posthog";
 import {
-	AUTOMATION_EMAIL_RECIPIENT_CAP,
 	type ActionTarget,
+	AUTOMATION_EMAIL_RECIPIENT_CAP,
 	type AutomationAction,
 	type AutomationObjectType,
 	type TeamMessageMention,
 	type ValueRef,
 	type WorkflowNodeConfig,
 } from "../workflowTypes";
+import { runExternalEffect } from "./externalEffects";
+import { getObject, withLazyRuleRelations } from "./fetch";
 import type {
 	AutomationDoc,
 	AutomationNode,
@@ -68,7 +69,6 @@ import type {
 	ScopeRecord,
 	WalkEnv,
 } from "./types";
-import { getObject, withLazyRuleRelations } from "./fetch";
 
 /**
  * Field-registry status validator for the target's object type. Lives here
@@ -108,7 +108,7 @@ export async function executeNode(
 	ctx: MutationCtx,
 	node: AutomationNode,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{
 	success: boolean;
 	skipped?: boolean;
@@ -129,7 +129,7 @@ async function executeNodeV2(
 	ctx: MutationCtx,
 	config: WorkflowNodeConfig,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{
 	success: boolean;
 	skipped?: boolean;
@@ -167,7 +167,7 @@ async function executeNodeV2(
 				config.groups,
 				record,
 				recordType,
-				related
+				related,
 			);
 			const conditionMet = evaluateConditionGroups(
 				config.logic,
@@ -175,7 +175,7 @@ async function executeNodeV2(
 				record,
 				env.scope,
 				recordType,
-				related
+				related,
 			);
 			return { success: true, conditionMet };
 		}
@@ -221,7 +221,7 @@ async function applyStatusUpdate(
 			| Id<"tasks">;
 	},
 	newStatus: string,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
 	const { orgId, executionChain, recursionDepth } = env;
 	// Validate the new status is valid for the target type
@@ -233,7 +233,12 @@ async function applyStatusUpdate(
 	}
 
 	// Get the current status before update (for triggering cascading automations)
-	const targetObject = await getObject(ctx, targetInfo.type, targetInfo.id, orgId);
+	const targetObject = await getObject(
+		ctx,
+		targetInfo.type,
+		targetInfo.id,
+		orgId,
+	);
 	if (!targetObject) {
 		return { success: false, error: "Target object not found" };
 	}
@@ -246,7 +251,7 @@ async function applyStatusUpdate(
 			ctx,
 			targetObject as Doc<"invoices">,
 			newStatus as Doc<"invoices">["status"],
-			env
+			env,
 		);
 	}
 
@@ -334,7 +339,7 @@ async function applyStatusUpdate(
 				newStatus,
 				"automationExecutor.applyStatusUpdate",
 				nextCascadeCorrelationId(executionChain),
-				{ executionChain, recursionDepth }
+				{ executionChain, recursionDepth },
 			);
 		}
 
@@ -356,7 +361,7 @@ async function applyInvoiceStatusUpdate(
 	ctx: MutationCtx,
 	invoice: Doc<"invoices">,
 	newStatus: Doc<"invoices">["status"],
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
 	const { orgId, executionChain, recursionDepth } = env;
 	// Attribute the activity to the automation's creator; if they have since
@@ -403,7 +408,7 @@ export function coerceFieldValue(
 	fieldDef: FieldDefinition,
 	raw: unknown,
 	/** Run timezone — decides which calendar day an instant falls on. */
-	tz: string
+	tz: string,
 ): { ok: true; value: unknown } | { ok: false; error: string } {
 	if (raw === undefined || raw === null) {
 		return { ok: true, value: null };
@@ -518,7 +523,7 @@ async function executeActionNodeV2(
 	ctx: MutationCtx,
 	action: AutomationAction,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{
 	success: boolean;
 	skipped?: boolean;
@@ -533,7 +538,7 @@ async function executeActionNodeV2(
 				action.target,
 				[{ field: action.field, value: action.value }],
 				scopeRecord,
-				env
+				env,
 			);
 		case "update_fields":
 			return executeUpdateFieldsAction(
@@ -541,7 +546,7 @@ async function executeActionNodeV2(
 				action.target,
 				action.fields,
 				scopeRecord,
-				env
+				env,
 			);
 		case "create_task":
 			return executeCreateTaskAction(ctx, action, scopeRecord, env);
@@ -575,7 +580,7 @@ export async function executeUpdateFieldsAction(
 	target: ActionTarget,
 	fields: Array<{ field: string; value: ValueRef }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
 	if (!scopeRecord) {
 		return { success: false, error: NO_SCOPE_RECORD_ERROR };
@@ -589,13 +594,13 @@ export async function executeUpdateFieldsAction(
 		objectType,
 		objectId,
 		triggerObject,
-		orgId
+		orgId,
 	);
 
 	if (!targetInfo) {
 		// Target not found - skip this action (e.g., task has no client)
 		console.warn(
-			`[AutomationExecutor] Target not found: target=${JSON.stringify(target)}, objectType=${objectType}, objectId=${objectId}`
+			`[AutomationExecutor] Target not found: target=${JSON.stringify(target)}, objectType=${objectType}, objectId=${objectId}`,
 		);
 		return { success: true, skipped: true };
 	}
@@ -626,7 +631,9 @@ export async function executeUpdateFieldsAction(
 			return {
 				success: false,
 				error: `Field "${field}" is not writable${
-					fieldDef.writeExclusionReason ? `: ${fieldDef.writeExclusionReason}` : ""
+					fieldDef.writeExclusionReason
+						? `: ${fieldDef.writeExclusionReason}`
+						: ""
 				}`,
 			};
 		}
@@ -635,7 +642,7 @@ export async function executeUpdateFieldsAction(
 		const coerced = coerceFieldValue(
 			fieldDef,
 			rawValue,
-			env.scope.workflow?.tz ?? "UTC"
+			env.scope.workflow?.tz ?? "UTC",
 		);
 		if (!coerced.ok) {
 			return { success: false, error: coerced.error };
@@ -667,7 +674,7 @@ export async function executeUpdateFieldsAction(
 			ctx,
 			targetInfo.type,
 			targetInfo.id,
-			orgId
+			orgId,
 		);
 		if (!targetObject) {
 			return { success: false, error: "Target object not found" };
@@ -721,7 +728,7 @@ export async function executeUpdateFieldsAction(
 					{
 						cascade: { executionChain, recursionDepth },
 						singleChange: single,
-					}
+					},
 				);
 			}
 		} catch (error) {
@@ -753,7 +760,7 @@ export async function resolveTargetV2(
 	objectType: ObjectType,
 	objectId: string,
 	triggerObject: Record<string, unknown>,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{
 	type: ObjectType;
 	id:
@@ -826,7 +833,7 @@ export async function resolveTargetV2(
  */
 export function resolveTextValue(
 	ref: Extract<AutomationAction, { type: "create_task" }>["title"],
-	scope: VariableScope
+	scope: VariableScope,
 ): string {
 	const raw = resolveValueRef(ref, scope);
 	if (raw === undefined || raw === null) return "";
@@ -838,7 +845,7 @@ async function executeCreateTaskAction(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "create_task" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
 	const title = resolveTextValue(action.title, env.scope);
 	if (!title) {
@@ -854,7 +861,7 @@ async function executeCreateTaskAction(
 	const date = Date.UTC(
 		base.getUTCFullYear(),
 		base.getUTCMonth(),
-		base.getUTCDate()
+		base.getUTCDate(),
 	);
 
 	let assigneeUserId: Id<"users"> | undefined;
@@ -862,7 +869,7 @@ async function executeCreateTaskAction(
 		const membership = await getMembership(
 			ctx,
 			action.assigneeUserId as Id<"users">,
-			env.orgId
+			env.orgId,
 		);
 		if (!membership) {
 			return {
@@ -924,7 +931,7 @@ async function executeCreateTaskAction(
 				{
 					executionChain: env.executionChain,
 					recursionDepth: env.recursionDepth,
-				}
+				},
 			);
 		}
 
@@ -944,7 +951,7 @@ async function executeCreateTaskAction(
 async function resolveTaskLink(
 	ctx: MutationCtx,
 	scopeRecord: ScopeRecord,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{ projectId?: Id<"projects">; clientId?: Id<"clients"> }> {
 	let projectId: Id<"projects"> | undefined;
 	let clientId: Id<"clients"> | undefined;
@@ -999,7 +1006,7 @@ async function resolveCreateFk(
 	ctx: MutationCtx,
 	refType: NonNullable<FieldDefinition["refType"]>,
 	rawId: unknown,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
 	const raw = String(rawId);
 	const table = {
@@ -1017,7 +1024,7 @@ async function resolveCreateFk(
 		const membership = await getMembership(
 			ctx,
 			normalized as Id<"users">,
-			orgId
+			orgId,
 		);
 		if (!membership) {
 			return {
@@ -1028,7 +1035,7 @@ async function resolveCreateFk(
 		return { ok: true, id: normalized };
 	}
 	const doc = await ctx.db.get(
-		normalized as Id<"clients"> | Id<"projects"> | Id<"quotes">
+		normalized as Id<"clients"> | Id<"projects"> | Id<"quotes">,
 	);
 	if (!doc || doc.orgId !== orgId) {
 		return { ok: false, error: `Referenced ${refType} was not found` };
@@ -1044,7 +1051,7 @@ function applyCreateDefaults(
 	objectType: AutomationObjectType,
 	payload: Record<string, unknown>,
 	supplied: Set<string>,
-	tz: string
+	tz: string,
 ): void {
 	const setDefault = (key: string, value: unknown) => {
 		if (!supplied.has(key)) {
@@ -1076,7 +1083,7 @@ export async function checkCreateRecordPlanCap(
 	ctx: MutationCtx,
 	objectType: AutomationObjectType,
 	payload: Record<string, unknown>,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<string | null> {
 	const status = payload.status as string | undefined;
 	if (objectType === "client") {
@@ -1087,7 +1094,7 @@ export async function checkCreateRecordPlanCap(
 		return await checkProjectCapacity(
 			ctx,
 			payload.clientId as Id<"clients"> | undefined,
-			status
+			status,
 		);
 	}
 	return null;
@@ -1104,10 +1111,9 @@ export async function buildCreateRecordPayload(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "create_record" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: { orgId: Id<"organizations">; scope: VariableScope }
+	env: { orgId: Id<"organizations">; scope: VariableScope },
 ): Promise<
-	| { ok: true; payload: Record<string, unknown> }
-	| { ok: false; error: string }
+	{ ok: true; payload: Record<string, unknown> } | { ok: false; error: string }
 > {
 	const objectType = action.objectType;
 	const tz = env.scope.workflow?.tz ?? "UTC";
@@ -1176,7 +1182,12 @@ export async function buildCreateRecordPayload(
 			};
 		}
 		if (def.refType) {
-			const fk = await resolveCreateFk(ctx, def.refType, coerced.value, env.orgId);
+			const fk = await resolveCreateFk(
+				ctx,
+				def.refType,
+				coerced.value,
+				env.orgId,
+			);
 			if (!fk.ok) return { ok: false, error: fk.error };
 			payload[field] = fk.id;
 		} else {
@@ -1212,7 +1223,7 @@ export async function executeCreateRecordAction(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "create_record" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{ success: boolean; skipped?: boolean; error?: string }> {
 	const objectType = action.objectType;
 	if (!isCreatableObjectType(objectType)) {
@@ -1232,7 +1243,7 @@ export async function executeCreateRecordAction(
 			ctx,
 			objectType,
 			payload,
-			env.orgId
+			env.orgId,
 		);
 		if (capError) return { success: false, error: capError };
 	}
@@ -1277,13 +1288,17 @@ export async function executeCreateRecordAction(
 			};
 			switch (objectType) {
 				case "client":
-					await ActivityHelpers.clientCreated(ctx, doc as Doc<"clients">, actor);
+					await ActivityHelpers.clientCreated(
+						ctx,
+						doc as Doc<"clients">,
+						actor,
+					);
 					break;
 				case "project":
 					await ActivityHelpers.projectCreated(
 						ctx,
 						doc as Doc<"projects">,
-						actor
+						actor,
 					);
 					break;
 				case "task":
@@ -1303,7 +1318,7 @@ export async function executeCreateRecordAction(
 				{
 					executionChain: env.executionChain,
 					recursionDepth: env.recursionDepth,
-				}
+				},
 			);
 		}
 
@@ -1311,8 +1326,7 @@ export async function executeCreateRecordAction(
 	} catch (error) {
 		return {
 			success: false,
-			error:
-				error instanceof Error ? error.message : "Failed to create record",
+			error: error instanceof Error ? error.message : "Failed to create record",
 		};
 	}
 }
@@ -1321,7 +1335,7 @@ export async function executeCreateRecordAction(
 export async function resolveMemberUserIds(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	adminsOnly: boolean
+	adminsOnly: boolean,
 ): Promise<Id<"users">[]> {
 	const memberships = await listMembershipsByOrg(ctx, orgId);
 	return memberships
@@ -1352,7 +1366,7 @@ export async function notifyAutomationFailure(
 	ctx: MutationCtx,
 	automation: AutomationDoc,
 	error: string,
-	executionId: Id<"workflowExecutions">
+	executionId: Id<"workflowExecutions">,
 ): Promise<void> {
 	try {
 		// Production-run failures also land in PostHog error tracking.
@@ -1375,10 +1389,10 @@ export async function notifyAutomationFailure(
 		const adminIds = await resolveMemberUserIds(ctx, automation.orgId, true);
 		if (adminIds.length === 0) return;
 
-		const body = ((error && error.trim()) || "The automation run failed.").slice(
-			0,
-			FAILURE_MESSAGE_CAP
-		);
+		const body = (
+			(error && error.trim()) ||
+			"The automation run failed."
+		).slice(0, FAILURE_MESSAGE_CAP);
 		const windowStart = Date.now() - AUTOMATION_FAILURE_DEDUPE_MS;
 		const automationIdStr = automation._id as string;
 
@@ -1386,14 +1400,14 @@ export async function notifyAutomationFailure(
 			const recentDup = await ctx.db
 				.query("notifications")
 				.withIndex("by_user_read", (q) =>
-					q.eq("userId", userId).eq("isRead", false)
+					q.eq("userId", userId).eq("isRead", false),
 				)
 				.order("desc")
 				.filter((q) =>
 					q.and(
 						q.eq(q.field("notificationType"), "automation_failed"),
-						q.eq(q.field("entityId"), automationIdStr)
-					)
+						q.eq(q.field("entityId"), automationIdStr),
+					),
 				)
 				.first();
 			if (recentDup && recentDup._creationTime >= windowStart) continue;
@@ -1415,7 +1429,7 @@ export async function notifyAutomationFailure(
 	} catch (err) {
 		console.error(
 			`[AutomationExecutor] notifyAutomationFailure failed for automation ${automation._id}`,
-			err
+			err,
 		);
 	}
 }
@@ -1428,7 +1442,7 @@ function automationActionUrl(scopeRecord: ScopeRecord | undefined): string {
 async function validOrgMembers(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	ids: (Id<"users"> | undefined)[]
+	ids: (Id<"users"> | undefined)[],
 ): Promise<Id<"users">[]> {
 	const out: Id<"users">[] = [];
 	for (const id of ids) {
@@ -1449,7 +1463,7 @@ export async function resolveRecordFieldUsers(
 	target: ActionTarget,
 	field: string,
 	scopeRecord: ScopeRecord | undefined,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{
 	resolved: boolean;
 	users: Id<"users">[];
@@ -1462,7 +1476,7 @@ export async function resolveRecordFieldUsers(
 		scopeRecord.type,
 		scopeRecord.id,
 		scopeRecord.record,
-		orgId
+		orgId,
 	);
 	if (!targetInfo) return { resolved: false, users: [], targetType: null };
 	const doc = await getObject(ctx, targetInfo.type, targetInfo.id, orgId);
@@ -1486,7 +1500,7 @@ async function executeSendNotificationAction(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "send_notification" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{
 	success: boolean;
 	skipped?: boolean;
@@ -1520,7 +1534,7 @@ async function executeSendNotificationAction(
 			target,
 			field,
 			scopeRecord,
-			env.orgId
+			env.orgId,
 		);
 		if (!res.resolved) {
 			return {
@@ -1643,7 +1657,7 @@ export async function resolveTeamMessageMention(
 	mention: TeamMessageMention | undefined,
 	targetType: ObjectType,
 	targetId: string,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Id<"users">[]> {
 	if (!mention || mention.kind === "none") return [];
 
@@ -1683,8 +1697,11 @@ export async function resolveTeamMessageMention(
  */
 export async function resolveTeamMessageRecipients(
 	ctx: MutationCtx,
-	recipients: Extract<AutomationAction, { type: "send_team_message" }>["recipients"],
-	orgId: Id<"organizations">
+	recipients: Extract<
+		AutomationAction,
+		{ type: "send_team_message" }
+	>["recipients"],
+	orgId: Id<"organizations">,
 ): Promise<Id<"users">[]> {
 	if (recipients === "all_members") {
 		return resolveMemberUserIds(ctx, orgId, false);
@@ -1705,7 +1722,7 @@ async function executeSendTeamMessageAction(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "send_team_message" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{
 	success: boolean;
 	skipped?: boolean;
@@ -1716,12 +1733,11 @@ async function executeSendTeamMessageAction(
 	const recipientIds = await resolveTeamMessageRecipients(
 		ctx,
 		action.recipients,
-		env.orgId
+		env.orgId,
 	);
 
 	const title =
-		interpolateTemplate(action.title, env.scope).trim() ||
-		env.automation.name;
+		interpolateTemplate(action.title, env.scope).trim() || env.automation.name;
 	const message = interpolateTemplate(action.message, env.scope).trim();
 	if (!message) {
 		return { success: false, error: "Message resolved to an empty value" };
@@ -1730,8 +1746,10 @@ async function executeSendTeamMessageAction(
 	// Resolve the target (default self). Mentions resolve for ANY resolved target
 	// so tagged users are notified even on feedless targets (task/invoice) — only
 	// the feed POST is limited to client/project/quote.
-	let post: { entityType: "client" | "project" | "quote"; entityId: string } | null =
-		null;
+	let post: {
+		entityType: "client" | "project" | "quote";
+		entityId: string;
+	} | null = null;
 	let mentionIds: Id<"users">[] = [];
 	if (scopeRecord) {
 		const targetInfo = await resolveTargetV2(
@@ -1740,7 +1758,7 @@ async function executeSendTeamMessageAction(
 			scopeRecord.type,
 			scopeRecord.id,
 			scopeRecord.record,
-			env.orgId
+			env.orgId,
 		);
 		if (targetInfo) {
 			if (
@@ -1755,14 +1773,14 @@ async function executeSendTeamMessageAction(
 				action.mention,
 				targetInfo.type,
 				targetInfo.id,
-				env.orgId
+				env.orgId,
 			);
 		}
 	}
 
 	// Bell recipients = broadcast recipients ∪ resolved mentions (deduped).
 	const bellIds = Array.from(
-		new Set<Id<"users">>([...recipientIds, ...mentionIds])
+		new Set<Id<"users">>([...recipientIds, ...mentionIds]),
 	);
 
 	if (!post && bellIds.length === 0) {
@@ -1831,7 +1849,6 @@ async function executeSendTeamMessageAction(
 	}
 }
 
-
 // ---------------------------------------------------------------------------
 // D1: send_email
 // ---------------------------------------------------------------------------
@@ -1846,7 +1863,7 @@ type EmailRecipient = { email: string; name?: string };
 export async function resolveClientInScope(
 	ctx: MutationCtx,
 	scopeRecord: ScopeRecord | undefined,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"clients"> | null> {
 	if (!scopeRecord) return null;
 	let clientId: Id<"clients"> | undefined;
@@ -1859,7 +1876,7 @@ export async function resolveClientInScope(
 			scopeRecord.type,
 			scopeRecord.id,
 			scopeRecord.record,
-			orgId
+			orgId,
 		);
 		if (resolved?.type === "client") clientId = resolved.id as Id<"clients">;
 	}
@@ -1878,7 +1895,7 @@ export async function resolveEmailRecipients(
 	action: Extract<AutomationAction, { type: "send_email" }>,
 	scopeRecord: ScopeRecord | undefined,
 	client: Doc<"clients"> | null,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<
 	| { ok: true; recipients: EmailRecipient[]; suppressed: string[] }
 	| { ok: false; reason: string }
@@ -1903,7 +1920,7 @@ export async function resolveEmailRecipients(
 		const contact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", client._id).eq("isPrimary", true)
+				q.eq("clientId", client._id).eq("isPrimary", true),
 			)
 			.first();
 		const email = contact?.email?.trim();
@@ -1913,9 +1930,7 @@ export async function resolveEmailRecipients(
 				reason: "Client's primary contact has no email address",
 			};
 		}
-		candidates = [
-			{ email, name: `${contact.firstName} ${contact.lastName}` },
-		];
+		candidates = [{ email, name: `${contact.firstName} ${contact.lastName}` }];
 	} else {
 		const seen = new Set<string>();
 		candidates = action.recipient.addresses
@@ -1955,7 +1970,7 @@ async function executeSendEmailAction(
 	ctx: MutationCtx,
 	action: Extract<AutomationAction, { type: "send_email" }>,
 	scopeRecord: ScopeRecord | undefined,
-	env: WalkEnv
+	env: WalkEnv,
 ): Promise<{
 	success: boolean;
 	skipped?: boolean;
@@ -1972,7 +1987,7 @@ async function executeSendEmailAction(
 	const creator = await ctx.db.get(env.automation.createdBy);
 	const premium = isFeatureAllowed(
 		entitlementsFromDocs(org, creator).plan,
-		"automationEmails"
+		"automationEmails",
 	);
 	if (!premium) {
 		return {
@@ -1988,7 +2003,7 @@ async function executeSendEmailAction(
 		action,
 		scopeRecord,
 		client,
-		env.orgId
+		env.orgId,
 	);
 	if (!resolved.ok) {
 		return { success: true, skipped: true, error: resolved.reason };
@@ -2005,7 +2020,10 @@ async function executeSendEmailAction(
 
 	const subject = interpolateTemplate(action.subject, env.scope).trim();
 	if (!subject) {
-		return { success: false, error: "Email subject resolved to an empty value" };
+		return {
+			success: false,
+			error: "Email subject resolved to an empty value",
+		};
 	}
 	const body = interpolateTemplate(action.body, env.scope).trim();
 	if (!body) {
@@ -2083,8 +2101,7 @@ async function executeSendEmailAction(
 			if (send.skipped === "suppressed" || !send.resendEmailId) {
 				failedRecipients.push({
 					email: recipient.email,
-					reason:
-						send.skipped === "suppressed" ? "suppressed" : "send failed",
+					reason: send.skipped === "suppressed" ? "suppressed" : "send failed",
 				});
 				continue;
 			}

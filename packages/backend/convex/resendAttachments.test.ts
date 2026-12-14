@@ -1,12 +1,12 @@
+import { type FunctionReference, getFunctionName } from "convex/server";
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { getFunctionName, type FunctionReference } from "convex/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestClient } from "./test.helpers";
+import type { Id } from "./_generated/dataModel";
 import { externalIoPool } from "./externalIoPool";
 import { getResendClient } from "./lib/resendClient";
-import type { Id } from "./_generated/dataModel";
+import { createTestClient, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 vi.mock("./lib/resendClient", async (importOriginal) => ({
 	...(await importOriginal<typeof import("./lib/resendClient")>()),
@@ -59,7 +59,7 @@ describe("inbound attachment durability", () => {
 			id: string;
 			filename: string;
 			content_type: string;
-		}> = []
+		}> = [],
 	) {
 		return {
 			emailId: "re_attach_1",
@@ -80,13 +80,13 @@ describe("inbound attachment durability", () => {
 
 	async function rows() {
 		return await t.run(async (ctx) =>
-			ctx.db.query("emailAttachments").collect()
+			ctx.db.query("emailAttachments").collect(),
 		);
 	}
 
 	async function storedBlobCount() {
 		return await t.run(
-			async (ctx) => (await ctx.db.system.query("_storage").collect()).length
+			async (ctx) => (await ctx.db.system.query("_storage").collect()).length,
 		);
 	}
 
@@ -94,7 +94,7 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 
 		const [row] = await rows();
@@ -111,14 +111,14 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 
 		expect(enqueue).toHaveBeenCalledTimes(1);
 		const [, fn, args, options] = enqueue.mock.calls[0]!;
 		// Function references are proxies; compare names, never identities.
 		expect(getFunctionName(fn as FunctionReference<"action">)).toBe(
-			getFunctionName(internal.resendReceiving.downloadAttachmentAction)
+			getFunctionName(internal.resendReceiving.downloadAttachmentAction),
 		);
 		expect(args).toMatchObject({
 			emailId: "re_attach_1",
@@ -138,7 +138,7 @@ describe("inbound attachment durability", () => {
 			inboundArgs([
 				...ONE_PDF,
 				{ id: "att_2", filename: "photo.jpg", content_type: "image/jpeg" },
-			])
+			]),
 		);
 
 		expect(enqueue).toHaveBeenCalledTimes(2);
@@ -149,14 +149,14 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		enqueue.mockClear();
 
 		// Same Resend emailId — dedup returns before the attachment loop.
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 
 		expect(enqueue).not.toHaveBeenCalled();
@@ -167,12 +167,12 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		const [pending] = await rows();
 
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["pdf bytes"], { type: "application/pdf" }))
+			ctx.storage.store(new Blob(["pdf bytes"], { type: "application/pdf" })),
 		);
 		await t.mutation(internal.resendReceiving.attachStoredFile, {
 			attachmentRowId: pending!._id,
@@ -189,7 +189,7 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		const [pending] = await rows();
 
@@ -200,11 +200,11 @@ describe("inbound attachment durability", () => {
 
 		const adoptedFirst = await t.mutation(
 			internal.resendReceiving.attachStoredFile,
-			{ attachmentRowId: pending!._id, storageId: first, size: 5 }
+			{ attachmentRowId: pending!._id, storageId: first, size: 5 },
 		);
 		const adoptedSecond = await t.mutation(
 			internal.resendReceiving.attachStoredFile,
-			{ attachmentRowId: pending!._id, storageId: second, size: 6 }
+			{ attachmentRowId: pending!._id, storageId: second, size: 6 },
 		);
 
 		const [row] = await rows();
@@ -219,7 +219,7 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		const [pending] = await rows();
 
@@ -241,12 +241,12 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		const [pending] = await rows();
 
 		const storageId = await t.run(async (ctx) =>
-			ctx.storage.store(new Blob(["pdf"]))
+			ctx.storage.store(new Blob(["pdf"])),
 		);
 		await t.mutation(internal.resendReceiving.attachStoredFile, {
 			attachmentRowId: pending!._id,
@@ -268,14 +268,14 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		enqueue.mockClear();
 
 		// Still inside the hour the signed URL lives for: not stuck, just slow.
 		await t.mutation(
 			internal.externalFetchReconcile.reconcileStuckAttachments,
-			{}
+			{},
 		);
 		expect(enqueue).not.toHaveBeenCalled();
 
@@ -283,12 +283,12 @@ describe("inbound attachment durability", () => {
 		await t.run(async (ctx) =>
 			ctx.db.patch(row!._id as Id<"emailAttachments">, {
 				receivedAt: Date.now() - 2 * 60 * 60 * 1000,
-			})
+			}),
 		);
 
 		await t.mutation(
 			internal.externalFetchReconcile.reconcileStuckAttachments,
-			{}
+			{},
 		);
 		expect(enqueue).toHaveBeenCalledTimes(1);
 		const [, , args, options] = enqueue.mock.calls[0]!;
@@ -319,7 +319,7 @@ describe("inbound attachment durability", () => {
 			await orgSetup();
 			await t.mutation(
 				internal.resendReceiving.processInboundEmail,
-				inboundArgs(ONE_PDF)
+				inboundArgs(ONE_PDF),
 			);
 			const [row] = await rows();
 			return row!._id as Id<"emailAttachments">;
@@ -337,7 +337,7 @@ describe("inbound attachment durability", () => {
 			}));
 			mockResend(get);
 			const fetchMock = vi.fn(
-				async () => new Response("pdf bytes", { status: 200 })
+				async () => new Response("pdf bytes", { status: 200 }),
 			);
 			vi.stubGlobal("fetch", fetchMock);
 
@@ -362,7 +362,7 @@ describe("inbound attachment durability", () => {
 		it("throws when the API reports an error, so the pool can retry", async () => {
 			const attachmentRowId = await seedPendingRow();
 			mockResend(
-				vi.fn(async () => ({ data: null, error: { message: "not found" } }))
+				vi.fn(async () => ({ data: null, error: { message: "not found" } })),
 			);
 
 			await expect(
@@ -371,7 +371,7 @@ describe("inbound attachment durability", () => {
 					attachmentRowId,
 					attachmentId: "att_1",
 					contentType: "application/pdf",
-				})
+				}),
 			).rejects.toThrow(/not found/);
 
 			// Nothing half-written: the row stays pending for the retry.
@@ -386,11 +386,11 @@ describe("inbound attachment durability", () => {
 				vi.fn(async () => ({
 					data: { download_url: "https://signed.example/att_1" },
 					error: null,
-				}))
+				})),
 			);
 			vi.stubGlobal(
 				"fetch",
-				vi.fn(async () => new Response("gone", { status: 410 }))
+				vi.fn(async () => new Response("gone", { status: 410 })),
 			);
 
 			await expect(
@@ -399,14 +399,14 @@ describe("inbound attachment durability", () => {
 					attachmentRowId,
 					attachmentId: "att_1",
 					contentType: "application/pdf",
-				})
+				}),
 			).rejects.toThrow(/410/);
 		});
 
 		it("reclaims the blob when the row already adopted another one", async () => {
 			const attachmentRowId = await seedPendingRow();
 			const winner = await t.run(async (ctx) =>
-				ctx.storage.store(new Blob(["already here"]))
+				ctx.storage.store(new Blob(["already here"])),
 			);
 			await t.mutation(internal.resendReceiving.attachStoredFile, {
 				attachmentRowId,
@@ -419,11 +419,11 @@ describe("inbound attachment durability", () => {
 				vi.fn(async () => ({
 					data: { download_url: "https://signed.example/att_1" },
 					error: null,
-				}))
+				})),
 			);
 			vi.stubGlobal(
 				"fetch",
-				vi.fn(async () => new Response("pdf bytes", { status: 200 }))
+				vi.fn(async () => new Response("pdf bytes", { status: 200 })),
 			);
 
 			await t.action(internal.resendReceiving.downloadAttachmentAction, {
@@ -445,7 +445,7 @@ describe("inbound attachment durability", () => {
 		await orgSetup();
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs(ONE_PDF)
+			inboundArgs(ONE_PDF),
 		);
 		const [row] = await rows();
 		await t.run(async (ctx) =>
@@ -453,13 +453,13 @@ describe("inbound attachment durability", () => {
 				downloadState: "failed",
 				downloadFailedAt: Date.now(),
 				receivedAt: Date.now() - 2 * 60 * 60 * 1000,
-			})
+			}),
 		);
 		enqueue.mockClear();
 
 		await t.mutation(
 			internal.externalFetchReconcile.reconcileStuckAttachments,
-			{}
+			{},
 		);
 
 		// Retrying a download that already exhausted its budget just burns
@@ -478,13 +478,13 @@ describe("inbound attachment durability", () => {
 			await orgSetup();
 			await t.mutation(
 				internal.resendReceiving.processInboundEmail,
-				inboundArgs(ONE_PDF)
+				inboundArgs(ONE_PDF),
 			);
 			const [row] = await rows();
 			await t.run(async (ctx) =>
 				ctx.db.patch(row!._id as Id<"emailAttachments">, {
 					receivedAt: Date.now() - 2 * 60 * 60 * 1000,
-				})
+				}),
 			);
 			return row!._id as Id<"emailAttachments">;
 		}
@@ -492,13 +492,13 @@ describe("inbound attachment durability", () => {
 		it("fails a row whose Resend reference is gone", async () => {
 			const rowId = await seedStuckRow();
 			await t.run(async (ctx) =>
-				ctx.db.patch(rowId, { attachmentId: undefined })
+				ctx.db.patch(rowId, { attachmentId: undefined }),
 			);
 			enqueue.mockClear();
 
 			await t.mutation(
 				internal.externalFetchReconcile.reconcileStuckAttachments,
-				{}
+				{},
 			);
 
 			const [row] = await rows();
@@ -510,14 +510,14 @@ describe("inbound attachment durability", () => {
 		it("marks a row that has its bytes but never lost the pending flag", async () => {
 			const rowId = await seedStuckRow();
 			const storageId = await t.run(async (ctx) =>
-				ctx.storage.store(new Blob(["pdf"]))
+				ctx.storage.store(new Blob(["pdf"])),
 			);
 			await t.run(async (ctx) => ctx.db.patch(rowId, { storageId }));
 			enqueue.mockClear();
 
 			await t.mutation(
 				internal.externalFetchReconcile.reconcileStuckAttachments,
-				{}
+				{},
 			);
 
 			const [row] = await rows();

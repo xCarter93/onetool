@@ -1,20 +1,21 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useQuery } from "convex/react";
-import { AnimatePresence, motion } from "framer-motion";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
 
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { formatMoney } from "@/lib/portal/format";
 
 import { DownloadPdfButton } from "./download-pdf-button";
-import { InvoicePaper, type InvoicePaperProps, type PortalPaymentSummary } from "./invoice-paper";
+import { InstallmentList, type InstallmentRow } from "./installment-list";
 import {
-	InstallmentList,
-	type InstallmentRow,
-} from "./installment-list";
+	InvoicePaper,
+	type InvoicePaperProps,
+	type PortalPaymentSummary,
+} from "./invoice-paper";
 import { PaidStatusPanel } from "./paid-status-panel";
 import { PaidSuccessOverlay } from "./paid-success-overlay";
 import { PaymentBottomSheet } from "./payment-bottom-sheet";
@@ -118,7 +119,8 @@ export function InvoiceDetailIsland({
 		const prevAllPaid = prevAllPaidRef.current;
 
 		const settledFinal = !prevAllPaid && allPaid;
-		const settledOne = prevId !== null && activeId !== null && activeId !== prevId;
+		const settledOne =
+			prevId !== null && activeId !== null && activeId !== prevId;
 
 		if (settledFinal) {
 			setCelebration({
@@ -129,7 +131,9 @@ export function InvoiceDetailIsland({
 			setCelebration({
 				message: "Payment received",
 				subline:
-					prevAmount != null ? `${formatMoney(prevAmount)} confirmed` : undefined,
+					prevAmount != null
+						? `${formatMoney(prevAmount)} confirmed`
+						: undefined,
 			});
 		}
 

@@ -59,7 +59,10 @@ export const REPORT_PRESETS: ReportPresetDefinition[] = [
 			metric: { op: "sum", field: "total" },
 			groupBy: "projectId",
 		},
-		visualization: { type: "column", options: { sort: "value_desc", seriesLimit: 10 } },
+		visualization: {
+			type: "column",
+			options: { sort: "value_desc", seriesLimit: 10 },
+		},
 	},
 	{
 		id: "overdue-invoices",
@@ -145,7 +148,9 @@ export const REPORT_PRESETS: ReportPresetDefinition[] = [
 				groups: [
 					{
 						logic: "and",
-						rules: [{ field: "status", operator: "equals", value: "completed" }],
+						rules: [
+							{ field: "status", operator: "equals", value: "completed" },
+						],
 					},
 				],
 			},
@@ -201,7 +206,10 @@ export const REPORT_PRESETS: ReportPresetDefinition[] = [
 			groupBy: "clientId",
 		},
 		// seriesLimit is the "top 10" — dropping it makes this unbounded (§8 d3).
-		visualization: { type: "bar", options: { sort: "value_desc", seriesLimit: 10 } },
+		visualization: {
+			type: "bar",
+			options: { sort: "value_desc", seriesLimit: 10 },
+		},
 	},
 	{
 		id: "new-clients-by-month",

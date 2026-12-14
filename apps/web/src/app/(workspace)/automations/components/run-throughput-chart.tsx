@@ -1,9 +1,14 @@
 "use client";
 
-import { useId, useMemo } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { TrendingDown, TrendingUp } from "lucide-react";
+import { useId, useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, XAxis, YAxis } from "recharts";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
 import {
 	Frame,
 	FrameHeader,
@@ -11,12 +16,10 @@ import {
 	FrameTitle,
 } from "@/components/reui/frame";
 import {
+	type ChartConfig,
 	ChartContainer,
 	ChartTooltip,
-	type ChartConfig,
 } from "@/components/ui/chart";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
-import { TrendingUp, TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const WINDOW_DAYS = 30;
@@ -24,11 +27,15 @@ const WINDOW_DAYS = 30;
 const SERIES = [
 	{ key: "success", label: "Successful", color: "var(--primary)" },
 	{ key: "failed", label: "Failed", color: "var(--destructive)" },
-	{ key: "withErrors", label: "Completed with errors", color: "var(--warning)" },
+	{
+		key: "withErrors",
+		label: "Completed with errors",
+		color: "var(--warning)",
+	},
 ] as const;
 
 const chartConfig: ChartConfig = Object.fromEntries(
-	SERIES.map(({ key, label, color }) => [key, { label, color }])
+	SERIES.map(({ key, label, color }) => [key, { label, color }]),
 );
 
 const dayLabel = (value: number) =>
@@ -43,7 +50,12 @@ function ThroughputTooltip({
 }: {
 	active?: boolean;
 	payload?: {
-		payload: { day: number; success: number; failed: number; withErrors: number };
+		payload: {
+			day: number;
+			success: number;
+			failed: number;
+			withErrors: number;
+		};
 	}[];
 }) {
 	if (!active || !payload?.length) return null;
@@ -130,7 +142,7 @@ export function RunThroughputChart({ className }: { className?: string }) {
 							<span
 								className={cn(
 									"inline-flex items-center gap-1 text-xs font-medium [&_svg]:size-4",
-									positive ? "text-emerald-500" : "text-rose-500"
+									positive ? "text-emerald-500" : "text-rose-500",
 								)}
 							>
 								{positive ? (
@@ -172,7 +184,11 @@ export function RunThroughputChart({ className }: { className?: string }) {
 							>
 								<ChartStripeDefs
 									idPrefix={patternPrefix}
-									colors={["var(--primary)", "var(--destructive)", "var(--warning)"]}
+									colors={[
+										"var(--primary)",
+										"var(--destructive)",
+										"var(--warning)",
+									]}
 								/>
 								<CartesianGrid
 									vertical={false}

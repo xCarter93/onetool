@@ -1,13 +1,8 @@
 "use client";
 
 import React from "react";
-import {
-	utcMidnightMsToLocalDate,
-	localDateToUtcMidnightMs,
-} from "@/lib/dates";
-import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
 import {
 	Select,
 	SelectContent,
@@ -15,6 +10,11 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import {
+	localDateToUtcMidnightMs,
+	utcMidnightMsToLocalDate,
+} from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
 export type TypedFieldType =
 	| "text"
@@ -79,9 +79,7 @@ export function TypedPrimitiveControl({
 		return (
 			<Select
 				value={current}
-				onValueChange={(v) =>
-					onChange(v === NONE ? null : v === "true")
-				}
+				onValueChange={(v) => onChange(v === NONE ? null : v === "true")}
 			>
 				<SelectTrigger aria-invalid={invalid || undefined}>
 					<SelectValue placeholder={emptyLabel ?? placeholder} />
@@ -122,14 +120,12 @@ export function TypedPrimitiveControl({
 			<Input
 				type="number"
 				aria-invalid={invalid || undefined}
-				value={
-					typeof value === "number" && !Number.isNaN(value) ? value : ""
-				}
+				value={typeof value === "number" && !Number.isNaN(value) ? value : ""}
 				onChange={(e) =>
 					onChange(
 						e.target.value === "" || Number.isNaN(Number(e.target.value))
 							? null
-							: Number(e.target.value)
+							: Number(e.target.value),
 					)
 				}
 				placeholder={placeholder}
@@ -162,7 +158,7 @@ export function TypedPrimitiveControl({
 				: null;
 		const timeText = current
 			? `${String(current.getHours()).padStart(2, "0")}:${String(
-					current.getMinutes()
+					current.getMinutes(),
 				).padStart(2, "0")}`
 			: "";
 		const compose = (day: Date, hours: number, minutes: number) =>
@@ -171,7 +167,7 @@ export function TypedPrimitiveControl({
 				day.getMonth(),
 				day.getDate(),
 				hours,
-				minutes
+				minutes,
 			).getTime();
 		return (
 			<div className="flex items-center gap-1.5">
@@ -180,8 +176,12 @@ export function TypedPrimitiveControl({
 					onChange={(d) =>
 						onChange(
 							d
-								? compose(d, current?.getHours() ?? 0, current?.getMinutes() ?? 0)
-								: null
+								? compose(
+										d,
+										current?.getHours() ?? 0,
+										current?.getMinutes() ?? 0,
+									)
+								: null,
 						)
 					}
 					className={cn("flex-1 min-w-0", invalid && "border-destructive")}

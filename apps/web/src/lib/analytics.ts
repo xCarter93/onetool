@@ -1,5 +1,5 @@
-import posthog from "posthog-js";
 import type { PlanSource } from "@onetool/backend";
+import posthog from "posthog-js";
 
 /** The backend-resolved plan (overrides, trial, and grace included). */
 export type AnalyticsPlanType = "free" | "business";
@@ -42,7 +42,7 @@ export function identifyUser(userId: string, props: AnalyticsUserProperties) {
  */
 export function setPersonPlan(
 	planType: AnalyticsPlanType,
-	planSource: PlanSource
+	planSource: PlanSource,
 ) {
 	posthog.setPersonProperties({
 		plan_type: planType,
@@ -64,7 +64,7 @@ export function setUserOnce(properties: Record<string, unknown>) {
  */
 export function setOrganizationGroup(
 	orgId: string,
-	props: AnalyticsOrgProperties
+	props: AnalyticsOrgProperties,
 ) {
 	posthog.group("organization", orgId, {
 		name: props.name,
@@ -92,7 +92,7 @@ export function resetAnalytics() {
  */
 export function trackEvent(
 	eventName: string,
-	properties?: Record<string, unknown>
+	properties?: Record<string, unknown>,
 ) {
 	posthog.capture(eventName, properties);
 }

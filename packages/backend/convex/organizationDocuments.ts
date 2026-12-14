@@ -1,9 +1,9 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
 import { optionalUserQuery, userMutation } from "./lib/factories";
+import { mutation } from "./lib/triggers";
 
 /**
  * Organization Document operations
@@ -17,7 +17,7 @@ import { optionalUserQuery, userMutation } from "./lib/factories";
  */
 async function getDocumentWithOrgValidation(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"organizationDocuments">
+	id: Id<"organizationDocuments">,
 ): Promise<Doc<"organizationDocuments"> | null> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	const document = await ctx.db.get(id);
@@ -38,7 +38,7 @@ async function getDocumentWithOrgValidation(
  */
 async function getDocumentOrThrow(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"organizationDocuments">
+	id: Id<"organizationDocuments">,
 ): Promise<Doc<"organizationDocuments">> {
 	const document = await getDocumentWithOrgValidation(ctx, id);
 	if (!document) {
@@ -196,14 +196,14 @@ export const create = userMutation({
 		// not retaining the storageId of a rejected upload.
 		if (metadata.size > MAX_DOCUMENT_BYTES) {
 			throw new Error(
-				`File is too large. Maximum size is ${MAX_DOCUMENT_BYTES / (1024 * 1024)} MB.`
+				`File is too large. Maximum size is ${MAX_DOCUMENT_BYTES / (1024 * 1024)} MB.`,
 			);
 		}
 
 		const contentType = metadata.contentType ?? undefined;
 		if (!contentType || !ALLOWED_MIME_TYPE_SET.has(contentType)) {
 			throw new Error(
-				`Unsupported file type${contentType ? `: ${contentType}` : ""}. Allowed types: PDF, images, Office documents, CSV and plain text.`
+				`Unsupported file type${contentType ? `: ${contentType}` : ""}. Allowed types: PDF, images, Office documents, CSV and plain text.`,
 			);
 		}
 
@@ -245,7 +245,7 @@ export const update = userMutation({
 
 		// Filter out undefined values
 		const filteredUpdates = Object.fromEntries(
-			Object.entries(updates).filter(([, value]) => value !== undefined)
+			Object.entries(updates).filter(([, value]) => value !== undefined),
 		) as Partial<OrganizationDocument>;
 
 		if (Object.keys(filteredUpdates).length === 0) {
@@ -370,7 +370,7 @@ export const getDocumentUrls = optionalUserQuery({
 	args: { ids: v.array(v.id("organizationDocuments")) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<Array<{ id: string; url: string | null }>> => {
 		const userOrgId = ctx.orgId;
 		if (!userOrgId) {

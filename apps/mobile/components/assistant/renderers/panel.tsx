@@ -1,6 +1,6 @@
+import { CircleAlert } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
-import { CircleAlert } from "lucide-react-native";
 import { Eyebrow } from "@/components/ui";
 import { toolChipLabels } from "@/lib/assistant-renderers";
 import { fontFamily, radii, type, useTokens } from "@/lib/theme";
@@ -8,9 +8,7 @@ import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 /** Compact bordered chip for a one-line tool status. */
 export function ResultPanel({ children }: { children: ReactNode }) {
 	const t = useTokens();
-	return (
-		<View style={[styles.chip, { borderColor: t.line }]}>{children}</View>
-	);
+	return <View style={[styles.chip, { borderColor: t.line }]}>{children}</View>;
 }
 
 export function ToolChip({ name, state }: { name: string; state?: string }) {
@@ -36,7 +34,9 @@ export function ToolChip({ name, state }: { name: string; state?: string }) {
 export function Panel({ children }: { children: ReactNode }) {
 	const t = useTokens();
 	return (
-		<View style={[styles.panel, { borderColor: t.line, backgroundColor: t.card }]}>
+		<View
+			style={[styles.panel, { borderColor: t.line, backgroundColor: t.card }]}
+		>
 			{children}
 		</View>
 	);
@@ -51,7 +51,13 @@ export function EmptyPanel({ children }: { children: string }) {
 	);
 }
 
-export function SectionLabel({ icon, children }: { icon?: ReactNode; children: string }) {
+export function SectionLabel({
+	icon,
+	children,
+}: {
+	icon?: ReactNode;
+	children: string;
+}) {
 	return (
 		<View style={styles.sectionLabel}>
 			{icon}
@@ -61,10 +67,20 @@ export function SectionLabel({ icon, children }: { icon?: ReactNode; children: s
 }
 
 /** Row divider inside a panel; skipped above the first row. */
-export function Divided({ first, children }: { first: boolean; children: ReactNode }) {
+export function Divided({
+	first,
+	children,
+}: {
+	first: boolean;
+	children: ReactNode;
+}) {
 	const t = useTokens();
 	return (
-		<View style={first ? undefined : { borderTopWidth: 1, borderTopColor: t.lineSoft }}>
+		<View
+			style={
+				first ? undefined : { borderTopWidth: 1, borderTopColor: t.lineSoft }
+			}
+		>
 			{children}
 		</View>
 	);
@@ -73,7 +89,11 @@ export function Divided({ first, children }: { first: boolean; children: ReactNo
 export function MoreNote({ hidden }: { hidden: number }) {
 	const t = useTokens();
 	if (hidden <= 0) return null;
-	return <Text style={[styles.meta, styles.more, { color: t.sub }]}>+{hidden} more</Text>;
+	return (
+		<Text style={[styles.meta, styles.more, { color: t.sub }]}>
+			+{hidden} more
+		</Text>
+	);
 }
 
 export const text = StyleSheet.create({

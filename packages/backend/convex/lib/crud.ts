@@ -9,8 +9,8 @@
  * - Common query patterns
  */
 
-import { QueryCtx, MutationCtx } from "../_generated/server";
 import { Doc, Id, TableNames } from "../_generated/dataModel";
+import { MutationCtx, QueryCtx } from "../_generated/server";
 import { getCurrentUserOrgId } from "./auth";
 import { calculateLineItemAmount } from "./money";
 
@@ -40,10 +40,12 @@ export async function validateParentAccess<T extends TableNames>(
 	table: T,
 	id: Id<T>,
 	entityName: string,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<Doc<T>> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
-	const parent = (await ctx.db.get(id)) as (Doc<T> & { orgId?: Id<"organizations"> }) | null;
+	const parent = (await ctx.db.get(id)) as
+		| (Doc<T> & { orgId?: Id<"organizations"> })
+		| null;
 
 	if (!parent) {
 		throw new Error(`${entityName} not found`);
@@ -64,14 +66,14 @@ export async function validatePropertyClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	propertyId: Id<"clientProperties">,
 	clientId: Id<"clients"> | undefined,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<Doc<"clientProperties">> {
 	const property = await validateParentAccess(
 		ctx,
 		"clientProperties",
 		propertyId,
 		"Property",
-		existingOrgId
+		existingOrgId,
 	);
 	if (!clientId || property.clientId !== clientId) {
 		throw new Error("Property does not belong to the selected client");
@@ -99,10 +101,10 @@ export async function validatePropertyClientAccess(
  * ```
  */
 export function filterUndefined<T extends Record<string, unknown>>(
-	updates: T
+	updates: T,
 ): Partial<T> {
 	return Object.fromEntries(
-		Object.entries(updates).filter(([, value]) => value !== undefined)
+		Object.entries(updates).filter(([, value]) => value !== undefined),
 	) as Partial<T>;
 }
 
@@ -194,7 +196,7 @@ interface LineItemData {
  */
 export function validateLineItemFields(
 	item: Partial<LineItemData>,
-	prefix = ""
+	prefix = "",
 ): void {
 	if (item.description !== undefined && !item.description.trim()) {
 		throw new Error(`${prefix}Description is required`);
@@ -240,7 +242,7 @@ export function getNextSortOrder(items: Array<{ sortOrder: number }>): number {
  * Calculate change type for period-over-period comparisons
  */
 export function getChangeType(
-	change: number
+	change: number,
 ): "increase" | "decrease" | "neutral" {
 	if (change > 0) return "increase";
 	if (change < 0) return "decrease";
@@ -252,7 +254,7 @@ export function getChangeType(
  */
 export function calculatePeriodStats(
 	current: number,
-	previous: number
+	previous: number,
 ): {
 	current: number;
 	previous: number;

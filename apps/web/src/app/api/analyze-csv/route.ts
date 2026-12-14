@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { fetchMutation } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { fetchMutation } from "convex/nextjs";
+import { NextRequest, NextResponse } from "next/server";
 import { mapCsvSchema, validateCsvData } from "@/lib/csv-analysis";
 import type { CsvAnalysisResult } from "@/types/csv-import";
 
@@ -24,14 +24,14 @@ export async function POST(request: NextRequest) {
 		if (!headers || !Array.isArray(headers) || headers.length === 0) {
 			return NextResponse.json(
 				{ error: "CSV headers array is required" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
 		if (!sampleRows || !Array.isArray(sampleRows)) {
 			return NextResponse.json(
 				{ error: "Sample rows array is required" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
@@ -43,12 +43,12 @@ export async function POST(request: NextRequest) {
 		if (
 			headers.length > MAX_HEADERS ||
 			headers.some(
-				(h: unknown) => typeof h !== "string" || h.length > MAX_CELL_LENGTH
+				(h: unknown) => typeof h !== "string" || h.length > MAX_CELL_LENGTH,
 			)
 		) {
 			return NextResponse.json(
 				{ error: "CSV headers are too large or malformed" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 		const rowsMalformed =
@@ -62,21 +62,21 @@ export async function POST(request: NextRequest) {
 					entries.length > MAX_HEADERS ||
 					entries.some(
 						([, value]) =>
-							typeof value !== "string" || value.length > MAX_CELL_LENGTH
+							typeof value !== "string" || value.length > MAX_CELL_LENGTH,
 					)
 				);
 			});
 		if (rowsMalformed) {
 			return NextResponse.json(
 				{ error: "Sample rows are too large or malformed" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
 		if (entityType && !["clients", "projects"].includes(entityType)) {
 			return NextResponse.json(
 				{ error: 'Entity type must be "clients" or "projects"' },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
@@ -89,18 +89,18 @@ export async function POST(request: NextRequest) {
 		const access = await fetchMutation(
 			api.payments.checkLlmAccess,
 			{ bucket: "llmCsvAnalyze" },
-			{ token: convexToken }
+			{ token: convexToken },
 		);
 		if (!access.ok) {
 			if (access.reason === "rate_limited") {
 				return NextResponse.json(
 					{ error: "Too many requests. Please try again later." },
-					{ status: 429 }
+					{ status: 429 },
 				);
 			}
 			return NextResponse.json(
 				{ error: "You do not have access to AI-assisted import." },
-				{ status: 403 }
+				{ status: 403 },
 			);
 		}
 
@@ -127,9 +127,8 @@ export async function POST(request: NextRequest) {
 		const avgConfidence =
 			mapResult.mappings.length > 0
 				? mapResult.mappings.reduce(
-						(sum: number, m: { confidence: number }) =>
-							sum + m.confidence,
-						0
+						(sum: number, m: { confidence: number }) => sum + m.confidence,
+						0,
 					) / mapResult.mappings.length
 				: 0;
 
@@ -155,7 +154,7 @@ export async function POST(request: NextRequest) {
 		console.error("Error analyzing CSV:", error);
 		return NextResponse.json(
 			{ error: "Failed to analyze CSV. Please try again." },
-			{ status: 500 }
+			{ status: 500 },
 		);
 	}
 }

@@ -55,7 +55,7 @@ export const backfillInvoicePaymentRows = internalMutation({
 		}
 
 		console.log(
-			`backfillInvoicePaymentRows: seeded ${seeded}, skipped ${skipped} (of ${payable} payable invoices)`
+			`backfillInvoicePaymentRows: seeded ${seeded}, skipped ${skipped} (of ${payable} payable invoices)`,
 		);
 
 		return { payable, seeded, skipped };

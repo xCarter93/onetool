@@ -1,5 +1,5 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
-import { NextRequest, NextResponse, type NextFetchEvent } from "next/server";
+import { type NextFetchEvent, NextRequest, NextResponse } from "next/server";
 import { portalMiddleware } from "@/lib/portal/middleware";
 
 // Local stand-in for Clerk's deprecated createRouteMatcher — same "(.*)"

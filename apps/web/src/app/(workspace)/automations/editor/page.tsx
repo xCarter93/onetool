@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { PermissionGate } from "@/components/domain/permission-gate";
-import { PremiumGate } from "../components/editor/premium-gate";
-import { AutomationEditorScreen } from "../components/editor/automation-editor-screen";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AutomationEditorScreen } from "../components/editor/automation-editor-screen";
+import { PremiumGate } from "../components/editor/premium-gate";
 
 function AutomationEditorWithSuspense() {
 	const searchParams = useSearchParams();

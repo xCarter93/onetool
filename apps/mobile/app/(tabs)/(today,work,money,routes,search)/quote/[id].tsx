@@ -1,9 +1,8 @@
-import { useOfflinePartition } from "@/lib/offline/partition-context";
-import { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
+import { Image } from "expo-image";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import {
 	CheckCircle2,
 	Eye,
@@ -13,45 +12,60 @@ import {
 	Send,
 	XCircle,
 } from "lucide-react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { SvgUri } from "react-native-svg";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { fontFamily, radii, type, useTokens } from "@/lib/theme";
-import { MentionModal } from "@/components/MentionModal";
-import { PaneHeader } from "@/components/ipad/pane-header";
-import { CanvasScroll, Panel, SectionLabel, Stepper, type StepperStep } from "@/components/canvas";
-import { TotalsBlock } from "@/components/ui";
-import { DocumentHeaderCard } from "@/components/money/document-header-card";
-import { QuickActionRow, OverflowMenuButton } from "@/components/money/quick-action-row";
-import { SendPreviewSheet } from "@/components/money/send-preview-sheet";
 import {
-	LineItemSheet,
-	type LineItemDraft,
-	type LineItemInitial,
-} from "@/components/money/line-item-sheet";
+	CanvasScroll,
+	Panel,
+	SectionLabel,
+	Stepper,
+	type StepperStep,
+} from "@/components/canvas";
+import { PaneHeader } from "@/components/ipad/pane-header";
+import { MentionModal } from "@/components/MentionModal";
+import { DocumentHeaderCard } from "@/components/money/document-header-card";
 import { ExtendValidUntilSheet } from "@/components/money/extend-valid-until-sheet";
 import {
-	resolveQuoteActions,
+	type LineItemDraft,
+	type LineItemInitial,
+	LineItemSheet,
+} from "@/components/money/line-item-sheet";
+import {
+	OverflowMenuButton,
+	QuickActionRow,
+} from "@/components/money/quick-action-row";
+import { SendPreviewSheet } from "@/components/money/send-preview-sheet";
+import { TotalsBlock } from "@/components/ui";
+import { formatCurrency, formatDocumentDate } from "@/lib/format";
+import { describeMutationError } from "@/lib/mutation-error";
+import {
+	useOnlineAction,
+	useOpenOps,
+	useRequireOnline,
+} from "@/lib/offline/hooks";
+import { useOffline } from "@/lib/offline/OfflineProvider";
+import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { canSignOffline } from "@/lib/offline/quote-signing";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { recordRecentView } from "@/lib/recents";
+import {
 	type QuoteStatus,
 	type RecordActionKey,
+	resolveQuoteActions,
 } from "@/lib/record-actions";
-import { useShellNav } from "@/lib/shell-nav";
-import { describeMutationError } from "@/lib/mutation-error";
-import { useQuoteCapabilities } from "@/lib/use-record-capabilities";
-import { useCachedCan, usePermissions } from "@/lib/use-permissions";
-import { formatCurrency, formatDocumentDate } from "@/lib/format";
-import { recordRecentView } from "@/lib/recents";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { useOffline } from "@/lib/offline/OfflineProvider";
-import { useOnlineAction, useRequireOnline, useOpenOps } from "@/lib/offline/hooks";
-import { canSignOffline } from "@/lib/offline/quote-signing";
 import { useScreenChrome } from "@/lib/shell-chrome";
+import { useShellNav } from "@/lib/shell-nav";
+import { fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { useCachedCan, usePermissions } from "@/lib/use-permissions";
+import { useQuoteCapabilities } from "@/lib/use-record-capabilities";
 
 // "Viewed · 2h ago" — hours-level detail the day-granularity formatRelativeDay
 // doesn't carry. Local to this screen; the signature card is the only caller.
 function hoursAgoLabel(ts: number, now: number): string {
 	const minutes = Math.max(0, Math.round((now - ts) / 60000));
-	if (minutes < 60) return minutes <= 1 ? "Viewed just now" : `Viewed · ${minutes}m ago`;
+	if (minutes < 60)
+		return minutes <= 1 ? "Viewed just now" : `Viewed · ${minutes}m ago`;
 	const hours = Math.round(minutes / 60);
 	if (hours < 24) return `Viewed · ${hours}h ago`;
 	const days = Math.round(hours / 24);
@@ -63,14 +77,21 @@ function hoursAgoLabel(ts: number, now: number): string {
 // node exists in the shared Stepper (done/current/todo only); the status
 // Badge on the header card carries that read instead.
 function quoteStepperSteps(
-	quote: { _creationTime: number; sentAt?: number; firstSentAt?: number; approvedAt?: number },
+	quote: {
+		_creationTime: number;
+		sentAt?: number;
+		firstSentAt?: number;
+		approvedAt?: number;
+	},
 	status: QuoteStatus,
-	hasInvoice: boolean
+	hasInvoice: boolean,
 ): StepperStep[] {
 	const draft = formatDocumentDate(quote._creationTime);
 	const sentAt = quote.sentAt ?? quote.firstSentAt;
 	const sent = sentAt ? formatDocumentDate(sentAt) : undefined;
-	const approved = quote.approvedAt ? formatDocumentDate(quote.approvedAt) : undefined;
+	const approved = quote.approvedAt
+		? formatDocumentDate(quote.approvedAt)
+		: undefined;
 
 	switch (status) {
 		case "draft":
@@ -91,7 +112,11 @@ function quoteStepperSteps(
 			return [
 				{ label: "Draft", caption: draft, state: "done" },
 				{ label: "Sent", caption: sent, state: "done" },
-				{ label: "Approved", caption: approved, state: hasInvoice ? "done" : "current" },
+				{
+					label: "Approved",
+					caption: approved,
+					state: hasInvoice ? "done" : "current",
+				},
 				{ label: "Invoiced", state: hasInvoice ? "done" : "todo" },
 			];
 		case "declined":
@@ -142,11 +167,11 @@ export function QuoteDetailBody({
 
 	const quote = useCachedQuery(
 		api.quotes.get,
-		id ? { id: id as Id<"quotes"> } : "skip"
+		id ? { id: id as Id<"quotes"> } : "skip",
 	);
 	const items = useCachedQuery(
 		api.quoteLineItems.listByQuote,
-		id ? { quoteId: id as Id<"quotes"> } : "skip"
+		id ? { quoteId: id as Id<"quotes"> } : "skip",
 	);
 	const clients = useCachedQuery(api.clients.list, {});
 	// getApprovalAudit is a userQuery that THROWS on missing/forbidden — the "skip"
@@ -154,14 +179,14 @@ export function QuoteDetailBody({
 	// audit drives ONLY the Signature block; quotes.get stays the sole screen driver.
 	const audit = useCachedQuery(
 		api.quotes.getApprovalAudit,
-		id ? { quoteId: id as Id<"quotes"> } : "skip"
+		id ? { quoteId: id as Id<"quotes"> } : "skip",
 	);
 	const capsData = useQuoteCapabilities(quote);
 	const { can } = usePermissions();
 	const canView = useCachedCan();
 	const parentProject = useCachedQuery(
 		api.projects.get,
-		quote?.projectId && canView("projects") ? { id: quote.projectId } : "skip"
+		quote?.projectId && canView("projects") ? { id: quote.projectId } : "skip",
 	);
 	// Web-parity staleness hint: the saved PDF is older than the content.
 	// Gated useQuery throws on missing permission, so gate with can().
@@ -169,7 +194,7 @@ export function QuoteDetailBody({
 		api.documents.getLatest,
 		quote && can("documents", "view")
 			? { documentType: "quote" as const, documentId: id }
-			: "skip"
+			: "skip",
 	);
 	// BoldSign viewedAt for the "Viewed · Xh ago" line — same query web's quote
 	// page already reads (quote-detail-tabs' Signatures tab). Read-only reuse of
@@ -178,7 +203,7 @@ export function QuoteDetailBody({
 		api.documents.getAllDocumentsWithSignatures,
 		quote && can("documents", "view")
 			? { documentType: "quote" as const, documentId: id }
-			: "skip"
+			: "skip",
 	);
 	const { online } = useOffline();
 	const onlineAction = useOnlineAction();
@@ -219,7 +244,8 @@ export function QuoteDetailBody({
 	}, [recentsScope, recentId, recentTitle, recentSub]);
 
 	const status = quote ? (quote.status as QuoteStatus) : undefined;
-	const actions = capsData && status ? resolveQuoteActions(status, capsData.caps) : [];
+	const actions =
+		capsData && status ? resolveQuoteActions(status, capsData.caps) : [];
 
 	// Online-only (repricing/portal-email risk) — same as convert below.
 	const convert = async () => {
@@ -257,7 +283,7 @@ export function QuoteDetailBody({
 						disabledReason?: string;
 					}[] = [];
 					const sendAction = actions.find(
-						(a) => a.key === "send_quote" || a.key === "resend_quote"
+						(a) => a.key === "send_quote" || a.key === "resend_quote",
 					);
 					if (sendAction) {
 						built.push({
@@ -266,11 +292,12 @@ export function QuoteDetailBody({
 							icon: Send,
 							onPress: () => setSendOpen(true),
 							disabledReason:
-								sendAction.disabledReason ?? (!online ? "Needs a connection" : undefined),
+								sendAction.disabledReason ??
+								(!online ? "Needs a connection" : undefined),
 						});
 					}
 					const convertAction = actions.find(
-						(a) => a.key === "convert_to_invoice" || a.key === "view_invoice"
+						(a) => a.key === "convert_to_invoice" || a.key === "view_invoice",
 					);
 					if (convertAction) {
 						const isView = convertAction.key === "view_invoice";
@@ -282,7 +309,10 @@ export function QuoteDetailBody({
 								? () => {
 										if (!capsData?.invoiceId) return;
 										if (shellNav) {
-											shellNav.open({ kind: "invoice", id: capsData.invoiceId });
+											shellNav.open({
+												kind: "invoice",
+												id: capsData.invoiceId,
+											});
 										} else {
 											router.push({
 												pathname: "/invoice/[id]",
@@ -307,7 +337,9 @@ export function QuoteDetailBody({
 		return (
 			<View style={[styles.flex, { backgroundColor: t.bg }]}>
 				{headerMode === "pane" ? (
-					onBack ? <PaneHeader onBack={onBack} /> : null
+					onBack ? (
+						<PaneHeader onBack={onBack} />
+					) : null
 				) : null}
 				<CanvasScroll>
 					<View
@@ -334,15 +366,16 @@ export function QuoteDetailBody({
 		return (
 			<View style={[styles.flex, { backgroundColor: t.bg }]}>
 				{headerMode === "pane" ? (
-					onBack ? <PaneHeader onBack={onBack} /> : null
+					onBack ? (
+						<PaneHeader onBack={onBack} />
+					) : null
 				) : null}
 				<View style={styles.notFound}>
 					<Text style={[styles.notFoundTitle, { color: t.ink }]}>
 						Not found
 					</Text>
 					<Text style={[styles.notFoundBody, { color: t.sub }]}>
-						This quote may have been removed or belongs to another
-						organization.
+						This quote may have been removed or belongs to another organization.
 					</Text>
 				</View>
 			</View>
@@ -461,11 +494,14 @@ export function QuoteDetailBody({
 									await updateQuote({ id: quote._id, status: "draft" });
 									setItemSheet({ item });
 								} catch {
-									Alert.alert("Couldn't update this quote", "Please try again.");
+									Alert.alert(
+										"Couldn't update this quote",
+										"Please try again.",
+									);
 								}
 							},
 						},
-					]
+					],
 				);
 			}
 		});
@@ -503,7 +539,9 @@ export function QuoteDetailBody({
 		await removeLineItem({ id: itemSheet.item.id as Id<"quoteLineItems"> });
 	};
 
-	const setStatus = async (next: "draft" | "sent" | "approved" | "declined") => {
+	const setStatus = async (
+		next: "draft" | "sent" | "approved" | "declined",
+	) => {
 		try {
 			await updateQuote({ id: quote._id, status: next });
 		} catch (err) {
@@ -511,7 +549,7 @@ export function QuoteDetailBody({
 			// surface the real message instead of a generic retry prompt.
 			Alert.alert(
 				"Couldn't update this quote",
-				describeMutationError(err, "Please try again.").message
+				describeMutationError(err, "Please try again.").message,
 			);
 		}
 	};
@@ -530,8 +568,8 @@ export function QuoteDetailBody({
 						[
 							{ text: "Cancel", style: "cancel" },
 							{ text: "Mark as sent", onPress: () => void setStatus("sent") },
-						]
-					)
+						],
+					),
 				);
 				break;
 			case "mark_approved":
@@ -541,9 +579,12 @@ export function QuoteDetailBody({
 						"Use this when the client said yes outside the portal.",
 						[
 							{ text: "Cancel", style: "cancel" },
-							{ text: "Mark approved", onPress: () => void setStatus("approved") },
-						]
-					)
+							{
+								text: "Mark approved",
+								onPress: () => void setStatus("approved"),
+							},
+						],
+					),
 				);
 				break;
 			case "mark_declined":
@@ -555,7 +596,7 @@ export function QuoteDetailBody({
 							style: "destructive",
 							onPress: () => void setStatus("declined"),
 						},
-					])
+					]),
 				);
 				break;
 			case "get_signature":
@@ -565,7 +606,7 @@ export function QuoteDetailBody({
 				if (!online && !canSignOffline(quote, latestDoc ?? null)) {
 					Alert.alert(
 						"Connect to prepare this quote for signing",
-						"This quote needs an online refresh before a signature can be captured offline."
+						"This quote needs an online refresh before a signature can be captured offline.",
 					);
 					break;
 				}
@@ -575,10 +616,15 @@ export function QuoteDetailBody({
 				} as unknown as Href);
 				break;
 			case "convert_to_invoice":
-				onlineAction("Converting this quote to an invoice", () => void convert());
+				onlineAction(
+					"Converting this quote to an invoice",
+					() => void convert(),
+				);
 				break;
 			case "extend_valid_until":
-				onlineAction("Extending the valid-until date", () => setExtendOpen(true));
+				onlineAction("Extending the valid-until date", () =>
+					setExtendOpen(true),
+				);
 				break;
 			case "revert_to_draft":
 				onlineAction("Reverting to draft", () =>
@@ -591,8 +637,8 @@ export function QuoteDetailBody({
 								text: "Revert to draft",
 								onPress: () => void setStatus("draft"),
 							},
-						]
-					)
+						],
+					),
 				);
 				break;
 			case "view_invoice":
@@ -637,7 +683,9 @@ export function QuoteDetailBody({
 	return (
 		<View style={[styles.flex, { backgroundColor: t.bg }]}>
 			{headerMode === "pane" ? (
-				onBack ? <PaneHeader onBack={onBack} /> : null
+				onBack ? (
+					<PaneHeader onBack={onBack} />
+				) : null
 			) : null}
 			<CanvasScroll>
 				{/* Header block — number/badge, the large total, title, client link. */}
@@ -648,7 +696,10 @@ export function QuoteDetailBody({
 					onClientPress={canView("clients") ? openClient : undefined}
 					project={
 						parentProject
-							? { title: parentProject.title, onPress: () => openProject(parentProject._id) }
+							? {
+									title: parentProject.title,
+									onPress: () => openProject(parentProject._id),
+								}
 							: undefined
 					}
 					title={documentTitle}
@@ -662,7 +713,10 @@ export function QuoteDetailBody({
 					}
 					menu={
 						headerMode === "root" ? (
-							<OverflowMenuButton actions={overflowActions} onAction={onAction} />
+							<OverflowMenuButton
+								actions={overflowActions}
+								onAction={onAction}
+							/>
 						) : undefined
 					}
 				>
@@ -694,7 +748,11 @@ export function QuoteDetailBody({
 				<Panel>
 					<View style={styles.stepperWrap}>
 						<Stepper
-							steps={quoteStepperSteps(quote, status ?? "draft", capsData?.caps.hasInvoice ?? false)}
+							steps={quoteStepperSteps(
+								quote,
+								status ?? "draft",
+								capsData?.caps.hasInvoice ?? false,
+							)}
 						/>
 					</View>
 				</Panel>
@@ -742,7 +800,10 @@ export function QuoteDetailBody({
 								) : audit === undefined ? (
 									// Loading (only reachable for a sent quote).
 									<View
-										style={[styles.approvalSkeleton, { backgroundColor: t.muted }]}
+										style={[
+											styles.approvalSkeleton,
+											{ backgroundColor: t.muted },
+										]}
 									/>
 								) : latest?.action === "approved" && status === "approved" ? (
 									// Approved (audit row): contact email + date + signature.
@@ -764,7 +825,8 @@ export function QuoteDetailBody({
 													].join(" · ")
 												: `${latest.contactEmail} · ${formatDocumentDate(latest.createdAt)}`}
 										</Text>
-										{latest.signatureUrl && sigErrorUrl !== latest.signatureUrl ? (
+										{latest.signatureUrl &&
+										sigErrorUrl !== latest.signatureUrl ? (
 											latest.channel === "in_person" ? (
 												// In-person signatures are stored as SVG — RN's Image
 												// can't decode SVG, SvgUri renders the vector directly.
@@ -798,7 +860,9 @@ export function QuoteDetailBody({
 												/>
 											)
 										) : latest.signatureUrl ? (
-											<Text style={[styles.approvalCaption, { color: t.faint }]}>
+											<Text
+												style={[styles.approvalCaption, { color: t.faint }]}
+											>
 												Signature unavailable
 											</Text>
 										) : null}
@@ -861,7 +925,9 @@ export function QuoteDetailBody({
 										{viewedLabel ? (
 											<View style={styles.viewedRow}>
 												<Eye size={13} color={t.faint} />
-												<Text style={[styles.approvalCaption, { color: t.faint }]}>
+												<Text
+													style={[styles.approvalCaption, { color: t.faint }]}
+												>
 													{viewedLabel}
 												</Text>
 											</View>
@@ -877,16 +943,24 @@ export function QuoteDetailBody({
 				    description sub-lines, right-aligned tabular amounts, totals foot. */}
 				<View style={styles.section}>
 					<SectionLabel
-						title={items && items.length > 0 ? `Line items · ${items.length}` : "Line items"}
+						title={
+							items && items.length > 0
+								? `Line items · ${items.length}`
+								: "Line items"
+						}
 						right={
 							pdfStale ? (
-								<Text style={[styles.staleHint, { color: t.faint }]}>PDF outdated</Text>
+								<Text style={[styles.staleHint, { color: t.faint }]}>
+									PDF outdated
+								</Text>
 							) : undefined
 						}
 					/>
 					<Panel
 						header={
-							<View style={[styles.tableHead, { backgroundColor: t.secondary }]}>
+							<View
+								style={[styles.tableHead, { backgroundColor: t.secondary }]}
+							>
 								<Text style={[styles.thItem, { color: t.sub }]}>ITEM</Text>
 								<Text style={[styles.thQty, { color: t.sub }]}>QTY</Text>
 								<Text style={[styles.thAmt, { color: t.sub }]}>AMOUNT</Text>
@@ -920,7 +994,9 @@ export function QuoteDetailBody({
 									}
 									style={({ pressed }) => [
 										styles.lineRow,
-										pressed && (contentEditable || canFunnelEdit) && styles.linePressed,
+										pressed &&
+											(contentEditable || canFunnelEdit) &&
+											styles.linePressed,
 									]}
 								>
 									<View style={styles.lineItemCol}>

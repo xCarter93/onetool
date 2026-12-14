@@ -1,51 +1,51 @@
 "use client";
 
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { deriveInvoiceStatus } from "@onetool/backend/convex/lib/invoiceLateness";
+import { useMutation } from "convex/react";
 import {
-	Select,
-	SelectTrigger,
-	SelectContent,
-	SelectValue,
-	SelectItem,
-} from "@/components/ui/select";
-import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
-import { ProjectSeriesLink } from "@/components/domain/project-series-link";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { useState } from "react";
-import {
-	CircleDot,
-	Calendar as CalendarIcon,
-	CalendarCheck,
-	Hash,
+	AlertTriangle,
 	Building2,
-	User,
-	Mail,
-	Phone,
-	MapPin,
-	FolderOpen,
-	Pencil,
-	Lock,
+	CalendarCheck,
+	Calendar as CalendarIcon,
 	Check,
 	CheckCircle2,
-	X,
-	FileText,
-	Eye,
-	Download,
-	History,
+	CircleDot,
 	Clock,
-	AlertTriangle,
+	Download,
+	Eye,
+	FileText,
+	FolderOpen,
+	Hash,
+	History,
+	Lock,
+	Mail,
+	MapPin,
+	Pencil,
+	Phone,
 	RefreshCw,
+	User,
+	X,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { ProjectSeriesLink } from "@/components/domain/project-series-link";
 import { QuickBooksSyncRow } from "@/components/quickbooks/sync-status-row";
-import { deriveInvoiceStatus } from "@onetool/backend/convex/lib/invoiceLateness";
-import { usePermissions } from "@/hooks/use-permissions";
+import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { useOrgToday } from "@/hooks/use-org-today";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { formatCalendarDate } from "@/lib/dates";
 
 type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";

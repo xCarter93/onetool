@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { emitRecordCreatedEvent } from "../eventBus";
+import type { UserMutationCtx } from "./factories";
 import { getMembership } from "./memberships";
 import {
 	addCalendarDays,
@@ -14,18 +15,17 @@ import {
 	storedDateKey,
 	validateRecurrenceRule,
 } from "./projectRecurrence";
-import type { UserMutationCtx } from "./factories";
-import {
-	applyActiveTaskTemplatesToProject,
-	loadSeriesTaskTemplates,
-	MAX_GENERATED_TASKS,
-} from "./projectSeriesTasks";
 import {
 	applyActiveQuoteTemplatesToProject,
 	loadSeriesQuoteTemplates,
 	MAX_GENERATED_QUOTE_LINE_WRITES,
 	MAX_GENERATED_QUOTES,
 } from "./projectSeriesQuotes";
+import {
+	applyActiveTaskTemplatesToProject,
+	loadSeriesTaskTemplates,
+	MAX_GENERATED_TASKS,
+} from "./projectSeriesTasks";
 
 export const WINDOW_DAYS = 90;
 export const HOUR = 60 * 60 * 1000;

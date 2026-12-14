@@ -40,7 +40,7 @@ export interface FormatCurrencyOptions {
 /** Format a dollar amount. Defaults to exact cents ($1,234.50). */
 export function formatCurrency(
 	dollars: number,
-	options?: FormatCurrencyOptions
+	options?: FormatCurrencyOptions,
 ): string {
 	if (options?.compact) return compactFormatter.format(dollars);
 	if (options?.whole) return wholeFormatter.format(dollars);

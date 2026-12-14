@@ -1,6 +1,6 @@
-import { pdf } from "@react-pdf/renderer";
-import QuotePDF from "@onetool/backend/pdf/QuotePDF";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import QuotePDF from "@onetool/backend/pdf/QuotePDF";
+import { pdf } from "@react-pdf/renderer";
 
 export interface BuildQuotePdfArgs {
 	quote: Doc<"quotes">;

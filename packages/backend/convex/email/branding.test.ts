@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	buildEmailHtml,
 	getOrgInitials,
@@ -17,7 +17,7 @@ const base = {
 /** Extract the letter-body slot (the div between greeting and sign-off). */
 function bodySlot(html: string): string {
 	const open = html.indexOf(
-		'<div style="font-size: 15px; line-height: 1.7; color: #334155;">'
+		'<div style="font-size: 15px; line-height: 1.7; color: #334155;">',
 	);
 	expect(open).toBeGreaterThan(-1);
 	const start = html.indexOf(">", open) + 1;
@@ -35,7 +35,7 @@ describe("buildEmailHtml", () => {
 			expect(bodySlot(html)).toBe(
 				'<p style="margin: 8px 0;">Hi there</p>' +
 					'<p style="margin: 8px 0;">&nbsp;</p>' +
-					'<p style="margin: 8px 0;">Thanks</p>'
+					'<p style="margin: 8px 0;">Thanks</p>',
 			);
 		});
 
@@ -46,7 +46,7 @@ describe("buildEmailHtml", () => {
 			});
 			expect(bodySlot(html)).toBe(
 				'<p style="margin: 8px 0;">&lt;script&gt;alert(&#039;x&#039;)&lt;&#x2F;script&gt;' +
-					' &amp; &#x2F; &quot;q&quot;</p>'
+					" &amp; &#x2F; &quot;q&quot;</p>",
 			);
 			expect(html).not.toContain("<script>");
 		});
@@ -55,7 +55,7 @@ describe("buildEmailHtml", () => {
 			const plain = buildEmailHtml({ ...base, messageBody: "Hello" });
 			expect(buildEmailHtml({ ...base, messageBody: "Hello" })).toBe(plain);
 			expect(
-				buildEmailHtml({ ...base, messageBody: "Hello", messageHtml: "" })
+				buildEmailHtml({ ...base, messageBody: "Hello", messageHtml: "" }),
 			).toBe(plain);
 			// html that sanitizes to nothing also falls back to the plain path
 			expect(
@@ -63,7 +63,7 @@ describe("buildEmailHtml", () => {
 					...base,
 					messageBody: "Hello",
 					messageHtml: "<script>alert(1)</script>",
-				})
+				}),
 			).toBe(plain);
 		});
 
@@ -81,14 +81,13 @@ describe("buildEmailHtml", () => {
 			const html = buildEmailHtml({
 				...base,
 				messageBody: "Hello there\none",
-				messageHtml:
-					"<p>Hello <strong>there</strong></p><ul><li>one</li></ul>",
+				messageHtml: "<p>Hello <strong>there</strong></p><ul><li>one</li></ul>",
 			});
 			const body = bodySlot(html);
 			expect(body).toBe(
 				`<p style="${EMAIL_BODY_STYLES.p}">Hello <strong>there</strong></p>` +
 					`<ul style="${EMAIL_BODY_STYLES.ul}">` +
-					`<li style="${EMAIL_BODY_STYLES.li}">one</li></ul>`
+					`<li style="${EMAIL_BODY_STYLES.li}">one</li></ul>`,
 			);
 			// The plain-text body must not also be rendered.
 			expect(body).not.toContain("Hello there");
@@ -105,7 +104,7 @@ describe("buildEmailHtml", () => {
 			expect(body).toContain(`<blockquote style="`);
 			expect(body).toContain("border-left: 3px solid #e2e8f0");
 			expect(body).toContain(
-				`<a href="https://a.test" target="_blank" rel="noopener noreferrer nofollow" style="${EMAIL_BODY_STYLES.a}">link</a>`
+				`<a href="https://a.test" target="_blank" rel="noopener noreferrer nofollow" style="${EMAIL_BODY_STYLES.a}">link</a>`,
 			);
 			expect(body).toContain("color: #2563eb");
 		});
@@ -142,11 +141,14 @@ describe("buildEmailHtml", () => {
 				messageBody: "Custom message",
 				messageHtml: "<p>Custom message</p>",
 				customPortalEmail: true,
-				cta: { url: "https://portal.example.test/quote", label: "Review quote" },
+				cta: {
+					url: "https://portal.example.test/quote",
+					label: "Review quote",
+				},
 			});
 
 			expect(bodySlot(html)).toBe(
-				`<p style="${EMAIL_BODY_STYLES.p}">Custom message</p>`
+				`<p style="${EMAIL_BODY_STYLES.p}">Custom message</p>`,
 			);
 			expect(html).toContain('href="https://portal.example.test/quote"');
 			expect(html).toContain(">Review quote</a>");
@@ -168,14 +170,14 @@ describe("branding helpers", () => {
 	it("falls back to the no-reply sender with no receiving address", () => {
 		expect(resolveFromEmail({ receivingAddress: "a@b.test" })).toBe("a@b.test");
 		expect(resolveFromEmail({ receivingAddress: "  " })).toBe(
-			"no-reply@onetool.biz"
+			"no-reply@onetool.biz",
 		);
 		expect(resolveFromEmail({})).toBe("no-reply@onetool.biz");
 	});
 
 	it("falls back to the shared inbound replyTo base with no receiving address", () => {
 		expect(resolveReplyToEmail({ receivingAddress: "a@b.test" })).toBe(
-			"a@b.test"
+			"a@b.test",
 		);
 		expect(resolveReplyToEmail({})).toBe("replies@inbound.onetool.biz");
 	});
@@ -201,7 +203,7 @@ describe("branding helpers", () => {
 					...base,
 					messageBody: "Hello",
 					cta: { url: href, label: "Unsafe" },
-				})
+				}),
 			).not.toContain(">Unsafe</a>");
 		}
 	});

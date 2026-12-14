@@ -1,7 +1,5 @@
 "use client";
 
-import * as React from "react";
-import { usePathname, useRouter } from "next/navigation";
 import {
 	ArrowUpRight,
 	Bug,
@@ -12,6 +10,12 @@ import {
 	Route,
 	Sparkles,
 } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import * as React from "react";
+import { HelpArticleDrawer } from "@/components/help/learn-more";
+import { headerIconButtonClass } from "@/components/layout/header-icon-button";
+import type { SupportIntent } from "@/components/support/support-dialog";
+import { useOptionalSupportDialog } from "@/components/support/support-dialog-provider";
 import {
 	Command,
 	CommandEmpty,
@@ -25,15 +29,11 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { HelpArticleDrawer } from "@/components/help/learn-more";
-import { headerIconButtonClass } from "@/components/layout/header-icon-button";
-import { resolveHelpRef, searchHelpArticles } from "@/lib/help";
-import { DEFAULT_HELP_REFS, getRouteHelpRefs } from "@/lib/help/route-help";
-import { useOptionalSupportDialog } from "@/components/support/support-dialog-provider";
-import type { SupportIntent } from "@/components/support/support-dialog";
-import { supportUnreadCount, useSupportTickets } from "@/lib/support-tickets";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useIsAdmin } from "@/hooks/use-role-access";
+import { resolveHelpRef, searchHelpArticles } from "@/lib/help";
+import { DEFAULT_HELP_REFS, getRouteHelpRefs } from "@/lib/help/route-help";
+import { supportUnreadCount, useSupportTickets } from "@/lib/support-tickets";
 import { cn } from "@/lib/utils";
 
 const SUPPORT_ROWS: Array<{
@@ -105,7 +105,7 @@ export function HelpMenu() {
 		? []
 		: searching
 			? SUPPORT_ROWS.filter((row) =>
-					row.label.toLowerCase().includes(query.trim().toLowerCase())
+					row.label.toLowerCase().includes(query.trim().toLowerCase()),
 				)
 			: SUPPORT_ROWS;
 
@@ -168,9 +168,7 @@ export function HelpMenu() {
 							onValueChange={setQuery}
 						/>
 						<CommandList>
-							{supportRows.length === 0 &&
-								!showRequestsRow &&
-								!showTourRow && (
+							{supportRows.length === 0 && !showRequestsRow && !showTourRow && (
 								<CommandEmpty>No articles match your search.</CommandEmpty>
 							)}
 							{refs.length > 0 && (

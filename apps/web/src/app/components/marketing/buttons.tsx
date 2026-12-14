@@ -43,7 +43,10 @@ export function SecondaryButton({
 	children,
 }: ButtonProps) {
 	return (
-		<a href={href} className={cn(LP_SECONDARY, LP_BUTTON_SIZE[size], className)}>
+		<a
+			href={href}
+			className={cn(LP_SECONDARY, LP_BUTTON_SIZE[size], className)}
+		>
 			{children}
 		</a>
 	);

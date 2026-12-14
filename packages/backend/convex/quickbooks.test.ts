@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
 	addMemberToOrg,
 	createPremiumTestIdentity,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -57,7 +57,7 @@ describe("QuickBooks connection", () => {
 				headers: { get: () => null },
 				json: async () => ({}),
 				text: async () => "",
-			}))
+			})),
 		);
 	}
 
@@ -66,10 +66,10 @@ describe("QuickBooks connection", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `user_${suffix}`,
 				clerkOrgId: `org_${suffix}`,
-			})
+			}),
 		);
 		const asOwner = t.withIdentity(
-			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { org, asOwner };
 	}
@@ -84,7 +84,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection).toMatchObject({
 				realmId: "realm_a",
@@ -107,7 +107,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 
 			await asOwner.mutation(
@@ -116,14 +116,14 @@ describe("QuickBooks connection", () => {
 					accessToken: "access_2",
 					refreshToken: "refresh_2",
 					companyName: "Renamed Co",
-				})
+				}),
 			);
 
 			const rows = await t.run(async (ctx) =>
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.collect()
+					.collect(),
 			);
 			expect(rows).toHaveLength(1);
 			expect(rows[0]._id).toBe(first?._id);
@@ -138,7 +138,7 @@ describe("QuickBooks connection", () => {
 			await ownerOne.mutation(internal.quickbooks.storeConnection, tokenArgs());
 
 			await expect(
-				ownerTwo.mutation(internal.quickbooks.storeConnection, tokenArgs())
+				ownerTwo.mutation(internal.quickbooks.storeConnection, tokenArgs()),
 			).rejects.toThrow(/realm_in_use/);
 		});
 
@@ -150,35 +150,35 @@ describe("QuickBooks connection", () => {
 			await expect(
 				asOwner.mutation(
 					internal.quickbooks.storeConnection,
-					tokenArgs({ realmId: "realm_other" })
-				)
+					tokenArgs({ realmId: "realm_other" }),
+				),
 			).rejects.toThrow(/realm_mismatch/);
 		});
 
 		it("rejects a non-owner", async () => {
 			const { org } = await setupOwnerOrg("e");
 			const member = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, org.orgId, { clerkUserId: "member_e" })
+				addMemberToOrg(ctx, org.orgId, { clerkUserId: "member_e" }),
 			);
 			const asMember = t.withIdentity(
-				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			await expect(
-				asMember.mutation(internal.quickbooks.storeConnection, tokenArgs())
+				asMember.mutation(internal.quickbooks.storeConnection, tokenArgs()),
 			).rejects.toThrow(/not_owner/);
 		});
 
 		it("rejects a non-premium owner", async () => {
 			const org = await t.run(async (ctx) =>
-				createTestOrg(ctx, { clerkUserId: "user_f", clerkOrgId: "org_f" })
+				createTestOrg(ctx, { clerkUserId: "user_f", clerkOrgId: "org_f" }),
 			);
 			const asFreeOwner = t.withIdentity(
-				createTestIdentity(org.clerkUserId, org.clerkOrgId)
+				createTestIdentity(org.clerkUserId, org.clerkOrgId),
 			);
 
 			await expect(
-				asFreeOwner.mutation(internal.quickbooks.storeConnection, tokenArgs())
+				asFreeOwner.mutation(internal.quickbooks.storeConnection, tokenArgs()),
 			).rejects.toThrow(/not_premium/);
 		});
 	});
@@ -186,7 +186,10 @@ describe("QuickBooks connection", () => {
 	describe("getConnectionStatus", () => {
 		it("returns null when there is no connection", async () => {
 			const { asOwner } = await setupOwnerOrg("g");
-			const status = await asOwner.query(api.quickbooks.getConnectionStatus, {});
+			const status = await asOwner.query(
+				api.quickbooks.getConnectionStatus,
+				{},
+			);
 			expect(status).toBeNull();
 		});
 
@@ -194,7 +197,10 @@ describe("QuickBooks connection", () => {
 			const { asOwner } = await setupOwnerOrg("h");
 			await asOwner.mutation(internal.quickbooks.storeConnection, tokenArgs());
 
-			const status = await asOwner.query(api.quickbooks.getConnectionStatus, {});
+			const status = await asOwner.query(
+				api.quickbooks.getConnectionStatus,
+				{},
+			);
 			expect(status).toMatchObject({ realmId: "realm_a", status: "connected" });
 			expect(status).not.toHaveProperty("accessToken");
 			expect(status).not.toHaveProperty("refreshToken");
@@ -205,7 +211,7 @@ describe("QuickBooks connection", () => {
 			await asOwner.mutation(internal.quickbooks.storeConnection, tokenArgs());
 
 			const asFree = t.withIdentity(
-				createTestIdentity(org.clerkUserId, org.clerkOrgId)
+				createTestIdentity(org.clerkUserId, org.clerkOrgId),
 			);
 			const status = await asFree.query(api.quickbooks.getConnectionStatus, {});
 			expect(status).toBeNull();
@@ -226,7 +232,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection).toMatchObject({
 				syncInvoicesOn: "created",
@@ -240,16 +246,16 @@ describe("QuickBooks connection", () => {
 			await asOwner.mutation(internal.quickbooks.storeConnection, tokenArgs());
 
 			const member = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, org.orgId, { clerkUserId: "member_k" })
+				addMemberToOrg(ctx, org.orgId, { clerkUserId: "member_k" }),
 			);
 			const asMember = t.withIdentity(
-				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			await expect(
 				asMember.mutation(api.quickbooks.updateSyncSettings, {
 					syncPayments: false,
-				})
+				}),
 			).rejects.toThrow(/owner/);
 		});
 	});
@@ -320,14 +326,14 @@ describe("QuickBooks connection", () => {
 			await asOwner.mutation(internal.quickbooks.storeConnection, tokenArgs());
 
 			const member = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, org.orgId, { clerkUserId: "member_m" })
+				addMemberToOrg(ctx, org.orgId, { clerkUserId: "member_m" }),
 			);
 			const asMember = t.withIdentity(
-				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			await expect(
-				asMember.mutation(api.quickbooks.disconnect, {})
+				asMember.mutation(api.quickbooks.disconnect, {}),
 			).rejects.toThrow(/owner/);
 		});
 	});
@@ -430,7 +436,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection).toMatchObject({
 				accessToken: "access_rotated",
@@ -452,7 +458,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.status).toBe("needs_reauth");
 		});
@@ -477,7 +483,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.status).toBe("disconnected");
 			// Disconnect scrubbed the tokens, and the late refresh must not restore them.
@@ -499,7 +505,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.status).toBe("disconnected");
 		});
@@ -512,14 +518,14 @@ describe("QuickBooks connection", () => {
 			await ownerOne.mutation(internal.quickbooks.storeConnection, tokenArgs());
 			await ownerTwo.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_q2" })
+				tokenArgs({ realmId: "realm_q2" }),
 			);
 			await ownerTwo.mutation(api.quickbooks.disconnect, {});
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 
 			const live = await t.query(
 				internal.quickbooks.listConnectionsForHealthCheck,
-				{ staleBefore: Date.now() + HOUR }
+				{ staleBefore: Date.now() + HOUR },
 			);
 			expect(live).toHaveLength(1);
 			expect(live[0].realmId).toBe("realm_a");
@@ -529,14 +535,17 @@ describe("QuickBooks connection", () => {
 			const { org: fresh, asOwner: ownerFresh } = await setupOwnerOrg("h1");
 			const { org: older, asOwner: ownerOlder } = await setupOwnerOrg("h2");
 			const { org: oldest, asOwner: ownerOldest } = await setupOwnerOrg("h3");
-			await ownerFresh.mutation(internal.quickbooks.storeConnection, tokenArgs());
+			await ownerFresh.mutation(
+				internal.quickbooks.storeConnection,
+				tokenArgs(),
+			);
 			await ownerOlder.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_h2" })
+				tokenArgs({ realmId: "realm_h2" }),
 			);
 			await ownerOldest.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_h3" })
+				tokenArgs({ realmId: "realm_h3" }),
 			);
 			await t.run(async (ctx) => {
 				for (const [orgId, at] of [
@@ -553,7 +562,7 @@ describe("QuickBooks connection", () => {
 
 			const stale = await t.query(
 				internal.quickbooks.listConnectionsForHealthCheck,
-				{}
+				{},
 			);
 			expect(stale.map((c) => c.orgId)).toEqual([oldest.orgId, older.orgId]);
 			expect(stale.map((c) => c.orgId)).not.toContain(fresh.orgId);
@@ -567,14 +576,14 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 
 			await asOwner.mutation(api.quickbooks.resetConnection, {});
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 			await asOwner.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_b", refreshToken: "refresh_b" })
+				tokenArgs({ realmId: "realm_b", refreshToken: "refresh_b" }),
 			);
 
 			const now = Date.now();
@@ -592,7 +601,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(current?._id).not.toBe(stale!._id);
 			expect(current?.refreshToken).toBe("refresh_b");
@@ -615,21 +624,21 @@ describe("QuickBooks connection", () => {
 				await t.mutation(internal.quickbooks.updateTokens, {
 					...rotation("2"),
 					previousRefreshToken: "refresh_1",
-				})
+				}),
 			).toBe(true);
 			// A second refresh that also started from refresh_1 is stale now.
 			expect(
 				await t.mutation(internal.quickbooks.updateTokens, {
 					...rotation("stale"),
 					previousRefreshToken: "refresh_1",
-				})
+				}),
 			).toBe(false);
 
 			const connection = await t.run(async (ctx) =>
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.refreshToken).toBe("refresh_2");
 			expect(connection?.accessToken).toBe("access_2");
@@ -640,11 +649,11 @@ describe("QuickBooks connection", () => {
 			const hardExpiresAt = Date.now() + 5 * 365 * 24 * HOUR;
 			await asOwner.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ refreshTokenHardExpiresAt: hardExpiresAt })
+				tokenArgs({ refreshTokenHardExpiresAt: hardExpiresAt }),
 			);
 			expect(
 				(await asOwner.query(api.quickbooks.getConnectionStatus, {}))
-					?.refreshTokenHardExpiresAt
+					?.refreshTokenHardExpiresAt,
 			).toBe(hardExpiresAt);
 
 			const now = Date.now();
@@ -658,7 +667,7 @@ describe("QuickBooks connection", () => {
 			});
 			expect(
 				(await asOwner.query(api.quickbooks.getConnectionStatus, {}))
-					?.refreshTokenHardExpiresAt
+					?.refreshTokenHardExpiresAt,
 			).toBe(hardExpiresAt);
 
 			await t.mutation(internal.quickbooks.updateTokens, {
@@ -671,7 +680,7 @@ describe("QuickBooks connection", () => {
 			});
 			expect(
 				(await asOwner.query(api.quickbooks.getConnectionStatus, {}))
-					?.refreshTokenHardExpiresAt
+					?.refreshTokenHardExpiresAt,
 			).toBe(hardExpiresAt - HOUR);
 		});
 
@@ -696,7 +705,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection).toMatchObject({
 				status: "disconnected",
@@ -707,12 +716,12 @@ describe("QuickBooks connection", () => {
 			// Reconnect lands before the scheduled revoke executes.
 			await asOwner.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ accessToken: "access_new", refreshToken: "refresh_new" })
+				tokenArgs({ accessToken: "access_new", refreshToken: "refresh_new" }),
 			);
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 
 			const revokeCall = fetchMock.mock.calls.find(([url]) =>
-				String(url).includes("/revoke")
+				String(url).includes("/revoke"),
 			);
 			expect(JSON.parse(String(revokeCall?.[1]?.body))).toEqual({
 				token: "refresh_1",
@@ -721,7 +730,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection).toMatchObject({
 				status: "connected",
@@ -744,7 +753,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.status).toBe("connected");
 
@@ -758,13 +767,16 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.status).toBe("needs_reauth");
 		});
 
 		it("refresh sweep lazily encrypts legacy plaintext tokens", async () => {
-			vi.stubEnv("QUICKBOOKS_TOKEN_ENC_KEY", btoa("0123456789abcdef0123456789abcdef"));
+			vi.stubEnv(
+				"QUICKBOOKS_TOKEN_ENC_KEY",
+				btoa("0123456789abcdef0123456789abcdef"),
+			);
 			vi.stubEnv("QUICKBOOKS_CLIENT_ID", "cid");
 			vi.stubEnv("QUICKBOOKS_CLIENT_SECRET", "secret");
 			const { org, asOwner } = await setupOwnerOrg("g2");
@@ -803,7 +815,7 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-					.first()
+					.first(),
 			);
 			expect(connection?.accessToken).toMatch(/^qbenc1:/);
 			expect(connection?.refreshToken).toMatch(/^qbenc1:/);
@@ -827,7 +839,7 @@ describe("QuickBooks connection", () => {
 	describe("sync job state machine hardening", () => {
 		async function insertJob(
 			orgId: Id<"organizations">,
-			overrides: Partial<Record<string, unknown>> = {}
+			overrides: Partial<Record<string, unknown>> = {},
 		) {
 			return await t.run(async (ctx) =>
 				ctx.db.insert("quickbooksSyncJobs", {
@@ -840,7 +852,7 @@ describe("QuickBooks connection", () => {
 					runAfter: 0,
 					dedupeKey: "client:client_1",
 					...overrides,
-				})
+				}),
 			);
 		}
 
@@ -854,7 +866,7 @@ describe("QuickBooks connection", () => {
 			expect(job?.status).toBe("pending");
 
 			await t.run(async (ctx) =>
-				ctx.db.patch(jobId, { status: "processing", claimedAt: Date.now() })
+				ctx.db.patch(jobId, { status: "processing", claimedAt: Date.now() }),
 			);
 			await t.mutation(internal.quickbooks.markJobSucceeded, { jobId });
 			job = await t.run(async (ctx) => ctx.db.get(jobId));
@@ -901,20 +913,20 @@ describe("QuickBooks connection", () => {
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", orgId))
-					.first()
+					.first(),
 			);
 
 			await asOwner.mutation(api.quickbooks.resetConnection, {});
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 			await asOwner.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_b" })
+				tokenArgs({ realmId: "realm_b" }),
 			);
 			const current = await t.run(async (ctx) =>
 				ctx.db
 					.query("quickbooksConnections")
 					.withIndex("by_org", (q) => q.eq("orgId", orgId))
-					.first()
+					.first(),
 			);
 
 			const link = {
@@ -928,22 +940,22 @@ describe("QuickBooks connection", () => {
 				t.mutation(internal.quickbooks.upsertEntityLink, {
 					...link,
 					connectionId: stale!._id,
-				})
+				}),
 			).rejects.toThrow(/stale_connection/);
 			expect(
 				await t.run(async (ctx) =>
 					ctx.db
 						.query("quickbooksEntityLinks")
 						.withIndex("by_org_entity", (q) => q.eq("orgId", orgId))
-						.collect()
-				)
+						.collect(),
+				),
 			).toHaveLength(0);
 
 			expect(
 				await t.mutation(internal.quickbooks.upsertEntityLink, {
 					...link,
 					connectionId: current!._id,
-				})
+				}),
 			).toEqual({ created: true });
 		});
 
@@ -979,16 +991,20 @@ describe("QuickBooks connection", () => {
 
 		it("listOrgsWithDueJobs skips orgs whose connection is not live", async () => {
 			const { org: live, asOwner: liveOwner } = await setupOwnerOrg("due_live");
-			const { org: parked, asOwner: parkedOwner } = await setupOwnerOrg("due_parked");
+			const { org: parked, asOwner: parkedOwner } =
+				await setupOwnerOrg("due_parked");
 			const { org: idle, asOwner: idleOwner } = await setupOwnerOrg("due_idle");
-			await liveOwner.mutation(internal.quickbooks.storeConnection, tokenArgs());
+			await liveOwner.mutation(
+				internal.quickbooks.storeConnection,
+				tokenArgs(),
+			);
 			await parkedOwner.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_parked" })
+				tokenArgs({ realmId: "realm_parked" }),
 			);
 			await idleOwner.mutation(
 				internal.quickbooks.storeConnection,
-				tokenArgs({ realmId: "realm_idle" })
+				tokenArgs({ realmId: "realm_idle" }),
 			);
 			await t.mutation(internal.quickbooks.markNeedsReauth, {
 				orgId: parked.orgId as Id<"organizations">,
@@ -1022,14 +1038,14 @@ describe("QuickBooks connection", () => {
 
 			const { reclaimed } = await t.mutation(
 				internal.quickbooks.reclaimStuckJobs,
-				{ staleBeforeMs: Date.now() - 10 * 60_000 }
+				{ staleBeforeMs: Date.now() - 10 * 60_000 },
 			);
 			expect(reclaimed).toBe(1);
 			expect((await t.run(async (ctx) => ctx.db.get(staleId)))?.status).toBe(
-				"pending"
+				"pending",
 			);
 			expect((await t.run(async (ctx) => ctx.db.get(freshId)))?.status).toBe(
-				"processing"
+				"processing",
 			);
 		});
 
@@ -1078,10 +1094,7 @@ describe("QuickBooks connection", () => {
 				issuedDate: now,
 				dueDate: now + 30 * 24 * HOUR,
 			});
-			const failed = (
-				entityType: "client" | "invoice",
-				localId: string
-			) => ({
+			const failed = (entityType: "client" | "invoice", localId: string) => ({
 				orgId,
 				entityType,
 				localId,
@@ -1096,18 +1109,18 @@ describe("QuickBooks connection", () => {
 			const { clientJobId, invoiceJobId } = await t.run(async (ctx) => ({
 				clientJobId: await ctx.db.insert(
 					"quickbooksSyncJobs",
-					failed("client", clientId)
+					failed("client", clientId),
 				),
 				invoiceJobId: await ctx.db.insert(
 					"quickbooksSyncJobs",
-					failed("invoice", invoiceId)
+					failed("invoice", invoiceId),
 				),
 			}));
 			const member = await t.run(async (ctx) =>
-				addMemberToOrg(ctx, orgId, { clerkUserId: `member_${suffix}` })
+				addMemberToOrg(ctx, orgId, { clerkUserId: `member_${suffix}` }),
 			);
 			const asMember = t.withIdentity(
-				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 			return {
 				org,
@@ -1122,7 +1135,8 @@ describe("QuickBooks connection", () => {
 		}
 
 		it("a user retry keeps the stored Intuit operation id", async () => {
-			const { asOwner, clientJobId, invoiceJobId } = await seedFailedJobs("remint");
+			const { asOwner, clientJobId, invoiceJobId } =
+				await seedFailedJobs("remint");
 			await t.run(async (ctx) => {
 				await ctx.db.patch(clientJobId, { operationId: "op_client_old" });
 				await ctx.db.patch(invoiceJobId, { operationId: "op_invoice_old" });
@@ -1140,13 +1154,14 @@ describe("QuickBooks connection", () => {
 		});
 
 		it("getSyncStatus follows the entity's grant", async () => {
-			const { org, asOwner, asMember, invoiceId } = await seedFailedJobs("status");
+			const { org, asOwner, asMember, invoiceId } =
+				await seedFailedJobs("status");
 
 			expect(
 				await asOwner.query(api.quickbooks.getSyncStatus, {
 					entityType: "invoice",
 					localId: invoiceId,
-				})
+				}),
 			).toEqual({ link: null, failed: { lastError: "boom" } });
 			await t.mutation(internal.quickbooks.upsertEntityLink, {
 				orgId: org.orgId,
@@ -1161,7 +1176,7 @@ describe("QuickBooks connection", () => {
 				await asMember.query(api.quickbooks.getSyncStatus, {
 					entityType: "invoice",
 					localId: invoiceId,
-				})
+				}),
 			).toEqual({ link: null, failed: null });
 			expect(
 				(
@@ -1169,7 +1184,7 @@ describe("QuickBooks connection", () => {
 						entityType: "invoice",
 						localId: invoiceId,
 					})
-				).link
+				).link,
 			).toMatchObject({ qboId: "77" });
 		});
 
@@ -1178,15 +1193,17 @@ describe("QuickBooks connection", () => {
 				await seedFailedJobs("perm1");
 
 			// Default member grants cover projects/tasks only.
-			expect(await asMember.query(api.quickbooks.listSyncErrors, {})).toEqual([]);
+			expect(await asMember.query(api.quickbooks.listSyncErrors, {})).toEqual(
+				[],
+			);
 			await expect(
-				asMember.mutation(api.quickbooks.retryJob, { jobId: invoiceJobId })
+				asMember.mutation(api.quickbooks.retryJob, { jobId: invoiceJobId }),
 			).rejects.toThrow(/FORBIDDEN/);
 			await expect(
-				asMember.mutation(api.quickbooks.ignoreJob, { jobId: clientJobId })
+				asMember.mutation(api.quickbooks.ignoreJob, { jobId: clientJobId }),
 			).rejects.toThrow(/FORBIDDEN/);
 			expect(
-				await asMember.mutation(api.quickbooks.retryAllFailed, {})
+				await asMember.mutation(api.quickbooks.retryAllFailed, {}),
 			).toEqual({ retried: 0 });
 
 			const jobs = await t.run(async (ctx) => ({
@@ -1195,7 +1212,9 @@ describe("QuickBooks connection", () => {
 			}));
 			expect(jobs.client?.status).toBe("failed");
 			expect(jobs.invoice?.status).toBe("failed");
-			expect(await asOwner.query(api.quickbooks.listSyncErrors, {})).toHaveLength(2);
+			expect(
+				await asOwner.query(api.quickbooks.listSyncErrors, {}),
+			).toHaveLength(2);
 		});
 
 		it("follows the entity's grant: clients access unlocks client jobs only", async () => {
@@ -1209,10 +1228,10 @@ describe("QuickBooks connection", () => {
 			const visible = await asMember.query(api.quickbooks.listSyncErrors, {});
 			expect(visible.map((row) => row._id)).toEqual([clientJobId]);
 			await expect(
-				asMember.mutation(api.quickbooks.retryJob, { jobId: invoiceJobId })
+				asMember.mutation(api.quickbooks.retryJob, { jobId: invoiceJobId }),
 			).rejects.toThrow(/FORBIDDEN/);
 			expect(
-				await asMember.mutation(api.quickbooks.retryAllFailed, {})
+				await asMember.mutation(api.quickbooks.retryAllFailed, {}),
 			).toEqual({ retried: 1 });
 			const jobs = await t.run(async (ctx) => ({
 				client: await ctx.db.get(clientJobId),

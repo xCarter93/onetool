@@ -1,49 +1,52 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
-import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { type Href, Slot, usePathname, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { X } from "lucide-react-native";
-import { Slot, usePathname, useRouter, type Href } from "expo-router";
-import { useDevice } from "@/lib/use-device";
-import { frame, useTokens } from "@/lib/theme";
+import React, { useEffect, useMemo, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import {
-	SelectionProvider,
-	useSelection,
-	type RecordRef,
-	type SelectionTab,
-} from "@/lib/selection-context";
-import { PadSidebar, type SidebarTab } from "@/components/ipad/pad-sidebar";
-import { IpadDock } from "@/components/ipad/ipad-dock";
-import { Notch, type NotchContent } from "@/components/frame/notch";
-import { useCreateItems } from "@/components/frame/context-tier";
-import {
-	isOverlayRoute,
-	isStackRoute,
-	refFromPathname,
-	tabFromPathname,
-	type ShellTab,
-} from "@/lib/shell-routes";
-import { PaneDetailHost } from "@/components/ipad/pane-detail-host";
-import { ScreenBoundary } from "@/components/screen-boundary";
-import { PaneHeader } from "@/components/ipad/pane-header";
-import { ShellNavProvider, type ShellNav } from "@/lib/shell-nav";
-import type { WorkChipKind } from "@/lib/work-search";
-import TodayScreen from "@/app/(tabs)/(today)/index";
-import WorkScreen from "@/app/(tabs)/(work)/work";
+	SafeAreaInsetsContext,
+	useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import MoneyScreen from "@/app/(tabs)/(money)/money";
 import RoutesScreen from "@/app/(tabs)/(routes)/routes";
 import ActivityScreen from "@/app/(tabs)/(today,work,money,routes,search)/activity";
-import ProfileScreen from "@/app/(tabs)/(today,work,money,routes,search)/profile";
 import BusinessDetailsScreen from "@/app/(tabs)/(today,work,money,routes,search)/business-details";
+import ProfileScreen from "@/app/(tabs)/(today,work,money,routes,search)/profile";
 import RouteEditScreen from "@/app/(tabs)/(today,work,money,routes,search)/route-edit";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import TodayScreen from "@/app/(tabs)/(today)/index";
+import WorkScreen from "@/app/(tabs)/(work)/work";
 import { AssistantHost } from "@/components/assistant/assistant-host";
 import {
 	AssistantInkHeader,
 	inkHeaderGlyph,
 } from "@/components/assistant/ink-header";
+import { useCreateItems } from "@/components/frame/context-tier";
+import { Notch, type NotchContent } from "@/components/frame/notch";
+import { IpadDock } from "@/components/ipad/ipad-dock";
+import { PadSidebar, type SidebarTab } from "@/components/ipad/pad-sidebar";
+import { PaneDetailHost } from "@/components/ipad/pane-detail-host";
+import { PaneHeader } from "@/components/ipad/pane-header";
+import { ScreenBoundary } from "@/components/screen-boundary";
 import { buildScreenContext } from "@/lib/screen-context";
+import {
+	type RecordRef,
+	SelectionProvider,
+	type SelectionTab,
+	useSelection,
+} from "@/lib/selection-context";
+import { type ShellNav, ShellNavProvider } from "@/lib/shell-nav";
+import {
+	isOverlayRoute,
+	isStackRoute,
+	refFromPathname,
+	type ShellTab,
+	tabFromPathname,
+} from "@/lib/shell-routes";
+import { frame, useTokens } from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 import { usePermissions } from "@/lib/use-permissions";
+import type { WorkChipKind } from "@/lib/work-search";
 
 // iPad frame: web's graphite sidebar, a rounded canvas with a notch, list and
 // detail panes side by side, and the assistant dock at the canvas foot. Mounted
@@ -140,7 +143,9 @@ function IpadShellInner() {
 	// the rail never re-mounts or slides). Also abandons any open create surface.
 	const [businessOpen, setBusinessOpen] = useState(false);
 	// null = the Routes list; { routeId: undefined } = a new route.
-	const [routeEditor, setRouteEditor] = useState<{ routeId?: Id<"routes"> } | null>(null);
+	const [routeEditor, setRouteEditor] = useState<{
+		routeId?: Id<"routes">;
+	} | null>(null);
 	const onNavigate = (tab: SidebarTab) => {
 		setActiveTab(tab);
 		setBusinessOpen(false);
@@ -155,11 +160,11 @@ function IpadShellInner() {
 		() => ({
 			open: (ref) => {
 				setActiveTab("work");
-						select("work", ref);
+				select("work", ref);
 			},
 			browse: (kind) => {
 				setActiveTab("work");
-						setWorkKind(kind);
+				setWorkKind(kind);
 			},
 			openProfile: () => {
 				setActiveTab("profile");
@@ -202,7 +207,7 @@ function IpadShellInner() {
 		activeTab === "today" ? "/" : `/${activeTab}`,
 		selectionRef
 			? { recordKind: selectionRef.kind, recordId: selectionRef.id }
-			: undefined
+			: undefined,
 	);
 
 	const tabLabel = TAB_LABEL[activeTab];
@@ -220,7 +225,9 @@ function IpadShellInner() {
 					onProfile={() => shellNav.openProfile()}
 					onNotifications={() => router.push("/notifications" as Href)}
 				/>
-				<View style={[styles.canvas, { marginBottom: Math.max(insets.bottom, 8) }]}>
+				<View
+					style={[styles.canvas, { marginBottom: Math.max(insets.bottom, 8) }]}
+				>
 					<SafeAreaInsetsContext.Provider value={NO_INSETS}>
 						<View style={styles.mainRow}>
 							{children}
@@ -232,7 +239,10 @@ function IpadShellInner() {
 							) : null}
 						</View>
 						{assistantOpen && orientation === "landscape" ? null : (
-							<IpadDock onAssistant={openAssistant} createItems={permissionsLoading ? [] : createItems} />
+							<IpadDock
+								onAssistant={openAssistant}
+								createItems={permissionsLoading ? [] : createItems}
+							/>
 						)}
 					</SafeAreaInsetsContext.Provider>
 					<Notch content={notch} />
@@ -292,7 +302,8 @@ function IpadShellInner() {
 						// Money only ever selects a quote or an invoice; the other kinds
 						// can't reach this slot, so they read as no selection.
 						selected={
-							selected && (selected.kind === "quote" || selected.kind === "invoice")
+							selected &&
+							(selected.kind === "quote" || selected.kind === "invoice")
 								? { kind: selected.kind, id: selected.id }
 								: null
 						}
@@ -374,7 +385,10 @@ function SinglePane({
 		// The editor renders its own pane header with a back arrow.
 		return (
 			<View style={[styles.slot, { backgroundColor: t.surface }]}>
-				<RouteEditScreen routeId={routeEditor.routeId} onDone={onCloseRouteEditor} />
+				<RouteEditScreen
+					routeId={routeEditor.routeId}
+					onDone={onCloseRouteEditor}
+				/>
 			</View>
 		);
 	}

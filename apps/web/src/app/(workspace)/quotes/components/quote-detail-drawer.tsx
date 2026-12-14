@@ -1,10 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import {
 	CheckCircle2,
 	ExternalLink,
@@ -15,15 +13,14 @@ import {
 	Receipt,
 	XCircle,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 
 import {
 	ActionButtonGroup,
 	type RecordAction,
 } from "@/components/domain/action-button-group";
 import { StatusBadge } from "@/components/domain/status-badge";
-import { Badge } from "@/components/ui/badge";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useClientSendMeter } from "@/hooks/use-client-send-meter";
 import {
 	Timeline,
 	TimelineContent,
@@ -32,15 +29,6 @@ import {
 	TimelineSeparator,
 	TimelineTitle,
 } from "@/components/reui/timeline";
-import { Button } from "@/components/ui/button";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import {
 	DetailDrawer,
 	DrawerField,
@@ -50,9 +38,21 @@ import {
 	formatActivityTime,
 } from "@/components/shared/detail-drawer";
 import { EntityEmailModal } from "@/components/shared/email/entity-email-modal";
-import { formatCurrency } from "@/lib/money";
-import { todayUtcMidnightMs, utcMidnightMsToLocalDate } from "@/lib/dates";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { useClientSendMeter } from "@/hooks/use-client-send-meter";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { todayUtcMidnightMs, utcMidnightMsToLocalDate } from "@/lib/dates";
+import { formatCurrency } from "@/lib/money";
 
 type QuoteStatus = Doc<"quotes">["status"];
 
@@ -110,7 +110,7 @@ export function QuoteDetailDrawer({
 
 	const preview = useQuery(
 		api.quotes.getPreview,
-		quoteId ? { id: quoteId } : "skip"
+		quoteId ? { id: quoteId } : "skip",
 	);
 
 	// The email modal renders outside the drawer, so it would otherwise survive
@@ -141,7 +141,7 @@ export function QuoteDetailDrawer({
 			console.error("Failed to update quote status:", err);
 			toast.error(
 				"Couldn't update quote",
-				convexErrorMessage(err, "Please try again.")
+				convexErrorMessage(err, "Please try again."),
 			);
 		}
 	};
@@ -158,7 +158,7 @@ export function QuoteDetailDrawer({
 			console.error("Failed to convert quote to invoice:", err);
 			toast.error(
 				"Couldn't convert quote",
-				convexErrorMessage(err, "Please try again.")
+				convexErrorMessage(err, "Please try again."),
 			);
 		} finally {
 			setConverting(false);
@@ -239,8 +239,7 @@ export function QuoteDetailDrawer({
 			variant: "default",
 			slot: "start",
 			onClick: convertToInvoice,
-			disabled:
-				!can("invoices", "modify") || alreadyInvoiced,
+			disabled: !can("invoices", "modify") || alreadyInvoiced,
 			loading: converting,
 			hidden: !isApproved,
 		},
@@ -258,198 +257,194 @@ export function QuoteDetailDrawer({
 
 	return (
 		<>
-		<DetailDrawer
-			open={open}
-			onOpenChange={onOpenChange}
-			eyebrow={eyebrow}
-			icon={
-				<span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-md">
-					<FileText className="size-4" />
-				</span>
-			}
-			title={title}
-			badge={
-				<>
-					{quote ? (
-						<StatusBadge status={quote.status} size="lg">
-							{STATUS_LABEL[quote.status]}
-						</StatusBadge>
-					) : null}
-					{showReadOnly ? (
-						<Badge variant="secondary" className="gap-1">
-							<Lock className="h-3 w-3" />
-							Read Only
-						</Badge>
-					) : null}
-				</>
-			}
-			description={
-				data
-					? `${data.client?.companyName ?? "No client"} · ${
-							data.project?.title ?? "No project"
-						}`
-					: undefined
-			}
-			actions={
-				quote ? <ActionButtonGroup actions={recordActions} /> : null
-			}
-		>
-			{loading ? (
-				<DrawerSkeleton />
-			) : notFound ? (
-				<p className="text-muted-foreground p-5 text-sm">Quote not found</p>
-			) : !data || !quote ? (
-				<DrawerSkeleton />
-			) : (
-				<>
-					{/* Total hero */}
-					<DrawerSection>
-						<div className="flex items-end justify-between gap-3">
-							<div className="flex flex-col">
-								<span className="text-muted-foreground text-xs">
-									Total
-								</span>
-								<span className="text-foreground text-3xl font-semibold tabular-nums">
-									{formatCurrency(data.totals.total)}
-								</span>
-							</div>
+			<DetailDrawer
+				open={open}
+				onOpenChange={onOpenChange}
+				eyebrow={eyebrow}
+				icon={
+					<span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-md">
+						<FileText className="size-4" />
+					</span>
+				}
+				title={title}
+				badge={
+					<>
+						{quote ? (
 							<StatusBadge status={quote.status} size="lg">
 								{STATUS_LABEL[quote.status]}
 							</StatusBadge>
-						</div>
-						<span className="text-muted-foreground text-xs">
-							Subtotal {formatCurrency(data.totals.subtotal)} · Tax{" "}
-							{formatCurrency(data.totals.taxAmount)}
-						</span>
-					</DrawerSection>
+						) : null}
+						{showReadOnly ? (
+							<Badge variant="secondary" className="gap-1">
+								<Lock className="h-3 w-3" />
+								Read Only
+							</Badge>
+						) : null}
+					</>
+				}
+				description={
+					data
+						? `${data.client?.companyName ?? "No client"} · ${
+								data.project?.title ?? "No project"
+							}`
+						: undefined
+				}
+				actions={quote ? <ActionButtonGroup actions={recordActions} /> : null}
+			>
+				{loading ? (
+					<DrawerSkeleton />
+				) : notFound ? (
+					<p className="text-muted-foreground p-5 text-sm">Quote not found</p>
+				) : !data || !quote ? (
+					<DrawerSkeleton />
+				) : (
+					<>
+						{/* Total hero */}
+						<DrawerSection>
+							<div className="flex items-end justify-between gap-3">
+								<div className="flex flex-col">
+									<span className="text-muted-foreground text-xs">Total</span>
+									<span className="text-foreground text-3xl font-semibold tabular-nums">
+										{formatCurrency(data.totals.total)}
+									</span>
+								</div>
+								<StatusBadge status={quote.status} size="lg">
+									{STATUS_LABEL[quote.status]}
+								</StatusBadge>
+							</div>
+							<span className="text-muted-foreground text-xs">
+								Subtotal {formatCurrency(data.totals.subtotal)} · Tax{" "}
+								{formatCurrency(data.totals.taxAmount)}
+							</span>
+						</DrawerSection>
 
-					{/* Status control */}
-					<DrawerSection label="Status">
-						<StatusControl
-							key={quote.status}
-							quoteId={quote._id}
-							currentStatus={quote.status}
-							canModify={canModify}
-						/>
-					</DrawerSection>
+						{/* Status control */}
+						<DrawerSection label="Status">
+							<StatusControl
+								key={quote.status}
+								quoteId={quote._id}
+								currentStatus={quote.status}
+								canModify={canModify}
+							/>
+						</DrawerSection>
 
-					{/* Line items (top 3) */}
-					<DrawerSection label="Line items">
-						{data.lineItems.length ? (
-							<div className="flex flex-col gap-2.5">
-								{data.lineItems.slice(0, 3).map((li) => (
-									<div
-										key={li._id}
-										className="flex items-start justify-between gap-3"
-									>
-										<div className="flex min-w-0 flex-col">
-											<span className="text-foreground truncate text-sm font-medium">
-												{li.description}
-											</span>
-											<span className="text-muted-foreground text-xs">
-												{li.quantity} {li.unit} × {formatCurrency(li.rate)}
+						{/* Line items (top 3) */}
+						<DrawerSection label="Line items">
+							{data.lineItems.length ? (
+								<div className="flex flex-col gap-2.5">
+									{data.lineItems.slice(0, 3).map((li) => (
+										<div
+											key={li._id}
+											className="flex items-start justify-between gap-3"
+										>
+											<div className="flex min-w-0 flex-col">
+												<span className="text-foreground truncate text-sm font-medium">
+													{li.description}
+												</span>
+												<span className="text-muted-foreground text-xs">
+													{li.quantity} {li.unit} × {formatCurrency(li.rate)}
+												</span>
+											</div>
+											<span className="text-foreground shrink-0 text-sm font-medium tabular-nums">
+												{formatCurrency(li.amount)}
 											</span>
 										</div>
-										<span className="text-foreground shrink-0 text-sm font-medium tabular-nums">
-											{formatCurrency(li.amount)}
+									))}
+									{data.lineItems.length > 3 ? (
+										<span className="text-muted-foreground text-xs">
+											+{data.lineItems.length - 3} more
 										</span>
-									</div>
-								))}
-								{data.lineItems.length > 3 ? (
-									<span className="text-muted-foreground text-xs">
-										+{data.lineItems.length - 3} more
-									</span>
+									) : null}
+								</div>
+							) : (
+								<p className="text-muted-foreground text-sm">No line items</p>
+							)}
+						</DrawerSection>
+
+						{/* Details */}
+						<DrawerSection label="Details">
+							<DrawerFieldGrid>
+								<DrawerField label="Client">
+									{data.client?.companyName ?? "—"}
+								</DrawerField>
+								<DrawerField label="Project">
+									{data.project?.title ?? "—"}
+								</DrawerField>
+								<DrawerField label="Valid Until">
+									{formatCalendarDate(quote.validUntil)}
+								</DrawerField>
+								{quote.sentAt ? (
+									<DrawerField label="Sent">
+										{formatDate(quote.sentAt)}
+									</DrawerField>
 								) : null}
-							</div>
-						) : (
-							<p className="text-muted-foreground text-sm">No line items</p>
-						)}
-					</DrawerSection>
+								{quote.approvedAt ? (
+									<DrawerField label="Approved">
+										{formatDate(quote.approvedAt)}
+									</DrawerField>
+								) : null}
+							</DrawerFieldGrid>
+						</DrawerSection>
 
-					{/* Details */}
-					<DrawerSection label="Details">
-						<DrawerFieldGrid>
-							<DrawerField label="Client">
-								{data.client?.companyName ?? "—"}
-							</DrawerField>
-							<DrawerField label="Project">
-								{data.project?.title ?? "—"}
-							</DrawerField>
-							<DrawerField label="Valid Until">
-								{formatCalendarDate(quote.validUntil)}
-							</DrawerField>
-							{quote.sentAt ? (
-								<DrawerField label="Sent">
-									{formatDate(quote.sentAt)}
-								</DrawerField>
-							) : null}
-							{quote.approvedAt ? (
-								<DrawerField label="Approved">
-									{formatDate(quote.approvedAt)}
-								</DrawerField>
-							) : null}
-						</DrawerFieldGrid>
-					</DrawerSection>
-
-					{/* Activity (last 7 days) */}
-					<DrawerSection label="Activity">
-						{data.activities.length ? (
-							<Timeline defaultValue={data.activities.length}>
-								{data.activities.map((activity, index) => (
-									<TimelineItem
-										key={activity._id}
-										step={index + 1}
-										className="pb-5! last:pb-0!"
-									>
-										<TimelineSeparator className="bg-border!" />
-										<TimelineIndicator className="bg-primary size-2.5! border-primary!" />
-										<TimelineTitle className="text-foreground text-sm font-normal leading-snug">
-											{activity.description}
-										</TimelineTitle>
-										<TimelineContent className="text-xs">
-											{formatActivityTime(activity.timestamp)} ·{" "}
-											{activity.userName}
-										</TimelineContent>
-									</TimelineItem>
-								))}
-							</Timeline>
-						) : (
-							<p className="text-muted-foreground text-sm">
-								No activity in the last 7 days
-							</p>
-						)}
-					</DrawerSection>
-				</>
-			)}
-		</DetailDrawer>
-		{quote && data?.client ? (
-			<EntityEmailModal
-				open={emailOpen}
-				onOpenChange={setEmailOpen}
-				entity={{
-					type: "quote",
-					id: quote._id,
-					number: quote.quoteNumber ?? undefined,
-					title: quote.title ?? undefined,
-					clientId: data.client._id,
-					total: data.totals.total,
-					dateStamp: quote.validUntil ?? undefined,
-					firstSentAt: quote.firstSentAt ?? undefined,
-					sentAt: quote.sentAt ?? undefined,
-				}}
-				onNavigateToSignature={() => {
-					onOpenChange(false);
-					router.push(`/quotes/${quote._id}/sign`);
-				}}
-				emailDisabledReason={
-					isApproved
-						? "This quote is already approved. Convert it to an invoice instead."
-						: firstSendBlocked
-							? sendsReason
-							: undefined
-				}
-			/>
-		) : null}
+						{/* Activity (last 7 days) */}
+						<DrawerSection label="Activity">
+							{data.activities.length ? (
+								<Timeline defaultValue={data.activities.length}>
+									{data.activities.map((activity, index) => (
+										<TimelineItem
+											key={activity._id}
+											step={index + 1}
+											className="pb-5! last:pb-0!"
+										>
+											<TimelineSeparator className="bg-border!" />
+											<TimelineIndicator className="bg-primary size-2.5! border-primary!" />
+											<TimelineTitle className="text-foreground text-sm font-normal leading-snug">
+												{activity.description}
+											</TimelineTitle>
+											<TimelineContent className="text-xs">
+												{formatActivityTime(activity.timestamp)} ·{" "}
+												{activity.userName}
+											</TimelineContent>
+										</TimelineItem>
+									))}
+								</Timeline>
+							) : (
+								<p className="text-muted-foreground text-sm">
+									No activity in the last 7 days
+								</p>
+							)}
+						</DrawerSection>
+					</>
+				)}
+			</DetailDrawer>
+			{quote && data?.client ? (
+				<EntityEmailModal
+					open={emailOpen}
+					onOpenChange={setEmailOpen}
+					entity={{
+						type: "quote",
+						id: quote._id,
+						number: quote.quoteNumber ?? undefined,
+						title: quote.title ?? undefined,
+						clientId: data.client._id,
+						total: data.totals.total,
+						dateStamp: quote.validUntil ?? undefined,
+						firstSentAt: quote.firstSentAt ?? undefined,
+						sentAt: quote.sentAt ?? undefined,
+					}}
+					onNavigateToSignature={() => {
+						onOpenChange(false);
+						router.push(`/quotes/${quote._id}/sign`);
+					}}
+					emailDisabledReason={
+						isApproved
+							? "This quote is already approved. Convert it to an invoice instead."
+							: firstSendBlocked
+								? sendsReason
+								: undefined
+					}
+				/>
+			) : null}
 		</>
 	);
 }
@@ -485,7 +480,7 @@ function StatusControl({
 			setStatus(currentStatus);
 			toast.error(
 				"Couldn't update quote",
-				convexErrorMessage(err, "Please try again.")
+				convexErrorMessage(err, "Please try again."),
 			);
 		} finally {
 			setSaving(false);

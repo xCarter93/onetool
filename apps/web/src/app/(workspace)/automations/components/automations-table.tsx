@@ -1,30 +1,36 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id, Doc } from "@onetool/backend/convex/_generated/dataModel";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import {
 	type ColumnDef,
 	type PaginationState,
 	type SortingState,
 	useTable,
 } from "@tanstack/react-table";
-import { useRouter } from "next/navigation";
-import { ArrowRight, Pencil, Power, PowerOff, Search, Trash2 } from "lucide-react";
-
-import { Badge } from "@/components/reui/badge";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { EmptyState } from "@/components/domain/empty-state";
-import { LearnMoreLink } from "@/components/help/learn-more";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Separator } from "@/components/ui/separator";
+import { useMutation, useQuery } from "convex/react";
 import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
+	ArrowRight,
+	Pencil,
+	Power,
+	PowerOff,
+	Search,
+	Trash2,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { StatusBadge } from "@/components/domain/status-badge";
+import { LearnMoreLink } from "@/components/help/learn-more";
+import { Badge } from "@/components/reui/badge";
+import {
+	DataGrid,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
+import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import {
 	Frame,
 	FrameDescription,
@@ -33,31 +39,31 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import {
-	DataGrid,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
-import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
-import { useToast } from "@/hooks/use-toast";
+import { Input } from "@/components/ui/input";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { useEntitlements } from "@/hooks/use-entitlements";
+import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { formatRelativeTime } from "@/lib/notification-utils";
-import { ManualRunButton } from "./manual-run-button";
 import {
-	STATUS_BADGE_PROPS,
-	STATUS_LABEL,
 	actionNodeCount,
 	effectiveStatus,
 	formatObjectType,
 	getObjectTypeBadgeVariant,
+	STATUS_BADGE_PROPS,
+	STATUS_LABEL,
 	triggerObjectType,
 	triggerTypeOf,
 } from "../lib/automation-display";
+import { ManualRunButton } from "./manual-run-button";
 
 type Automation = Doc<"workflowAutomations">;
 
@@ -88,16 +94,16 @@ export function AutomationsTable() {
 			} catch (error) {
 				toast.error(
 					"Couldn't update automation",
-					convexErrorMessage(error, "Failed to change the automation status")
+					convexErrorMessage(error, "Failed to change the automation status"),
 				);
 			}
 		},
-		[toggleActive, toast]
+		[toggleActive, toast],
 	);
 
 	const handleEdit = useCallback(
 		(id: string) => router.push(`/automations/editor?id=${id}`),
-		[router]
+		[router],
 	);
 
 	const confirmDelete = useCallback(async () => {
@@ -301,7 +307,7 @@ export function AutomationsTable() {
 				),
 			},
 		],
-		[handleToggle, handleEdit, canPublish]
+		[handleToggle, handleEdit, canPublish],
 	);
 
 	const data = useMemo(() => {
@@ -311,7 +317,7 @@ export function AutomationsTable() {
 		return all.filter(
 			(a) =>
 				a.name.toLowerCase().includes(q) ||
-				(a.description?.toLowerCase().includes(q) ?? false)
+				(a.description?.toLowerCase().includes(q) ?? false),
 		);
 	}, [automations, search]);
 

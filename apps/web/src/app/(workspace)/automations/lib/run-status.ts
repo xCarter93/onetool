@@ -1,4 +1,4 @@
-import { Check, Minus, X, type LucideIcon } from "lucide-react";
+import { Check, type LucideIcon, Minus, X } from "lucide-react";
 import { formatDuration } from "./run-format";
 
 /**
@@ -7,11 +7,7 @@ import { formatDuration } from "./run-format";
  */
 
 export type NodeRunStatus =
-	| "idle"
-	| "running"
-	| "success"
-	| "failed"
-	| "skipped";
+	"idle" | "running" | "success" | "failed" | "skipped";
 
 /** A revealed execution log entry (subset of the backend shape we consume). */
 type ExecutedEntry = {
@@ -63,7 +59,7 @@ function merge(a: NodeRunStatus, b: NodeRunStatus): NodeRunStatus {
 
 /** Map each visited node id to its aggregated status for the given run. */
 export function computeNodeStatuses(
-	execution: ExecutionLike | null | undefined
+	execution: ExecutionLike | null | undefined,
 ): Record<string, NodeRunStatus> {
 	const statuses: Record<string, NodeRunStatus> = {};
 	if (!execution) return statuses;
@@ -71,7 +67,7 @@ export function computeNodeStatuses(
 	for (const entry of execution.nodesExecuted) {
 		statuses[entry.nodeId] = merge(
 			statuses[entry.nodeId] ?? "idle",
-			entry.result
+			entry.result,
 		);
 	}
 
@@ -97,14 +93,15 @@ export function computeNodeStatuses(
  * a failure three iterations back stays visible there.
  */
 export function computeLiveTraversalStatuses(
-	execution: ExecutionLike | null | undefined
+	execution: ExecutionLike | null | undefined,
 ): Record<string, NodeRunStatus> {
 	const statuses: Record<string, NodeRunStatus> = {};
 	if (!execution) return statuses;
 
 	const latestIteration = new Map<string, number>();
 	for (const entry of execution.nodesExecuted) {
-		if (entry.loopNodeId === undefined || entry.loopIndex === undefined) continue;
+		if (entry.loopNodeId === undefined || entry.loopIndex === undefined)
+			continue;
 		const prev = latestIteration.get(entry.loopNodeId);
 		if (prev === undefined || entry.loopIndex > prev) {
 			latestIteration.set(entry.loopNodeId, entry.loopIndex);
@@ -120,7 +117,7 @@ export function computeLiveTraversalStatuses(
 		}
 		statuses[entry.nodeId] = merge(
 			statuses[entry.nodeId] ?? "idle",
-			entry.result
+			entry.result,
 		);
 	}
 
@@ -140,7 +137,7 @@ export function computeLiveTraversalStatuses(
  */
 export function runEdgeClass(
 	source: NodeRunStatus | undefined,
-	target: NodeRunStatus | undefined
+	target: NodeRunStatus | undefined,
 ): string {
 	const sourceTraversed = source === "success" || source === "running";
 	if (target === "running" && sourceTraversed) return "flow-edge-running";
@@ -169,7 +166,7 @@ export type NodeRunResult = {
  * truncated log) is authoritative.
  */
 export function computeNodeResults(
-	execution: ExecutionLike | null | undefined
+	execution: ExecutionLike | null | undefined,
 ): Record<string, NodeRunResult> {
 	const results: Record<string, NodeRunResult> = {};
 	if (!execution) return results;
@@ -180,7 +177,9 @@ export function computeNodeResults(
 		picked.set(entry.nodeId, entry);
 	}
 
-	for (const [nodeId, status] of Object.entries(computeNodeStatuses(execution))) {
+	for (const [nodeId, status] of Object.entries(
+		computeNodeStatuses(execution),
+	)) {
 		if (status === "idle") continue;
 		const entry = picked.get(nodeId);
 		const tally = execution.loopSummary?.find((s) => s.nodeId === nodeId);
@@ -216,7 +215,8 @@ export function nodeResultFacts(result: NodeRunResult): string[] {
 		return facts;
 	}
 	const facts: string[] = [];
-	if (result.durationMs !== undefined) facts.push(formatDuration(result.durationMs));
+	if (result.durationMs !== undefined)
+		facts.push(formatDuration(result.durationMs));
 	if (result.recordsProcessed !== undefined) {
 		facts.push(plural(result.recordsProcessed, "record"));
 	}
@@ -240,7 +240,11 @@ export const RUN_STATUS_META: Record<
 	},
 	success: { label: "Succeeded", icon: Check, ring: `${RING} ring-success` },
 	failed: { label: "Failed", icon: X, ring: `${RING} ring-danger` },
-	skipped: { label: "Skipped", icon: Minus, ring: `${RING} ring-muted-foreground/40` },
+	skipped: {
+		label: "Skipped",
+		icon: Minus,
+		ring: `${RING} ring-muted-foreground/40`,
+	},
 };
 
 export function runStatusRingClass(status: NodeRunStatus | undefined): string {

@@ -1,8 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity, addMemberToOrg } from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import {
+	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * externalIoPool coverage: the send_notification/send_team_message automation
@@ -48,7 +52,7 @@ describe("externalIoPool fan-out cap", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		return { ...setup, asUser };
 	}
@@ -63,7 +67,7 @@ describe("externalIoPool fan-out cap", () => {
 		id: string,
 		recipients: "all_members" | "admins" | { userIds: string[] },
 		title: string,
-		message: string
+		message: string,
 	) {
 		return {
 			id,
@@ -92,7 +96,7 @@ describe("externalIoPool fan-out cap", () => {
 					role: "member",
 					clerkUserId: `member_${i}`,
 					userEmail: `member_${i}@example.com`,
-				})
+				}),
 			);
 			memberIds.push(userId);
 		}
@@ -110,7 +114,7 @@ describe("externalIoPool fan-out cap", () => {
 					"msg-1",
 					{ userIds: allIds },
 					"New client",
-					"New client: {{trigger.record.companyName}}"
+					"New client: {{trigger.record.companyName}}",
 				),
 			],
 			isActive: true,
@@ -129,7 +133,7 @@ describe("externalIoPool fan-out cap", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_org", (q) => q.eq("orgId", orgId))
-					.collect()
+					.collect(),
 			)
 		).filter((n) => n.notificationType === "automation_message");
 		expect(bells).toHaveLength(50);
@@ -139,7 +143,7 @@ describe("externalIoPool fan-out cap", () => {
 		for (const id of skippedIds) expect(bellUserIds.has(id)).toBe(false);
 
 		const executions = await t.run(async (ctx) =>
-			ctx.db.query("workflowExecutions").collect()
+			ctx.db.query("workflowExecutions").collect(),
 		);
 		const execution = executions.find((e) => e.automationId === automationId);
 		expect(execution?.nodesExecuted[0]?.output).toEqual({
@@ -151,7 +155,7 @@ describe("externalIoPool fan-out cap", () => {
 	it("existing push behavior for non-automation callers (createMention) is unchanged — still fires via the raw scheduler path", async () => {
 		const { asUser, orgId } = await setupUser();
 		const { userId: memberId } = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, orgId, { role: "member" })
+			addMemberToOrg(ctx, orgId, { role: "member" }),
 		);
 
 		await t.run(async (ctx) =>
@@ -160,7 +164,7 @@ describe("externalIoPool fan-out cap", () => {
 				token: "ExponentPushToken[MENTION]",
 				platform: "ios",
 				lastSeenAt: Date.now(),
-			})
+			}),
 		);
 
 		const fetchSpy = vi.fn(
@@ -168,7 +172,7 @@ describe("externalIoPool fan-out cap", () => {
 				({
 					ok: true,
 					json: async () => ({ data: [{ status: "ok", id: "r1" }] }),
-				}) as unknown as Response
+				}) as unknown as Response,
 		);
 		vi.stubGlobal("fetch", fetchSpy);
 
@@ -192,7 +196,7 @@ describe("externalIoPool fan-out cap", () => {
 			ctx.db
 				.query("notifications")
 				.withIndex("by_org", (q) => q.eq("orgId", orgId))
-				.collect()
+				.collect(),
 		);
 		expect(bells.some((b) => b.userId === memberId)).toBe(true);
 		expect(fetchSpy).toHaveBeenCalled();

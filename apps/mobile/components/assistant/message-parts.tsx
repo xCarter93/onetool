@@ -1,7 +1,7 @@
-import { useSmoothText, type UIMessage } from "@convex-dev/agent/react";
+import { type UIMessage, useSmoothText } from "@convex-dev/agent/react";
 import { StyleSheet, Text, View } from "react-native";
-import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 import { mapWebPathToMobileRoute } from "@/lib/assistant-nav";
+import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 import { MarkdownLiteView } from "./markdown-lite-view";
 import { ResultPanel, ToolChip, ToolResult } from "./renderers";
 
@@ -56,7 +56,9 @@ function NavigateChip({ part }: { part: AssistantToolPart }) {
 	}
 	return (
 		<ResultPanel>
-			<Text style={[styles.chipText, { color: t.faint }]}>Opened that for you.</Text>
+			<Text style={[styles.chipText, { color: t.faint }]}>
+				Opened that for you.
+			</Text>
 		</ResultPanel>
 	);
 }
@@ -111,7 +113,12 @@ export function AssistantMessage({ message }: { message: UIMessage }) {
 						return <ConfigureReportChip key={i} />;
 					}
 					return (
-						<ToolResult key={i} name={name} state={part.state} output={part.output} />
+						<ToolResult
+							key={i}
+							name={name}
+							state={part.state}
+							output={part.output}
+						/>
 					);
 				}
 				return null;

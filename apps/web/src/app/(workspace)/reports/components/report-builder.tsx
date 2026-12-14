@@ -1,23 +1,27 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ArrowLeft, ChevronDown, Database, Loader2, Save } from "lucide-react";
-import { DateRange } from "react-day-picker";
 import {
 	DEFAULT_GROUP_BY,
-	REPORT_FIELDS,
 	getReportDateField,
+	REPORT_FIELDS,
 } from "@onetool/backend/convex/lib/reportFields";
+import type { ReportFilters } from "@onetool/backend/convex/lib/reportFilters";
 import {
 	getRelationEdge,
 	resolveReportPath,
 } from "@onetool/backend/convex/lib/reportRelations";
-import type { ReportFilters } from "@onetool/backend/convex/lib/reportFilters";
+import type { BuilderReportConfig } from "@onetool/backend/convex/reportConfigGeneration";
+import { ArrowLeft, ChevronDown, Database, Loader2, Save } from "lucide-react";
+import { useMemo, useState } from "react";
+import { DateRange } from "react-day-picker";
 import { usePublishAssistantDockFrame } from "@/components/assistant/assistant-dock-frame-context";
 import { useRegisterReportConfigApply } from "@/components/assistant/report-config-apply-context";
 import { usePublishScreenContext } from "@/components/assistant/use-screen-context";
-import type { BuilderReportConfig } from "@onetool/backend/convex/reportConfigGeneration";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/domain/empty-state";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import DatePickerRange from "@/components/shared/date-picker-range";
+import { MultiSelector } from "@/components/shared/multi-selector";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -28,6 +32,13 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import {
 	Select,
 	SelectContent,
@@ -35,52 +46,41 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
-import { EmptyState } from "@/components/domain/empty-state";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { MultiSelector } from "@/components/shared/multi-selector";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
-import DatePickerRange from "@/components/shared/date-picker-range";
-import { ReportPreview } from "./report-preview";
-import { ReportUtilityBar } from "./report-utility-bar";
 import {
-	ReportContributingSheet,
-	type ContributingScope,
-} from "./report-contributing-sheet";
-import { ReportFieldPicker } from "./report-field-picker";
-import { ReportFilterRows } from "./report-filter-rows";
-import { ReportMetricControls } from "./report-metric-controls";
-import { countFilterRules, sanitizeReportFilters } from "./report-filter-model";
-import { pathLabel } from "../report-path-options";
-import {
+	type BuilderConfigState,
 	builderStateToSaved,
+	type CompareMode,
 	compareModeOptions,
 	comparisonAuthorable,
 	comparisonRangeBounded,
 	dateFieldOptionsFor,
 	dateRangeOptions,
+	type EntityType,
 	entityOptions,
 	genericGroupByOptions,
 	groupByOptions,
 	isChartVizType,
 	isDetailModeActive,
-	savedToBuilderState,
-	visualizationOptions,
-	type BuilderConfigState,
-	type CompareMode,
-	type EntityType,
 	type ReportConfigV2,
 	type ReportMetric,
 	type ReportVisualization,
+	savedToBuilderState,
 	type VisualizationOptions,
 	type VizType,
+	visualizationOptions,
 } from "../report-config";
+import { pathLabel } from "../report-path-options";
+import {
+	type ContributingScope,
+	ReportContributingSheet,
+} from "./report-contributing-sheet";
+import { ReportFieldPicker } from "./report-field-picker";
+import { countFilterRules, sanitizeReportFilters } from "./report-filter-model";
+import { ReportFilterRows } from "./report-filter-rows";
+import { ReportMetricControls } from "./report-metric-controls";
+import { ReportPreview } from "./report-preview";
+import { ReportUtilityBar } from "./report-utility-bar";
 
 /** Select sentinels — Base UI Select can't take an empty/undefined value. */
 const NO_GROUP_BY = "__none__";

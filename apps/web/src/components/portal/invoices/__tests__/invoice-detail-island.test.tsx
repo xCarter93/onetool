@@ -10,14 +10,7 @@
 //  7. Mobile bottom-sheet defers PI mint until the sheet opens
 
 import * as React from "react";
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
 	cleanup,
@@ -30,9 +23,8 @@ import {
 
 // Stripe SDK mocks — must register before the island (which transitively
 // imports Stripe via PaymentRail/PaymentBottomSheet) is required.
-const loadStripeSpy = vi.fn(
-	(_pk: string, _opts?: Record<string, unknown>) =>
-		Promise.resolve({} as object),
+const loadStripeSpy = vi.fn((_pk: string, _opts?: Record<string, unknown>) =>
+	Promise.resolve({} as object),
 );
 vi.mock("@stripe/stripe-js", () => ({
 	loadStripe: (pk: string, opts?: Record<string, unknown>) =>
@@ -52,7 +44,8 @@ vi.mock("convex/react", () => ({
 	useQuery: () => undefined,
 }));
 vi.mock("framer-motion", () => {
-	const passthrough = (tag: string) =>
+	const passthrough =
+		(tag: string) =>
 		// eslint-disable-next-line @typescript-eslint/no-explicit-any
 		({ children, ...rest }: any) =>
 			React.createElement(tag, rest, children);
@@ -554,20 +547,22 @@ describe("InvoiceDetailIsland", () => {
 		render(
 			<InvoiceDetailIsland
 				data={buildData({
-					invoiceGroups: [{
-						sourceProjectId: "project_1",
-						projectTitle: "Weekly grounds care",
-						sourceQuoteId: "quote_1",
-						quoteNumber: "Q-1042-3",
-						agreementReference: "Q-1042",
-						serviceDate: Date.UTC(2026, 8, 4),
-						property: { name: "North shop", address: "14 Oak Street" },
-						subtotal: 200,
-						discountAmount: 20,
-						taxAmount: 10,
-						total: 190,
-						sortOrder: 0,
-					}],
+					invoiceGroups: [
+						{
+							sourceProjectId: "project_1",
+							projectTitle: "Weekly grounds care",
+							sourceQuoteId: "quote_1",
+							quoteNumber: "Q-1042-3",
+							agreementReference: "Q-1042",
+							serviceDate: Date.UTC(2026, 8, 4),
+							property: { name: "North shop", address: "14 Oak Street" },
+							subtotal: 200,
+							discountAmount: 20,
+							taxAmount: 10,
+							total: 190,
+							sortOrder: 0,
+						},
+					],
 				})}
 				clientPortalId="cpid_1"
 				hasPdf={false}
@@ -577,10 +572,14 @@ describe("InvoiceDetailIsland", () => {
 		expect(screen.getByText("Covered visits")).toBeInTheDocument();
 		expect(screen.getByText("Weekly grounds care")).toBeInTheDocument();
 		expect(screen.getByText("North shop, 14 Oak Street")).toBeInTheDocument();
-		expect(screen.getByText("Quote Q-1042-3, agreement Q-1042")).toBeInTheDocument();
+		expect(
+			screen.getByText("Quote Q-1042-3, agreement Q-1042"),
+		).toBeInTheDocument();
 		expect(screen.getByText("-$20.00")).toBeInTheDocument();
 		const visits = screen.getByText("Covered visits").closest("section");
 		expect(visits).not.toBeNull();
-		expect(within(visits!).getByText("$190.00", { selector: "dd" })).toBeInTheDocument();
+		expect(
+			within(visits!).getByText("$190.00", { selector: "dd" }),
+		).toBeInTheDocument();
 	});
 });

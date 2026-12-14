@@ -1,17 +1,43 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from "react";
-import { AppState } from "react-native";
 import { useOrganization, useUser } from "@clerk/expo";
+import {
+	type ConvexReactClient,
+	useConvex,
+	useConvexAuth,
+	useConvexConnectionState,
+} from "convex/react";
 import { ConvexError } from "convex/values";
-import { useConvex, useConvexAuth, useConvexConnectionState, type ConvexReactClient } from "convex/react";
-import { COMMANDS, FILE_ARGS_KEY, type FileArgMap, type OperationName } from "./commands";
+import {
+	createContext,
+	type ReactNode,
+	useCallback,
+	useContext,
+	useEffect,
+	useMemo,
+	useRef,
+} from "react";
+import { AppState } from "react-native";
+import {
+	COMMANDS,
+	FILE_ARGS_KEY,
+	type FileArgMap,
+	type OperationName,
+} from "./commands";
+import { loadFiles, type StoredOp, setFileStorageId } from "./db";
 import { classifyError, OfflineTimeoutError } from "./errors";
 import { deleteDurable, durableExists, uploadDurable } from "./files";
-import { loadFiles, setFileStorageId, type StoredOp } from "./db";
+import { useIsOnline } from "./network";
 import { partitionKey } from "./partition";
 import { PartitionContext } from "./partition-context";
-import { applyOutcome, DEFAULT_LIMITS, isOpen, resumeAuthPaused, selectRunnable, summarize, type QueueSummary } from "./queue";
+import {
+	applyOutcome,
+	DEFAULT_LIMITS,
+	isOpen,
+	type QueueSummary,
+	resumeAuthPaused,
+	selectRunnable,
+	summarize,
+} from "./queue";
 import { activatePartition, getSnapshot, replaceOp, useOutbox } from "./store";
-import { useIsOnline } from "./network";
 
 const MUTATION_TIMEOUT_MS = 30_000;
 const UPLOAD_TIMEOUT_MS = 60_000;
@@ -41,7 +67,10 @@ export function useOffline(): OfflineContextValue {
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 	return new Promise((resolve, reject) => {
-		const timer = setTimeout(() => reject(new OfflineTimeoutError("Timed out waiting for the server")), ms);
+		const timer = setTimeout(
+			() => reject(new OfflineTimeoutError("Timed out waiting for the server")),
+			ms,
+		);
 		promise.then(
 			(value) => {
 				clearTimeout(timer);
@@ -55,8 +84,14 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 	});
 }
 
-async function prepareArgs(client: ConvexReactClient, op: StoredOp): Promise<Record<string, unknown>> {
-	const { [FILE_ARGS_KEY]: fileArgs, ...args } = op.args as Record<string, unknown> & {
+async function prepareArgs(
+	client: ConvexReactClient,
+	op: StoredOp,
+): Promise<Record<string, unknown>> {
+	const { [FILE_ARGS_KEY]: fileArgs, ...args } = op.args as Record<
+		string,
+		unknown
+	> & {
 		[FILE_ARGS_KEY]?: FileArgMap;
 	};
 	if (!fileArgs) return args;
@@ -66,15 +101,29 @@ async function prepareArgs(client: ConvexReactClient, op: StoredOp): Promise<Rec
 		const file = files.find((f) => f.id === fileId);
 		// Permanent: retrying can't bring a deleted file back, so it must reach Needs attention.
 		if (!file || !(await durableExists(file.path))) {
-			throw new ConvexError({ code: "FILE_MISSING", message: "The saved file for this change is missing on this phone." });
+			throw new ConvexError({
+				code: "FILE_MISSING",
+				message: "The saved file for this change is missing on this phone.",
+			});
 		}
 		let storageId = file.storageId;
 		if (!storageId) {
 			if (!command.uploadUrlRef) {
-				throw new ConvexError({ code: "BAD_REQUEST", message: `${op.operation} can't upload files.` });
+				throw new ConvexError({
+					code: "BAD_REQUEST",
+					message: `${op.operation} can't upload files.`,
+				});
 			}
-			const url = await withTimeout(client.mutation(command.uploadUrlRef, {}), MUTATION_TIMEOUT_MS);
-			storageId = await uploadDurable(url, file.path, file.mime, UPLOAD_TIMEOUT_MS);
+			const url = await withTimeout(
+				client.mutation(command.uploadUrlRef, {}),
+				MUTATION_TIMEOUT_MS,
+			);
+			storageId = await uploadDurable(
+				url,
+				file.path,
+				file.mime,
+				UPLOAD_TIMEOUT_MS,
+			);
 			// Persisted so a crash after upload doesn't upload the file again.
 			await setFileStorageId(file.id, storageId);
 		}
@@ -90,12 +139,23 @@ async function runOp(client: ConvexReactClient, op: StoredOp): Promise<void> {
 		const args = await prepareArgs(client, op);
 		const command = COMMANDS[op.operation as OperationName];
 		const result = await withTimeout(
-			client.mutation(command.ref, { ...args, idempotencyKey: op.idempotencyKey } as never),
+			client.mutation(command.ref, {
+				...args,
+				idempotencyKey: op.idempotencyKey,
+			} as never),
 			MUTATION_TIMEOUT_MS,
 		);
-		next = applyOutcome(op, { ok: true, result: result ?? null }, Date.now()) as StoredOp;
+		next = applyOutcome(
+			op,
+			{ ok: true, result: result ?? null },
+			Date.now(),
+		) as StoredOp;
 	} catch (err) {
-		next = applyOutcome(op, { ok: false, error: classifyError(err) }, Date.now()) as StoredOp;
+		next = applyOutcome(
+			op,
+			{ ok: false, error: classifyError(err) },
+			Date.now(),
+		) as StoredOp;
 	}
 	await replaceOp(next);
 	if (next.status === "synced") {
@@ -113,7 +173,9 @@ const EMPTY_SUMMARY: QueueSummary = {
 };
 
 function summarizeNow(ops: StoredOp[], partition: string | null): QueueSummary {
-	return partition ? summarize(ops, partition, Date.now(), DEFAULT_LIMITS) : EMPTY_SUMMARY;
+	return partition
+		? summarize(ops, partition, Date.now(), DEFAULT_LIMITS)
+		: EMPTY_SUMMARY;
 }
 
 export function OfflineProvider({ children }: { children: ReactNode }) {
@@ -135,7 +197,8 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 		void activatePartition(partition);
 	}, [partition]);
 
-	const syncReady = connection.isWebSocketConnected && isAuthenticated && partition !== null;
+	const syncReady =
+		connection.isWebSocketConnected && isAuthenticated && partition !== null;
 	const readyRef = useRef(syncReady);
 	const partitionRef = useRef(partition);
 	useEffect(() => {
@@ -170,7 +233,12 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 			for (;;) {
 				const active = partitionRef.current;
 				if (!active || !stillActive(active)) break;
-				const runnable = selectRunnable(getSnapshot().ops, active, Date.now(), DEFAULT_LIMITS);
+				const runnable = selectRunnable(
+					getSnapshot().ops,
+					active,
+					Date.now(),
+					DEFAULT_LIMITS,
+				);
 				if (runnable.length === 0) break;
 				for (const op of runnable) {
 					if (!stillActive(active)) break;
@@ -180,10 +248,16 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 		} finally {
 			running.current = false;
 			if (wakeTimer.current) clearTimeout(wakeTimer.current);
-			const waiting = getSnapshot().ops.filter((o) => isOpen(o) && o.status === "pending" && o.nextAttemptAt > Date.now());
+			const waiting = getSnapshot().ops.filter(
+				(o) =>
+					isOpen(o) && o.status === "pending" && o.nextAttemptAt > Date.now(),
+			);
 			if (waiting.length > 0 && mounted.current) {
 				const soonest = Math.min(...waiting.map((o) => o.nextAttemptAt));
-				wakeTimer.current = setTimeout(() => void drain(), Math.max(0, soonest - Date.now()));
+				wakeTimer.current = setTimeout(
+					() => void drain(),
+					Math.max(0, soonest - Date.now()),
+				);
 			}
 			if (rerun.current && mounted.current) {
 				rerun.current = false;
@@ -194,9 +268,12 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 
 	useEffect(() => {
 		if (!syncReady || !partition) return;
-		const paused = getSnapshot().ops.filter((o) => o.partition === partition && o.status === "auth_paused");
+		const paused = getSnapshot().ops.filter(
+			(o) => o.partition === partition && o.status === "auth_paused",
+		);
 		void (async () => {
-			for (const op of resumeAuthPaused(paused, partition)) await replaceOp(op as StoredOp);
+			for (const op of resumeAuthPaused(paused, partition))
+				await replaceOp(op as StoredOp);
 			void drain();
 		})();
 	}, [syncReady, partition, drain]);
@@ -213,16 +290,22 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 		return () => sub.remove();
 	}, [drain]);
 
-	useEffect(() => () => {
-		if (wakeTimer.current) clearTimeout(wakeTimer.current);
-	}, []);
+	useEffect(
+		() => () => {
+			if (wakeTimer.current) clearTimeout(wakeTimer.current);
+		},
+		[],
+	);
 
-	const update = useCallback(async (opId: number, patch: (op: StoredOp) => StoredOp) => {
-		const op = getSnapshot().ops.find((o) => o.id === opId);
-		if (!op) return;
-		await replaceOp(patch(op));
-		void drain();
-	}, [drain]);
+	const update = useCallback(
+		async (opId: number, patch: (op: StoredOp) => StoredOp) => {
+			const op = getSnapshot().ops.find((o) => o.id === opId);
+			if (!op) return;
+			await replaceOp(patch(op));
+			void drain();
+		},
+		[drain],
+	);
 
 	const value = useMemo<OfflineContextValue>(
 		() => ({
@@ -233,16 +316,25 @@ export function OfflineProvider({ children }: { children: ReactNode }) {
 			ops,
 			drainNow: () => void drain(),
 			retry: (opId) =>
-				update(opId, (op) => ({ ...op, status: "pending", nextAttemptAt: 0, lastError: undefined })),
-			confirmReplay: (opId) => update(opId, (op) => ({ ...op, replayConfirmed: true })),
-			resolve: (opId) => update(opId, (op) => ({ ...op, resolvedAt: Date.now() })),
+				update(opId, (op) => ({
+					...op,
+					status: "pending",
+					nextAttemptAt: 0,
+					lastError: undefined,
+				})),
+			confirmReplay: (opId) =>
+				update(opId, (op) => ({ ...op, replayConfirmed: true })),
+			resolve: (opId) =>
+				update(opId, (op) => ({ ...op, resolvedAt: Date.now() })),
 		}),
 		[partition, online, syncReady, ops, drain, update],
 	);
 
 	return (
 		<PartitionContext.Provider value={partition}>
-			<OfflineContext.Provider value={value}>{children}</OfflineContext.Provider>
+			<OfflineContext.Provider value={value}>
+				{children}
+			</OfflineContext.Provider>
 		</PartitionContext.Provider>
 	);
 }

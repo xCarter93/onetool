@@ -1,47 +1,46 @@
 "use client";
 
+import { ChevronRight, type LucideIcon, Plus } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
 import * as React from "react";
-import { ChevronRight, Plus, type LucideIcon } from "lucide-react";
+import { useCreateRecord } from "@/components/domain/create-record-provider";
 import {
 	ActionGlyph,
 	type ActionGlyphName,
 } from "@/components/illustrations/glyphs";
-
+import { Badge } from "@/components/reui/badge";
+import { TaskSheet } from "@/components/shared/task-sheet";
 import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import {
-	SidebarGroup,
-	SidebarGroupLabel,
-	SidebarMenu,
-	SidebarMenuButton,
-	SidebarMenuItem,
-	SidebarMenuSub,
-	SidebarMenuSubButton,
-	SidebarMenuSubItem,
-	SidebarMenuBadge,
-	useSidebar,
-} from "@/components/ui/sidebar";
-import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/reui/badge";
-import { useIsMobile } from "@/hooks/use-mobile";
-import type { Route } from "next";
-import Link from "next/link";
-import { cn } from "@/lib/utils";
-import { TaskSheet } from "@/components/shared/task-sheet";
-import { useCreateRecord } from "@/components/domain/create-record-provider";
+import {
+	SidebarGroup,
+	SidebarGroupLabel,
+	SidebarMenu,
+	SidebarMenuBadge,
+	SidebarMenuButton,
+	SidebarMenuItem,
+	SidebarMenuSub,
+	SidebarMenuSubButton,
+	SidebarMenuSubItem,
+	useSidebar,
+} from "@/components/ui/sidebar";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
 type NavItem = {
 	title: string;
@@ -137,7 +136,7 @@ export function NavMain({
 	const openCreate = useCreateRecord();
 	const openTimerRef = React.useRef<number | null>(null);
 	const closeTimerRef = React.useRef<number | null>(null);
-	
+
 	const handleNewClientClick = React.useCallback(() => {
 		setOpenQuickActions(false);
 		openCreate({ type: "client" });
@@ -255,7 +254,12 @@ export function NavMain({
 										{quickActionAccess.client && (
 											<DropdownMenuItem
 												render={
-													<div className={cn(quickActionRowClass, "cursor-pointer")} />
+													<div
+														className={cn(
+															quickActionRowClass,
+															"cursor-pointer",
+														)}
+													/>
 												}
 												className="p-0 focus:bg-accent"
 												onClick={handleNewClientClick}
@@ -270,7 +274,12 @@ export function NavMain({
 										{quickActionAccess.project && (
 											<DropdownMenuItem
 												render={
-													<div className={cn(quickActionRowClass, "cursor-pointer")} />
+													<div
+														className={cn(
+															quickActionRowClass,
+															"cursor-pointer",
+														)}
+													/>
 												}
 												className="p-0 focus:bg-accent"
 												onClick={() => {
@@ -288,7 +297,12 @@ export function NavMain({
 										{quickActionAccess.quote && (
 											<DropdownMenuItem
 												render={
-													<div className={cn(quickActionRowClass, "cursor-pointer")} />
+													<div
+														className={cn(
+															quickActionRowClass,
+															"cursor-pointer",
+														)}
+													/>
 												}
 												className="p-0 focus:bg-accent"
 												onClick={() => {
@@ -306,7 +320,12 @@ export function NavMain({
 										{quickActionAccess.task && (
 											<DropdownMenuItem
 												render={
-													<div className={cn(quickActionRowClass, "cursor-pointer")} />
+													<div
+														className={cn(
+															quickActionRowClass,
+															"cursor-pointer",
+														)}
+													/>
 												}
 												className="p-0 focus:bg-accent"
 												onClick={(e) => {
@@ -408,7 +427,10 @@ export function NavMain({
 												<span>{item.title}</span>
 											</TooltipTrigger>
 											<TooltipContent>
-												<p>{item.disabledTooltip || "This feature is not available"}</p>
+												<p>
+													{item.disabledTooltip ||
+														"This feature is not available"}
+												</p>
 											</TooltipContent>
 										</Tooltip>
 									</SidebarMenuItem>
@@ -445,18 +467,19 @@ export function NavMain({
 											</Badge>
 										)}
 									</SidebarMenuButton>
-									{typeof item.badgeCount === "number" && item.badgeCount > 0 && (
-										<SidebarMenuBadge
-											className={
-												// solid fill: explicit text-white per foreground-token convention
-												item.badgeVariant === "alert"
-													? "bg-destructive text-white"
-													: undefined
-											}
-										>
-											{item.badgeCount}
-										</SidebarMenuBadge>
-									)}
+									{typeof item.badgeCount === "number" &&
+										item.badgeCount > 0 && (
+											<SidebarMenuBadge
+												className={
+													// solid fill: explicit text-white per foreground-token convention
+													item.badgeVariant === "alert"
+														? "bg-destructive text-white"
+														: undefined
+												}
+											>
+												{item.badgeCount}
+											</SidebarMenuBadge>
+										)}
 									{/* Icon-rail mode hides SidebarMenuBadge via CSS; show a
 									    corner-anchored mini count instead */}
 									{typeof item.badgeCount === "number" &&
@@ -468,7 +491,7 @@ export function NavMain({
 													"pointer-events-none absolute -top-1 -right-1 z-10 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold tabular-nums text-white",
 													item.badgeVariant === "alert"
 														? "bg-destructive"
-														: "bg-primary"
+														: "bg-primary",
 												)}
 											>
 												{item.badgeCount > 99 ? "99+" : item.badgeCount}

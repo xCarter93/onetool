@@ -4,8 +4,8 @@
  * variable resolution (node outputs, trigger scope), which reports don't have.
  */
 import { v } from "convex/values";
-import { DateUtils } from "./shared";
 import { isRelatedPath, type PathResolution } from "./reportRelations";
+import { DateUtils } from "./shared";
 
 export const reportFilterOperator = v.union(
 	v.literal("equals"),
@@ -19,7 +19,7 @@ export const reportFilterOperator = v.union(
 	v.literal("after"),
 	v.literal("on"),
 	v.literal("is_empty"),
-	v.literal("is_not_empty")
+	v.literal("is_not_empty"),
 );
 
 export const reportFiltersValidator = v.object({
@@ -31,12 +31,10 @@ export const reportFiltersValidator = v.object({
 				v.object({
 					field: v.string(),
 					operator: reportFilterOperator,
-					value: v.optional(
-						v.union(v.string(), v.number(), v.boolean())
-					),
-				})
+					value: v.optional(v.union(v.string(), v.number(), v.boolean())),
+				}),
 			),
-		})
+		}),
 	),
 });
 
@@ -80,14 +78,14 @@ function isEmptyValue(value: unknown): boolean {
  */
 export type ReportPathResolver = (
 	row: Record<string, unknown>,
-	field: string
+	field: string,
 ) => PathResolution;
 
 function evaluateRule(
 	row: Record<string, unknown>,
 	rule: ReportFilterRule,
 	timezone: string | undefined,
-	resolvePath: ReportPathResolver | undefined
+	resolvePath: ReportPathResolver | undefined,
 ): boolean {
 	let rowValue: unknown;
 	if (resolvePath && isRelatedPath(rule.field)) {
@@ -156,14 +154,14 @@ export function evaluateReportFilters(
 	row: Record<string, unknown>,
 	filters: ReportFilters,
 	timezone?: string,
-	resolvePath?: ReportPathResolver
+	resolvePath?: ReportPathResolver,
 ): boolean {
 	if (filters.groups.length === 0) return true;
 
 	const groupResults = filters.groups.map((group) => {
 		if (group.rules.length === 0) return true;
 		const ruleResults = group.rules.map((rule) =>
-			evaluateRule(row, rule, timezone, resolvePath)
+			evaluateRule(row, rule, timezone, resolvePath),
 		);
 		return group.logic === "and"
 			? ruleResults.every(Boolean)

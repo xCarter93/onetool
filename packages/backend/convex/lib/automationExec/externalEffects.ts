@@ -1,6 +1,6 @@
 import { Id } from "../../_generated/dataModel";
 import { MutationCtx } from "../../_generated/server";
-import { sendOutbound, type SendResult } from "../../email/outbound";
+import { type SendResult, sendOutbound } from "../../email/outbound";
 import type { OutboundMessage } from "../../email/types";
 import { enqueuePushViaPool } from "../../push";
 
@@ -27,14 +27,13 @@ export type ExternalEffect =
 	  };
 
 export type ExternalEffectResult =
-	| { kind: "email"; send: SendResult }
-	| { kind: "push"; enqueued: true };
+	{ kind: "email"; send: SendResult } | { kind: "push"; enqueued: true };
 
 export async function runExternalEffect(
 	ctx: MutationCtx,
 	executionId: Id<"workflowExecutions">,
 	nodeId: string,
-	effect: ExternalEffect
+	effect: ExternalEffect,
 ): Promise<ExternalEffectResult> {
 	switch (effect.kind) {
 		case "email": {

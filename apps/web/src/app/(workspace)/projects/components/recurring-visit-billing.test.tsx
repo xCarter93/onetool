@@ -130,7 +130,8 @@ describe("RecurringVisitBilling", () => {
 	it("flags a hand-approved agreement that never activated", () => {
 		mocks.billing = {
 			state: "agreement_pending",
-			reason: "The agreement quote was marked approved by hand and is not active.",
+			reason:
+				"The agreement quote was marked approved by hand and is not active.",
 			quoteId: "quote-1",
 			notActivated: true,
 		};

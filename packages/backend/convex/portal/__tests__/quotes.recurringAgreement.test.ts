@@ -4,13 +4,13 @@ import { convexTest } from "convex-test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Doc, Id } from "../../_generated/dataModel";
-import { setupConvexTest } from "../../test.setup";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 	createTestProject,
 } from "../../test.helpers";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 
@@ -45,7 +45,7 @@ describe("portal recurring agreement metadata", () => {
 			};
 		});
 		const asOwner = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const portalId = "portal-uuid-agreements";
 		const clientContactId = await t.run(async (ctx) => {
@@ -83,7 +83,7 @@ describe("portal recurring agreement metadata", () => {
 		} as unknown as Parameters<typeof t.withIdentity>[0]);
 
 		const projectId = await t.run((ctx) =>
-			createTestProject(ctx, org.orgId, clientId, { projectType: "recurring" })
+			createTestProject(ctx, org.orgId, clientId, { projectType: "recurring" }),
 		);
 		const seriesId = await t.run((ctx) =>
 			ctx.db.insert("projectSeries", {
@@ -96,7 +96,7 @@ describe("portal recurring agreement metadata", () => {
 				timezone: "America/New_York",
 				rule: { frequency: "weekly", interval: 1, weekdays: [1] },
 				state: "active",
-			})
+			}),
 		);
 
 		async function sentQuote(total: number, ownerClientId = clientId) {
@@ -115,7 +115,9 @@ describe("portal recurring agreement metadata", () => {
 				rate: total,
 				sortOrder: 0,
 			});
-			await t.run((ctx) => ctx.db.patch(quoteId, { status: "sent", sentAt: Date.now() }));
+			await t.run((ctx) =>
+				ctx.db.patch(quoteId, { status: "sent", sentAt: Date.now() }),
+			);
 			return quoteId;
 		}
 
@@ -123,16 +125,19 @@ describe("portal recurring agreement metadata", () => {
 			const termsClientId = spec.clientId ?? clientId;
 			const quoteId = await sentQuote(spec.total, termsClientId);
 			return await t.run(async (ctx) => {
-				const quoteVersionId = await ctx.db.insert("projectSeriesQuoteVersions", {
-					orgId: org.orgId,
-					seriesId,
-					sourceQuoteId: quoteId,
-					capturedFromQuoteId: quoteId,
-					clientId: termsClientId,
-					createdByUserId: org.userId,
-					version: spec.revisionNumber,
-					lineItems: [],
-				});
+				const quoteVersionId = await ctx.db.insert(
+					"projectSeriesQuoteVersions",
+					{
+						orgId: org.orgId,
+						seriesId,
+						sourceQuoteId: quoteId,
+						capturedFromQuoteId: quoteId,
+						clientId: termsClientId,
+						createdByUserId: org.userId,
+						version: spec.revisionNumber,
+						lineItems: [],
+					},
+				);
 				const templateId = await ctx.db.insert("projectSeriesQuoteTemplates", {
 					orgId: org.orgId,
 					seriesId,
@@ -142,19 +147,22 @@ describe("portal recurring agreement metadata", () => {
 					version: spec.revisionNumber,
 					active: true,
 				});
-				const revisionId = await ctx.db.insert("projectSeriesAgreementRevisions", {
-					orgId: org.orgId,
-					seriesId,
-					revisionNumber: spec.revisionNumber,
-					sourceQuoteId: quoteId,
-					templateId,
-					quoteVersionId,
-					status: spec.status,
-					withdrawnAt: spec.withdrawnAt,
-					approvalCycle: 0,
-					createdByUserId: org.userId,
-					createdAt: Date.now(),
-				});
+				const revisionId = await ctx.db.insert(
+					"projectSeriesAgreementRevisions",
+					{
+						orgId: org.orgId,
+						seriesId,
+						revisionNumber: spec.revisionNumber,
+						sourceQuoteId: quoteId,
+						templateId,
+						quoteVersionId,
+						status: spec.status,
+						withdrawnAt: spec.withdrawnAt,
+						approvalCycle: 0,
+						createdByUserId: org.userId,
+						createdAt: Date.now(),
+					},
+				);
 				const terms = {
 					schemaVersion: 1 as const,
 					revisionId,
@@ -171,7 +179,9 @@ describe("portal recurring agreement metadata", () => {
 					billingMode: "per_visit" as const,
 					paymentRule: {
 						type: "percentage" as const,
-						installments: [{ percentage: 100, dayOffset: spec.revisionNumber * 10 }],
+						installments: [
+							{ percentage: 100, dayOffset: spec.revisionNumber * 10 },
+						],
 					},
 				};
 				await ctx.db.patch(revisionId, { terms });
@@ -183,16 +193,35 @@ describe("portal recurring agreement metadata", () => {
 			});
 		}
 
-		return { asClient, clientId, otherClientId, projectId, seriesId, sentQuote, revision };
+		return {
+			asClient,
+			clientId,
+			otherClientId,
+			projectId,
+			seriesId,
+			sentQuote,
+			revision,
+		};
 	}
 
 	it("compares a revision against the newest agreed revision, skipping withdrawn ones", async () => {
 		const { asClient, revision } = await seed();
 		await revision({ revisionNumber: 1, total: 125, status: "superseded" });
-		await revision({ revisionNumber: 2, total: 140, status: "superseded", withdrawnAt: Date.now() });
-		const current = await revision({ revisionNumber: 3, total: 150, status: "pending" });
+		await revision({
+			revisionNumber: 2,
+			total: 140,
+			status: "superseded",
+			withdrawnAt: Date.now(),
+		});
+		const current = await revision({
+			revisionNumber: 3,
+			total: 150,
+			status: "pending",
+		});
 
-		const detail = await asClient.query(api.portal.quotes.get, { quoteId: current.quoteId });
+		const detail = await asClient.query(api.portal.quotes.get, {
+			quoteId: current.quoteId,
+		});
 		expect(detail.recurringAgreement?.isAgreement).toBe(true);
 		expect(detail.recurringAgreement?.revisionNumber).toBe(3);
 		expect(detail.recurringAgreement?.previousRevision).toMatchObject({
@@ -204,19 +233,37 @@ describe("portal recurring agreement metadata", () => {
 
 	it("withholds the prior revision when its terms belong to another client", async () => {
 		const { asClient, otherClientId, revision } = await seed();
-		await revision({ revisionNumber: 1, total: 125, status: "approved", clientId: otherClientId });
-		const current = await revision({ revisionNumber: 2, total: 150, status: "pending" });
+		await revision({
+			revisionNumber: 1,
+			total: 125,
+			status: "approved",
+			clientId: otherClientId,
+		});
+		const current = await revision({
+			revisionNumber: 2,
+			total: 150,
+			status: "pending",
+		});
 
-		const detail = await asClient.query(api.portal.quotes.get, { quoteId: current.quoteId });
+		const detail = await asClient.query(api.portal.quotes.get, {
+			quoteId: current.quoteId,
+		});
 		expect(detail.recurringAgreement?.previousRevision).toBeNull();
 	});
 
 	it("frames an override with its standing agreement price and a visible back-link", async () => {
 		const { asClient, projectId, seriesId, sentQuote, revision } = await seed();
-		const active = await revision({ revisionNumber: 1, total: 125, status: "approved" });
+		const active = await revision({
+			revisionNumber: 1,
+			total: 125,
+			status: "approved",
+		});
 		const overrideId = await sentQuote(160);
 		await t.run(async (ctx) => {
-			await ctx.db.patch(projectId, { recurringSeriesId: seriesId, startDate: Date.UTC(2026, 8, 14) });
+			await ctx.db.patch(projectId, {
+				recurringSeriesId: seriesId,
+				startDate: Date.UTC(2026, 8, 14),
+			});
 			await ctx.db.patch(overrideId, {
 				projectId,
 				recurringAgreementTerms: active.terms,

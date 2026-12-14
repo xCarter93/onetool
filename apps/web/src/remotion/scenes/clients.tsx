@@ -2,8 +2,14 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { fadeUp, pop, progress, typed } from "../lib/anim";
 import { themed } from "../lib/themed";
+import {
+	Avatar,
+	Panel,
+	PrimaryButton,
+	StatusBadge,
+	useTheme,
+} from "../ui/primitives";
 import { SceneFrame, type SceneShell } from "../ui/scene-shell";
-import { Avatar, Panel, PrimaryButton, StatusBadge, useTheme } from "../ui/primitives";
 
 export { CLIENTS_DURATION } from "../durations";
 
@@ -14,11 +20,46 @@ const NEW_AT = 175;
 const RESTORE_AT = NEW_AT - 18;
 
 const ROWS = [
-	{ initials: "BG", hue: "#0ea472", name: "Birch Grove HOA", contact: "Dana Whitfield", status: "active", projects: "4 projects" },
-	{ initials: "HR", hue: "#00a6f4", name: "Henderson Residence", contact: "Paul Henderson", status: "active", projects: "2 projects" },
-	{ initials: "EP", hue: "#8b5cf6", name: "Elm Street Plaza", contact: "Marcus Lee", status: "lead", projects: "1 quote out" },
-	{ initials: "LO", hue: "#f59e0b", name: "Lakeside Office Park", contact: "Priya Nair", status: "active", projects: "3 projects" },
-	{ initials: "CV", hue: "#64748b", name: "Cedar View Apartments", contact: "June Alvarez", status: "prospect", projects: "New this week" },
+	{
+		initials: "BG",
+		hue: "#0ea472",
+		name: "Birch Grove HOA",
+		contact: "Dana Whitfield",
+		status: "active",
+		projects: "4 projects",
+	},
+	{
+		initials: "HR",
+		hue: "#00a6f4",
+		name: "Henderson Residence",
+		contact: "Paul Henderson",
+		status: "active",
+		projects: "2 projects",
+	},
+	{
+		initials: "EP",
+		hue: "#8b5cf6",
+		name: "Elm Street Plaza",
+		contact: "Marcus Lee",
+		status: "lead",
+		projects: "1 quote out",
+	},
+	{
+		initials: "LO",
+		hue: "#f59e0b",
+		name: "Lakeside Office Park",
+		contact: "Priya Nair",
+		status: "active",
+		projects: "3 projects",
+	},
+	{
+		initials: "CV",
+		hue: "#64748b",
+		name: "Cedar View Apartments",
+		contact: "June Alvarez",
+		status: "prospect",
+		projects: "New this week",
+	},
 ];
 
 const QUERY = "lake";
@@ -33,7 +74,8 @@ const ClientsHeader: React.FC = () => {
 	const t = useTheme();
 	const query = typed(QUERY, frame, fps, SEARCH_AT, 9);
 	// Focus ring and typed query share one ramp so neither snaps on/off.
-	const focus = progress(frame, SEARCH_AT, 8) * (1 - progress(frame, RESTORE_AT, 8));
+	const focus =
+		progress(frame, SEARCH_AT, 8) * (1 - progress(frame, RESTORE_AT, 8));
 
 	return (
 		<>
@@ -52,7 +94,15 @@ const ClientsHeader: React.FC = () => {
 					color: t.mutedFg,
 				}}
 			>
-				<svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round">
+				<svg
+					width={20}
+					height={20}
+					viewBox="0 0 24 24"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth={2.2}
+					strokeLinecap="round"
+				>
 					<circle cx={11} cy={11} r={7} />
 					<path d="m20 20-3.8-3.8" />
 				</svg>
@@ -71,7 +121,13 @@ const ClientsHeader: React.FC = () => {
 					</span>
 				</span>
 			</div>
-			<PrimaryButton pressed={frame >= NEW_AT - 6 && frame < NEW_AT + 6 ? pop(frame, fps, NEW_AT - 6) * 0.5 : 0}>
+			<PrimaryButton
+				pressed={
+					frame >= NEW_AT - 6 && frame < NEW_AT + 6
+						? pop(frame, fps, NEW_AT - 6) * 0.5
+						: 0
+				}
+			>
 				+ New client
 			</PrimaryButton>
 		</>
@@ -130,16 +186,36 @@ export const ClientsContent: React.FC = () => {
 							opacity: progress(frame, NEW_AT, 8),
 						}}
 					>
-						<div style={{ flex: 2, display: "flex", alignItems: "center", gap: 16 }}>
+						<div
+							style={{
+								flex: 2,
+								display: "flex",
+								alignItems: "center",
+								gap: 16,
+							}}
+						>
 							<Avatar initials="RW" hue="#ec4899" size={46} />
-							<span style={{ fontWeight: 700, fontSize: 21 }}>Riverbend Winery</span>
+							<span style={{ fontWeight: 700, fontSize: 21 }}>
+								Riverbend Winery
+							</span>
 							<StatusBadge status="active" label="New" size={15} />
 						</div>
-						<span style={{ flex: 1.4, color: t.mutedFg, fontSize: 20 }}>Sofia Marsh</span>
+						<span style={{ flex: 1.4, color: t.mutedFg, fontSize: 20 }}>
+							Sofia Marsh
+						</span>
 						<span style={{ flex: 1 }}>
 							<StatusBadge status="lead" size={17} />
 						</span>
-						<span style={{ flex: 1, textAlign: "right", color: t.mutedFg, fontSize: 19 }}>Just added</span>
+						<span
+							style={{
+								flex: 1,
+								textAlign: "right",
+								color: t.mutedFg,
+								fontSize: 19,
+							}}
+						>
+							Just added
+						</span>
 					</div>
 				) : null}
 
@@ -165,15 +241,35 @@ export const ClientsContent: React.FC = () => {
 										: "transparent",
 							}}
 						>
-							<div style={{ flex: 2, display: "flex", alignItems: "center", gap: 16 }}>
+							<div
+								style={{
+									flex: 2,
+									display: "flex",
+									alignItems: "center",
+									gap: 16,
+								}}
+							>
 								<Avatar initials={row.initials} hue={row.hue} size={46} />
-								<span style={{ fontWeight: 600, fontSize: 21 }}>{row.name}</span>
+								<span style={{ fontWeight: 600, fontSize: 21 }}>
+									{row.name}
+								</span>
 							</div>
-							<span style={{ flex: 1.4, color: t.mutedFg, fontSize: 20 }}>{row.contact}</span>
+							<span style={{ flex: 1.4, color: t.mutedFg, fontSize: 20 }}>
+								{row.contact}
+							</span>
 							<span style={{ flex: 1 }}>
 								<StatusBadge status={row.status} size={17} />
 							</span>
-							<span style={{ flex: 1, textAlign: "right", color: t.mutedFg, fontSize: 19 }}>{row.projects}</span>
+							<span
+								style={{
+									flex: 1,
+									textAlign: "right",
+									color: t.mutedFg,
+									fontSize: 19,
+								}}
+							>
+								{row.projects}
+							</span>
 						</div>
 					);
 				})}

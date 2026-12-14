@@ -19,15 +19,26 @@ export function AssistantCell() {
 					What’s on for Thursday?
 				</p>
 				<div>
-					<p className="text-sm text-(--ink)">Three visits on Thursday, October 8.</p>
+					<p className="text-sm text-(--ink)">
+						Three visits on Thursday, October 8.
+					</p>
 					<ul className="mt-2 divide-y divide-(--rule) border-y border-(--rule)">
 						{THURSDAY.map((visit) => (
-							<li key={visit.job} className="flex items-baseline justify-between gap-3 py-2">
+							<li
+								key={visit.job}
+								className="flex items-baseline justify-between gap-3 py-2"
+							>
 								<span className="min-w-0">
-									<span className="block text-sm text-(--ink)">{visit.job}</span>
-									<span className="block text-xs text-(--ink-2)">{visit.client}</span>
+									<span className="block text-sm text-(--ink)">
+										{visit.job}
+									</span>
+									<span className="block text-xs text-(--ink-2)">
+										{visit.client}
+									</span>
 								</span>
-								<span className="shrink-0 text-xs tabular-nums text-(--ink-2)">{visit.time}</span>
+								<span className="shrink-0 text-xs tabular-nums text-(--ink-2)">
+									{visit.time}
+								</span>
 							</li>
 						))}
 					</ul>
@@ -38,8 +49,9 @@ export function AssistantCell() {
 				<p className="flex items-center gap-2 text-sm text-(--ink)">
 					<Check aria-hidden="true" className="size-4 shrink-0 text-(--paid)" />
 					<span>
-						Added to Fall property cleanup: <span className="font-medium">Haul the brush away</span>, Thu, Oct 8 ·
-						Trevor Reed.
+						Added to Fall property cleanup:{" "}
+						<span className="font-medium">Haul the brush away</span>, Thu, Oct 8
+						· Trevor Reed.
 					</span>
 				</p>
 			</div>

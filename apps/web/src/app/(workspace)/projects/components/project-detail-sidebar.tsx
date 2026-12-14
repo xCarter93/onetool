@@ -1,59 +1,59 @@
 "use client";
 
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import {
-	Select,
-	SelectTrigger,
-	SelectContent,
-	SelectValue,
-	SelectItem,
-} from "@/components/ui/select";
-import { MultiSelector } from "@/components/shared/multi-selector";
-import { PropertyPicker } from "@/components/shared/property-picker";
-import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
-import { DatePicker } from "@/components/ui/date-picker";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { useState } from "react";
-import {
-	CircleDot,
-	Layers,
-	Calendar as CalendarIcon,
-	CalendarCheck,
-	Users,
-	Hash,
-	Building2,
-	User,
-	Mail,
-	Phone,
-	MapPin,
-	Receipt,
-	DollarSign,
 	AlertCircle,
-	Type,
-	Pencil,
-	Lock,
+	Building2,
+	CalendarCheck,
+	Calendar as CalendarIcon,
 	Check,
+	CircleDot,
+	DollarSign,
+	Hash,
+	Layers,
+	Lock,
+	Mail,
+	MapPin,
+	Pencil,
+	Phone,
+	Receipt,
+	Type,
+	User,
+	Users,
 	X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePermissions } from "@/hooks/use-permissions";
+import { useState } from "react";
+import { MultiSelector } from "@/components/shared/multi-selector";
+import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
+import { PropertyPicker } from "@/components/shared/property-picker";
 import { Badge } from "@/components/ui/badge";
-import { ProjectDocumentsSection } from "./project-documents-section";
-import { formatCurrency } from "@/lib/money";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 import {
 	localDateToUtcMidnightMs,
 	utcMidnightMsToLocalDate,
 } from "@/lib/dates";
-import { RecurringVisitBilling } from "./recurring-visit-billing";
+import { formatCurrency } from "@/lib/money";
+import { ProjectDocumentsSection } from "./project-documents-section";
+import { RecurrenceProjectControl } from "./recurrence/project-control";
 import {
 	type ProjectUpdate,
 	useProjectEditScope,
 } from "./recurrence/project-edit-scope";
-import { RecurrenceProjectControl } from "./recurrence/project-control";
 import { RecurrenceStatusRecovery } from "./recurrence/status-recovery";
+import { RecurringVisitBilling } from "./recurring-visit-billing";
 
 function formatDate(timestamp?: number) {
 	if (!timestamp) return "\u2014";

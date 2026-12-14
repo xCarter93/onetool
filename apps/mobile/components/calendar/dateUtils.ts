@@ -90,7 +90,7 @@ export function tasksOnDay(tasks: TaskEvent[], dayKey: number): TaskEvent[] {
 // Projects active on dayKey (inclusive UTC-day overlap).
 export function projectsOnDay(
 	projects: ProjectEvent[],
-	dayKey: number
+	dayKey: number,
 ): ProjectEvent[] {
 	return projects.filter((p) => {
 		const start = eventDayKey(p.startDate);
@@ -111,7 +111,7 @@ export function isMultiDayProject(p: ProjectEvent): boolean {
 // reads continuous across the week-row wrap.
 export function weekRowSpans(
 	projects: ProjectEvent[],
-	cells: Date[]
+	cells: Date[],
 ): SpanSegment[] {
 	const segments: SpanSegment[] = [];
 	const cellDays = cells.map(cellDayKey);

@@ -1,9 +1,16 @@
 // @vitest-environment jsdom
+
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import * as React from "react";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 let checklist: Record<string, unknown> | undefined = {
 	quote: null,
@@ -46,7 +53,7 @@ import { SeriesSetupChecklist } from "./series-setup-checklist";
 const rule = { frequency: "weekly" as const, interval: 1 };
 
 function renderChecklist(
-	props: Partial<React.ComponentProps<typeof SeriesSetupChecklist>> = {}
+	props: Partial<React.ComponentProps<typeof SeriesSetupChecklist>> = {},
 ) {
 	return render(
 		<SeriesSetupChecklist
@@ -57,7 +64,7 @@ function renderChecklist(
 			scheduleLockReason={null}
 			onEditSchedule={vi.fn()}
 			{...props}
-		/>
+		/>,
 	);
 }
 
@@ -84,24 +91,28 @@ describe("SeriesSetupChecklist", () => {
 		expect(screen.getByText("Add a quote to a visit")).toBeVisible();
 		expect(screen.getByRole("button", { name: "Add quote" })).toHaveAttribute(
 			"href",
-			"/projects/project-2"
+			"/projects/project-2",
 		);
 		expect(
-			screen.getByText("Set up the agreement from the quote")
+			screen.getByText("Set up the agreement from the quote"),
 		).toBeVisible();
 		expect(
-			screen.queryByRole("button", { name: "Open quote" })
+			screen.queryByRole("button", { name: "Open quote" }),
 		).not.toBeInTheDocument();
 		expect(
-			screen.getByText("Starts when the agreement is approved")
+			screen.getByText("Starts when the agreement is approved"),
 		).toBeVisible();
 		fireEvent.click(screen.getByRole("button", { name: "Edit schedule" }));
 		expect(onEditSchedule).toHaveBeenCalled();
 	});
 
 	it("locks the schedule action the same way as the page", () => {
-		renderChecklist({ scheduleLockReason: "Resume this series to edit the schedule" });
-		expect(screen.getByRole("button", { name: "Edit schedule" })).toBeDisabled();
+		renderChecklist({
+			scheduleLockReason: "Resume this series to edit the schedule",
+		});
+		expect(
+			screen.getByRole("button", { name: "Edit schedule" }),
+		).toBeDisabled();
 	});
 
 	it("shows the quote and the pending agreement step", () => {
@@ -150,11 +161,11 @@ describe("SeriesSetupChecklist", () => {
 		renderChecklist();
 
 		expect(
-			screen.getByText("Marked approved by hand. Withdraw it and send again")
+			screen.getByText("Marked approved by hand. Withdraw it and send again"),
 		).toBeVisible();
 		expect(screen.getAllByText("Needs attention")).toHaveLength(2);
 		expect(
-			screen.getByRole("button", { name: "Open agreement" })
+			screen.getByRole("button", { name: "Open agreement" }),
 		).toHaveAttribute("href", "#recurring-agreement");
 	});
 
@@ -179,10 +190,12 @@ describe("SeriesSetupChecklist", () => {
 
 		expect(screen.getByText("Setup complete")).toBeVisible();
 		expect(
-			screen.getByRole("button", { name: "Expand setup steps" })
+			screen.getByRole("button", { name: "Expand setup steps" }),
 		).toHaveAttribute("aria-expanded", "false");
 		expect(screen.getByText("Q-1001")).toBeInTheDocument();
-		expect(screen.getByText("Invoices draft automatically")).toBeInTheDocument();
+		expect(
+			screen.getByText("Invoices draft automatically"),
+		).toBeInTheDocument();
 	});
 
 	it("collapses to a stepper and remembers the choice while setup is incomplete", () => {
@@ -202,10 +215,10 @@ describe("SeriesSetupChecklist", () => {
 		expect(screen.getByText("2 of 4 done")).toBeVisible();
 		fireEvent.click(toggle);
 		expect(
-			screen.getByRole("button", { name: "Expand setup steps" })
+			screen.getByRole("button", { name: "Expand setup steps" }),
 		).toHaveAttribute("aria-expanded", "false");
 		expect(localStorage.getItem("series-setup-checklist:series-1")).toBe(
-			"collapsed"
+			"collapsed",
 		);
 	});
 
@@ -231,16 +244,20 @@ describe("SeriesSetupChecklist", () => {
 
 		expect(screen.getByText("Setup complete")).toBeVisible();
 		expect(
-			within(screen.getByRole("navigation", { name: "Setup progress" })).getAllByText("Complete")
+			within(
+				screen.getByRole("navigation", { name: "Setup progress" }),
+			).getAllByText("Complete"),
 		).toHaveLength(4);
 		fireEvent.click(screen.getByRole("button", { name: "Expand setup steps" }));
 		expect(
-			screen.getByRole("button", { name: "Collapse setup steps" })
+			screen.getByRole("button", { name: "Collapse setup steps" }),
 		).toHaveAttribute("aria-expanded", "true");
-		expect(screen.getByText("Monthly. Invoices draft automatically")).toBeVisible();
+		expect(
+			screen.getByText("Monthly. Invoices draft automatically"),
+		).toBeVisible();
 		expect(screen.getByText("Approved Aug 1, 2026")).toBeVisible();
 		expect(localStorage.getItem("series-setup-checklist:series-1")).toBe(
-			"expanded"
+			"expanded",
 		);
 	});
 });

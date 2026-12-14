@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { useEffect } from "react";
 
 /**
  * Component that dynamically updates the document title based on the current organization

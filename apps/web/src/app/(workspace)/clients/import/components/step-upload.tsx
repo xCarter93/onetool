@@ -1,21 +1,17 @@
 "use client";
 
-import { CsvUploadZone } from "@/app/(workspace)/clients/components/csv-upload-zone";
-import { Button } from "@/components/ui/button";
 import {
-	Alert,
-	AlertDescription,
-	AlertTitle,
-} from "@/components/reui/alert";
-import {
-	Loader2,
+	AlertTriangle,
+	ArrowRight,
 	CheckCircle2,
 	FileSpreadsheet,
-	AlertTriangle,
+	Loader2,
 	RotateCcw,
 	Upload,
-	ArrowRight,
 } from "lucide-react";
+import { CsvUploadZone } from "@/app/(workspace)/clients/components/csv-upload-zone";
+import { Alert, AlertDescription, AlertTitle } from "@/components/reui/alert";
+import { Button } from "@/components/ui/button";
 import type { CsvAnalysisResult } from "@/types/csv-import";
 
 interface StepUploadProps {
@@ -42,7 +38,8 @@ export function StepUpload({
 			<div className="space-y-2">
 				<CsvUploadZone onFileSelect={onFileSelect} disabled={isAnalyzing} />
 				<p className="text-center text-xs text-muted-foreground">
-					Free plans include 2,000 imported rows in total; Business has no limit.
+					Free plans include 2,000 imported rows in total; Business has no
+					limit.
 				</p>
 			</div>
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import * as React from "react";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import * as React from "react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -181,7 +182,9 @@ describe("recurring quote copy gate", () => {
 		expect(
 			screen.queryByRole("button", { name: "Set up agreement" }),
 		).not.toBeInTheDocument();
-		fireEvent.click(screen.getByRole("button", { name: "Use for this series" }));
+		fireEvent.click(
+			screen.getByRole("button", { name: "Use for this series" }),
+		);
 		expect(screen.getByRole("dialog")).toHaveTextContent("Chooser");
 	});
 
@@ -208,7 +211,11 @@ describe("recurring quote copy gate", () => {
 				quoteTitle="Visit"
 				projectId={"project-1" as never}
 			>
-				{({ agreementDeliveryState, prepareAgreementLabel, copyToFutureDisabledReason }) => (
+				{({
+					agreementDeliveryState,
+					prepareAgreementLabel,
+					copyToFutureDisabledReason,
+				}) => (
 					<span>
 						{agreementDeliveryState} / {prepareAgreementLabel} /{" "}
 						{copyToFutureDisabledReason}

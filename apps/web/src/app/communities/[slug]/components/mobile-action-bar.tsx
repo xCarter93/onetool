@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { Phone, Send } from "lucide-react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface MobileActionBarProps {
@@ -15,7 +15,10 @@ interface MobileActionBarProps {
  * it never covers the fields it points at. Splits into call + quote when a
  * phone number exists — for trades, a call often converts better than a form.
  */
-export function MobileActionBar({ contactFormId, phone }: MobileActionBarProps) {
+export function MobileActionBar({
+	contactFormId,
+	phone,
+}: MobileActionBarProps) {
 	const [isFormVisible, setIsFormVisible] = useState(true);
 
 	useEffect(() => {
@@ -24,7 +27,7 @@ export function MobileActionBar({ contactFormId, phone }: MobileActionBarProps) 
 
 		const observer = new IntersectionObserver(
 			([entry]) => setIsFormVisible(entry.isIntersecting),
-			{ threshold: 0 }
+			{ threshold: 0 },
 		);
 
 		observer.observe(target);
@@ -38,7 +41,7 @@ export function MobileActionBar({ contactFormId, phone }: MobileActionBarProps) 
 				"border-t border-border bg-background/95 supports-[backdrop-filter]:bg-background/85 backdrop-blur",
 				"px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
 				"transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-				isFormVisible ? "translate-y-full" : "translate-y-0"
+				isFormVisible ? "translate-y-full" : "translate-y-0",
 			)}
 			// Hidden from AT while retracted; the form itself is on screen instead.
 			aria-hidden={isFormVisible}

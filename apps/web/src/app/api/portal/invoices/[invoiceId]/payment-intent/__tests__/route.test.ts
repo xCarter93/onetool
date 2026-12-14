@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieHolder: { value: string | null } = { value: "test-cookie-jwt" };
 const fetchActionMock = vi.fn();
@@ -64,10 +64,9 @@ describe("POST /api/portal/invoices/[invoiceId]/payment-intent", () => {
 
 	it("returns 403 when same-origin guard fails", async () => {
 		const { POST } = await import("../route");
-		const res = await POST(
-			makeReq({ origin: "https://attacker.com" }),
-			{ params },
-		);
+		const res = await POST(makeReq({ origin: "https://attacker.com" }), {
+			params,
+		});
 		expect(res.status).toBe(403);
 		expect(fetchActionMock).not.toHaveBeenCalled();
 	});
@@ -106,7 +105,9 @@ describe("POST /api/portal/invoices/[invoiceId]/payment-intent", () => {
 		const { POST } = await import("../route");
 		const res = await POST(makeReq({}), { params });
 		expect(res.status).toBe(200);
-		expect(((await res.json()) as { status: string }).status).toBe("processing");
+		expect(((await res.json()) as { status: string }).status).toBe(
+			"processing",
+		);
 	});
 
 	it("converts ConvexError code=STRIPE_UNAVAILABLE to HTTP 503 with code=stripe_unavailable", async () => {
@@ -159,9 +160,7 @@ describe("POST /api/portal/invoices/[invoiceId]/payment-intent", () => {
 	});
 
 	it("converts ConvexError code=FORBIDDEN to HTTP 404", async () => {
-		fetchActionMock.mockRejectedValue(
-			new ConvexError({ code: "FORBIDDEN" }),
-		);
+		fetchActionMock.mockRejectedValue(new ConvexError({ code: "FORBIDDEN" }));
 		const { POST } = await import("../route");
 		const res = await POST(makeReq({}), { params });
 		expect(res.status).toBe(404);

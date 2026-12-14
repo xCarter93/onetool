@@ -8,8 +8,8 @@
  */
 
 import type { Doc } from "../_generated/dataModel";
-import { applyDiscount, calculateTax, roundCents, sumMoney } from "./money";
 import { resolveInvoicePricingMode } from "./invoiceTotals";
+import { applyDiscount, calculateTax, roundCents, sumMoney } from "./money";
 
 /** ms timestamp → QBO's yyyy-MM-dd. UTC, matching the repo's date bucketing. */
 export function toQboDate(ms: number): string {
@@ -141,7 +141,7 @@ export interface QboInvoicePayload {
  */
 export function deriveInvoiceAmounts(
 	invoice: Doc<"invoices">,
-	lineItems: Doc<"invoiceLineItems">[]
+	lineItems: Doc<"invoiceLineItems">[],
 ): { subtotal: number; discount: number; tax: number; total: number } {
 	const subtotal = sumMoney(lineItems.map((item) => item.total));
 
@@ -151,7 +151,7 @@ export function deriveInvoiceAmounts(
 			discounted = applyDiscount(
 				subtotal,
 				invoice.discountAmount,
-				invoice.discountType === "percentage"
+				invoice.discountType === "percentage",
 			);
 		}
 		const tax =
@@ -224,7 +224,7 @@ export function buildQboInvoice(args: {
 	const storedTotal = roundCents(invoice.total);
 	const linesTotal = sumMoney(salesLines.map((line) => line.Amount));
 	const remainder = roundCents(
-		storedTotal - roundCents(linesTotal - derived.discount + derived.tax)
+		storedTotal - roundCents(linesTotal - derived.discount + derived.tax),
 	);
 	if (remainder !== 0 && salesLines.length > 0) {
 		const last = salesLines[salesLines.length - 1];

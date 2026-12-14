@@ -1,6 +1,4 @@
-import { describe, it, expect } from "vitest";
-import { validateWorkflowForSave } from "./validation";
-import { LOOP_FETCH_ONLY_ERROR } from "./node-types";
+import { describe, expect, it } from "vitest";
 import type {
 	AggregateNodeConfig,
 	AutomationObjectType,
@@ -11,6 +9,8 @@ import type {
 	ValueRef,
 	WorkflowNode,
 } from "./node-types";
+import { LOOP_FETCH_ONLY_ERROR } from "./node-types";
+import { validateWorkflowForSave } from "./validation";
 
 // Record-scoped trigger so the workflow itself validates; the aggregate/fetch
 // nodes below are the subjects under test.
@@ -21,7 +21,7 @@ const invoiceTrigger: TriggerConfig = {
 
 function fetchNode(
 	id: string,
-	objectType: FetchNodeConfig["objectType"]
+	objectType: FetchNodeConfig["objectType"],
 ): WorkflowNode {
 	return {
 		id,
@@ -56,7 +56,7 @@ function delayNode(id: string): WorkflowNode {
 
 function conditionRule(
 	field: string,
-	operator: ConditionNodeConfig["groups"][number]["rules"][number]["operator"]
+	operator: ConditionNodeConfig["groups"][number]["rules"][number]["operator"],
 ): ConditionNodeConfig {
 	return {
 		kind: "condition",
@@ -64,7 +64,9 @@ function conditionRule(
 		groups: [
 			{
 				logic: "and",
-				rules: [{ field, operator, value: { kind: "static", value: "pending" } }],
+				rules: [
+					{ field, operator, value: { kind: "static", value: "pending" } },
+				],
 			},
 		],
 	};
@@ -100,7 +102,7 @@ describe("validateWorkflowForSave — aggregate node", () => {
 		];
 		const result = validateWorkflowForSave(
 			{ type: "record_created", objectType: "quote" },
-			nodes
+			nodes,
 		);
 		expect(result.valid).toBe(true);
 		expect(result.errors).toHaveLength(0);
@@ -120,8 +122,8 @@ describe("validateWorkflowForSave — aggregate node", () => {
 		expect(result.valid).toBe(false);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "agg1" && e.message === AGG_FIELD_TYPE_MESSAGE
-			)
+				(e) => e.nodeId === "agg1" && e.message === AGG_FIELD_TYPE_MESSAGE,
+			),
 		).toBe(true);
 	});
 
@@ -139,8 +141,8 @@ describe("validateWorkflowForSave — aggregate node", () => {
 		expect(result.valid).toBe(false);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "agg1" && e.message === AGG_FIELD_TYPE_MESSAGE
-			)
+				(e) => e.nodeId === "agg1" && e.message === AGG_FIELD_TYPE_MESSAGE,
+			),
 		).toBe(true);
 	});
 
@@ -158,8 +160,8 @@ describe("validateWorkflowForSave — aggregate node", () => {
 		expect(result.valid).toBe(false);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "agg1" && e.message === AGG_FIELD_TYPE_MESSAGE
-			)
+				(e) => e.nodeId === "agg1" && e.message === AGG_FIELD_TYPE_MESSAGE,
+			),
 		).toBe(true);
 	});
 
@@ -179,8 +181,8 @@ describe("validateWorkflowForSave — aggregate node", () => {
 				(e) =>
 					e.nodeId === "agg1" &&
 					e.message ===
-						'Aggregates need a "Find records" step to run earlier in the workflow'
-			)
+						'Aggregates need a "Find records" step to run earlier in the workflow',
+			),
 		).toBe(true);
 	});
 
@@ -201,8 +203,8 @@ describe("validateWorkflowForSave — aggregate node", () => {
 				(e) =>
 					e.nodeId === "agg1" &&
 					e.message ===
-						'Aggregates need a "Find records" step to run earlier in the workflow'
-			)
+						'Aggregates need a "Find records" step to run earlier in the workflow',
+			),
 		).toBe(true);
 	});
 
@@ -220,8 +222,9 @@ describe("validateWorkflowForSave — aggregate node", () => {
 		expect(result.valid).toBe(false);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "agg1" && e.message === "Choose a field to aggregate"
-			)
+				(e) =>
+					e.nodeId === "agg1" && e.message === "Choose a field to aggregate",
+			),
 		).toBe(true);
 	});
 
@@ -240,8 +243,8 @@ describe("validateWorkflowForSave — aggregate node", () => {
 		expect(
 			result.errors.some(
 				(e) =>
-					e.nodeId === "agg1" && e.message === "Choose an aggregate operation"
-			)
+					e.nodeId === "agg1" && e.message === "Choose an aggregate operation",
+			),
 		).toBe(true);
 	});
 });
@@ -287,8 +290,10 @@ describe("validateWorkflowForSave — condition node loop scope", () => {
 		const result = validateWorkflowForSave(scheduledTrigger, nodes);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "cond1" && e.message === "Finish configuring the condition"
-			)
+				(e) =>
+					e.nodeId === "cond1" &&
+					e.message === "Finish configuring the condition",
+			),
 		).toBe(true);
 	});
 });
@@ -313,7 +318,10 @@ describe("validateWorkflowForSave — loops over fetch-only types (B7)", () => {
 			{
 				id: "loop1",
 				type: "loop",
-				config: { kind: "loop", sourceNodeId: "fetch1" } satisfies LoopNodeConfig,
+				config: {
+					kind: "loop",
+					sourceNodeId: "fetch1",
+				} satisfies LoopNodeConfig,
 				bodyStartNodeId: "act1",
 			},
 			{
@@ -336,21 +344,24 @@ describe("validateWorkflowForSave — loops over fetch-only types (B7)", () => {
 		(objectType) => {
 			const result = validateWorkflowForSave(
 				scheduledTrigger,
-				loopOverNodes(objectType)
+				loopOverNodes(objectType),
 			);
 			expect(
 				result.errors.some(
-					(e) => e.nodeId === "loop1" && e.message === LOOP_FETCH_ONLY_ERROR
-				)
+					(e) => e.nodeId === "loop1" && e.message === LOOP_FETCH_ONLY_ERROR,
+				),
 			).toBe(true);
-		}
+		},
 	);
 
 	it("still allows a loop over a normal fetched type", () => {
-		const result = validateWorkflowForSave(scheduledTrigger, loopOverNodes("task"));
-		expect(
-			result.errors.some((e) => e.message === LOOP_FETCH_ONLY_ERROR)
-		).toBe(false);
+		const result = validateWorkflowForSave(
+			scheduledTrigger,
+			loopOverNodes("task"),
+		);
+		expect(result.errors.some((e) => e.message === LOOP_FETCH_ONLY_ERROR)).toBe(
+			false,
+		);
 	});
 });
 
@@ -378,12 +389,17 @@ describe("validateWorkflowForSave — dangling false branch inside a loop", () =
 		};
 		const nodes = [fetch, loop, condition];
 		const result = validateWorkflowForSave(
-			{ type: "scheduled", schedule: { frequency: "daily", timezone: "UTC", time: "09:00" } },
-			nodes
+			{
+				type: "scheduled",
+				schedule: { frequency: "daily", timezone: "UTC", time: "09:00" },
+			},
+			nodes,
 		);
 		expect(result.valid).toBe(true); // warning only — must not block publish
 		expect(
-			result.warnings.some((w) => w.nodeId === "cond1" && w.message === DANGLING_WARNING)
+			result.warnings.some(
+				(w) => w.nodeId === "cond1" && w.message === DANGLING_WARNING,
+			),
 		).toBe(true);
 	});
 
@@ -420,8 +436,11 @@ describe("validateWorkflowForSave — dangling false branch inside a loop", () =
 		};
 		const nodes = [fetch, loop, condition, handleNo];
 		const result = validateWorkflowForSave(
-			{ type: "scheduled", schedule: { frequency: "daily", timezone: "UTC", time: "09:00" } },
-			nodes
+			{
+				type: "scheduled",
+				schedule: { frequency: "daily", timezone: "UTC", time: "09:00" },
+			},
+			nodes,
 		);
 		expect(result.warnings.some((w) => w.nodeId === "cond1")).toBe(false);
 	});
@@ -460,7 +479,11 @@ describe("validateWorkflowForSave — end / next_item loop placement", () => {
 	}
 
 	it("flags an End step inside a loop body as an error", () => {
-		const end: WorkflowNode = { id: "end1", type: "end", config: { kind: "end" } };
+		const end: WorkflowNode = {
+			id: "end1",
+			type: "end",
+			config: { kind: "end" },
+		};
 		const nodes = loopOverTasksNodes(end);
 		const result = validateWorkflowForSave(invoiceTrigger, nodes);
 		expect(result.valid).toBe(false);
@@ -469,8 +492,8 @@ describe("validateWorkflowForSave — end / next_item loop placement", () => {
 				(e) =>
 					e.nodeId === "end1" &&
 					e.type === "end_inside_loop" &&
-					e.message === END_INSIDE_LOOP_MESSAGE
-			)
+					e.message === END_INSIDE_LOOP_MESSAGE,
+			),
 		).toBe(true);
 	});
 
@@ -488,8 +511,8 @@ describe("validateWorkflowForSave — end / next_item loop placement", () => {
 				(e) =>
 					e.nodeId === "next1" &&
 					e.type === "next_item_outside_loop" &&
-					e.message === NEXT_ITEM_OUTSIDE_LOOP_MESSAGE
-			)
+					e.message === NEXT_ITEM_OUTSIDE_LOOP_MESSAGE,
+			),
 		).toBe(true);
 	});
 
@@ -507,7 +530,7 @@ describe("validateWorkflowForSave — end / next_item loop placement", () => {
 
 describe("validateWorkflowForSave — trigger entry criteria", () => {
 	function triggerWith(
-		entryCriteria: TriggerConfig["entryCriteria"]
+		entryCriteria: TriggerConfig["entryCriteria"],
 	): TriggerConfig {
 		return { type: "record_created", objectType: "invoice", entryCriteria };
 	}
@@ -539,7 +562,7 @@ describe("validateWorkflowForSave — trigger entry criteria", () => {
 					},
 				],
 			}),
-			endNodes
+			endNodes,
 		);
 		expect(result.valid).toBe(true);
 	});
@@ -561,13 +584,11 @@ describe("validateWorkflowForSave — trigger entry criteria", () => {
 					},
 				],
 			}),
-			endNodes
+			endNodes,
 		);
 		expect(result.valid).toBe(false);
 		expect(
-			result.errors.some((e) =>
-				e.message.includes("entry criteria")
-			)
+			result.errors.some((e) => e.message.includes("entry criteria")),
 		).toBe(true);
 	});
 });
@@ -592,7 +613,10 @@ describe("validateWorkflowForSave — scheduled triggers have no record (A1)", (
 		},
 	};
 
-	function conditionNode(id: string, config: ConditionNodeConfig): WorkflowNode {
+	function conditionNode(
+		id: string,
+		config: ConditionNodeConfig,
+	): WorkflowNode {
 		return { id, type: "condition", config };
 	}
 
@@ -608,8 +632,8 @@ describe("validateWorkflowForSave — scheduled triggers have no record (A1)", (
 		const result = validateWorkflowForSave(scheduled, nodes);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "cond1" && e.type === "no_trigger_record"
-			)
+				(e) => e.nodeId === "cond1" && e.type === "no_trigger_record",
+			),
 		).toBe(true);
 	});
 
@@ -676,15 +700,21 @@ describe("validateWorkflowForSave — scheduled triggers have no record (A1)", (
 				},
 			},
 		};
-		const result = validateWorkflowForSave(scheduled, [notify], [
-			{
-				id: "f1",
-				name: "Doubled",
-				returnType: "number",
-				expression: "{trigger.record.budget} * 2",
-			},
-		]);
-		expect(result.errors.some((e) => e.type === "no_trigger_record")).toBe(true);
+		const result = validateWorkflowForSave(
+			scheduled,
+			[notify],
+			[
+				{
+					id: "f1",
+					name: "Doubled",
+					returnType: "number",
+					expression: "{trigger.record.budget} * 2",
+				},
+			],
+		);
+		expect(result.errors.some((e) => e.type === "no_trigger_record")).toBe(
+			true,
+		);
 	});
 
 	it("leaves a correctly-built fetch -> loop -> update alone", () => {
@@ -693,13 +723,18 @@ describe("validateWorkflowForSave — scheduled triggers have no record (A1)", (
 			{
 				id: "loop1",
 				type: "loop",
-				config: { kind: "loop", sourceNodeId: "fetch1" } satisfies LoopNodeConfig,
+				config: {
+					kind: "loop",
+					sourceNodeId: "fetch1",
+				} satisfies LoopNodeConfig,
 				bodyStartNodeId: "act1",
 			},
 			updateSelf,
 		];
 		const result = validateWorkflowForSave(scheduled, nodes);
-		expect(result.errors.some((e) => e.type === "no_trigger_record")).toBe(false);
+		expect(result.errors.some((e) => e.type === "no_trigger_record")).toBe(
+			false,
+		);
 	});
 });
 
@@ -711,7 +746,7 @@ describe("validateWorkflowForSave — update_fields (B2)", () => {
 
 	function updateFieldsNode(
 		id: string,
-		fields: Array<{ field: string; value: string | number | boolean | null }>
+		fields: Array<{ field: string; value: string | number | boolean | null }>,
 	): WorkflowNode {
 		return {
 			id,
@@ -749,8 +784,8 @@ describe("validateWorkflowForSave — update_fields (B2)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /more than once/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /more than once/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -760,8 +795,8 @@ describe("validateWorkflowForSave — update_fields (B2)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /at least one field/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /at least one field/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -771,8 +806,8 @@ describe("validateWorkflowForSave — update_fields (B2)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /set a value/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /set a value/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -782,8 +817,8 @@ describe("validateWorkflowForSave — update_fields (B2)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /set a value/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /set a value/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -793,8 +828,8 @@ describe("validateWorkflowForSave — update_fields (B2)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /set a value/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /set a value/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -836,7 +871,7 @@ describe("validateWorkflowForSave — create_record (Phase B1)", () => {
 		id: string,
 		objectType: "client" | "project" | "quote" | "invoice" | "task",
 		fields: Array<{ field: string; value: string | number | boolean | null }>,
-		linkToScope?: boolean
+		linkToScope?: boolean,
 	): WorkflowNode {
 		return {
 			id,
@@ -877,7 +912,7 @@ describe("validateWorkflowForSave — create_record (Phase B1)", () => {
 				"act1",
 				"project",
 				[{ field: "title", value: "X" }],
-				true
+				true,
 			),
 		]);
 		expect(result.errors.some((e) => e.nodeId === "act1")).toBe(false);
@@ -893,12 +928,7 @@ describe("validateWorkflowForSave — create_record (Phase B1)", () => {
 
 	it("rejects linkToScope on a scheduled top-level create", () => {
 		const result = validateWorkflowForSave(scheduled, [
-			createRecordNode(
-				"act1",
-				"task",
-				[{ field: "title", value: "X" }],
-				true
-			),
+			createRecordNode("act1", "task", [{ field: "title", value: "X" }], true),
 		]);
 		const error = result.errors.find((e) => e.nodeId === "act1");
 		expect(error?.type).toBe("no_trigger_record");
@@ -921,7 +951,7 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 	function updateNode(
 		id: string,
 		field: string,
-		value: ValueRef
+		value: ValueRef,
 	): WorkflowNode {
 		return {
 			id,
@@ -947,8 +977,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /true or false/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /true or false/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -994,8 +1024,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /must be text/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /must be text/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -1009,8 +1039,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /must be text/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /must be text/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -1024,8 +1054,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /must be text/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /must be text/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -1039,8 +1069,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /must be text/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /must be text/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -1059,7 +1089,7 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 	// create_record's creatable id field (project.clientId) instead.
 	function createRecordWithClientIdNode(
 		id: string,
-		clientIdValue: ValueRef
+		clientIdValue: ValueRef,
 	): WorkflowNode {
 		return {
 			id,
@@ -1088,8 +1118,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /must be text/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /must be text/i.test(e.message),
+			),
 		).toBe(true);
 	});
 
@@ -1103,8 +1133,8 @@ describe("validateWorkflowForSave — typed variable fallback (B3)", () => {
 		]);
 		expect(
 			result.errors.some(
-				(e) => e.nodeId === "act1" && /must be text/i.test(e.message)
-			)
+				(e) => e.nodeId === "act1" && /must be text/i.test(e.message),
+			),
 		).toBe(true);
 	});
 

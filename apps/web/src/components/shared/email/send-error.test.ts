@@ -7,28 +7,31 @@ describe("emailSendErrorMessage", () => {
 	it("returns only a nonblank ConvexError data message", () => {
 		expect(
 			emailSendErrorMessage(
-				new ConvexError({ code: "RECIPIENT_SUPPRESSED", message: "Use another address." }),
-				"Please try again."
-			)
+				new ConvexError({
+					code: "RECIPIENT_SUPPRESSED",
+					message: "Use another address.",
+				}),
+				"Please try again.",
+			),
 		).toBe("Use another address.");
 
 		expect(
-			emailSendErrorMessage(new Error("Internal detail"), "Please try again.")
+			emailSendErrorMessage(new Error("Internal detail"), "Please try again."),
 		).toBe("Please try again.");
 		expect(
 			emailSendErrorMessage(
 				new ConvexError({ code: "UNKNOWN", message: " " }),
-				"Please try again."
-			)
+				"Please try again.",
+			),
 		).toBe("Please try again.");
 		expect(
 			emailSendErrorMessage(
 				new ConvexError({ code: "UNKNOWN", message: 123 }),
-				"Please try again."
-			)
+				"Please try again.",
+			),
 		).toBe("Please try again.");
 		expect(emailSendErrorMessage(null, "Please try again.")).toBe(
-			"Please try again."
+			"Please try again.",
 		);
 	});
 });

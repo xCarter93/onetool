@@ -1,10 +1,10 @@
-import { StyleSheet, Text, View } from "react-native";
-import { Wallet } from "lucide-react-native";
-import type { FunctionReturnType } from "convex/server";
 import type { api } from "@onetool/backend/convex/_generated/api";
-import { fontFamily, type, useTokens } from "@/lib/theme";
+import type { FunctionReturnType } from "convex/server";
+import { Wallet } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Panel, RecordRow } from "@/components/canvas";
 import { formatCurrency, formatRelativeDay } from "@/lib/format";
+import { fontFamily, type, useTokens } from "@/lib/theme";
 
 // Shape comes from the query itself — see needs-attention.tsx.
 type Payment = FunctionReturnType<

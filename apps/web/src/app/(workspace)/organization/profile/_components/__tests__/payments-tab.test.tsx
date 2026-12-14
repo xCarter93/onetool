@@ -108,7 +108,9 @@ describe("PaymentsTab embedded sections", () => {
 		mockRoutes(RESTRICTED);
 		render(<PaymentsTab />);
 		await screen.findByText("Restricted");
-		expect(screen.getByRole("button", { name: /Disputes/ })).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /Disputes/ }),
+		).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: /Tax documents/ }),
 		).toBeInTheDocument();
@@ -121,7 +123,9 @@ describe("PaymentsTab embedded sections", () => {
 		mockRoutes({ ...RESTRICTED, detailsSubmitted: false });
 		render(<PaymentsTab />);
 		await screen.findByText("Restricted");
-		expect(screen.queryByRole("button", { name: /Disputes/ })).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /Disputes/ }),
+		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: /Tax documents/ }),
 		).not.toBeInTheDocument();
@@ -134,7 +138,9 @@ describe("PaymentsTab embedded sections", () => {
 		await screen.findByText("Restricted");
 		const alerts = screen.getAllByRole("alert");
 		expect(alerts[0]).toHaveTextContent(/Failed to create account session/);
-		expect(screen.getAllByRole("button", { name: /Try again/ }).length).toBeGreaterThan(0);
+		expect(
+			screen.getAllByRole("button", { name: /Try again/ }).length,
+		).toBeGreaterThan(0);
 		expect(screen.queryByTestId("connect-banner")).not.toBeInTheDocument();
 	});
 
@@ -142,7 +148,9 @@ describe("PaymentsTab embedded sections", () => {
 		mockRoutes(RESTRICTED);
 		render(<PaymentsTab />);
 		await waitFor(() =>
-			expect(screen.getAllByText(/No OneTool platform fee/).length).toBeGreaterThan(0),
+			expect(
+				screen.getAllByText(/No OneTool platform fee/).length,
+			).toBeGreaterThan(0),
 		);
 	});
 });

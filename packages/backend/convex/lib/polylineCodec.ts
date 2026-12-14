@@ -83,7 +83,7 @@ export function downsample(points: LngLat[], maxPoints: number): LngLat[] {
  */
 export function shrinkPolylineForQuery(
 	encoded: string,
-	maxEncodedLength = 4000
+	maxEncodedLength = 4000,
 ): string {
 	if (encoded.length <= maxEncodedLength) return encoded;
 	const points = decodePolyline5(encoded);

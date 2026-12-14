@@ -334,9 +334,21 @@ export const FEATURE_ROWS: FeatureRow[] = [
 		label: "Offline mobile app",
 		cells: {
 			// Per the mobile-app help article; creating records, sending and route planning still need signal.
-			onetool: { kind: "included", label: "Routes, tasks, signatures", short: "Routes, tasks" },
-			jobber: { kind: "included", label: "Forms, visits, time", short: "Partial" },
-			housecall: { kind: "included", label: "Viewing only", short: "View only" },
+			onetool: {
+				kind: "included",
+				label: "Routes, tasks, signatures",
+				short: "Routes, tasks",
+			},
+			jobber: {
+				kind: "included",
+				label: "Forms, visits, time",
+				short: "Partial",
+			},
+			housecall: {
+				kind: "included",
+				label: "Viewing only",
+				short: "View only",
+			},
 			joby: { kind: "unpublished" },
 		},
 	},
@@ -354,7 +366,11 @@ export const FEATURE_ROWS: FeatureRow[] = [
 		// The row we lose, kept on purpose; Jobber's rate is on /features/ ("Get Paid"), not /pricing/.
 		label: "Card processing fee",
 		cells: {
-			onetool: { kind: "text", label: "Stripe + $1/txn", short: "Stripe rate + $1" },
+			onetool: {
+				kind: "text",
+				label: "Stripe + $1/txn",
+				short: "Stripe rate + $1",
+			},
 			jobber: { kind: "text", label: "2.9% + 30¢", short: "2.9%+30¢" },
 			housecall: { kind: "text", label: "From 2.59%", short: "From 2.59%" },
 			joby: { kind: "text", label: "2.9% + 30¢", short: "2.9%+30¢" },
@@ -363,7 +379,11 @@ export const FEATURE_ROWS: FeatureRow[] = [
 	{
 		label: "Support",
 		cells: {
-			onetool: { kind: "text", label: "Email, replies within 24 hours", short: "Email, 24h" },
+			onetool: {
+				kind: "text",
+				label: "Email, replies within 24 hours",
+				short: "Email, 24h",
+			},
 			jobber: { kind: "included", label: "Phone" },
 			housecall: { kind: "included", label: "Phone" },
 			joby: { kind: "text", label: "Email; priority on Pro", short: "Email" },

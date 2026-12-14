@@ -37,7 +37,10 @@ export function SegmentedControl<T extends string>({
 	disabled = false,
 }: SegmentedControlProps<T>) {
 	return (
-		<div role="group" className={cn(PILL_TAB_CONTAINER, "workspace-segments", className)}>
+		<div
+			role="group"
+			className={cn(PILL_TAB_CONTAINER, "workspace-segments", className)}
+		>
 			{options.map((option) => (
 				<button
 					key={option.value}
@@ -51,7 +54,7 @@ export function SegmentedControl<T extends string>({
 						"disabled:cursor-not-allowed disabled:opacity-70",
 						value === option.value
 							? PILL_TAB_SEGMENT_ACTIVE
-							: PILL_TAB_SEGMENT_INACTIVE
+							: PILL_TAB_SEGMENT_INACTIVE,
 					)}
 				>
 					{option.icon}

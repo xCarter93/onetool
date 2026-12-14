@@ -110,6 +110,6 @@ export function attachmentExtension(filename: string): string {
 export function isBlockedAttachmentFilename(filename: string): boolean {
 	const extension = attachmentExtension(filename);
 	return (BLOCKED_ATTACHMENT_EXTENSIONS as readonly string[]).includes(
-		extension
+		extension,
 	);
 }

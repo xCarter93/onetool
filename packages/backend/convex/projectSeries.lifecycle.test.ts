@@ -2,13 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ProjectRecurrenceRule } from "./lib/projectRecurrence";
-import { setupConvexTest } from "./test.setup";
 import {
 	addMemberToOrg,
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const NOW = Date.UTC(2026, 8, 6, 16);
 const DAY = 86_400_000;
@@ -35,10 +35,7 @@ describe("project series lifecycle", () => {
 	});
 	afterEach(() => vi.useRealTimers());
 
-	async function series(
-		count = 5,
-		rule: ProjectRecurrenceRule = daily(count)
-	) {
+	async function series(count = 5, rule: ProjectRecurrenceRule = daily(count)) {
 		fixture++;
 		const setup = await t.run(async (ctx) => {
 			const org = await createTestOrg(ctx, {
@@ -50,7 +47,7 @@ describe("project series lifecycle", () => {
 			return { ...org, clientId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const projectId = await asUser.mutation(api.projects.create, {
 			clientId: setup.clientId,
@@ -73,9 +70,9 @@ describe("project series lifecycle", () => {
 			ctx.db
 				.query("projects")
 				.withIndex("by_series_start", (q) =>
-					q.eq("recurringSeriesId", seriesId)
+					q.eq("recurringSeriesId", seriesId),
 				)
-				.collect()
+				.collect(),
 		);
 	}
 
@@ -108,14 +105,14 @@ describe("project series lifecycle", () => {
 			title: "Weekly service",
 		});
 		const generated = (await occurrences(setup.seriesId)).find(
-			(project) => project._id !== setup.projectId
+			(project) => project._id !== setup.projectId,
 		);
 		expect(generated).toBeDefined();
 		expect(
 			await setup.asUser.query(api.projectSeries.get, {
 				seriesId: setup.seriesId,
 				fromProjectId: generated!._id,
-			})
+			}),
 		).toMatchObject({
 			returnProject: { _id: generated!._id, title: generated!.title },
 		});
@@ -123,23 +120,23 @@ describe("project series lifecycle", () => {
 			await setup.asUser.query(api.projectSeries.get, {
 				seriesId: setup.seriesId,
 				fromProjectId: "not-a-project-id",
-			})
+			}),
 		).toMatchObject({
 			returnProject: { _id: setup.projectId, title: "Weekly service" },
 		});
 
 		const member = await t.run(async (ctx) => addMemberToOrg(ctx, setup.orgId));
 		const scoped = t.withIdentity(
-			createTestIdentity(member.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(member.clerkUserId, setup.clerkOrgId),
 		);
 		await expect(
-			scoped.query(api.projectSeries.listForOrg, {})
+			scoped.query(api.projectSeries.listForOrg, {}),
 		).rejects.toThrow(/organization-wide/i);
 		const foreign = await series();
 		expect(
 			await setup.asUser.query(api.projectSeries.get, {
 				seriesId: foreign.seriesId,
-			})
+			}),
 		).toBeNull();
 	});
 
@@ -166,7 +163,7 @@ describe("project series lifecycle", () => {
 			{
 				seriesId: setup.seriesId,
 				action: "pause",
-			}
+			},
 		);
 		expect(preview.preserved).toBeGreaterThanOrEqual(1);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
@@ -176,10 +173,10 @@ describe("project series lifecycle", () => {
 		});
 		let paused = await occurrences(setup.seriesId);
 		expect(
-			paused.find((p) => p._id === begun._id)?.recurringState
+			paused.find((p) => p._id === begun._id)?.recurringState,
 		).toBeUndefined();
 		expect(
-			paused.filter((p) => p.recurringState === "paused").length
+			paused.filter((p) => p.recurringState === "paused").length,
 		).toBeGreaterThan(0);
 		const pausedVisit = paused.find((p) => p.recurringState === "paused")!;
 		const pausedTask = await setup.asUser.mutation(api.tasks.create, {
@@ -194,10 +191,10 @@ describe("project series lifecycle", () => {
 			setup.asUser.mutation(api.tasks.update, {
 				id: pausedTask,
 				status: "pending",
-			})
+			}),
 		).rejects.toThrow(/suspended/i);
 		await expect(
-			setup.asUser.mutation(api.tasks.complete, { id: pausedTask })
+			setup.asUser.mutation(api.tasks.complete, { id: pausedTask }),
 		).rejects.toThrow(/suspended/i);
 
 		vi.setSystemTime(NOW + 2 * DAY);
@@ -207,7 +204,7 @@ describe("project series lifecycle", () => {
 			{
 				seriesId: setup.seriesId,
 				action: "resume",
-			}
+			},
 		);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
 			seriesId: setup.seriesId,
@@ -218,12 +215,12 @@ describe("project series lifecycle", () => {
 		expect(
 			paused
 				.filter((p) => (p.startDate ?? 0) >= resumeDay)
-				.every((p) => !p.recurringState)
+				.every((p) => !p.recurringState),
 		).toBe(true);
 		expect(
 			paused
 				.filter((p) => (p.startDate ?? 0) < resumeDay && p._id !== begun._id)
-				.every((p) => p.recurringState === "skipped")
+				.every((p) => p.recurringState === "skipped"),
 		).toBe(true);
 		expect(await t.run(async (ctx) => ctx.db.get(taskId))).not.toBeNull();
 	});
@@ -255,7 +252,7 @@ describe("project series lifecycle", () => {
 			{
 				seriesId: setup.seriesId,
 				action: "end",
-			}
+			},
 		);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
 			seriesId: setup.seriesId,
@@ -264,26 +261,28 @@ describe("project series lifecycle", () => {
 		});
 		const ended = await occurrences(setup.seriesId);
 		expect(ended.find((p) => p._id === rows[1]._id)?.status).toBe(
-			"in-progress"
+			"in-progress",
 		);
 		expect(ended.some((p) => p.recurringState === "ended")).toBe(true);
 		expect(ended.find((p) => p._id === rows[2]._id)).toMatchObject({
 			recurringState: "skipped",
 			recurringSkipReason: "manual",
 		});
-		expect(ended.find((p) => p._id === rows[3]._id)?.recurringState).toBeUndefined();
+		expect(
+			ended.find((p) => p._id === rows[3]._id)?.recurringState,
+		).toBeUndefined();
 
 		vi.setSystemTime(NOW + 15 * DAY);
 		const resume = await setup.asUser.query(
 			api.projectSeries.previewLifecycle,
-			{ seriesId: setup.seriesId, action: "resume" }
+			{ seriesId: setup.seriesId, action: "resume" },
 		);
 		await expect(
 			setup.asUser.mutation(api.projectSeries.lifecycle, {
 				seriesId: setup.seriesId,
 				action: "resume",
 				expectedVersion: resume.revision - 1,
-			})
+			}),
 		).rejects.toThrow(/changed/i);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
 			seriesId: setup.seriesId,
@@ -297,30 +296,35 @@ describe("project series lifecycle", () => {
 
 		const resumed = await occurrences(setup.seriesId);
 		expect(resumed).toHaveLength(5);
-		expect(new Set(resumed.map((visit) => visit.recurringNominalDate)).size).toBe(5);
 		expect(
-			resumed
-				.filter((visit) => visit.recurringState === "ended")
-			).toHaveLength(0);
+			new Set(resumed.map((visit) => visit.recurringNominalDate)).size,
+		).toBe(5);
+		expect(
+			resumed.filter((visit) => visit.recurringState === "ended"),
+		).toHaveLength(0);
 		expect(
 			resumed
 				.filter(
 					(visit) =>
 						visit.status === "cancelled" &&
 						visit.recurringSkipReason !== "manual" &&
-						(visit.startDate ?? 0) < Date.UTC(2026, 8, 21)
+						(visit.startDate ?? 0) < Date.UTC(2026, 8, 21),
 				)
-				.every((visit) => visit.recurringState === "skipped")
+				.every((visit) => visit.recurringState === "skipped"),
 		).toBe(true);
 		expect(resumed.find((p) => p._id === rows[2]._id)).toMatchObject({
 			recurringState: "skipped",
 			recurringSkipReason: "manual",
 		});
-		expect(resumed.find((p) => p._id === rows[3]._id)?.recurringState).toBeUndefined();
+		expect(
+			resumed.find((p) => p._id === rows[3]._id)?.recurringState,
+		).toBeUndefined();
 		expect(resumed.find((p) => p._id === rows[4]._id)).toMatchObject({
 			status: "planned",
 		});
-		expect(resumed.find((p) => p._id === rows[4]._id)?.recurringState).toBeUndefined();
+		expect(
+			resumed.find((p) => p._id === rows[4]._id)?.recurringState,
+		).toBeUndefined();
 		expect(resumed.find((p) => p._id === rows[0]._id)).toMatchObject({
 			status: "cancelled",
 			recurringState: "skipped",
@@ -346,10 +350,13 @@ describe("project series lifecycle", () => {
 			action: "end",
 			expectedVersion: end.revision,
 		});
-		const resume = await setup.asUser.query(api.projectSeries.previewLifecycle, {
-			seriesId: setup.seriesId,
-			action: "resume",
-		});
+		const resume = await setup.asUser.query(
+			api.projectSeries.previewLifecycle,
+			{
+				seriesId: setup.seriesId,
+				action: "resume",
+			},
+		);
 		expect(resume.count).toBe(5);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
 			seriesId: setup.seriesId,
@@ -361,21 +368,21 @@ describe("project series lifecycle", () => {
 		expect(restored).toHaveLength(5);
 		expect(
 			restored.every(
-				(visit) => visit.status === "planned" && !visit.recurringState
-			)
+				(visit) => visit.status === "planned" && !visit.recurringState,
+			),
 		).toBe(true);
 		const resumeEvents = await t.run(async (ctx) =>
 			(await ctx.db.query("domainEvents").collect()).filter(
-				(event) => event.eventSource === "projectSeries.resume"
-			)
+				(event) => event.eventSource === "projectSeries.resume",
+			),
 		);
 		expect(resumeEvents).toHaveLength(5);
 		expect(
 			resumeEvents.every(
 				(event) =>
 					event.payload.oldValue === "cancelled" &&
-					event.payload.newValue === "planned"
-			)
+					event.payload.newValue === "planned",
+			),
 		).toBe(true);
 
 		vi.setSystemTime(NOW + 365 * DAY);
@@ -391,7 +398,7 @@ describe("project series lifecycle", () => {
 		const visit = (await occurrences(setup.seriesId))[1];
 		const preview = await setup.asUser.query(
 			api.projectSeries.previewLifecycle,
-			{ seriesId: setup.seriesId, action: "end" }
+			{ seriesId: setup.seriesId, action: "end" },
 		);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
 			seriesId: setup.seriesId,
@@ -399,7 +406,7 @@ describe("project series lifecycle", () => {
 			expectedVersion: preview.revision,
 		});
 		await t.run(async (ctx) =>
-			ctx.db.patch(setup.seriesId, { state: "active" })
+			ctx.db.patch(setup.seriesId, { state: "active" }),
 		);
 		const page = await setup.asUser.query(api.projectSeries.listOccurrences, {
 			seriesId: setup.seriesId,
@@ -430,8 +437,8 @@ describe("project series lifecycle", () => {
 		});
 		expect(
 			(await occurrences(setup.seriesId)).filter(
-				(p) => p.startDate === visit.startDate
-			)
+				(p) => p.startDate === visit.startDate,
+			),
 		).toHaveLength(1);
 		await setup.asUser.mutation(api.projectSeries.restoreVisit, {
 			projectId: visit._id,
@@ -459,7 +466,7 @@ describe("project series lifecycle", () => {
 			setup.asUser.mutation(api.projects.update, {
 				id: visits[2]._id,
 				projectType: "one-off",
-			})
+			}),
 		).rejects.toThrow(/recurring/i);
 	});
 
@@ -477,7 +484,7 @@ describe("project series lifecycle", () => {
 		expect(result.updated).toBeGreaterThan(1);
 		const updated = await occurrences(setup.seriesId);
 		expect(updated.find((p) => p._id === rows[2]._id)?.description).toBe(
-			"Customer-specific scope"
+			"Customer-specific scope",
 		);
 		expect(updated.find((p) => p._id === rows[3]._id)).toMatchObject({
 			title: "New title",
@@ -499,7 +506,7 @@ describe("project series lifecycle", () => {
 			{
 				seriesId: setup.seriesId,
 				action: "pause",
-			}
+			},
 		);
 		const visit = (await occurrences(setup.seriesId))[1];
 		await setup.asUser.mutation(api.projectSeries.updateFuture, {
@@ -511,7 +518,7 @@ describe("project series lifecycle", () => {
 				seriesId: setup.seriesId,
 				action: "pause",
 				expectedVersion: preview.revision,
-			})
+			}),
 		).rejects.toThrow(/changed/i);
 	});
 
@@ -520,7 +527,7 @@ describe("project series lifecycle", () => {
 		const visit = (await occurrences(setup.seriesId))[1];
 		const datePreview = await setup.asUser.query(
 			api.projectSeries.previewLifecycle,
-			{ seriesId: setup.seriesId, action: "pause" }
+			{ seriesId: setup.seriesId, action: "pause" },
 		);
 		await setup.asUser.mutation(api.projects.update, {
 			id: visit._id,
@@ -532,12 +539,12 @@ describe("project series lifecycle", () => {
 				seriesId: setup.seriesId,
 				action: "pause",
 				expectedVersion: datePreview.revision,
-			})
+			}),
 		).rejects.toThrow(/changed/i);
 
 		const statusPreview = await setup.asUser.query(
 			api.projectSeries.previewLifecycle,
-			{ seriesId: setup.seriesId, action: "pause" }
+			{ seriesId: setup.seriesId, action: "pause" },
 		);
 		await setup.asUser.mutation(api.projects.update, {
 			id: visit._id,
@@ -548,7 +555,7 @@ describe("project series lifecycle", () => {
 				seriesId: setup.seriesId,
 				action: "pause",
 				expectedVersion: statusPreview.revision,
-			})
+			}),
 		).rejects.toThrow(/changed/i);
 	});
 
@@ -574,7 +581,7 @@ describe("project series lifecycle", () => {
 			{
 				seriesId: setup.seriesId,
 				action: "pause",
-			}
+			},
 		);
 		expect(preview.preserved).toBeGreaterThanOrEqual(2);
 		await setup.asUser.mutation(api.projectSeries.lifecycle, {
@@ -585,7 +592,7 @@ describe("project series lifecycle", () => {
 		const after = await occurrences(setup.seriesId);
 		expect(after.find((p) => p._id === rows[1]._id)?.status).toBe("completed");
 		expect(
-			after.find((p) => p._id === rows[2]._id)?.recurringState
+			after.find((p) => p._id === rows[2]._id)?.recurringState,
 		).toBeUndefined();
 	});
 
@@ -617,7 +624,7 @@ describe("project series lifecycle", () => {
 		};
 		const preview = await setup.asUser.query(
 			api.projectSeries.previewScheduleChange,
-			{ seriesId: setup.seriesId, rule: spaced }
+			{ seriesId: setup.seriesId, rule: spaced },
 		);
 		expect(preview.preserved).toBeGreaterThanOrEqual(2);
 		await setup.asUser.mutation(api.projectSeries.updateSchedule, {
@@ -627,23 +634,23 @@ describe("project series lifecycle", () => {
 		});
 		let changed = await occurrences(setup.seriesId);
 		expect(
-			changed.find((p) => p._id === begun._id)?.recurringState
+			changed.find((p) => p._id === begun._id)?.recurringState,
 		).toBeUndefined();
 		expect(changed.find((p) => p._id === manual._id)).toMatchObject({
 			recurringState: "skipped",
 			recurringSkipReason: "manual",
 		});
 		expect(changed.find((p) => p._id === overridden._id)?.title).toBe(
-			"Keep this visit"
+			"Keep this visit",
 		);
 		const scheduleSkipped = changed.find(
-			(p) => p.recurringSkipReason === "schedule-change"
+			(p) => p.recurringSkipReason === "schedule-change",
 		);
 		expect(scheduleSkipped).toBeDefined();
 
 		const restore = await setup.asUser.query(
 			api.projectSeries.previewScheduleChange,
-			{ seriesId: setup.seriesId, rule: daily(6) }
+			{ seriesId: setup.seriesId, rule: daily(6) },
 		);
 		await setup.asUser.mutation(api.projectSeries.updateSchedule, {
 			seriesId: setup.seriesId,
@@ -652,10 +659,10 @@ describe("project series lifecycle", () => {
 		});
 		changed = await occurrences(setup.seriesId);
 		expect(
-			changed.find((p) => p._id === scheduleSkipped!._id)?.recurringState
+			changed.find((p) => p._id === scheduleSkipped!._id)?.recurringState,
 		).toBeUndefined();
 		expect(changed.find((p) => p._id === manual._id)?.recurringSkipReason).toBe(
-			"manual"
+			"manual",
 		);
 	});
 
@@ -670,25 +677,25 @@ describe("project series lifecycle", () => {
 			total: 100,
 		});
 		await t.run(async (ctx) =>
-			ctx.db.patch(setup.seriesId, { agreementQuoteId: quoteId })
+			ctx.db.patch(setup.seriesId, { agreementQuoteId: quoteId }),
 		);
 		const visit = (await occurrences(setup.seriesId))[1];
 		await expect(
 			setup.asUser.mutation(api.projectSeries.updateFuture, {
 				projectId: visit._id,
 				updates: { description: "Changed service" },
-			})
+			}),
 		).rejects.toThrow(/agreement/i);
 		const preview = await setup.asUser.query(
 			api.projectSeries.previewScheduleChange,
-			{ seriesId: setup.seriesId, rule: daily(3) }
+			{ seriesId: setup.seriesId, rule: daily(3) },
 		);
 		await expect(
 			setup.asUser.mutation(api.projectSeries.updateSchedule, {
 				seriesId: setup.seriesId,
 				rule: daily(3),
 				expectedVersion: preview.revision,
-			})
+			}),
 		).rejects.toThrow(/agreement/i);
 	});
 });

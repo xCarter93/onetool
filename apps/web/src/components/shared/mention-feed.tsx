@@ -1,18 +1,24 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import {
+	ChevronLeft,
+	ChevronRight,
+	Download,
+	FileIcon,
+	Sparkles,
+} from "lucide-react";
+import Image from "next/image";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { EmptyState } from "@/components/domain/empty-state";
 import {
 	formatRelativeTime,
 	parseMessageParts,
 } from "@/lib/notification-utils";
-import { Download, FileIcon, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-import { useState } from "react";
-import type { Id, Doc } from "@onetool/backend/convex/_generated/dataModel";
-import Image from "next/image";
 
 interface MentionFeedProps {
 	entityType: "client" | "project" | "quote";
@@ -31,7 +37,7 @@ function AttachmentItem({
 		api.messageAttachments.listByTeamMessageWithUrls,
 		{
 			teamMessageId,
-		}
+		},
 	);
 
 	if (!attachments || attachments.length === 0) {
@@ -44,7 +50,7 @@ function AttachmentItem({
 		const sizes = ["Bytes", "KB", "MB", "GB", "TB", "PB"];
 		const i = Math.min(
 			Math.floor(Math.log(bytes) / Math.log(k)),
-			sizes.length - 1
+			sizes.length - 1,
 		);
 		return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 	};
@@ -134,7 +140,11 @@ function AttachmentDownloadLink({
 	);
 }
 
-export function MentionFeed({ entityType, entityId, pageSize }: MentionFeedProps) {
+export function MentionFeed({
+	entityType,
+	entityId,
+	pageSize,
+}: MentionFeedProps) {
 	const messages = useQuery(api.teamMessages.listByEntity, {
 		entityType,
 		entityId,
@@ -244,7 +254,7 @@ export function MentionFeed({ entityType, entityId, pageSize }: MentionFeedProps
 											</Badge>
 										) : (
 											<span key={index}>{part.text}</span>
-										)
+										),
 									)}
 								</div>
 							</div>
@@ -277,7 +287,9 @@ export function MentionFeed({ entityType, entityId, pageSize }: MentionFeedProps
 							{effectivePage} / {totalPages}
 						</span>
 						<button
-							onClick={() => setCurrentPage(Math.min(totalPages, effectivePage + 1))}
+							onClick={() =>
+								setCurrentPage(Math.min(totalPages, effectivePage + 1))
+							}
 							disabled={effectivePage === totalPages}
 							className="p-1.5 rounded-md hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 						>

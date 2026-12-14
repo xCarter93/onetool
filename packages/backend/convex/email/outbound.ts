@@ -1,8 +1,8 @@
-import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 import { resend } from "./durableResend";
-import { OutboundMessage } from "./types";
 import { isSuppressed } from "./suppressions";
+import { OutboundMessage } from "./types";
 
 export interface SendResult {
 	resendEmailId: string | null; // null when skipped or deferred
@@ -26,7 +26,7 @@ export interface SendResult {
 export async function sendOutbound(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	msg: OutboundMessage
+	msg: OutboundMessage,
 ): Promise<SendResult> {
 	// App-level idempotency: the component guarantees a single enqueue sends
 	// once, but can't stop us enqueuing twice for the same logical action.
@@ -35,7 +35,7 @@ export async function sendOutbound(
 		const existing = await ctx.db
 			.query("emailMessages")
 			.withIndex("by_idempotency_key", (q) =>
-				q.eq("idempotencyKey", idempotencyKey)
+				q.eq("idempotencyKey", idempotencyKey),
 			)
 			.first();
 		if (existing && existing.orgId === orgId) {
@@ -66,7 +66,8 @@ export async function sendOutbound(
 	// Map normalized message -> durable component options. RFC threading headers
 	// go through the generic `headers` array (the component has no dedicated field).
 	const headers: { name: string; value: string }[] = [];
-	if (msg.inReplyTo) headers.push({ name: "In-Reply-To", value: msg.inReplyTo });
+	if (msg.inReplyTo)
+		headers.push({ name: "In-Reply-To", value: msg.inReplyTo });
 	if (msg.references && msg.references.length > 0) {
 		headers.push({ name: "References", value: msg.references.join(" ") });
 	}

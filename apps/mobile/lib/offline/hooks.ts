@@ -1,16 +1,20 @@
 import { useCallback, useMemo } from "react";
 import { Alert } from "react-native";
-import type { StoredOp } from "./db";
 import type { OperationName } from "./commands";
+import type { StoredOp } from "./db";
 import { useOffline } from "./OfflineProvider";
 import { isOpen } from "./queue";
-import { enqueue, type EnqueueArgs, type EnqueueOptions } from "./store";
+import { type EnqueueArgs, type EnqueueOptions, enqueue } from "./store";
 
 /** Open (unsynced, unresolved) ops, optionally for one entity chain like `task:<id>`. */
 export function useOpenOps(chainKey?: string): StoredOp[] {
 	const { ops } = useOffline();
 	return useMemo(
-		() => ops.filter((op) => isOpen(op) && (chainKey === undefined || op.chainKey === chainKey)),
+		() =>
+			ops.filter(
+				(op) =>
+					isOpen(op) && (chainKey === undefined || op.chainKey === chainKey),
+			),
 		[ops, chainKey],
 	);
 }
@@ -28,7 +32,9 @@ export async function saveOffline<Name extends OperationName>(
 	if (result.ok) return true;
 	Alert.alert(
 		"Couldn't save this change",
-		result.reason === "no_partition" ? "Sign in again to keep working." : FULL_MESSAGE,
+		result.reason === "no_partition"
+			? "Sign in again to keep working."
+			: FULL_MESSAGE,
 	);
 	return false;
 }
@@ -42,7 +48,10 @@ export function useRequireOnline() {
 	return useCallback(
 		(what: string) => {
 			if (online) return;
-			Alert.alert("Needs a connection", `${what} needs a connection. Try again when you have signal.`);
+			Alert.alert(
+				"Needs a connection",
+				`${what} needs a connection. Try again when you have signal.`,
+			);
 			throw new OfflineBlockedError(what);
 		},
 		[online],
@@ -58,7 +67,10 @@ export function useOnlineAction() {
 				action();
 				return;
 			}
-			Alert.alert("Needs a connection", `${what} needs a connection. Try again when you have signal.`);
+			Alert.alert(
+				"Needs a connection",
+				`${what} needs a connection. Try again when you have signal.`,
+			);
 		},
 		[online],
 	);

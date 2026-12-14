@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg } from "./test.helpers";
+import { describe, expect, it } from "vitest";
 import { __testUtils } from "./automationExecutor";
+import { createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("resolveMemberUserIds admin-role normalization", () => {
 	it("resolves admins stored as 'org:admin' or bare 'admin', excludes members", async () => {
@@ -46,14 +46,16 @@ describe("resolveMemberUserIds admin-role normalization", () => {
 		});
 
 		const adminIds = await t.run((ctx) =>
-			__testUtils.resolveMemberUserIds(ctx, orgId, true)
+			__testUtils.resolveMemberUserIds(ctx, orgId, true),
 		);
 		expect([...adminIds].sort()).toEqual([ownerId, legacyAdminId].sort());
 		expect(adminIds).not.toContain(memberId);
 
 		const allIds = await t.run((ctx) =>
-			__testUtils.resolveMemberUserIds(ctx, orgId, false)
+			__testUtils.resolveMemberUserIds(ctx, orgId, false),
 		);
-		expect([...allIds].sort()).toEqual([ownerId, legacyAdminId, memberId].sort());
+		expect([...allIds].sort()).toEqual(
+			[ownerId, legacyAdminId, memberId].sort(),
+		);
 	});
 });

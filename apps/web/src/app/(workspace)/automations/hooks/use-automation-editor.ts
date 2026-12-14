@@ -1,55 +1,64 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQueries, useQuery, type RequestForQueries } from "convex/react";
-import { useRouter } from "next/navigation";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	type RequestForQueries,
+	useMutation,
+	useQueries,
+	useQuery,
+} from "convex/react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import type { LifecycleStatus } from "../lib/automation-display";
+import { isDuplicableStep } from "../lib/duplicable";
+import { definitionSignature } from "../lib/editor-signature";
 import {
-	getRequiredCreateFields,
-	getStatusOptions,
-	triggerScopeObjectType,
-	type AutomationAction,
-	type AutomationTrigger,
-	type ConditionNodeConfig,
-	type FormulaResource,
-	type TriggerConfig,
-	type TriggerType,
-	type WorkflowNode,
-} from "../lib/node-types";
-import {
-	TRIGGER_NODE_ID,
-	TRIGGER_PLACEHOLDER_ID,
 	automationToReactFlow,
+	type EditorNode,
 	isGhostId,
 	isMergeId,
 	isTerminalId,
 	MERGE_PREFIX,
-	serializeEditorNodes,
-	type EditorNode,
 	type PlaceholderEntry,
+	serializeEditorNodes,
+	TRIGGER_NODE_ID,
+	TRIGGER_PLACEHOLDER_ID,
 } from "../lib/flow-adapter";
-import { collectLoopBody, collectSubtree, findParent } from "../lib/graph-utils";
 import {
+	collectLoopBody,
+	collectSubtree,
+	findParent,
+} from "../lib/graph-utils";
+import {
+	type DbWorkflowNode,
 	legacyNodeToV2,
 	legacyTriggerToDraft,
-	type DbWorkflowNode,
 } from "../lib/legacy-load";
 import {
-	getValidationToastMessage,
-	getValidationWarningMessage,
-	validateWorkflowForSave,
-} from "../lib/validation";
-import { isDuplicableStep } from "../lib/duplicable";
-import { definitionSignature } from "../lib/editor-signature";
+	type AutomationAction,
+	type AutomationTrigger,
+	type ConditionNodeConfig,
+	type FormulaResource,
+	getRequiredCreateFields,
+	getStatusOptions,
+	type TriggerConfig,
+	type TriggerType,
+	triggerScopeObjectType,
+	type WorkflowNode,
+} from "../lib/node-types";
 import {
 	computeLiveTraversalStatuses,
 	computeNodeResults,
 	computeNodeStatuses,
 } from "../lib/run-status";
+import {
+	getValidationToastMessage,
+	getValidationWarningMessage,
+	validateWorkflowForSave,
+} from "../lib/validation";
 import { getScopeObjectType } from "../lib/variables";
 
 /** A record the test/manual runner can target. */
@@ -82,7 +91,7 @@ function generateId(): string {
 
 function buildTriggerFromType(
 	triggerType: string,
-	currentTrigger: TriggerConfig | null
+	currentTrigger: TriggerConfig | null,
 ): TriggerConfig {
 	const objectType = triggerScopeObjectType(currentTrigger) ?? "quote";
 	const nextType = triggerType as TriggerType;
@@ -184,7 +193,7 @@ function buildAction(actionType?: string): AutomationAction {
 function buildActionNode(
 	id: string,
 	downstreamId?: string,
-	actionType?: string
+	actionType?: string,
 ): WorkflowNode {
 	return {
 		id,
@@ -197,7 +206,7 @@ function buildActionNode(
 function buildFetchNode(
 	id: string,
 	trigger: TriggerConfig,
-	downstreamId?: string
+	downstreamId?: string,
 ): WorkflowNode {
 	return {
 		id,
@@ -354,7 +363,10 @@ export function toSavableNodes(nodes: WorkflowNode[]) {
 }
 
 /** `runId` is a past execution to paint on the canvas (the editor's `run` param). */
-export function useAutomationEditor(automationId: string | null, runId: string | null = null) {
+export function useAutomationEditor(
+	automationId: string | null,
+	runId: string | null = null,
+) {
 	const router = useRouter();
 	const toast = useToast();
 
@@ -365,7 +377,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	// navigating between automations without a remount). Render-time prev-prop
 	// guard so the unchanged-prop path is a no-op.
 	const [prevAutomationId, setPrevAutomationId] = useState<string | null>(
-		automationId
+		automationId,
 	);
 	if (automationId !== prevAutomationId) {
 		setPrevAutomationId(automationId);
@@ -375,9 +387,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 
 	const existingAutomation = useQuery(
 		api.automations.get,
-		effectiveId
-			? { id: effectiveId as Id<"workflowAutomations"> }
-			: "skip"
+		effectiveId ? { id: effectiveId as Id<"workflowAutomations"> } : "skip",
 	);
 	const createAutomation = useMutation(api.automations.create);
 	const updateAutomation = useMutation(api.automations.update);
@@ -394,7 +404,9 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	const [isPublishing, setIsPublishing] = useState(false);
 	const [isStartingTest, setIsStartingTest] = useState(false);
 	const [activeExecutionId, setActiveExecutionId] =
-		useState<Id<"workflowExecutions"> | null>(runId as Id<"workflowExecutions"> | null);
+		useState<Id<"workflowExecutions"> | null>(
+			runId as Id<"workflowExecutions"> | null,
+		);
 	const [prevRunId, setPrevRunId] = useState(runId);
 	if (runId !== prevRunId) {
 		setPrevRunId(runId);
@@ -412,7 +424,10 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	// Snapshots live in a ref (no re-render per push); stack sizes are
 	// mirrored into state on every change so canUndo/canRedo stay fresh
 	// without reading the ref during render.
-	const historyRef = useRef<{ past: EditorSnapshot[]; future: EditorSnapshot[] }>({
+	const historyRef = useRef<{
+		past: EditorSnapshot[];
+		future: EditorSnapshot[];
+	}>({
 		past: [],
 		future: [],
 	});
@@ -435,10 +450,10 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 		setName(existingAutomation.name);
 		setDescription(existingAutomation.description || "");
 		setTrigger(
-			legacyTriggerToDraft(existingAutomation.trigger as AutomationTrigger)
+			legacyTriggerToDraft(existingAutomation.trigger as AutomationTrigger),
 		);
 		setNodes(
-			(existingAutomation.nodes as DbWorkflowNode[]).map(legacyNodeToV2)
+			(existingAutomation.nodes as DbWorkflowNode[]).map(legacyNodeToV2),
 		);
 		const loadedFormulas =
 			(existingAutomation.formulas as FormulaResource[] | undefined) ?? [];
@@ -447,8 +462,8 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			definitionSignature(
 				legacyTriggerToDraft(existingAutomation.trigger as AutomationTrigger),
 				(existingAutomation.nodes as DbWorkflowNode[]).map(legacyNodeToV2),
-				loadedFormulas
-			)
+				loadedFormulas,
+			),
 		);
 	}
 
@@ -516,7 +531,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 				future: history.future.length,
 			});
 		},
-		[clearUndoState]
+		[clearUndoState],
 	);
 
 	const handleUndo = useCallback(() => {
@@ -535,7 +550,10 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 		applySnapshot(next);
 	}, [applySnapshot]);
 
-	const rawFlow = useMemo(() => automationToReactFlow(trigger, nodes), [nodes, trigger]);
+	const rawFlow = useMemo(
+		() => automationToReactFlow(trigger, nodes),
+		[nodes, trigger],
+	);
 
 	const handleInsertNode = useCallback(
 		(edgeId: string, nodeType: string, actionType?: string) => {
@@ -570,7 +588,9 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 
 			const newId = generateId();
 			const downstreamId =
-				nodeType === "end" || nodeType === "next_item" ? undefined : realTargetId;
+				nodeType === "end" || nodeType === "next_item"
+					? undefined
+					: realTargetId;
 
 			let newNodes: EditorNode[];
 			switch (nodeType) {
@@ -642,7 +662,10 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			setNodes((prev) => {
 				const updated = [...prev, ...newNodes];
 				return updated.map((node) => {
-					if (sourceId === TRIGGER_NODE_ID || sourceId === TRIGGER_PLACEHOLDER_ID) {
+					if (
+						sourceId === TRIGGER_NODE_ID ||
+						sourceId === TRIGGER_PLACEHOLDER_ID
+					) {
 						return node;
 					}
 					if (node.id !== pointerOwnerId) {
@@ -663,7 +686,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 
 			return newId;
 		},
-		[clearUndoState, pushHistory, rawFlow.edges, trigger]
+		[clearUndoState, pushHistory, rawFlow.edges, trigger],
 	);
 
 	const handleSelectStepType = useCallback(
@@ -692,7 +715,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 							condNode.mergeNodeId = downstreamId;
 							extraNodes.push(
 								{ id: yesPlaceholderId, type: "placeholder" },
-								{ id: noPlaceholderId, type: "placeholder" }
+								{ id: noPlaceholderId, type: "placeholder" },
 							);
 							return condNode;
 						}
@@ -726,7 +749,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 				return [...mapped, ...extraNodes];
 			});
 		},
-		[clearUndoState, pushHistory, trigger]
+		[clearUndoState, pushHistory, trigger],
 	);
 
 	const handleNodeChange = useCallback(
@@ -738,10 +761,10 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 				prev.map((node) => {
 					if (node.id !== nodeId || node.type === "placeholder") return node;
 					return { ...node, ...updates };
-				})
+				}),
 			);
 		},
-		[clearUndoState, pushHistory]
+		[clearUndoState, pushHistory],
 	);
 
 	const handleTriggerChange = useCallback(
@@ -750,16 +773,18 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			pushHistory("trigger");
 			setTrigger(nextTrigger);
 		},
-		[clearUndoState, pushHistory]
+		[clearUndoState, pushHistory],
 	);
 
 	const handleTriggerTypeSelect = useCallback(
 		(triggerType: string) => {
 			clearUndoState();
 			pushHistory();
-			setTrigger((currentTrigger) => buildTriggerFromType(triggerType, currentTrigger));
+			setTrigger((currentTrigger) =>
+				buildTriggerFromType(triggerType, currentTrigger),
+			);
 		},
-		[clearUndoState, pushHistory]
+		[clearUndoState, pushHistory],
 	);
 
 	const showUndoToast = useCallback(() => {
@@ -800,10 +825,12 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 					const remaining = prev.filter((node) => !subtreeIds.has(node.id));
 					return remaining.map((node) => {
 						if (node.id !== parentId) return node;
-						if (branch === "else") return { ...node, elseNodeId: continuationId };
+						if (branch === "else")
+							return { ...node, elseNodeId: continuationId };
 						if (branch === "body")
 							return { ...node, bodyStartNodeId: continuationId };
-						if (branch === "merge") return { ...node, mergeNodeId: continuationId };
+						if (branch === "merge")
+							return { ...node, mergeNodeId: continuationId };
 						return { ...node, nextNodeId: continuationId };
 					});
 				});
@@ -824,9 +851,12 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 					const remaining = prev.filter((node) => !bodyIds.has(node.id));
 					return remaining.map((node) => {
 						if (node.id !== parentId) return node;
-						if (branch === "else") return { ...node, elseNodeId: afterLastChildId };
-						if (branch === "body") return { ...node, bodyStartNodeId: afterLastChildId };
-						if (branch === "merge") return { ...node, mergeNodeId: afterLastChildId };
+						if (branch === "else")
+							return { ...node, elseNodeId: afterLastChildId };
+						if (branch === "body")
+							return { ...node, bodyStartNodeId: afterLastChildId };
+						if (branch === "merge")
+							return { ...node, mergeNodeId: afterLastChildId };
 						return { ...node, nextNodeId: afterLastChildId };
 					});
 				});
@@ -845,7 +875,8 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 				return remaining.map((node) => {
 					if (node.id !== parentId) return node;
 					if (branch === "else") return { ...node, elseNodeId: childNodeId };
-					if (branch === "body") return { ...node, bodyStartNodeId: childNodeId };
+					if (branch === "body")
+						return { ...node, bodyStartNodeId: childNodeId };
 					if (branch === "merge") return { ...node, mergeNodeId: childNodeId };
 					return { ...node, nextNodeId: childNodeId };
 				});
@@ -856,7 +887,8 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 					? "Fetch"
 					: nodeToDelete.type === "placeholder"
 						? "Step"
-						: nodeToDelete.type.charAt(0).toUpperCase() + nodeToDelete.type.slice(1);
+						: nodeToDelete.type.charAt(0).toUpperCase() +
+							nodeToDelete.type.slice(1);
 
 			setUndoBanner({
 				title: `${label} deleted`,
@@ -865,7 +897,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			showUndoToast();
 			return true;
 		},
-		[nodes, pushHistory, showUndoToast]
+		[nodes, pushHistory, showUndoToast],
 	);
 
 	/**
@@ -888,12 +920,14 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			};
 			setNodes((prev) =>
 				prev.flatMap((node) =>
-					node.id === nodeId ? [{ ...node, nextNodeId: copy.id }, copy] : [node]
-				)
+					node.id === nodeId
+						? [{ ...node, nextNodeId: copy.id }, copy]
+						: [node],
+				),
 			);
 			return copy.id;
 		},
-		[nodes, pushHistory]
+		[nodes, pushHistory],
 	);
 
 	const handleDeleteTrigger = useCallback(() => {
@@ -937,11 +971,11 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	// single source of truth; the RF arrays above are render-only derivations.
 	const serialized = useMemo(
 		() => ({ trigger, nodes: serializeEditorNodes(nodes) }),
-		[trigger, nodes]
+		[trigger, nodes],
 	);
 	const workingSignature = useMemo(
 		() => definitionSignature(serialized.trigger, serialized.nodes, formulas),
-		[serialized, formulas]
+		[serialized, formulas],
 	);
 
 	// Lifecycle + publish state derived from the loaded row and the working copy.
@@ -961,14 +995,14 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	const publishedSignature = existingAutomation?.publishedSnapshot
 		? definitionSignature(
 				legacyTriggerToDraft(
-					existingAutomation.publishedSnapshot.trigger as AutomationTrigger
+					existingAutomation.publishedSnapshot.trigger as AutomationTrigger,
 				),
 				(existingAutomation.publishedSnapshot.nodes as DbWorkflowNode[]).map(
-					legacyNodeToV2
+					legacyNodeToV2,
 				),
 				(existingAutomation.publishedSnapshot.formulas as
 					| FormulaResource[]
-					| undefined) ?? []
+					| undefined) ?? [],
 			)
 		: null;
 	const needsPublish =
@@ -1002,12 +1036,12 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	const nodeResults = useMemo(() => computeNodeResults(execution), [execution]);
 	const runStatuses = useMemo(
 		() => computeNodeStatuses(execution),
-		[execution]
+		[execution],
 	);
 	// Iteration-scoped variant for the edge-flow animation (see run-status.ts).
 	const liveTraversalStatuses = useMemo(
 		() => computeLiveTraversalStatuses(execution),
-		[execution]
+		[execution],
 	);
 	const isRunning = execution?.status === "running";
 
@@ -1019,7 +1053,8 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 		!!execution &&
 		!!existingAutomation &&
 		(execution.snapshotVersion !== undefined
-			? execution.snapshotVersion !== existingAutomation.publishedSnapshot?.version ||
+			? execution.snapshotVersion !==
+					existingAutomation.publishedSnapshot?.version ||
 				publishedSignature !== workingSignature
 			: existingAutomation.updatedAt > execution.triggeredAt || isDirty);
 
@@ -1028,16 +1063,23 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 	useEffect(() => {
 		if (!runId || (activeExecutionId === runId && !pastRunMissing)) return;
 		if (pastRunMissing) {
-			toast.error("Run not available", "That run couldn't be found for this automation.");
+			toast.error(
+				"Run not available",
+				"That run couldn't be found for this automation.",
+			);
 		}
-		router.replace(effectiveId ? `/automations/editor?id=${effectiveId}` : "/automations/editor");
+		router.replace(
+			effectiveId
+				? `/automations/editor?id=${effectiveId}`
+				: "/automations/editor",
+		);
 	}, [runId, activeExecutionId, pastRunMissing, effectiveId, router, toast]);
 
 	const clearRun = useCallback(() => setActiveExecutionId(null), []);
 	const sampleScopeObjectType = triggerScopeObjectType(trigger);
 	const sampleRecords = useQuery(
 		api.automationExecutor.getSampleRecords,
-		sampleScopeObjectType ? { objectType: sampleScopeObjectType } : "skip"
+		sampleScopeObjectType ? { objectType: sampleScopeObjectType } : "skip",
 	);
 
 	/**
@@ -1049,7 +1091,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 		if (!validation.valid) {
 			toast.error(
 				"Validation Error",
-				getValidationToastMessage(validation) || "Please review your workflow."
+				getValidationToastMessage(validation) || "Please review your workflow.",
 			);
 			return null;
 		}
@@ -1118,7 +1160,10 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			if (id) toast.success("Saved", "Your changes have been saved");
 		} catch (error) {
 			console.error("Failed to save automation:", error);
-			toast.error("Save Failed", "Failed to save automation. Please try again.");
+			toast.error(
+				"Save Failed",
+				"Failed to save automation. Please try again.",
+			);
 		} finally {
 			setIsSaving(false);
 		}
@@ -1137,8 +1182,8 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 				"Publish Failed",
 				convexErrorMessage(
 					error,
-					"Could not publish. Review your workflow and try again."
-				)
+					"Could not publish. Review your workflow and try again.",
+				),
 			);
 		} finally {
 			setIsPublishing(false);
@@ -1160,13 +1205,13 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 				console.error("Failed to start test run:", error);
 				toast.error(
 					"Test Failed to Start",
-					convexErrorMessage(error, "Please try again.")
+					convexErrorMessage(error, "Please try again."),
 				);
 			} finally {
 				setIsStartingTest(false);
 			}
 		},
-		[persistWorkingCopy, startTestRun, toast]
+		[persistWorkingCopy, startTestRun, toast],
 	);
 
 	const handleCancelTest = useCallback(async () => {
@@ -1177,7 +1222,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			console.error("Failed to cancel test run:", error);
 			toast.error(
 				"Stop Failed",
-				convexErrorMessage(error, "Could not stop the test run.")
+				convexErrorMessage(error, "Could not stop the test run."),
 			);
 		}
 	}, [activeExecutionId, cancelTestRun, toast]);
@@ -1188,7 +1233,7 @@ export function useAutomationEditor(automationId: string | null, runId: string |
 			pushHistory("formulas");
 			setFormulas(next);
 		},
-		[clearUndoState, pushHistory]
+		[clearUndoState, pushHistory],
 	);
 
 	return {

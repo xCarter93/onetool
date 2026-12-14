@@ -1,8 +1,8 @@
+import { ConvexError } from "convex/values";
+import { router } from "expo-router";
+import { ShieldOff, TriangleAlert } from "lucide-react-native";
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import { router } from "expo-router";
-import { ConvexError } from "convex/values";
-import { ShieldOff, TriangleAlert } from "lucide-react-native";
 import { EmptyPanel, GUTTER } from "@/components/canvas";
 import { Button } from "@/components/ui/button";
 
@@ -13,7 +13,13 @@ export function isForbidden(error: unknown): boolean {
 	);
 }
 
-function ScreenError({ forbidden, onRetry }: { forbidden: boolean; onRetry: () => void }) {
+function ScreenError({
+	forbidden,
+	onRetry,
+}: {
+	forbidden: boolean;
+	onRetry: () => void;
+}) {
 	return (
 		<View style={styles.wrap}>
 			<EmptyPanel

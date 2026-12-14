@@ -1,11 +1,11 @@
 import {
-	Shield,
-	Lock,
+	AlertCircle,
 	Database,
 	Eye,
 	FileCheck,
+	Lock,
+	Shield,
 	Users,
-	AlertCircle,
 } from "lucide-react";
 import { LegalPageLayout } from "../components/legal-page-layout";
 
@@ -16,10 +16,10 @@ export default function DataSecurityPage() {
 				<section>
 					<p className="text-muted-foreground leading-relaxed mb-8">
 						This page describes how OneTool actually protects your data: the
-						security measures built into the application, and the
-						infrastructure providers we rely on. We believe in describing our
-						security honestly — what we do ourselves, what our providers do,
-						and where responsibility sits with you.
+						security measures built into the application, and the infrastructure
+						providers we rely on. We believe in describing our security honestly
+						— what we do ourselves, what our providers do, and where
+						responsibility sits with you.
 					</p>
 				</section>
 
@@ -44,8 +44,8 @@ export default function DataSecurityPage() {
 								</li>
 								<li>
 									<strong>Convex</strong> provides our database and file
-									storage, with encryption at rest and automated backups
-									managed by Convex.
+									storage, with encryption at rest and automated backups managed
+									by Convex.
 								</li>
 								<li>
 									<strong>Clerk</strong> handles authentication — OneTool never
@@ -81,9 +81,9 @@ export default function DataSecurityPage() {
 									or mobile device and OneTool is encrypted with HTTPS/TLS.
 								</li>
 								<li>
-									<strong>At Rest:</strong> Data stored in our database and
-									file storage is encrypted at rest by Convex, our
-									infrastructure provider.
+									<strong>At Rest:</strong> Data stored in our database and file
+									storage is encrypted at rest by Convex, our infrastructure
+									provider.
 								</li>
 								<li>
 									<strong>Payment Data:</strong> Card and bank details are
@@ -92,9 +92,9 @@ export default function DataSecurityPage() {
 									payout accounts.
 								</li>
 								<li>
-									<strong>Portal Verification Codes:</strong> The one-time
-									codes used for client portal sign-in are stored only as
-									salted hashes, never in plain text.
+									<strong>Portal Verification Codes:</strong> The one-time codes
+									used for client portal sign-in are stored only as salted
+									hashes, never in plain text.
 								</li>
 							</ul>
 						</div>
@@ -134,10 +134,10 @@ export default function DataSecurityPage() {
 									stolen token alone is not enough to keep a session alive.
 								</li>
 								<li>
-									<strong>Rate Limiting:</strong> Sensitive operations —
-									portal sign-in codes, quote approvals, payment initiation,
-									and public form submissions — are rate limited to slow abuse
-									and brute-force attempts.
+									<strong>Rate Limiting:</strong> Sensitive operations — portal
+									sign-in codes, quote approvals, payment initiation, and public
+									form submissions — are rate limited to slow abuse and
+									brute-force attempts.
 								</li>
 							</ul>
 						</div>
@@ -163,20 +163,19 @@ export default function DataSecurityPage() {
 									<strong>Deletion:</strong> When you delete your organization
 									or account, an automated cascade permanently removes your
 									organization&apos;s records — clients, contacts, quotes,
-									invoices, emails, documents — and deletes the underlying
-									files (attachments, PDFs, signatures) from storage.
+									invoices, emails, documents — and deletes the underlying files
+									(attachments, PDFs, signatures) from storage.
 								</li>
 								<li>
 									<strong>Orphan Sweep:</strong> A daily automated job checks
-									for and removes any data left behind by incomplete
-									deletions.
+									for and removes any data left behind by incomplete deletions.
 								</li>
 								<li>
 									<strong>Provider Data:</strong> Data already held by our
 									service providers (for example Stripe transaction records or
 									signed documents in BoldSign) is retained under their
-									policies; contact us if you need help requesting deletion
-									from a provider.
+									policies; contact us if you need help requesting deletion from
+									a provider.
 								</li>
 							</ul>
 						</div>
@@ -207,9 +206,9 @@ export default function DataSecurityPage() {
 									authenticated organization context are rejected.
 								</li>
 								<li>
-									<strong>Operational Access:</strong> Access to production
-									data is limited to what is necessary to operate the Service
-									and provide support.
+									<strong>Operational Access:</strong> Access to production data
+									is limited to what is necessary to operate the Service and
+									provide support.
 								</li>
 							</ul>
 						</div>
@@ -229,8 +228,7 @@ export default function DataSecurityPage() {
 								<li>
 									<strong>Webhook Verification:</strong> Every inbound webhook
 									(Clerk, Stripe, Resend, BoldSign) is cryptographically
-									verified before processing; unverified requests are
-									rejected.
+									verified before processing; unverified requests are rejected.
 								</li>
 								<li>
 									<strong>Content Sanitization:</strong> Inbound email HTML is
@@ -239,9 +237,9 @@ export default function DataSecurityPage() {
 								</li>
 								<li>
 									<strong>Signature Audit Trail:</strong> Quote approvals are
-									recorded append-only with the signed content snapshot,
-									signer identity, IP address, and timestamp, so approval
-									records cannot be silently altered.
+									recorded append-only with the signed content snapshot, signer
+									identity, IP address, and timestamp, so approval records
+									cannot be silently altered.
 								</li>
 								<li>
 									<strong>Dependency Updates:</strong> We keep dependencies
@@ -291,8 +289,8 @@ export default function DataSecurityPage() {
 							not disrupt the Service.
 						</li>
 						<li>
-							We will not pursue legal action against researchers acting in
-							good faith within these guidelines.
+							We will not pursue legal action against researchers acting in good
+							faith within these guidelines.
 						</li>
 						<li>
 							We will acknowledge your report, prioritize a fix based on
@@ -343,8 +341,8 @@ export default function DataSecurityPage() {
 						Questions or Concerns?
 					</h2>
 					<p className="text-muted-foreground leading-relaxed mb-4">
-						If you have questions about our security practices or want to
-						report a security concern:
+						If you have questions about our security practices or want to report
+						a security concern:
 					</p>
 					<div className="bg-card border border-border rounded-[8px] p-4 text-muted-foreground">
 						<p className="font-semibold text-foreground mb-2">OneTool</p>

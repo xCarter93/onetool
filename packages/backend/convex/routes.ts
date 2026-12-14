@@ -1,19 +1,19 @@
-import { ConvexError, v, type Infer } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { ActivityHelpers } from "./lib/activities";
+import { requireFeature } from "./lib/entitlements";
 import {
 	optionalUserQuery,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
-import { ActivityHelpers } from "./lib/activities";
 import { getMembership } from "./lib/memberships";
-import { requireFeature } from "./lib/entitlements";
-import { emptyListResult } from "./lib/queries";
 import { withReceipt } from "./lib/mutationReceipts";
 import {
 	filterActiveScheduledItems,
 	isSuppressedRecurringProject,
 } from "./lib/projectSchedule";
+import { emptyListResult } from "./lib/queries";
 
 /**
  * Planned multi-stop routes (Routing page).
@@ -37,7 +37,7 @@ const startValidator = v.object({
 const stopStatusValidator = v.union(
 	v.literal("pending"),
 	v.literal("visited"),
-	v.literal("skipped")
+	v.literal("skipped"),
 );
 
 // Stable stop identity for a queued offline replay after a reorder shifts
@@ -97,7 +97,7 @@ function assertValidCoordinate(latitude: number, longitude: number): void {
 
 async function assertValidStops(
 	ctx: UserMutationCtx,
-	stops: RouteStop[]
+	stops: RouteStop[],
 ): Promise<void> {
 	if (stops.length > MAX_STOPS) {
 		throw new Error(`A route can have at most ${MAX_STOPS} stops`);
@@ -121,7 +121,7 @@ async function requirePremium(ctx: UserMutationCtx): Promise<void> {
 /** A route may only be assigned to a member of the calling org. */
 async function assertAssigneeMember(
 	ctx: UserMutationCtx,
-	assigneeUserId: Id<"users"> | undefined
+	assigneeUserId: Id<"users"> | undefined,
 ): Promise<void> {
 	if (!assigneeUserId) return;
 	if (!(await getMembership(ctx, assigneeUserId, ctx.orgId))) {
@@ -280,7 +280,10 @@ export const remove = userMutation({
 	},
 });
 
-function stopRefMatches(stop: RouteStop, ref: Infer<typeof stopRefValidator>): boolean {
+function stopRefMatches(
+	stop: RouteStop,
+	ref: Infer<typeof stopRefValidator>,
+): boolean {
 	return (
 		(stop.propertyId ?? null) === (ref.propertyId ?? null) &&
 		(stop.taskId ?? null) === (ref.taskId ?? null) &&
@@ -313,42 +316,50 @@ export const setStopStatus = userMutation({
 		await requirePremium(ctx);
 		await ctx.requireLevel("clients", "view");
 
-		return withReceipt(ctx, args.idempotencyKey, "routes.setStopStatus", args, async () => {
-			const route = await ctx.orgEntity("routes", args.routeId);
-			if (route.kind !== "daily") {
-				throw new Error("Only daily routes track stop completion");
-			}
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"routes.setStopStatus",
+			args,
+			async () => {
+				const route = await ctx.orgEntity("routes", args.routeId);
+				if (route.kind !== "daily") {
+					throw new Error("Only daily routes track stop completion");
+				}
 
-			// Legacy plain-Error path stays for callers that send neither field (Routes screen renders e.message).
-			const usesOfflineContract =
-				args.idempotencyKey !== undefined || args.stopRef !== undefined;
+				// Legacy plain-Error path stays for callers that send neither field (Routes screen renders e.message).
+				const usesOfflineContract =
+					args.idempotencyKey !== undefined || args.stopRef !== undefined;
 
-			let targetOrder = args.order;
-			if (args.stopRef !== undefined) {
-				const matches = route.stops.filter((s) => stopRefMatches(s, args.stopRef!));
-				const target =
-					matches.length === 1
-						? matches[0]
-						: matches.find((s) => s.order === args.order);
-				if (!target) return stopNotFound();
-				targetOrder = target.order;
-			} else if (!route.stops.some((s) => s.order === args.order)) {
-				if (usesOfflineContract) return stopNotFound();
-				throw new Error("Stop not found");
-			}
+				let targetOrder = args.order;
+				if (args.stopRef !== undefined) {
+					const matches = route.stops.filter((s) =>
+						stopRefMatches(s, args.stopRef!),
+					);
+					const target =
+						matches.length === 1
+							? matches[0]
+							: matches.find((s) => s.order === args.order);
+					if (!target) return stopNotFound();
+					targetOrder = target.order;
+				} else if (!route.stops.some((s) => s.order === args.order)) {
+					if (usesOfflineContract) return stopNotFound();
+					throw new Error("Stop not found");
+				}
 
-			const stops = route.stops.map((s) =>
-				s.order === targetOrder
-					? {
-							...s,
-							status: args.status,
-							visitedAt: args.status === "visited" ? Date.now() : undefined,
-						}
-					: s
-			);
+				const stops = route.stops.map((s) =>
+					s.order === targetOrder
+						? {
+								...s,
+								status: args.status,
+								visitedAt: args.status === "visited" ? Date.now() : undefined,
+							}
+						: s,
+				);
 
-			await ctx.db.patch(route._id, { stops });
-		});
+				await ctx.db.patch(route._id, { stops });
+			},
+		);
 	},
 });
 
@@ -367,30 +378,36 @@ export const startRoute = userMutation({
 		await requirePremium(ctx);
 		await ctx.requireLevel("clients", "view");
 
-		return withReceipt(ctx, args.idempotencyKey, "routes.startRoute", args, async () => {
-			const route = await ctx.orgEntity("routes", args.routeId);
-			if (route.kind !== "daily") {
-				throw new Error("Only daily routes track completion");
-			}
-
-			if (route.completedAt !== undefined) {
-				if (args.ifNotCompleted) {
-					throw new ConvexError({
-						code: "CONFLICT",
-						reason: "ROUTE_ALREADY_COMPLETED",
-						message: "This route was already completed.",
-					});
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"routes.startRoute",
+			args,
+			async () => {
+				const route = await ctx.orgEntity("routes", args.routeId);
+				if (route.kind !== "daily") {
+					throw new Error("Only daily routes track completion");
 				}
-				// Restart: clear completion and begin a fresh run.
-				await ctx.db.patch(route._id, {
-					startedAt: Date.now(),
-					completedAt: undefined,
-				});
-				return;
-			}
-			if (route.startedAt !== undefined) return; // already started
-			await ctx.db.patch(route._id, { startedAt: Date.now() });
-		});
+
+				if (route.completedAt !== undefined) {
+					if (args.ifNotCompleted) {
+						throw new ConvexError({
+							code: "CONFLICT",
+							reason: "ROUTE_ALREADY_COMPLETED",
+							message: "This route was already completed.",
+						});
+					}
+					// Restart: clear completion and begin a fresh run.
+					await ctx.db.patch(route._id, {
+						startedAt: Date.now(),
+						completedAt: undefined,
+					});
+					return;
+				}
+				if (route.startedAt !== undefined) return; // already started
+				await ctx.db.patch(route._id, { startedAt: Date.now() });
+			},
+		);
 	},
 });
 
@@ -407,21 +424,27 @@ export const completeRoute = userMutation({
 		await requirePremium(ctx);
 		await ctx.requireLevel("clients", "view");
 
-		return withReceipt(ctx, args.idempotencyKey, "routes.completeRoute", args, async () => {
-			const route = await ctx.orgEntity("routes", args.routeId);
-			if (route.kind !== "daily") {
-				throw new Error("Only daily routes track completion");
-			}
-			if (route.completedAt !== undefined) return; // already completed
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"routes.completeRoute",
+			args,
+			async () => {
+				const route = await ctx.orgEntity("routes", args.routeId);
+				if (route.kind !== "daily") {
+					throw new Error("Only daily routes track completion");
+				}
+				if (route.completedAt !== undefined) return; // already completed
 
-			const now = Date.now();
-			await ctx.db.patch(route._id, {
-				completedAt: now,
-				// Defensive: a route completed without an explicit start still gets one.
-				startedAt: route.startedAt ?? now,
-			});
-			await ActivityHelpers.routeCompleted(ctx, route);
-		});
+				const now = Date.now();
+				await ctx.db.patch(route._id, {
+					completedAt: now,
+					// Defensive: a route completed without an explicit start still gets one.
+					startedAt: route.startedAt ?? now,
+				});
+				await ActivityHelpers.routeCompleted(ctx, route);
+			},
+		);
 	},
 });
 
@@ -433,7 +456,7 @@ export const completeRoute = userMutation({
 async function findDailyRoute(
 	ctx: UserMutationCtx,
 	date: number,
-	assigneeUserId: Id<"users"> | undefined
+	assigneeUserId: Id<"users"> | undefined,
 ): Promise<Doc<"routes"> | null> {
 	const sameDay = await ctx.db
 		.query("routes")
@@ -441,7 +464,7 @@ async function findDailyRoute(
 		.collect();
 	return (
 		sameDay.find(
-			(r) => r.kind === "daily" && r.assigneeUserId === assigneeUserId
+			(r) => r.kind === "daily" && r.assigneeUserId === assigneeUserId,
 		) ?? null
 	);
 }
@@ -453,14 +476,14 @@ async function findDailyRoute(
 async function resolveSeedProperty(
 	ctx: UserMutationCtx,
 	propertyId: Id<"clientProperties"> | undefined,
-	clientId: Id<"clients"> | undefined
+	clientId: Id<"clients"> | undefined,
 ): Promise<Doc<"clientProperties"> | null> {
 	let property = propertyId ? await ctx.db.get(propertyId) : null;
 	if (!property && clientId) {
 		property = await ctx.db
 			.query("clientProperties")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", clientId).eq("isPrimary", true)
+				q.eq("clientId", clientId).eq("isPrimary", true),
 			)
 			.first();
 	}
@@ -473,7 +496,7 @@ async function buildOrgStart(ctx: UserMutationCtx): Promise<RouteStart> {
 	const org = await ctx.db.get(ctx.orgId);
 	if (!org || org.latitude == null || org.longitude == null) {
 		throw new Error(
-			"Add your organization's address (in Settings) before building a route"
+			"Add your organization's address (in Settings) before building a route",
 		);
 	}
 	return {
@@ -497,7 +520,7 @@ export const seedFromSchedule = userMutation({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		routeId: Id<"routes">;
 		stopCount: number;
@@ -512,22 +535,22 @@ export const seedFromSchedule = userMutation({
 		const tasks = await ctx.db
 			.query("tasks")
 			.withIndex("by_date", (q) =>
-				q.eq("orgId", ctx.orgId).eq("date", args.date)
+				q.eq("orgId", ctx.orgId).eq("date", args.date),
 			)
 			.collect();
 		const activeTasks = await filterActiveScheduledItems(ctx, tasks);
 		const candidateTasks = activeTasks
 			.filter((t) => t.status !== "cancelled")
 			.filter(
-				(t) => !args.assigneeUserId || t.assigneeUserId === args.assigneeUserId
+				(t) => !args.assigneeUserId || t.assigneeUserId === args.assigneeUserId,
 			)
 			.sort((a, b) =>
-				(a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99")
+				(a.startTime ?? "99:99").localeCompare(b.startTime ?? "99:99"),
 			);
 
 		// A same-day task supersedes its project's own stop.
 		const taskProjectIds = new Set(
-			candidateTasks.flatMap((t) => (t.projectId ? [t.projectId] : []))
+			candidateTasks.flatMap((t) => (t.projectId ? [t.projectId] : [])),
 		);
 		const projects = await ctx.db
 			.query("projects")
@@ -544,7 +567,7 @@ export const seedFromSchedule = userMutation({
 				args.date <= (p.endDate ?? p.startDate) &&
 				!taskProjectIds.has(p._id) &&
 				(!args.assigneeUserId ||
-					(p.assignedUserIds ?? []).includes(args.assigneeUserId))
+					(p.assignedUserIds ?? []).includes(args.assigneeUserId)),
 		);
 
 		const seenProperties = new Set<Id<"clientProperties">>();
@@ -555,7 +578,7 @@ export const seedFromSchedule = userMutation({
 			const property = await resolveSeedProperty(
 				ctx,
 				task.propertyId,
-				task.clientId
+				task.clientId,
 			);
 			if (!property) {
 				// Internal tasks with no client aren't address-bearing — not "skipped"
@@ -582,7 +605,7 @@ export const seedFromSchedule = userMutation({
 			const property = await resolveSeedProperty(
 				ctx,
 				project.propertyId,
-				project.clientId
+				project.clientId,
 			);
 			if (!property) {
 				skippedNoAddress++;
@@ -605,7 +628,7 @@ export const seedFromSchedule = userMutation({
 			throw new ConvexError(
 				skippedNoAddress > 0
 					? "Scheduled work found, but none of its properties have a mapped address yet"
-					: "No scheduled work with mapped addresses on that day"
+					: "No scheduled work with mapped addresses on that day",
 			);
 		}
 
@@ -697,15 +720,15 @@ export const copyToDaily = userMutation({
 		}
 
 		const existingPropertyIds = new Set(
-			existing.stops.flatMap((s) => (s.propertyId ? [s.propertyId] : []))
+			existing.stops.flatMap((s) => (s.propertyId ? [s.propertyId] : [])),
 		);
 		const existingCoords = new Set(
-			existing.stops.map((s) => `${s.latitude},${s.longitude}`)
+			existing.stops.map((s) => `${s.latitude},${s.longitude}`),
 		);
 		const additions = copiedStops.filter((s) =>
 			s.propertyId
 				? !existingPropertyIds.has(s.propertyId)
-				: !existingCoords.has(`${s.latitude},${s.longitude}`)
+				: !existingCoords.has(`${s.latitude},${s.longitude}`),
 		);
 		const merged = [...existing.stops, ...additions].map((s, i) => ({
 			...s,
@@ -737,7 +760,7 @@ export const addPropertyStop = userMutation({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		routeId: Id<"routes">;
 		routeName: string;
@@ -765,7 +788,7 @@ export const addPropertyStop = userMutation({
 			property = await ctx.db
 				.query("clientProperties")
 				.withIndex("by_primary", (q) =>
-					q.eq("clientId", clientId).eq("isPrimary", true)
+					q.eq("clientId", clientId).eq("isPrimary", true),
 				)
 				.first();
 			if (!property || property.orgId !== ctx.orgId) {
@@ -777,7 +800,7 @@ export const addPropertyStop = userMutation({
 
 		if (property.latitude == null || property.longitude == null) {
 			throw new Error(
-				"This property doesn't have a mapped address yet — check its address before adding it to a route"
+				"This property doesn't have a mapped address yet — check its address before adding it to a route",
 			);
 		}
 		const label = property.propertyName ?? property.streetAddress;

@@ -1,14 +1,3 @@
-import React from "react";
-import {
-	Pressable,
-	ScrollView,
-	StyleSheet,
-	Text,
-	View,
-	type ScrollViewProps,
-	type StyleProp,
-	type ViewStyle,
-} from "react-native";
 import {
 	Building2,
 	Check,
@@ -16,14 +5,31 @@ import {
 	ClipboardCheck,
 	FileText,
 	Folder,
+	type LucideIcon,
 	Receipt,
 	Route as RouteIcon,
-	type LucideIcon,
 } from "lucide-react-native";
-import { Badge } from "@/components/ui";
+import React from "react";
+import {
+	Pressable,
+	ScrollView,
+	type ScrollViewProps,
+	type StyleProp,
+	StyleSheet,
+	Text,
+	View,
+	type ViewStyle,
+} from "react-native";
 import { NOTCH_CLEARANCE } from "@/components/frame/notch";
-import { fontFamily, frame, recordTint, type RecordKind, useTokens } from "@/lib/theme";
+import { Badge } from "@/components/ui";
 import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
+import {
+	fontFamily,
+	frame,
+	type RecordKind,
+	recordTint,
+	useTokens,
+} from "@/lib/theme";
 
 // Web workspace display components for screens inside the canvas
 // (workspace-theme.css: page header, panel, metrics, record tabs, stepper).
@@ -31,7 +37,10 @@ import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
 export const GUTTER = 16;
 
 /** Wrapper for a fixed header above a list: clears the notch, list starts 12 below. */
-export const CANVAS_HEADER = { paddingTop: NOTCH_CLEARANCE, paddingHorizontal: GUTTER } as const;
+export const CANVAS_HEADER = {
+	paddingTop: NOTCH_CLEARANCE,
+	paddingHorizontal: GUTTER,
+} as const;
 export { NOTCH_CLEARANCE };
 
 export const KIND_ICON: Record<RecordKind, LucideIcon> = {
@@ -85,12 +94,19 @@ export function PageHeader({
 		<View
 			style={[
 				styles.pageHeader,
-				hairline && { borderBottomWidth: 1, borderBottomColor: t.line, paddingBottom: 14 },
+				hairline && {
+					borderBottomWidth: 1,
+					borderBottomColor: t.line,
+					paddingBottom: 14,
+				},
 			]}
 		>
 			<View style={styles.flexShrink}>
 				{eyebrow ? <View style={styles.pageEyebrow}>{eyebrow}</View> : null}
-				<Text style={[styles.pageTitle, { color: t.ink }]} accessibilityRole="header">
+				<Text
+					style={[styles.pageTitle, { color: t.ink }]}
+					accessibilityRole="header"
+				>
 					{title}
 				</Text>
 				{subtitle ? (
@@ -121,7 +137,10 @@ export function SectionLabel({
 	const t = useTokens();
 	return (
 		<View style={styles.sectionLabel}>
-			<Text style={[styles.sectionLabelText, { color: t.sub }]} accessibilityRole="header">
+			<Text
+				style={[styles.sectionLabelText, { color: t.sub }]}
+				accessibilityRole="header"
+			>
 				{title}
 			</Text>
 			{action ? (
@@ -148,12 +167,22 @@ export function Panel({
 	const t = useTokens();
 	const rows = React.Children.toArray(children).filter(Boolean);
 	return (
-		<View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }, style]}>
+		<View
+			style={[
+				styles.panel,
+				{ backgroundColor: t.card, borderColor: t.line },
+				style,
+			]}
+		>
 			{header}
 			{rows.map((row, i) => (
 				<View
 					key={i}
-					style={i > 0 || header ? { borderTopWidth: 1, borderTopColor: t.lineSoft } : undefined}
+					style={
+						i > 0 || header
+							? { borderTopWidth: 1, borderTopColor: t.lineSoft }
+							: undefined
+					}
 				>
 					{row}
 				</View>
@@ -177,7 +206,11 @@ export function PanelHeader({
 	const t = useTokens();
 	return (
 		<View style={styles.panelHeader}>
-			<Text style={[styles.panelTitle, { color: t.ink }]} accessibilityRole="header" numberOfLines={1}>
+			<Text
+				style={[styles.panelTitle, { color: t.ink }]}
+				accessibilityRole="header"
+				numberOfLines={1}
+			>
 				{title}
 			</Text>
 			{action ? (
@@ -191,14 +224,25 @@ export function PanelHeader({
 	);
 }
 
-export function TypeTile({ kind, size = 32 }: { kind: RecordKind; size?: number }) {
+export function TypeTile({
+	kind,
+	size = 32,
+}: {
+	kind: RecordKind;
+	size?: number;
+}) {
 	const tint = recordTint[kind];
 	const Icon = KIND_ICON[kind];
 	return (
 		<View
 			style={[
 				styles.tile,
-				{ width: size, height: size, borderRadius: size >= 40 ? 10 : 8, backgroundColor: tint.bg },
+				{
+					width: size,
+					height: size,
+					borderRadius: size >= 40 ? 10 : 8,
+					backgroundColor: tint.bg,
+				},
 			]}
 		>
 			<Icon size={Math.round(size / 2)} color={tint.fg} strokeWidth={2} />
@@ -265,7 +309,9 @@ export function RecordRow({
 			</View>
 			{status ? <Badge status={status} label={statusLabel} /> : null}
 			{right}
-			{chevron && onPress ? <ChevronRight size={16} color={t.input} strokeWidth={2} /> : null}
+			{chevron && onPress ? (
+				<ChevronRight size={16} color={t.input} strokeWidth={2} />
+			) : null}
 		</Pressable>
 	);
 }
@@ -291,7 +337,9 @@ export function MetricStrip({
 	const t = useTokens();
 	const toneColor = { default: t.ink, danger: t.danger, success: t.success };
 	return (
-		<View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}>
+		<View
+			style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}
+		>
 			<View style={styles.metricRow}>
 				{cells.map((c, i) => (
 					<Pressable
@@ -307,13 +355,21 @@ export function MetricStrip({
 						]}
 					>
 						<View style={styles.metricLabelRow}>
-							{c.icon ? <c.icon size={13} color={t.sub} strokeWidth={2} /> : null}
-							<Text style={[styles.metricLabel, { color: t.sub }]} numberOfLines={1}>
+							{c.icon ? (
+								<c.icon size={13} color={t.sub} strokeWidth={2} />
+							) : null}
+							<Text
+								style={[styles.metricLabel, { color: t.sub }]}
+								numberOfLines={1}
+							>
 								{c.label}
 							</Text>
 						</View>
 						<Text
-							style={[styles.metricValue, { color: toneColor[c.tone ?? "default"] }]}
+							style={[
+								styles.metricValue,
+								{ color: toneColor[c.tone ?? "default"] },
+							]}
 							numberOfLines={1}
 							adjustsFontSizeToFit
 							minimumFontScale={0.7}
@@ -330,11 +386,16 @@ export function MetricStrip({
 					accessibilityRole={onFooterPress ? "button" : undefined}
 					style={({ pressed }) => [
 						styles.metricFooter,
-						{ borderTopColor: t.line, backgroundColor: pressed ? t.secondary : t.muted },
+						{
+							borderTopColor: t.line,
+							backgroundColor: pressed ? t.secondary : t.muted,
+						},
 					]}
 				>
 					<View style={styles.flexFill}>{footer}</View>
-					{onFooterPress ? <ChevronRight size={15} color={t.sub} strokeWidth={2} /> : null}
+					{onFooterPress ? (
+						<ChevronRight size={15} color={t.sub} strokeWidth={2} />
+					) : null}
 				</Pressable>
 			) : null}
 		</View>
@@ -374,7 +435,10 @@ export function UnderlineTabs<V extends string>({
 						onPress={() => onChange(tab.value)}
 						accessibilityRole="tab"
 						accessibilityState={{ selected: active }}
-						style={[styles.tab, active && { boxShadow: `inset 0 -2px 0 ${frame.indicator}` }]}
+						style={[
+							styles.tab,
+							active && { boxShadow: `inset 0 -2px 0 ${frame.indicator}` },
+						]}
 					>
 						<Text
 							style={[
@@ -389,7 +453,9 @@ export function UnderlineTabs<V extends string>({
 						</Text>
 						{tab.count !== undefined ? (
 							<View style={[styles.tabCount, { backgroundColor: t.secondary }]}>
-								<Text style={[styles.tabCountText, { color: t.sub }]}>{tab.count}</Text>
+								<Text style={[styles.tabCountText, { color: t.sub }]}>
+									{tab.count}
+								</Text>
 							</View>
 						) : null}
 					</Pressable>
@@ -421,17 +487,26 @@ export function AttributeRow({
 			onPress={onPress}
 			disabled={!onPress}
 			accessibilityRole={onPress ? "button" : undefined}
-			style={({ pressed }) => [styles.attr, pressed && { backgroundColor: t.muted }]}
+			style={({ pressed }) => [
+				styles.attr,
+				pressed && { backgroundColor: t.muted },
+			]}
 		>
 			<View style={styles.attrLabel}>
 				{Icon ? <Icon size={15} color={t.sub} strokeWidth={2} /> : null}
-				<Text style={[styles.attrLabelText, { color: t.sub }]} numberOfLines={1}>
+				<Text
+					style={[styles.attrLabelText, { color: t.sub }]}
+					numberOfLines={1}
+				>
 					{label}
 				</Text>
 			</View>
 			{typeof value === "string" ? (
 				<Text
-					style={[styles.attrValue, { color: valueColor ?? (onPress ? t.frostedInk : t.ink) }]}
+					style={[
+						styles.attrValue,
+						{ color: valueColor ?? (onPress ? t.frostedInk : t.ink) },
+					]}
 					numberOfLines={2}
 				>
 					{value}
@@ -458,12 +533,19 @@ export function Stepper({ steps }: { steps: StepperStep[] }) {
 			{steps.map((s, i) => {
 				const reached = s.state !== "todo";
 				return (
-					<View key={s.label} style={styles.step} accessibilityLabel={`${s.label}, ${s.state === "done" ? "done" : s.state === "current" ? "current" : "not started"}`}>
+					<View
+						key={s.label}
+						style={styles.step}
+						accessibilityLabel={`${s.label}, ${s.state === "done" ? "done" : s.state === "current" ? "current" : "not started"}`}
+					>
 						<View style={styles.stepTrack}>
 							<View
 								style={[
 									styles.stepLine,
-									{ backgroundColor: i === 0 ? "transparent" : reached ? t.brand : t.line },
+									{
+										backgroundColor:
+											i === 0 ? "transparent" : reached ? t.brand : t.line,
+									},
 								]}
 							/>
 							<View
@@ -506,13 +588,19 @@ export function Stepper({ steps }: { steps: StepperStep[] }) {
 						<Text
 							style={[
 								styles.stepLabel,
-								{ color: reached ? t.ink : t.sub, fontFamily: reached ? fontFamily.semibold : fontFamily.medium },
+								{
+									color: reached ? t.ink : t.sub,
+									fontFamily: reached ? fontFamily.semibold : fontFamily.medium,
+								},
 							]}
 							numberOfLines={1}
 						>
 							{s.label}
 						</Text>
-						<Text style={[styles.stepCaption, { color: t.sub }]} numberOfLines={1}>
+						<Text
+							style={[styles.stepCaption, { color: t.sub }]}
+							numberOfLines={1}
+						>
 							{s.caption ?? "—"}
 						</Text>
 					</View>
@@ -535,18 +623,28 @@ export function ParentLinks({ links }: { links: ParentLink[] }) {
 		<View style={styles.parents}>
 			{links.map((link, i) => (
 				<React.Fragment key={link.kind}>
-					{i > 0 ? <ChevronRight size={14} color={t.faint} strokeWidth={2} /> : null}
+					{i > 0 ? (
+						<ChevronRight size={14} color={t.faint} strokeWidth={2} />
+					) : null}
 					<Pressable
 						onPress={link.onPress}
 						disabled={!link.onPress}
 						hitSlop={6}
 						accessibilityRole={link.onPress ? "link" : undefined}
-						accessibilityLabel={link.onPress ? `Open ${link.kind} ${link.label}` : undefined}
-						style={({ pressed }) => [styles.parent, pressed && { opacity: 0.7 }]}
+						accessibilityLabel={
+							link.onPress ? `Open ${link.kind} ${link.label}` : undefined
+						}
+						style={({ pressed }) => [
+							styles.parent,
+							pressed && { opacity: 0.7 },
+						]}
 					>
 						<TypeTile kind={link.kind} size={20} />
 						<Text
-							style={[styles.parentLabel, { color: link.onPress ? t.frostedInk : t.sub }]}
+							style={[
+								styles.parentLabel,
+								{ color: link.onPress ? t.frostedInk : t.sub },
+							]}
 							numberOfLines={1}
 						>
 							{link.label}
@@ -572,14 +670,22 @@ export function EmptyPanel({
 }) {
 	const t = useTokens();
 	return (
-		<View style={[styles.panel, styles.empty, { backgroundColor: t.card, borderColor: t.line }]}>
+		<View
+			style={[
+				styles.panel,
+				styles.empty,
+				{ backgroundColor: t.card, borderColor: t.line },
+			]}
+		>
 			{Icon ? (
 				<View style={[styles.emptyIcon, { backgroundColor: t.secondary }]}>
 					<Icon size={20} color={t.sub} strokeWidth={2} />
 				</View>
 			) : null}
 			<Text style={[styles.emptyTitle, { color: t.ink }]}>{title}</Text>
-			{body ? <Text style={[styles.emptyBody, { color: t.sub }]}>{body}</Text> : null}
+			{body ? (
+				<Text style={[styles.emptyBody, { color: t.sub }]}>{body}</Text>
+			) : null}
 			{action ? <View style={styles.emptyAction}>{action}</View> : null}
 		</View>
 	);

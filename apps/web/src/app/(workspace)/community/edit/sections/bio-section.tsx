@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
-import { FileText } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
+import { FileText } from "lucide-react";
+import React from "react";
 import { CommunityEditor } from "@/components/tiptap/community-editor";
 import { SectionShell } from "./section-shell";
 

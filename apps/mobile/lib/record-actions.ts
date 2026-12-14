@@ -14,18 +14,9 @@
 // user should see why a record can't reach the client.
 
 export type QuoteStatus =
-	| "draft"
-	| "sent"
-	| "approved"
-	| "declined"
-	| "expired";
+	"draft" | "sent" | "approved" | "declined" | "expired";
 
-export type InvoiceStatus =
-	| "draft"
-	| "sent"
-	| "paid"
-	| "overdue"
-	| "cancelled";
+export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
 
 export type RecordActionKey =
 	| "send_quote"
@@ -79,8 +70,7 @@ export interface InvoiceCapabilities {
 }
 
 const PORTAL_REASONS: Record<PortalIssue, string> = {
-	no_portal_access:
-		"Enable portal access for this client before sending.",
+	no_portal_access: "Enable portal access for this client before sending.",
 	no_primary_email:
 		"Add an email to this client's primary contact before sending.",
 };
@@ -92,7 +82,12 @@ interface ActionSpec {
 	portalIssue?: PortalIssue | null;
 }
 
-function toAction({ key, label, slot, portalIssue }: ActionSpec): ResolvedAction {
+function toAction({
+	key,
+	label,
+	slot,
+	portalIssue,
+}: ActionSpec): ResolvedAction {
 	if (portalIssue) {
 		return {
 			key,
@@ -107,7 +102,7 @@ function toAction({ key, label, slot, portalIssue }: ActionSpec): ResolvedAction
 
 export function resolveQuoteActions(
 	status: QuoteStatus,
-	caps: QuoteCapabilities
+	caps: QuoteCapabilities,
 ): ResolvedAction[] {
 	const actions: ResolvedAction[] = [];
 	const push = (spec: ActionSpec) => actions.push(toAction(spec));
@@ -244,7 +239,7 @@ export function resolveQuoteActions(
 
 export function resolveInvoiceActions(
 	status: InvoiceStatus,
-	caps: InvoiceCapabilities
+	caps: InvoiceCapabilities,
 ): ResolvedAction[] {
 	const actions: ResolvedAction[] = [];
 	const push = (spec: ActionSpec) => actions.push(toAction(spec));
@@ -284,9 +279,7 @@ export function resolveInvoiceActions(
 				label: "Share pay link",
 				slot: "secondary",
 				portalIssue:
-					caps.portalIssue === "no_portal_access"
-						? caps.portalIssue
-						: null,
+					caps.portalIssue === "no_portal_access" ? caps.portalIssue : null,
 			});
 			if (caps.canModify) {
 				push({

@@ -1,15 +1,15 @@
-import { query, QueryCtx } from "./_generated/server";
+import { type PaginationResult, paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import { paginationOptsValidator, type PaginationResult } from "convex/server";
 import { Doc } from "./_generated/dataModel";
-import { emptyListResult } from "./lib/queries";
+import { QueryCtx, query } from "./_generated/server";
 import {
 	optionalUserQuery,
-	userMutation,
 	type UserFunctionExtras,
+	userMutation,
 } from "./lib/factories";
 import type { PermissionObject } from "./lib/permissionKeys";
 import { getEffectivePermissions } from "./lib/permissions";
+import { emptyListResult } from "./lib/queries";
 
 /**
  * Activity operations for activity feed
@@ -36,7 +36,9 @@ export interface ActivityWithUser extends Doc<"activities"> {
 
 // Cross-cutting feed: never return an object type the caller can't view (PRD §4.4).
 // Exported: also the objectType->PermissionObject map for automationExecutor's sample-record gate.
-export const ENTITY_PERMISSION_OBJECT: Partial<Record<string, PermissionObject>> = {
+export const ENTITY_PERMISSION_OBJECT: Partial<
+	Record<string, PermissionObject>
+> = {
 	client: "clients",
 	project: "projects",
 	quote: "quotes",
@@ -55,13 +57,13 @@ export const ENTITY_PERMISSION_OBJECT: Partial<Record<string, PermissionObject>>
  */
 async function filterByEntityGrant(
 	ctx: QueryCtx & { gateRead: UserFunctionExtras["gateRead"] },
-	activities: Doc<"activities">[]
+	activities: Doc<"activities">[],
 ): Promise<Doc<"activities">[]> {
 	const allowed = new Map<string, boolean>();
 	let isAllAccessPromise: Promise<boolean> | null = null;
 	const isAllAccess = () =>
 		(isAllAccessPromise ??= getEffectivePermissions(ctx).then(
-			(grants) => grants === "all"
+			(grants) => grants === "all",
 		));
 
 	for (const activity of activities) {
@@ -73,7 +75,7 @@ async function filterByEntityGrant(
 			const object = ENTITY_PERMISSION_OBJECT[activity.entityType];
 			allowed.set(
 				activity.entityType,
-				object ? await ctx.gateRead(object) : true
+				object ? await ctx.gateRead(object) : true,
 			);
 		}
 	}
@@ -86,7 +88,7 @@ async function filterByEntityGrant(
  */
 async function enrichActivitiesWithUsers(
 	ctx: QueryCtx,
-	activities: Doc<"activities">[]
+	activities: Doc<"activities">[],
 ): Promise<ActivityWithUser[]> {
 	// A feed page is usually a handful of distinct actors over many rows.
 	const userIds = [...new Set(activities.map((a) => a.userId))];
@@ -118,7 +120,7 @@ const ENTITY_TYPE_VALIDATOR = v.union(
 	v.literal("task"),
 	v.literal("route"),
 	v.literal("user"),
-	v.literal("organization")
+	v.literal("organization"),
 );
 
 // ============================================================================
@@ -146,7 +148,7 @@ export const getRecent = optionalUserQuery({
 
 		return await enrichActivitiesWithUsers(
 			ctx,
-			await filterByEntityGrant(ctx, activities)
+			await filterByEntityGrant(ctx, activities),
 		);
 	},
 });
@@ -167,10 +169,7 @@ export const feed = optionalUserQuery({
 		entityId: v.optional(v.string()),
 		since: v.optional(v.number()),
 	},
-	handler: async (
-		ctx,
-		args
-	): Promise<PaginationResult<ActivityWithUser>> => {
+	handler: async (ctx, args): Promise<PaginationResult<ActivityWithUser>> => {
 		if (!ctx.orgId) {
 			return { page: [], isDone: true, continueCursor: "" };
 		}
@@ -187,7 +186,7 @@ export const feed = optionalUserQuery({
 				? ctx.db
 						.query("activities")
 						.withIndex("by_entity", (q) =>
-							q.eq("entityType", entityType).eq("entityId", entityId)
+							q.eq("entityType", entityType).eq("entityId", entityId),
 						)
 						.filter((q) => q.eq(q.field("orgId"), orgId))
 				: entityType
@@ -208,9 +207,9 @@ export const feed = optionalUserQuery({
 				since && entityType && entityId
 					? q.and(
 							q.eq(q.field("isVisible"), true),
-							q.gte(q.field("timestamp"), since)
+							q.gte(q.field("timestamp"), since),
 						)
-					: q.eq(q.field("isVisible"), true)
+					: q.eq(q.field("isVisible"), true),
 			)
 			.paginate(args.paginationOpts);
 
@@ -218,7 +217,7 @@ export const feed = optionalUserQuery({
 			...result,
 			page: await enrichActivitiesWithUsers(
 				ctx,
-				await filterByEntityGrant(ctx, result.page)
+				await filterByEntityGrant(ctx, result.page),
 			),
 		};
 	},
@@ -237,7 +236,7 @@ export const getByEntity = optionalUserQuery({
 			v.literal("invoice"),
 			v.literal("task"),
 			v.literal("user"),
-			v.literal("organization")
+			v.literal("organization"),
 		),
 		entityId: v.string(),
 		limit: v.optional(v.number()),
@@ -252,10 +251,10 @@ export const getByEntity = optionalUserQuery({
 		const activities = await ctx.db
 			.query("activities")
 			.withIndex("by_entity", (q) =>
-				q.eq("entityType", args.entityType).eq("entityId", args.entityId)
+				q.eq("entityType", args.entityType).eq("entityId", args.entityId),
 			)
 			.filter((q) =>
-				q.and(q.eq(q.field("orgId"), orgId), q.eq(q.field("isVisible"), true))
+				q.and(q.eq(q.field("orgId"), orgId), q.eq(q.field("isVisible"), true)),
 			)
 			.order("desc")
 			.take(args.limit || 25);
@@ -279,7 +278,7 @@ export const activitySparklines = optionalUserQuery({
 			v.literal("client"),
 			v.literal("project"),
 			v.literal("quote"),
-			v.literal("invoice")
+			v.literal("invoice"),
 		),
 	},
 	handler: async (ctx, args): Promise<Record<string, number[]>> => {
@@ -300,7 +299,7 @@ export const activitySparklines = optionalUserQuery({
 				q
 					.eq("orgId", orgId)
 					.eq("entityType", args.entityType)
-					.gte("timestamp", windowStart)
+					.gte("timestamp", windowStart),
 			)
 			.collect();
 

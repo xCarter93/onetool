@@ -1,27 +1,27 @@
 import { ConvexError, v } from "convex/values";
-import { internalQuery } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { userMutation, userQuery } from "./lib/factories";
-import type { UserMutationCtx, UserQueryCtx } from "./lib/factories";
+import type { MutationCtx } from "./_generated/server";
+import { internalQuery } from "./_generated/server";
+import { createActivity } from "./lib/activities";
 import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
+import { resolveMemberUserIds } from "./lib/automationExec/actions";
 import {
 	entitlementsFromIdentity,
 	isFeatureAllowed,
 	requireFeature,
 } from "./lib/entitlements";
+import type { UserMutationCtx, UserQueryCtx } from "./lib/factories";
+import { userMutation, userQuery } from "./lib/factories";
+import { isInvoiceInActorScope } from "./lib/invoiceGroups";
 import { formatCurrency } from "./lib/money";
+import type { PermissionObject } from "./lib/permissionKeys";
 import {
 	maybeEnqueueQboSync,
 	mintQboOperationId,
 	type QboEntityType,
 } from "./lib/quickbooksEnqueue";
-import { createActivity } from "./lib/activities";
-import { resolveMemberUserIds } from "./lib/automationExec/actions";
-import { isInvoiceInActorScope } from "./lib/invoiceGroups";
-import type { PermissionObject } from "./lib/permissionKeys";
-import type { MutationCtx } from "./_generated/server";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * QuickBooks Online connection + token lifecycle (PRD §6.2, §6.5).
@@ -35,7 +35,7 @@ export type PublicQboConnection = Omit<
 >;
 
 function stripTokens(
-	connection: Doc<"quickbooksConnections">
+	connection: Doc<"quickbooksConnections">,
 ): PublicQboConnection {
 	const { accessToken: _a, refreshToken: _r, ...rest } = connection;
 	return rest;
@@ -43,7 +43,7 @@ function stripTokens(
 
 async function connectionForOrg(
 	ctx: UserQueryCtx | UserMutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"quickbooksConnections"> | null> {
 	return await ctx.db
 		.query("quickbooksConnections")
@@ -59,7 +59,7 @@ async function requireOrgOwner(ctx: UserMutationCtx): Promise<void> {
 	}
 	if (organization.ownerUserId !== ctx.user._id) {
 		throw new ConvexError(
-			"Only the organization owner can manage the QuickBooks connection"
+			"Only the organization owner can manage the QuickBooks connection",
 		);
 	}
 }
@@ -76,7 +76,12 @@ async function requirePremium(ctx: UserMutationCtx): Promise<void> {
 export const getConnectionStatus = userQuery({
 	args: {},
 	handler: async (ctx): Promise<PublicQboConnection | null> => {
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			return null;
 		}
 		const connection = await connectionForOrg(ctx, ctx.orgId);
@@ -87,7 +92,7 @@ export const getConnectionStatus = userQuery({
 export const updateSyncSettings = userMutation({
 	args: {
 		syncInvoicesOn: v.optional(
-			v.union(v.literal("sent"), v.literal("created"))
+			v.union(v.literal("sent"), v.literal("created")),
 		),
 		syncPayments: v.optional(v.boolean()),
 		autoDisambiguateNames: v.optional(v.boolean()),
@@ -133,7 +138,7 @@ export const disconnect = userMutation({
 		const pendingJobs = await ctx.db
 			.query("quickbooksSyncJobs")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", ctx.orgId).eq("status", "pending")
+				q.eq("orgId", ctx.orgId).eq("status", "pending"),
 			)
 			.collect();
 		for (const job of pendingJobs) {
@@ -156,7 +161,7 @@ export const disconnect = userMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.quickbooksActions.revokeConnection,
-			{ refreshToken: connection.refreshToken }
+			{ refreshToken: connection.refreshToken },
 		);
 		return null;
 	},
@@ -188,7 +193,7 @@ export const resetConnection = userMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.quickbooksActions.revokeConnection,
-				{ refreshToken: connection.refreshToken }
+				{ refreshToken: connection.refreshToken },
 			);
 		}
 		// Cancel live jobs now rather than waiting for the purge: a stale worker
@@ -198,7 +203,7 @@ export const resetConnection = userMutation({
 			const jobs = await ctx.db
 				.query("quickbooksSyncJobs")
 				.withIndex("by_org_status", (q) =>
-					q.eq("orgId", ctx.orgId).eq("status", status)
+					q.eq("orgId", ctx.orgId).eq("status", status),
 				)
 				.collect();
 			for (const job of jobs) {
@@ -255,7 +260,7 @@ export const purgeQboSyncDataPage = internalMutation({
 		const rows = await ctx.db
 			.query("quickbooksImportRows")
 			.withIndex("by_org", (q) =>
-				q.eq("orgId", args.orgId).lte("_creationTime", args.cutoff)
+				q.eq("orgId", args.orgId).lte("_creationTime", args.cutoff),
 			)
 			.take(BATCH);
 		for (const doc of rows) await ctx.db.delete(doc._id);
@@ -265,7 +270,7 @@ export const purgeQboSyncDataPage = internalMutation({
 			const runs = await ctx.db
 				.query("quickbooksImportRuns")
 				.withIndex("by_org", (q) =>
-					q.eq("orgId", args.orgId).lte("_creationTime", args.cutoff)
+					q.eq("orgId", args.orgId).lte("_creationTime", args.cutoff),
 				)
 				.take(BATCH);
 			for (const doc of runs) await ctx.db.delete(doc._id);
@@ -306,7 +311,7 @@ export const purgeQboSyncDataPage = internalMutation({
 					jobsDone,
 					linksCursor,
 					linksDone,
-				}
+				},
 			);
 		}
 		return null;
@@ -333,7 +338,12 @@ export const authorizeConnectionSetup = internalQuery({
 		if (organization.ownerUserId !== user._id) {
 			throw new ConvexError("not_owner");
 		}
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			throw new ConvexError("not_premium");
 		}
 		return { orgId };
@@ -366,7 +376,7 @@ export const listConnectionsForHealthCheck = internalQuery({
 		return await ctx.db
 			.query("quickbooksConnections")
 			.withIndex("by_status_health", (q) =>
-				q.eq("status", "connected").lte("lastHealthCheckAt", staleBefore)
+				q.eq("status", "connected").lte("lastHealthCheckAt", staleBefore),
 			)
 			.take(HEALTH_CHECK_SCAN_LIMIT);
 	},
@@ -399,7 +409,12 @@ export const storeConnection = internalMutation({
 		if (organization.ownerUserId !== user._id) {
 			throw new ConvexError("not_owner");
 		}
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			throw new ConvexError("not_premium");
 		}
 
@@ -438,14 +453,14 @@ export const storeConnection = internalMutation({
 			const pendingJob = await ctx.db
 				.query("quickbooksSyncJobs")
 				.withIndex("by_org_status", (q) =>
-					q.eq("orgId", orgId).eq("status", "pending")
+					q.eq("orgId", orgId).eq("status", "pending"),
 				)
 				.first();
 			if (pendingJob) {
 				await ctx.scheduler.runAfter(
 					0,
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId }
+					{ orgId },
 				);
 			}
 			return { orgId };
@@ -499,7 +514,10 @@ export const updateTokens = internalMutation({
 		if (!connection || connection.status === "disconnected") {
 			return false;
 		}
-		if (args.connectionId !== undefined && connection._id !== args.connectionId) {
+		if (
+			args.connectionId !== undefined &&
+			connection._id !== args.connectionId
+		) {
 			return false;
 		}
 		if (
@@ -617,7 +635,7 @@ const QBO_ENTITY_TYPE = v.union(
 	v.literal("invoice"),
 	v.literal("payment"),
 	v.literal("sku"),
-	v.literal("refund")
+	v.literal("refund"),
 );
 
 /**
@@ -645,7 +663,7 @@ export const claimDueJobs = internalMutation({
 		const due = await ctx.db
 			.query("quickbooksSyncJobs")
 			.withIndex("by_org_status_due", (q) =>
-				q.eq("orgId", args.orgId).eq("status", "pending").lte("runAfter", now)
+				q.eq("orgId", args.orgId).eq("status", "pending").lte("runAfter", now),
 			)
 			.take(Math.max(0, args.limit));
 
@@ -663,7 +681,7 @@ export const claimDueJobs = internalMutation({
 					q
 						.eq("orgId", args.orgId)
 						.eq("dedupeKey", job.dedupeKey)
-						.eq("status", "processing")
+						.eq("status", "processing"),
 				)
 				.first();
 			if (inFlight) continue;
@@ -674,7 +692,7 @@ export const claimDueJobs = internalMutation({
 		// Stable sort: dependency order within the batch, insertion order within a type.
 		claimed.sort(
 			(a, b) =>
-				(JOB_TYPE_RANK[a.entityType] ?? 9) - (JOB_TYPE_RANK[b.entityType] ?? 9)
+				(JOB_TYPE_RANK[a.entityType] ?? 9) - (JOB_TYPE_RANK[b.entityType] ?? 9),
 		);
 		return claimed;
 	},
@@ -728,7 +746,7 @@ export const markJobFailed = internalMutation({
 			(await ctx.db
 				.query("quickbooksSyncJobs")
 				.withIndex("by_org_status_due", (q) =>
-					q.eq("orgId", job.orgId).eq("status", "failed")
+					q.eq("orgId", job.orgId).eq("status", "failed"),
 				)
 				.first()) === null;
 		await ctx.db.patch(args.jobId, {
@@ -758,7 +776,7 @@ export const markJobFailed = internalMutation({
  */
 async function notifySyncFailure(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<void> {
 	try {
 		const adminIds = await resolveMemberUserIds(ctx, orgId, true);
@@ -768,7 +786,9 @@ async function notifySyncFailure(
 			const latest = await ctx.db
 				.query("notifications")
 				.withIndex("by_user_type", (q) =>
-					q.eq("userId", userId).eq("notificationType", "quickbooks_sync_failed")
+					q
+						.eq("userId", userId)
+						.eq("notificationType", "quickbooks_sync_failed"),
 				)
 				.order("desc")
 				.first();
@@ -788,7 +808,10 @@ async function notifySyncFailure(
 			});
 		}
 	} catch (err) {
-		console.error(`[QuickBooks] notifySyncFailure failed for org ${orgId}`, err);
+		console.error(
+			`[QuickBooks] notifySyncFailure failed for org ${orgId}`,
+			err,
+		);
 	}
 }
 
@@ -830,7 +853,7 @@ export const ensureInvoiceSyncQueued = internalMutation({
 					q
 						.eq("orgId", args.orgId)
 						.eq("dedupeKey", dedupeKey)
-						.eq("status", status)
+						.eq("status", status),
 				)
 				.first();
 			if (existing) return null;
@@ -858,7 +881,7 @@ export const hasFailedSyncJob = internalQuery({
 				q
 					.eq("orgId", args.orgId)
 					.eq("dedupeKey", `${args.entityType}:${args.localId}`)
-					.eq("status", "failed")
+					.eq("status", "failed"),
 			)
 			.first();
 		return failed !== null;
@@ -916,7 +939,7 @@ export const upsertEntityLink = internalMutation({
 				q
 					.eq("orgId", args.orgId)
 					.eq("entityType", args.entityType)
-					.eq("localId", args.localId)
+					.eq("localId", args.localId),
 			)
 			.first();
 
@@ -994,7 +1017,7 @@ export const hasSyncedPaymentForInvoice = internalQuery({
 					q
 						.eq("orgId", args.orgId)
 						.eq("entityType", "payment")
-						.eq("localId", payment._id)
+						.eq("localId", payment._id),
 				)
 				.first();
 			if (link) return true;
@@ -1016,7 +1039,7 @@ export const getEntityLinkInternal = internalQuery({
 				q
 					.eq("orgId", args.orgId)
 					.eq("entityType", args.entityType)
-					.eq("localId", args.localId)
+					.eq("localId", args.localId),
 			)
 			.first();
 	},
@@ -1074,13 +1097,13 @@ export const getSyncJobPayload = internalQuery({
 			const primaryContact = await ctx.db
 				.query("clientContacts")
 				.withIndex("by_primary", (q) =>
-					q.eq("clientId", clientId).eq("isPrimary", true)
+					q.eq("clientId", clientId).eq("isPrimary", true),
 				)
 				.first();
 			const billingAddress = await ctx.db
 				.query("clientProperties")
 				.withIndex("by_primary", (q) =>
-					q.eq("clientId", clientId).eq("isPrimary", true)
+					q.eq("clientId", clientId).eq("isPrimary", true),
 				)
 				.first();
 			return { kind: "client", client, primaryContact, billingAddress };
@@ -1121,7 +1144,7 @@ export const getSyncJobPayload = internalQuery({
 					(await ctx.db
 						.query("clientProperties")
 						.withIndex("by_primary", (q) =>
-							q.eq("clientId", invoice.clientId).eq("isPrimary", true)
+							q.eq("clientId", invoice.clientId).eq("isPrimary", true),
 						)
 						.first()) ?? null;
 			}
@@ -1148,7 +1171,7 @@ export const getSyncJobPayload = internalQuery({
 			const refund = await ctx.db
 				.query("stripeRefunds")
 				.withIndex("by_org_refund", (q) =>
-					q.eq("orgId", args.orgId).eq("refundId", args.localId)
+					q.eq("orgId", args.orgId).eq("refundId", args.localId),
 				)
 				.unique();
 			if (!refund) return null;
@@ -1156,7 +1179,13 @@ export const getSyncJobPayload = internalQuery({
 			if (!payment || payment.orgId !== args.orgId) return null;
 			const invoice = await ctx.db.get(payment.invoiceId);
 			if (!invoice || invoice.orgId !== args.orgId) return null;
-			return { kind: "refund", refund, payment, invoice, clientId: invoice.clientId };
+			return {
+				kind: "refund",
+				refund,
+				payment,
+				invoice,
+				clientId: invoice.clientId,
+			};
 		}
 
 		const paymentId = ctx.db.normalizeId("payments", args.localId);
@@ -1185,7 +1214,7 @@ export const reclaimStuckJobs = internalMutation({
 		const stuck = await ctx.db
 			.query("quickbooksSyncJobs")
 			.withIndex("by_status_claimed", (q) =>
-				q.eq("status", "processing").lte("claimedAt", args.staleBeforeMs)
+				q.eq("status", "processing").lte("claimedAt", args.staleBeforeMs),
 			)
 			.take(STUCK_JOB_SCAN_LIMIT);
 		let reclaimed = 0;
@@ -1216,7 +1245,7 @@ export const listOrgsWithDueJobs = internalQuery({
 	args: { cursor: v.union(v.string(), v.null()) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ orgIds: Id<"organizations">[]; cursor: string | null }> => {
 		const now = Date.now();
 		const orgIds: Id<"organizations">[] = [];
@@ -1231,7 +1260,7 @@ export const listOrgsWithDueJobs = internalQuery({
 					q
 						.eq("orgId", connection.orgId)
 						.eq("status", "pending")
-						.lte("runAfter", now)
+						.lte("runAfter", now),
 				)
 				.first();
 			if (due) orgIds.push(connection.orgId);
@@ -1265,11 +1294,17 @@ const NO_SYNC_STATUS: QboSyncStatusView = { link: null, failed: null };
 export const getSyncStatus = userQuery({
 	args: { entityType: QBO_ENTITY_TYPE, localId: v.string() },
 	handler: async (ctx, args): Promise<QboSyncStatusView> => {
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			return NO_SYNC_STATUS;
 		}
 		const connection = await connectionForOrg(ctx, ctx.orgId);
-		if (!connection || connection.status === "disconnected") return NO_SYNC_STATUS;
+		if (!connection || connection.status === "disconnected")
+			return NO_SYNC_STATUS;
 		if (!(await canViewEntity(ctx, args.entityType, args.localId))) {
 			return NO_SYNC_STATUS;
 		}
@@ -1280,7 +1315,7 @@ export const getSyncStatus = userQuery({
 				q
 					.eq("orgId", ctx.orgId)
 					.eq("entityType", args.entityType)
-					.eq("localId", args.localId)
+					.eq("localId", args.localId),
 			)
 			.first();
 		const link: QboEntityLinkView | null = linkRow
@@ -1297,7 +1332,7 @@ export const getSyncStatus = userQuery({
 				q
 					.eq("orgId", ctx.orgId)
 					.eq("dedupeKey", `${args.entityType}:${args.localId}`)
-					.eq("status", "failed")
+					.eq("status", "failed"),
 			)
 			.order("desc")
 			.first();
@@ -1324,11 +1359,13 @@ async function describeEntity(
 	ctx: UserQueryCtx,
 	orgId: Id<"organizations">,
 	entityType: QboEntityType,
-	localId: string
+	localId: string,
 ): Promise<string> {
 	if (entityType === "refund") {
 		const refund = await refundByStripeId(ctx, orgId, localId);
-		return refund ? `Refund ${formatCurrency(refund.amount)}` : "Deleted refund";
+		return refund
+			? `Refund ${formatCurrency(refund.amount)}`
+			: "Deleted refund";
 	}
 	if (entityType === "sku") {
 		const id = ctx.db.normalizeId("skus", localId);
@@ -1370,13 +1407,15 @@ async function isEntityInActorScope(
 	ctx: UserQueryCtx | UserMutationCtx,
 	orgId: Id<"organizations">,
 	entityType: QboEntityType,
-	localId: string
+	localId: string,
 ): Promise<boolean> {
 	const scope = await ctx.actorScope();
 	if (entityType === "client") {
 		const id = ctx.db.normalizeId("clients", localId);
 		const client = id ? await ctx.db.get(id) : null;
-		return !!client && client.orgId === orgId && scope.clientIds.has(client._id);
+		return (
+			!!client && client.orgId === orgId && scope.clientIds.has(client._id)
+		);
 	}
 	if (entityType === "invoice") {
 		const id = ctx.db.normalizeId("invoices", localId);
@@ -1404,12 +1443,12 @@ async function isEntityInActorScope(
 async function refundByStripeId(
 	ctx: UserQueryCtx | UserMutationCtx,
 	orgId: Id<"organizations">,
-	refundId: string
+	refundId: string,
 ): Promise<Doc<"stripeRefunds"> | null> {
 	return await ctx.db
 		.query("stripeRefunds")
 		.withIndex("by_org_refund", (q) =>
-			q.eq("orgId", orgId).eq("refundId", refundId)
+			q.eq("orgId", orgId).eq("refundId", refundId),
 		)
 		.unique();
 }
@@ -1418,19 +1457,24 @@ async function refundByStripeId(
 async function canActOnJob(
 	ctx: UserQueryCtx | UserMutationCtx,
 	job: Doc<"quickbooksSyncJobs">,
-	level: "view" | "modify"
+	level: "view" | "modify",
 ): Promise<boolean> {
 	const object = jobPermissionObject(job.entityType);
 	if (!(await ctx.can(object, level))) return false;
 	if (await ctx.hasAllRecords(object)) return true;
-	return await isEntityInActorScope(ctx, job.orgId, job.entityType, job.localId);
+	return await isEntityInActorScope(
+		ctx,
+		job.orgId,
+		job.entityType,
+		job.localId,
+	);
 }
 
 /** Sync metadata follows the entity's own view grant. */
 async function canViewEntity(
 	ctx: UserQueryCtx,
 	entityType: QboEntityType,
-	localId: string
+	localId: string,
 ): Promise<boolean> {
 	const object = jobPermissionObject(entityType);
 	if (!(await ctx.can(object, "view"))) return false;
@@ -1446,12 +1490,18 @@ async function canViewEntity(
 export const listSyncErrors = userQuery({
 	args: {},
 	handler: async (ctx): Promise<QboSyncErrorView[]> => {
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) return [];
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		)
+			return [];
 
 		const failed = await ctx.db
 			.query("quickbooksSyncJobs")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", ctx.orgId).eq("status", "failed")
+				q.eq("orgId", ctx.orgId).eq("status", "failed"),
 			)
 			.order("desc")
 			.take(100);
@@ -1467,7 +1517,7 @@ export const listSyncErrors = userQuery({
 					ctx,
 					ctx.orgId,
 					job.entityType,
-					job.localId
+					job.localId,
 				),
 				lastError: job.lastError,
 				lastErrorCode: job.lastErrorCode,
@@ -1487,7 +1537,7 @@ export const listSyncErrors = userQuery({
  */
 async function requireJobModify(
 	ctx: UserMutationCtx,
-	jobId: Id<"quickbooksSyncJobs">
+	jobId: Id<"quickbooksSyncJobs">,
 ): Promise<Doc<"quickbooksSyncJobs">> {
 	await requireFeature(ctx, "quickbooks");
 	const job = await ctx.db.get(jobId);
@@ -1497,7 +1547,7 @@ async function requireJobModify(
 	const object = jobPermissionObject(job.entityType);
 	await ctx.requireLevel(object, "modify");
 	await ctx.requireRecordScope(object, () =>
-		isEntityInActorScope(ctx, job.orgId, job.entityType, job.localId)
+		isEntityInActorScope(ctx, job.orgId, job.entityType, job.localId),
 	);
 	return job;
 }
@@ -1516,11 +1566,9 @@ export const retryJob = userMutation({
 			attempts: 0,
 			failedAt: undefined,
 		});
-		await ctx.scheduler.runAfter(
-			0,
-			internal.quickbooksActions.processOrgJobs,
-			{ orgId: ctx.orgId }
-		);
+		await ctx.scheduler.runAfter(0, internal.quickbooksActions.processOrgJobs, {
+			orgId: ctx.orgId,
+		});
 		return null;
 	},
 });
@@ -1543,7 +1591,7 @@ export const retryAllFailed = userMutation({
 		const failed = await ctx.db
 			.query("quickbooksSyncJobs")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", ctx.orgId).eq("status", "failed")
+				q.eq("orgId", ctx.orgId).eq("status", "failed"),
 			)
 			.take(200);
 
@@ -1563,7 +1611,7 @@ export const retryAllFailed = userMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.quickbooksActions.processOrgJobs,
-				{ orgId: ctx.orgId }
+				{ orgId: ctx.orgId },
 			);
 		}
 		return { retried };

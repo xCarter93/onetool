@@ -2,8 +2,8 @@
 // `syncInvoiceTotals` derives the stored totals from line items: it is the
 // final deadline, so it tracks the last installment.
 import { ConvexError } from "convex/values";
-import type { MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { calculateRecurringPaymentSchedule } from "./recurringPaymentRules";
 
 /**
@@ -16,7 +16,7 @@ import { calculateRecurringPaymentSchedule } from "./recurringPaymentRules";
  */
 export async function syncInvoiceDueDate(
 	ctx: MutationCtx,
-	invoiceId: Id<"invoices">
+	invoiceId: Id<"invoices">,
 ): Promise<void> {
 	const invoice = await ctx.db.get(invoiceId);
 	if (!invoice) return;
@@ -40,38 +40,52 @@ export async function syncInvoiceDueDate(
 export async function materializeRecurringPaymentSchedule(
 	ctx: MutationCtx,
 	invoiceId: Id<"invoices">,
-	firstIssuedAt: number
+	firstIssuedAt: number,
 ): Promise<void> {
 	const invoice = await ctx.db.get(invoiceId);
 	if (
 		!invoice?.recurringPaymentRule ||
 		invoice.paymentScheduleIsCustom ||
 		invoice.paymentScheduleAnchorAt !== undefined
-	) return;
+	)
+		return;
 
 	const organization = await ctx.db.get(invoice.orgId);
 	const calculated = calculateRecurringPaymentSchedule(
 		invoice.recurringPaymentRule,
 		invoice.total,
 		firstIssuedAt,
-		organization?.timezone ?? "UTC"
+		organization?.timezone ?? "UTC",
 	);
 	if (calculated.status === "review") {
-		throw new ConvexError({ code: "CONFLICT", message: "Recurring fixed installments leave no balance for this invoice total. Configure this invoice's payments before sending it." });
+		throw new ConvexError({
+			code: "CONFLICT",
+			message:
+				"Recurring fixed installments leave no balance for this invoice total. Configure this invoice's payments before sending it.",
+		});
 	}
 
-	const existing = await ctx.db.query("payments")
-		.withIndex("by_invoice", (q) => q.eq("invoiceId", invoiceId)).collect();
-	if (existing.some((row) => row.status === "paid" || row.status === "refunded")) {
-		throw new Error("A settled payment prevents applying the recurring schedule");
+	const existing = await ctx.db
+		.query("payments")
+		.withIndex("by_invoice", (q) => q.eq("invoiceId", invoiceId))
+		.collect();
+	if (
+		existing.some((row) => row.status === "paid" || row.status === "refunded")
+	) {
+		throw new Error(
+			"A settled payment prevents applying the recurring schedule",
+		);
 	}
 	for (const row of existing) await ctx.db.delete(row._id);
 	for (const [sortOrder, payment] of calculated.installments.entries()) {
 		await ctx.db.insert("payments", {
-			orgId: invoice.orgId, invoiceId, paymentAmount: payment.paymentAmount,
+			orgId: invoice.orgId,
+			invoiceId,
+			paymentAmount: payment.paymentAmount,
 			dueDate: payment.dueDate,
 			description: payment.description ?? `Installment ${sortOrder + 1}`,
-			sortOrder, status: "pending",
+			sortOrder,
+			status: "pending",
 		});
 	}
 	await ctx.db.patch(invoiceId, {

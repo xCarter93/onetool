@@ -96,8 +96,7 @@ const ROLE_VARIANT: Record<
 	neutral: { soft: "secondary", solid: "invert", outline: "outline" },
 };
 
-export interface StatusBadgeProps
-	extends Omit<BadgeProps, "variant"> {
+export interface StatusBadgeProps extends Omit<BadgeProps, "variant"> {
 	/** Domain status string (e.g. "paid", "overdue"); unknown values render neutral. */
 	status?: string;
 	/** Explicit semantic role; overrides `status` when provided. */

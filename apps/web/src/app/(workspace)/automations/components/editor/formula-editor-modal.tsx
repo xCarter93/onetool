@@ -1,24 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "convex/react";
-import { Trash2 } from "lucide-react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import {
+	FORMULA_FUNCTIONS,
 	FormulaError,
+	type FormulaFnDoc,
+	isCalendarDateEpoch,
 	parseFormula,
 	runFormula,
-	FORMULA_FUNCTIONS,
-	isCalendarDateEpoch,
-	type FormulaFnDoc,
 	type Val,
 } from "@onetool/backend/convex/lib/formula";
-import Modal from "@/components/ui/modal";
+import { useQuery } from "convex/react";
+import { Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import Modal from "@/components/ui/modal";
 import {
 	Select,
 	SelectContent,
@@ -26,13 +25,14 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import {
-	FORMULA_RETURN_TYPES,
-	type TriggerableObjectType,
 	type AutomationTrigger,
+	FORMULA_RETURN_TYPES,
 	type FormulaResource,
 	type FormulaReturnType,
+	type TriggerableObjectType,
 	type TriggerConfig,
 	type WorkflowNode,
 } from "../../lib/node-types";
@@ -113,7 +113,7 @@ function formatPreviewValue(value: Val, tz: string): string {
  */
 function runtimeTimezone(
 	trigger: TriggerConfig | AutomationTrigger | null,
-	orgTimezone: string | undefined
+	orgTimezone: string | undefined,
 ): string {
 	if (!trigger || trigger.type !== "scheduled") return orgTimezone ?? "UTC";
 	// A stale `schedule` can linger on the draft config after a type switch, so
@@ -187,36 +187,37 @@ export function FormulaEditorModal({
 		api.clients.get,
 		selectedSample?.entityType === "client"
 			? { id: selectedSample.entityId as Id<"clients"> }
-			: "skip"
+			: "skip",
 	);
 	const projectDoc = useQuery(
 		api.projects.get,
 		selectedSample?.entityType === "project"
 			? { id: selectedSample.entityId as Id<"projects"> }
-			: "skip"
+			: "skip",
 	);
 	const quoteDoc = useQuery(
 		api.quotes.get,
 		selectedSample?.entityType === "quote"
 			? { id: selectedSample.entityId as Id<"quotes"> }
-			: "skip"
+			: "skip",
 	);
 	const invoiceDoc = useQuery(
 		api.invoices.get,
 		selectedSample?.entityType === "invoice"
 			? { id: selectedSample.entityId as Id<"invoices"> }
-			: "skip"
+			: "skip",
 	);
 	const taskDoc = useQuery(
 		api.tasks.get,
 		selectedSample?.entityType === "task"
 			? { id: selectedSample.entityId as Id<"tasks"> }
-			: "skip"
+			: "skip",
 	);
-	const recordFields = (clientDoc ?? projectDoc ?? quoteDoc ?? invoiceDoc ?? taskDoc) as
-		| Record<string, unknown>
-		| null
-		| undefined;
+	const recordFields = (clientDoc ??
+		projectDoc ??
+		quoteDoc ??
+		invoiceDoc ??
+		taskDoc) as Record<string, unknown> | null | undefined;
 
 	// One-hop related fields (C6): trigger.record.<relation>.<field> in the
 	// preview. Additive alongside the per-type .get queries above.
@@ -227,7 +228,7 @@ export function FormulaEditorModal({
 					entityType: selectedSample.entityType,
 					entityId: selectedSample.entityId,
 				}
-			: "skip"
+			: "skip",
 	);
 
 	const organization = useQuery(api.organizations.get);
@@ -237,17 +238,17 @@ export function FormulaEditorModal({
 	// differ from production for every non-local user.
 	const tz = useMemo(
 		() => runtimeTimezone(trigger, organization?.timezone),
-		[trigger, organization?.timezone]
+		[trigger, organization?.timezone],
 	);
 
 	// Formulas this one may reference — excludes itself (no self-reference).
 	const referenceFormulas = useMemo(
 		() => formulas.filter((f) => f.id !== formula?.id),
-		[formulas, formula]
+		[formulas, formula],
 	);
 	const formulasById = useMemo(
 		() => new Map(referenceFormulas.map((f) => [f.id, f])),
-		[referenceFormulas]
+		[referenceFormulas],
 	);
 
 	// Best-effort resolver for the live preview: trigger.record.<field> from the
@@ -300,7 +301,9 @@ export function FormulaEditorModal({
 				parseFormula(expression);
 				setParseError(null);
 			} catch (err) {
-				setParseError(err instanceof FormulaError ? err.message : "Invalid formula");
+				setParseError(
+					err instanceof FormulaError ? err.message : "Invalid formula",
+				);
 				setPreview(null);
 				return;
 			}
@@ -310,7 +313,8 @@ export function FormulaEditorModal({
 			} catch (err) {
 				setPreview({
 					ok: false,
-					message: err instanceof FormulaError ? err.message : "Could not evaluate",
+					message:
+						err instanceof FormulaError ? err.message : "Could not evaluate",
 				});
 			}
 		}, 250);
@@ -319,11 +323,14 @@ export function FormulaEditorModal({
 
 	const variableGroups = useMemo(() => {
 		if (!trigger) return [];
-		return groupBy(getAllVariableOptions(nodes, trigger, referenceFormulas), (o) => o.group);
+		return groupBy(
+			getAllVariableOptions(nodes, trigger, referenceFormulas),
+			(o) => o.group,
+		);
 	}, [nodes, trigger, referenceFormulas]);
 	const functionGroups = useMemo(
 		() => groupBy(FORMULA_FUNCTIONS, (fn) => fn.category),
-		[]
+		[],
 	);
 
 	function insertAtCursor(token: string, cursorOffset?: number) {
@@ -345,7 +352,9 @@ export function FormulaEditorModal({
 			parseFormula(expression);
 		} catch (err) {
 			setTouched(true);
-			setParseError(err instanceof FormulaError ? err.message : "Invalid formula");
+			setParseError(
+				err instanceof FormulaError ? err.message : "Invalid formula",
+			);
 			return;
 		}
 		onSave({
@@ -460,7 +469,9 @@ export function FormulaEditorModal({
 								aria-live="polite"
 								className={cn(
 									"break-words font-mono text-sm",
-									preview && !preview.ok ? "text-destructive" : "text-foreground"
+									preview && !preview.ok
+										? "text-destructive"
+										: "text-foreground",
 								)}
 							>
 								{preview ? (preview.ok ? preview.text : preview.message) : "—"}
@@ -512,18 +523,26 @@ export function FormulaEditorModal({
 								{functionGroups.map(([category, fns]) => (
 									<div key={category}>
 										<div className="mb-1 text-2xs font-medium text-muted-foreground">
-											{FUNCTION_CATEGORY_LABELS[category as FormulaFnDoc["category"]]}
+											{
+												FUNCTION_CATEGORY_LABELS[
+													category as FormulaFnDoc["category"]
+												]
+											}
 										</div>
 										<div className="space-y-0.5">
 											{fns.map((fn) => (
 												<button
 													key={fn.name}
 													type="button"
-													onClick={() => insertAtCursor(`${fn.name}()`, fn.name.length + 1)}
+													onClick={() =>
+														insertAtCursor(`${fn.name}()`, fn.name.length + 1)
+													}
 													title={`${fn.description} — e.g. ${fn.example}`}
 													className="flex w-full items-center rounded-md px-2 py-1 text-left transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 												>
-													<span className="truncate font-mono text-xs">{fn.signature}</span>
+													<span className="truncate font-mono text-xs">
+														{fn.signature}
+													</span>
 												</button>
 											))}
 										</div>
@@ -537,7 +556,11 @@ export function FormulaEditorModal({
 				<div className="flex items-center justify-between border-t border-border pt-4">
 					<div>
 						{formula && onDelete && (
-							<Button variant="outline" onClick={handleDelete} className="text-destructive">
+							<Button
+								variant="outline"
+								onClick={handleDelete}
+								className="text-destructive"
+							>
 								<Trash2 />
 								Delete
 							</Button>

@@ -3,8 +3,8 @@
  * Provides helpers for common organization data lookups
  */
 
-import { QueryCtx, MutationCtx } from "../_generated/server";
-import { Id, Doc } from "../_generated/dataModel";
+import { Doc, Id } from "../_generated/dataModel";
+import { MutationCtx, QueryCtx } from "../_generated/server";
 import { getCurrentUserOrgId } from "./auth";
 import { getOptionalOrgId } from "./queries";
 
@@ -25,7 +25,7 @@ export interface OrganizationContext {
  * @returns The organization's timezone string or undefined
  */
 export async function getOrgTimezone(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<string | undefined> {
 	const userOrgId = await getOptionalOrgId(ctx);
 	if (!userOrgId) {
@@ -46,7 +46,7 @@ export async function getOrgTimezone(
  */
 export async function getOrgTimezoneById(
 	ctx: QueryCtx | MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<string | undefined> {
 	const org = await ctx.db.get(orgId);
 	return org?.timezone;
@@ -60,7 +60,7 @@ export async function getOrgTimezoneById(
  * @returns Organization context with orgId, timezone, and full organization doc
  */
 export async function getOrgContext(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<OrganizationContext | null> {
 	const userOrgId = await getOptionalOrgId(ctx);
 	if (!userOrgId) {
@@ -87,7 +87,7 @@ export async function getOrgContext(
  * @throws Error if user is not authenticated or organization not found
  */
 export async function getOrgContextOrThrow(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<OrganizationContext> {
 	const context = await getOrgContext(ctx);
 	if (!context) {

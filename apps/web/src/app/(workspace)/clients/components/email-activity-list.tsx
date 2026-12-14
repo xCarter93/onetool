@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { EmptyState } from "@/components/domain/empty-state";
 import { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
+import { EmptyState } from "@/components/domain/empty-state";
 import { cn } from "@/lib/utils";
 
 interface EmailActivityListProps {
@@ -77,7 +77,7 @@ export function EmailActivityList({
 						}}
 						className={cn(
 							"flex items-center gap-3 w-full text-left px-3 py-3",
-							"hover:bg-muted/50 transition-colors cursor-pointer"
+							"hover:bg-muted/50 transition-colors cursor-pointer",
 						)}
 					>
 						{/* Direction indicator */}
@@ -86,7 +86,7 @@ export function EmailActivityList({
 								"flex items-center justify-center w-7 h-7 rounded-full shrink-0",
 								isInbound
 									? "bg-blue-500/10 text-blue-500"
-									: "bg-primary/10 text-primary"
+									: "bg-primary/10 text-primary",
 							)}
 						>
 							{isInbound ? (
@@ -105,7 +105,7 @@ export function EmailActivityList({
 								<span
 									className={cn(
 										"w-1.5 h-1.5 rounded-full shrink-0",
-										getStatusDot(email.status)
+										getStatusDot(email.status),
 									)}
 								/>
 							</div>

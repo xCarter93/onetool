@@ -1,9 +1,9 @@
 "use client";
 
+import { FileText, Home, LogOut, ReceiptText } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, Home, ReceiptText, LogOut } from "lucide-react";
 
 export function MobileTabBar({
 	clientPortalId,

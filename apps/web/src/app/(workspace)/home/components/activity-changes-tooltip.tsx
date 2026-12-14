@@ -2,8 +2,8 @@
 
 import {
 	Tooltip,
-	TooltipTrigger,
 	TooltipContent,
+	TooltipTrigger,
 } from "@/components/ui/tooltip";
 
 export interface FieldChange {
@@ -49,7 +49,7 @@ function formatValue(value: unknown, field?: string): string {
 function renderArrayDiff(
 	field: string,
 	oldValue: unknown,
-	newValue: unknown
+	newValue: unknown,
 ): React.ReactNode {
 	const oldArr = Array.isArray(oldValue) ? oldValue.map(String) : [];
 	const newArr = Array.isArray(newValue) ? newValue.map(String) : [];

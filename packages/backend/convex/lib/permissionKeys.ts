@@ -59,7 +59,10 @@ export type PermissionGrants = Partial<Record<PermissionObject, ObjectGrant>>;
 export const PERMISSIONS_VERSION = 1;
 
 /** Ladder comparison: is `actual` at least `required`? */
-export function levelAtLeast(actual: AccessLevel, required: AccessLevel): boolean {
+export function levelAtLeast(
+	actual: AccessLevel,
+	required: AccessLevel,
+): boolean {
 	return ACCESS_LEVELS.indexOf(actual) >= ACCESS_LEVELS.indexOf(required);
 }
 

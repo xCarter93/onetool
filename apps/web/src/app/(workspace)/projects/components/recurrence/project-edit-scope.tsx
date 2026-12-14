@@ -1,9 +1,9 @@
 "use client";
 
-import * as React from "react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
+import * as React from "react";
 
 import { SegmentedControl } from "@/components/domain/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -18,11 +18,7 @@ import {
 
 export type ProjectEditScope = "current" | "future";
 export type ReusableProjectField =
-	| "title"
-	| "description"
-	| "clientId"
-	| "propertyId"
-	| "assignedUserIds";
+	"title" | "description" | "clientId" | "propertyId" | "assignedUserIds";
 
 export type ProjectUpdate = {
 	title?: string;
@@ -38,8 +34,7 @@ export type ProjectUpdate = {
 };
 
 type SaveResult =
-	| { saved: true; scope: ProjectEditScope }
-	| { saved: false; scope: null };
+	{ saved: true; scope: ProjectEditScope } | { saved: false; scope: null };
 
 interface ProjectEditScopeContextValue {
 	scope: ProjectEditScope | null;
@@ -48,7 +43,7 @@ interface ProjectEditScopeContextValue {
 	setScope: (scope: ProjectEditScope) => void;
 	save: (
 		field: keyof ProjectUpdate,
-		updates: ProjectUpdate
+		updates: ProjectUpdate,
 	) => Promise<SaveResult>;
 }
 
@@ -114,7 +109,7 @@ export function ProjectEditScopeProvider({
 			choicePromiseRef.current = null;
 			if (mountedRef.current) setDialogOpen(false);
 		},
-		[canEditFuture]
+		[canEditFuture],
 	);
 
 	const requestScope = React.useCallback(() => {
@@ -125,7 +120,7 @@ export function ProjectEditScopeProvider({
 		choicePromiseRef.current = new Promise<ProjectEditScope | null>(
 			(resolve) => {
 				choiceRef.current = resolve;
-			}
+			},
 		);
 		return choicePromiseRef.current;
 	}, [effectiveScope]);
@@ -133,7 +128,7 @@ export function ProjectEditScopeProvider({
 	const save = React.useCallback(
 		async (
 			field: keyof ProjectUpdate,
-			updates: ProjectUpdate
+			updates: ProjectUpdate,
 		): Promise<SaveResult> => {
 			if (savingRef.current) return { saved: false, scope: null };
 
@@ -170,7 +165,7 @@ export function ProjectEditScopeProvider({
 			requestScope,
 			updateFuture,
 			updateProject,
-		]
+		],
 	);
 
 	const value = React.useMemo(
@@ -180,12 +175,12 @@ export function ProjectEditScopeProvider({
 			canEditFuture,
 			setScope: (nextScope: ProjectEditScope) => {
 				setScope(
-					nextScope === "future" && !canEditFuture ? "current" : nextScope
+					nextScope === "future" && !canEditFuture ? "current" : nextScope,
 				);
 			},
 			save,
 		}),
-		[canEditFuture, effectiveScope, isSaving, save]
+		[canEditFuture, effectiveScope, isSaving, save],
 	);
 
 	return (
@@ -248,7 +243,7 @@ export function ProjectEditScopeControl() {
 }
 
 export function useProjectEditScope(
-	projectId: Id<"projects">
+	projectId: Id<"projects">,
 ): ProjectEditScopeContextValue {
 	const context = React.useContext(ProjectEditScopeContext);
 	const updateProject = useMutation(api.projects.update);
@@ -263,7 +258,7 @@ export function useProjectEditScope(
 				return { saved: true, scope: "current" };
 			},
 		}),
-		[projectId, updateProject]
+		[projectId, updateProject],
 	);
 	return context ?? fallback;
 }

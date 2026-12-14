@@ -1,13 +1,13 @@
 "use node";
 
 import { ConvexError } from "convex/values";
-import { action } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { action } from "./_generated/server";
 import {
+	type QboEnvironment,
 	QboRequestError,
 	qboFetch,
-	type QboEnvironment,
 } from "./lib/quickbooks";
 import { ensureFreshAccessToken } from "./quickbooksActions";
 
@@ -68,7 +68,7 @@ function isTransientQboError(error: unknown): boolean {
 /** Retry one page a bounded number of times before letting failRun take over. */
 async function queryCustomersWithRetry(
 	tokens: QboRef,
-	startPosition: number
+	startPosition: number,
 ): Promise<QboCustomer[]> {
 	for (let attempt = 1; ; attempt++) {
 		try {
@@ -76,7 +76,7 @@ async function queryCustomersWithRetry(
 		} catch (error) {
 			if (attempt >= PAGE_ATTEMPTS || !isTransientQboError(error)) throw error;
 			await new Promise((resolve) =>
-				setTimeout(resolve, PAGE_RETRY_BACKOFF_MS * attempt)
+				setTimeout(resolve, PAGE_RETRY_BACKOFF_MS * attempt),
 			);
 		}
 	}
@@ -84,7 +84,7 @@ async function queryCustomersWithRetry(
 
 async function queryCustomers(
 	tokens: QboRef,
-	startPosition: number
+	startPosition: number,
 ): Promise<QboCustomer[]> {
 	const statement = `SELECT * FROM Customer WHERE Active = true STARTPOSITION ${startPosition} MAXRESULTS ${PAGE_SIZE}`;
 	const result = await qboFetch<QboCustomerQueryResponse>({
@@ -100,7 +100,10 @@ async function queryCustomers(
 function hasLocation(addr: QboBillAddr | undefined): boolean {
 	return Boolean(
 		addr &&
-			(addr.Line1 || addr.City || addr.CountrySubDivisionCode || addr.PostalCode)
+			(addr.Line1 ||
+				addr.City ||
+				addr.CountrySubDivisionCode ||
+				addr.PostalCode),
 	);
 }
 
@@ -114,7 +117,7 @@ function hasLocation(addr: QboBillAddr | undefined): boolean {
  */
 function parentDisplayName(
 	customer: QboCustomer,
-	namesById: Map<string, string>
+	namesById: Map<string, string>,
 ): string | undefined {
 	const parentId = customer.ParentRef?.value;
 	if (parentId) {
@@ -130,7 +133,7 @@ function parentDisplayName(
 
 function toImportCustomer(
 	customer: QboCustomer,
-	namesById: Map<string, string> = new Map()
+	namesById: Map<string, string> = new Map(),
 ) {
 	// Sub-customers are job sites: QBO's Automated Sales Tax and every field
 	// crew care about the SHIP-to address, so it wins over BillAddr (Jobber's
@@ -177,7 +180,7 @@ export const startImport = action({
 	handler: async (ctx): Promise<{ runId: Id<"quickbooksImportRuns"> }> => {
 		const { orgId } = await ctx.runQuery(
 			internal.quickbooks.authorizeConnectionSetup,
-			{}
+			{},
 		);
 
 		const tokens = await ensureFreshAccessToken(ctx, orgId);
@@ -191,7 +194,7 @@ export const startImport = action({
 				orgId,
 				realmId: tokens.realmId,
 				connectionId: tokens.connectionId,
-			}
+			},
 		);
 
 		try {
@@ -205,7 +208,7 @@ export const startImport = action({
 			for (let page = 0; page < MAX_PAGES; page++) {
 				const customers = await queryCustomersWithRetry(
 					tokens,
-					page * PAGE_SIZE + 1
+					page * PAGE_SIZE + 1,
 				);
 				const fresh = customers.filter((customer) => {
 					if (seen.has(customer.Id)) return false;
@@ -221,7 +224,7 @@ export const startImport = action({
 						orgId,
 						runId,
 						customers: fresh.map((customer) =>
-							toImportCustomer(customer, namesById)
+							toImportCustomer(customer, namesById),
 						),
 					});
 				}

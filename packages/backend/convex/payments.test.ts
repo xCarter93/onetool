@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestClient,
-	createTestInvoice,
-	createTestIdentity,
-} from "./test.helpers";
 import { Id } from "./_generated/dataModel";
+import {
+	createTestClient,
+	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Payments", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -33,7 +33,9 @@ describe("Payments", () => {
 					return { orgId, clientId, invoiceId, clerkUserId, clerkOrgId };
 				});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			const paymentId = await asUser.mutation(api.payments.create, {
@@ -60,16 +62,20 @@ describe("Payments", () => {
 		});
 
 		it("should create a payment without description", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			const paymentId = await asUser.mutation(api.payments.create, {
@@ -86,16 +92,20 @@ describe("Payments", () => {
 		});
 
 		it("should reject payment with zero amount", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			await expect(
@@ -104,21 +114,25 @@ describe("Payments", () => {
 					paymentAmount: 0,
 					dueDate,
 					sortOrder: 0,
-				})
+				}),
 			).rejects.toThrowError("Payment amount must be positive");
 		});
 
 		it("should reject payment with negative amount", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			await expect(
@@ -127,21 +141,25 @@ describe("Payments", () => {
 					paymentAmount: -100,
 					dueDate,
 					sortOrder: 0,
-				})
+				}),
 			).rejects.toThrowError("Payment amount must be positive");
 		});
 
 		it("should reject negative sort order", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			await expect(
@@ -150,34 +168,38 @@ describe("Payments", () => {
 					paymentAmount: 500,
 					dueDate,
 					sortOrder: -1,
-				})
+				}),
 			).rejects.toThrowError("Sort order cannot be negative");
 		});
 	});
 
 	describe("update", () => {
 		it("should update a non-paid payment", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.payments.update, {
 				id: paymentId,
@@ -195,122 +217,138 @@ describe("Payments", () => {
 		});
 
 		it("should reject update on paid payment", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
-					sortOrder: 0,
-					status: "paid",
-					paidAt: Date.now(),
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
+						sortOrder: 0,
+						status: "paid",
+						paidAt: Date.now(),
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.payments.update, {
 					id: paymentId,
 					paymentAmount: 600,
-				})
+				}),
 			).rejects.toThrowError("Cannot update a paid payment");
 		});
 
 		it("should reject update with zero amount", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.payments.update, {
 					id: paymentId,
 					paymentAmount: 0,
-				})
+				}),
 			).rejects.toThrowError("Payment amount must be positive");
 		});
 
 		it("should reject update with no changes", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.payments.update, {
 					id: paymentId,
-				})
+				}),
 			).rejects.toThrowError("No valid updates provided");
 		});
 	});
 
 	describe("remove", () => {
 		it("should delete a non-paid payment", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = await asUser.mutation(api.payments.remove, {
 				id: paymentId,
@@ -323,31 +361,35 @@ describe("Payments", () => {
 		});
 
 		it("should reject deletion of paid payment", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
-					sortOrder: 0,
-					status: "paid",
-					paidAt: Date.now(),
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now() + 30 * 24 * 60 * 60 * 1000,
+						sortOrder: 0,
+						status: "paid",
+						paidAt: Date.now(),
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
-				asUser.mutation(api.payments.remove, { id: paymentId })
+				asUser.mutation(api.payments.remove, { id: paymentId }),
 			).rejects.toThrowError("Cannot delete a paid payment");
 		});
 	});
@@ -358,16 +400,20 @@ describe("Payments", () => {
 
 	describe("configurePayments", () => {
 		it("should accept when sum equals invoice total", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			const paymentIds = await asUser.mutation(api.payments.configurePayments, {
@@ -385,24 +431,25 @@ describe("Payments", () => {
 			});
 			expect(payments).toHaveLength(2);
 
-			const totalAmount = payments.reduce(
-				(sum, p) => sum + p.paymentAmount,
-				0
-			);
+			const totalAmount = payments.reduce((sum, p) => sum + p.paymentAmount, 0);
 			expect(totalAmount).toBe(1000);
 		});
 
 		it("should reject when sum is less than invoice total", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			await expect(
@@ -412,21 +459,25 @@ describe("Payments", () => {
 						{ paymentAmount: 300, dueDate, sortOrder: 0 },
 						{ paymentAmount: 500, dueDate, sortOrder: 1 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/Payment amounts must equal invoice total/);
 		});
 
 		it("should reject when sum is greater than invoice total", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			await expect(
@@ -436,22 +487,26 @@ describe("Payments", () => {
 						{ paymentAmount: 600, dueDate, sortOrder: 0 },
 						{ paymentAmount: 600, dueDate, sortOrder: 1 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/Payment amounts must equal invoice total/);
 		});
 
 		it("should handle floating point precision correctly", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				// Create invoice with a total that could cause floating point issues
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 99.99,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					// Create invoice with a total that could cause floating point issues
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 99.99,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			// 33.33 + 33.33 + 33.33 = 99.99 (potential floating point issue)
@@ -468,16 +523,20 @@ describe("Payments", () => {
 		});
 
 		it("should reject zero-amount payments in configuration", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			await expect(
@@ -487,7 +546,7 @@ describe("Payments", () => {
 						{ paymentAmount: 1000, dueDate, sortOrder: 0 },
 						{ paymentAmount: 0, dueDate, sortOrder: 1 },
 					],
-				})
+				}),
 			).rejects.toThrowError("All payment amounts must be positive");
 		});
 
@@ -513,10 +572,12 @@ describe("Payments", () => {
 					});
 
 					return { invoiceId, orgId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			// Configure new payments for remaining amount (1000 - 300 = 700)
@@ -541,46 +602,50 @@ describe("Payments", () => {
 		});
 
 		it("should replace unpaid payments when reconfiguring", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				// Create existing unpaid payments
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 250,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_1_${Date.now()}`,
-				});
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 250,
-					dueDate: Date.now(),
-					sortOrder: 1,
-					status: "sent",
-					publicToken: `token_2_${Date.now()}`,
-				});
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now(),
-					sortOrder: 2,
-					status: "pending",
-					publicToken: `token_3_${Date.now()}`,
-				});
+					// Create existing unpaid payments
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 250,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_1_${Date.now()}`,
+					});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 250,
+						dueDate: Date.now(),
+						sortOrder: 1,
+						status: "sent",
+						publicToken: `token_2_${Date.now()}`,
+					});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now(),
+						sortOrder: 2,
+						status: "pending",
+						publicToken: `token_3_${Date.now()}`,
+					});
 
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
 
 			// Reconfigure with different split
@@ -607,49 +672,53 @@ describe("Payments", () => {
 
 	describe("listByInvoice", () => {
 		it("should return payments sorted by sortOrder", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				// Insert payments out of order
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 300,
-					dueDate: Date.now(),
-					description: "Third",
-					sortOrder: 2,
-					status: "pending",
-					publicToken: `token_3_${Date.now()}`,
-				});
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 200,
-					dueDate: Date.now(),
-					description: "First",
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_1_${Date.now()}`,
-				});
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now(),
-					description: "Second",
-					sortOrder: 1,
-					status: "pending",
-					publicToken: `token_2_${Date.now()}`,
-				});
+					// Insert payments out of order
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 300,
+						dueDate: Date.now(),
+						description: "Third",
+						sortOrder: 2,
+						status: "pending",
+						publicToken: `token_3_${Date.now()}`,
+					});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 200,
+						dueDate: Date.now(),
+						description: "First",
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_1_${Date.now()}`,
+					});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now(),
+						description: "Second",
+						sortOrder: 1,
+						status: "pending",
+						publicToken: `token_2_${Date.now()}`,
+					});
 
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const payments = await asUser.query(api.payments.listByInvoice, {
 				invoiceId,
@@ -662,14 +731,18 @@ describe("Payments", () => {
 		});
 
 		it("should return empty array when no payments exist", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const payments = await asUser.query(api.payments.listByInvoice, {
 				invoiceId,
@@ -703,11 +776,14 @@ describe("Payments", () => {
 			});
 
 			// No authentication required
-			const result = await t.mutation(internal.payments.markPaidByPublicTokenInternal, {
-				publicToken: paymentToken,
-				stripeSessionId: "cs_test_123",
-				stripePaymentIntentId: "pi_test_123",
-			});
+			const result = await t.mutation(
+				internal.payments.markPaidByPublicTokenInternal,
+				{
+					publicToken: paymentToken,
+					stripeSessionId: "cs_test_123",
+					stripePaymentIntentId: "pi_test_123",
+				},
+			);
 
 			expect(result).toBe(paymentId);
 
@@ -747,15 +823,18 @@ describe("Payments", () => {
 					});
 
 					return { paymentToken, paymentId, originalPaidAt };
-				}
+				},
 			);
 
 			// Should not throw, should return success
-			const result = await t.mutation(internal.payments.markPaidByPublicTokenInternal, {
-				publicToken: paymentToken,
-				stripeSessionId: "cs_new",
-				stripePaymentIntentId: "pi_new",
-			});
+			const result = await t.mutation(
+				internal.payments.markPaidByPublicTokenInternal,
+				{
+					publicToken: paymentToken,
+					stripeSessionId: "cs_new",
+					stripePaymentIntentId: "pi_new",
+				},
+			);
 
 			expect(result).toBe(paymentId);
 
@@ -874,36 +953,46 @@ describe("Payments", () => {
 					publicToken: "non_existent_token",
 					stripeSessionId: "cs_test",
 					stripePaymentIntentId: "pi_test",
-				})
+				}),
 			).rejects.toThrowError("Payment not found");
 		});
 	});
 
 	describe("createDefaultPayment", () => {
 		it("should create single payment for full invoice amount", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId, invoiceTotal, invoiceDueDate } =
-				await t.run(async (ctx) => {
-					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-					const clientId = await createTestClient(ctx, orgId);
-					const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
-					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-						total: 1500,
-						dueDate,
-					});
-					return {
-						invoiceId,
-						clerkUserId,
-						clerkOrgId,
-						invoiceTotal: 1500,
-						invoiceDueDate: dueDate,
-					};
-				});
-
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
-
-			const paymentId = await asUser.mutation(api.payments.createDefaultPayment, {
+			const {
 				invoiceId,
+				clerkUserId,
+				clerkOrgId,
+				invoiceTotal,
+				invoiceDueDate,
+			} = await t.run(async (ctx) => {
+				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+				const clientId = await createTestClient(ctx, orgId);
+				const dueDate = Date.now() + 30 * 24 * 60 * 60 * 1000;
+				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+					total: 1500,
+					dueDate,
+				});
+				return {
+					invoiceId,
+					clerkUserId,
+					clerkOrgId,
+					invoiceTotal: 1500,
+					invoiceDueDate: dueDate,
+				};
 			});
+
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
+
+			const paymentId = await asUser.mutation(
+				api.payments.createDefaultPayment,
+				{
+					invoiceId,
+				},
+			);
 
 			expect(paymentId).toBeDefined();
 
@@ -918,80 +1007,88 @@ describe("Payments", () => {
 		});
 
 		it("should throw error if payments already exist", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				// Create an existing payment
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 1000,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					// Create an existing payment
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 1000,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
-				asUser.mutation(api.payments.createDefaultPayment, { invoiceId })
+				asUser.mutation(api.payments.createDefaultPayment, { invoiceId }),
 			).rejects.toThrowError("Payments already exist for this invoice");
 		});
 	});
 
 	describe("getInvoiceSummary", () => {
 		it("should return correct payment summary", async () => {
-			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
-					total: 1000,
-				});
+			const { invoiceId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId, {
+						total: 1000,
+					});
 
-				// Create mix of paid and pending payments
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 300,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "paid",
-					paidAt: Date.now(),
-					publicToken: `token_1_${Date.now()}`,
-				});
+					// Create mix of paid and pending payments
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 300,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "paid",
+						paidAt: Date.now(),
+						publicToken: `token_1_${Date.now()}`,
+					});
 
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 400,
-					dueDate: Date.now(),
-					sortOrder: 1,
-					status: "sent",
-					publicToken: `token_2_${Date.now()}`,
-				});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 400,
+						dueDate: Date.now(),
+						sortOrder: 1,
+						status: "sent",
+						publicToken: `token_2_${Date.now()}`,
+					});
 
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 300,
-					dueDate: Date.now(),
-					sortOrder: 2,
-					status: "pending",
-					publicToken: `token_3_${Date.now()}`,
-				});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 300,
+						dueDate: Date.now(),
+						sortOrder: 2,
+						status: "pending",
+						publicToken: `token_3_${Date.now()}`,
+					});
 
-				return { invoiceId, clerkUserId, clerkOrgId };
-			});
+					return { invoiceId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const summary = await asUser.query(api.payments.getInvoiceSummary, {
 				invoiceId,
@@ -1055,16 +1152,16 @@ describe("Payments", () => {
 					});
 
 					return { paymentId2, clerkUserId1, clerkOrgId1 };
-				}
+				},
 			);
 
 			// User from org 1 should not be able to access org 2's payment
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			await expect(
-				asUser1.query(api.payments.get, { id: paymentId2 })
+				asUser1.query(api.payments.get, { id: paymentId2 }),
 			).rejects.toThrowError("Payment does not belong to your organization");
 		});
 
@@ -1099,19 +1196,19 @@ describe("Payments", () => {
 					});
 
 					return { paymentId2, clerkUserId1, clerkOrgId1 };
-				}
+				},
 			);
 
 			// User from org 1 should not be able to update org 2's payment
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			await expect(
 				asUser1.mutation(api.payments.update, {
 					id: paymentId2,
 					paymentAmount: 800,
-				})
+				}),
 			).rejects.toThrowError("Payment does not belong to your organization");
 		});
 
@@ -1146,16 +1243,16 @@ describe("Payments", () => {
 					});
 
 					return { invoiceId2, clerkUserId1, clerkOrgId1 };
-				}
+				},
 			);
 
 			// User from org 1 should not be able to list payments for org 2's invoice
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			await expect(
-				asUser1.query(api.payments.listByInvoice, { invoiceId: invoiceId2 })
+				asUser1.query(api.payments.listByInvoice, { invoiceId: invoiceId2 }),
 			).rejects.toThrowError("Invoice does not belong to your organization");
 		});
 	});
@@ -1166,25 +1263,29 @@ describe("Payments", () => {
 
 	describe("status transitions", () => {
 		it("should mark payment as sent", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.payments.markAsSent, { id: paymentId });
 
@@ -1193,25 +1294,29 @@ describe("Payments", () => {
 		});
 
 		it("should cancel a payment", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "pending",
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "pending",
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.payments.cancel, { id: paymentId });
 
@@ -1220,33 +1325,37 @@ describe("Payments", () => {
 		});
 
 		it("should not allow status changes on paid payments", async () => {
-			const { paymentId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
-				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, orgId);
-				const invoiceId = await createTestInvoice(ctx, orgId, clientId);
+			const { paymentId, clerkUserId, clerkOrgId } = await t.run(
+				async (ctx) => {
+					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, orgId);
+					const invoiceId = await createTestInvoice(ctx, orgId, clientId);
 
-				const paymentId = await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 500,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "paid",
-					paidAt: Date.now(),
-					publicToken: `token_${Date.now()}`,
-				});
+					const paymentId = await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 500,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "paid",
+						paidAt: Date.now(),
+						publicToken: `token_${Date.now()}`,
+					});
 
-				return { paymentId, clerkUserId, clerkOrgId };
-			});
+					return { paymentId, clerkUserId, clerkOrgId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
-				asUser.mutation(api.payments.markAsSent, { id: paymentId })
+				asUser.mutation(api.payments.markAsSent, { id: paymentId }),
 			).rejects.toThrowError("Cannot send a paid payment");
 
 			await expect(
-				asUser.mutation(api.payments.cancel, { id: paymentId })
+				asUser.mutation(api.payments.cancel, { id: paymentId }),
 			).rejects.toThrowError("Cannot cancel a paid payment");
 		});
 	});
@@ -1304,10 +1413,12 @@ describe("Payments", () => {
 						clerkUserId,
 						clerkOrgId,
 					};
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Reorder: Third, First, Second
 			await asUser.mutation(api.payments.reorder, {

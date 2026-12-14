@@ -1,16 +1,12 @@
+import { X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { X } from "lucide-react-native";
-import { fontFamily, type, useTokens } from "@/lib/theme";
-import { describeMutationError } from "@/lib/mutation-error";
-import { Button } from "@/components/ui";
 import { AppCalendar } from "@/components/AppCalendar";
-import {
-	dateIdFromUtcMs,
-	todayDateId,
-	utcMsFromDateId,
-} from "@/lib/date";
 import { FormSheet } from "@/components/sheets/form-sheet";
+import { Button } from "@/components/ui";
+import { dateIdFromUtcMs, todayDateId, utcMsFromDateId } from "@/lib/date";
+import { describeMutationError } from "@/lib/mutation-error";
+import { fontFamily, type, useTokens } from "@/lib/theme";
 
 // Extend a quote's valid-until date. Silent toward the client (no email) —
 // but extending an EXPIRED quote revives it to sent on the backend, so the
@@ -68,7 +64,7 @@ export function ExtendValidUntilSheet({
 			[
 				{ text: "Keep editing", style: "cancel" },
 				{ text: "Discard", style: "destructive", onPress: onClose },
-			]
+			],
 		);
 	}, [saving, dirty, onClose]);
 
@@ -92,14 +88,19 @@ export function ExtendValidUntilSheet({
 			// clientSends meter and refuse — show the real reason.
 			Alert.alert(
 				"Couldn't extend that date",
-				describeMutationError(err, "Please try again.").message
+				describeMutationError(err, "Please try again.").message,
 			);
 			setSaving(false);
 		}
 	};
 
 	return (
-		<FormSheet visible={visible} onDismiss={attemptClose} dirty={dirty} snapPoint="85%">
+		<FormSheet
+			visible={visible}
+			onDismiss={attemptClose}
+			dirty={dirty}
+			snapPoint="85%"
+		>
 			<View style={[styles.root, { backgroundColor: t.bg }]}>
 				<View style={styles.topBar}>
 					<Text style={[styles.topTitle, { color: t.ink }]}>

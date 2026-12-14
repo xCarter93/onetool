@@ -14,9 +14,7 @@
  */
 
 export type ApprovalErrorBannerCode =
-	| "unauthenticated"
-	| "not_pending"
-	| "unknown";
+	"unauthenticated" | "not_pending" | "unknown";
 
 export interface ApprovalErrorBannerProps {
 	code: ApprovalErrorBannerCode;

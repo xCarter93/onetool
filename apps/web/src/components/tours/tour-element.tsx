@@ -1,14 +1,14 @@
 "use client";
 
+import { AnimatePresence } from "motion/react";
 import {
+	type Context,
+	type ReactNode,
 	useEffect,
 	useRef,
 	useState,
-	type ReactNode,
-	type Context,
 } from "react";
-import { AnimatePresence } from "motion/react";
-import { useTourContext, type TourContextType } from "./tour-context";
+import { type TourContextType, useTourContext } from "./tour-context";
 import { TourTooltip } from "./tour-tooltip";
 
 // ============================================================================
@@ -47,7 +47,11 @@ export function TourElement<T extends string>({
 	// No context: render children bare, but keep any positioning the caller
 	// delegated to the wrapper.
 	if (!tourContextValue) {
-		return className ? <div className={className}>{children}</div> : <>{children}</>;
+		return className ? (
+			<div className={className}>{children}</div>
+		) : (
+			<>{children}</>
+		);
 	}
 
 	return (
@@ -159,7 +163,9 @@ function TourElementContent<T extends string>({
 	return (
 		<div
 			ref={wrapperRef}
-			className={className ? `tour-element-wrapper ${className}` : "tour-element-wrapper"}
+			className={
+				className ? `tour-element-wrapper ${className}` : "tour-element-wrapper"
+			}
 			data-tour-active={isActive}
 			data-tour-step={stepId}
 			aria-expanded={isActive}

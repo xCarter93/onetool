@@ -3,16 +3,16 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
 import {
 	clientSearchText,
 	contactSearchText,
-	propertySearchText,
-	projectSearchText,
-	quoteSearchText,
 	invoiceSearchText,
+	projectSearchText,
+	propertySearchText,
+	quoteSearchText,
 	taskSearchText,
 } from "../lib/searchText";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Populate `searchText` on every row that predates the search indexes.
@@ -85,7 +85,7 @@ async function backfillPage<K extends Step>(
 	ctx: MutationCtx,
 	step: K,
 	cursor: string | null,
-	sink: ErrorSink
+	sink: ErrorSink,
 ): Promise<PageResult> {
 	let written = 0;
 	const build = DIGEST_BUILDERS[step] as (doc: Doc<K>) => string;
@@ -93,7 +93,7 @@ async function backfillPage<K extends Step>(
 	// the one write site needs a widened signature.
 	const patchDigest = ctx.db.patch as unknown as (
 		id: Id<Step>,
-		value: { searchText: string }
+		value: { searchText: string },
 	) => Promise<void>;
 
 	const page = await ctx.db
@@ -111,7 +111,8 @@ async function backfillPage<K extends Step>(
 			const message = `Failed to backfill ${step} ${doc._id}: ${error}`;
 			console.error(message);
 			sink.total += 1;
-			if (sink.recorded.length < MAX_RECORDED_ERRORS) sink.recorded.push(message);
+			if (sink.recorded.length < MAX_RECORDED_ERRORS)
+				sink.recorded.push(message);
 		}
 	}
 
@@ -154,7 +155,7 @@ export const startSearchTextBackfill = internalMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.migrations.backfillSearchText.searchTextBackfillBatch,
-			{ generation }
+			{ generation },
 		);
 
 		return { generation, steps: STEPS.length };
@@ -206,7 +207,7 @@ export const searchTextBackfillBatch = internalMutation({
 		if (finished) {
 			console.log(
 				`searchText backfill complete: ${state.processed + page.count} rows read, ` +
-					`${(state.written ?? 0) + page.written} written, ${sink.total} errors`
+					`${(state.written ?? 0) + page.written} written, ${sink.total} errors`,
 			);
 			return;
 		}
@@ -214,7 +215,7 @@ export const searchTextBackfillBatch = internalMutation({
 		await ctx.scheduler.runAfter(
 			BATCH_DELAY_MS,
 			internal.migrations.backfillSearchText.searchTextBackfillBatch,
-			{ generation }
+			{ generation },
 		);
 	},
 });
@@ -252,7 +253,7 @@ export const resumeSearchTextBackfill = internalMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.migrations.backfillSearchText.searchTextBackfillBatch,
-			{ generation }
+			{ generation },
 		);
 
 		return { resumed: true, generation };

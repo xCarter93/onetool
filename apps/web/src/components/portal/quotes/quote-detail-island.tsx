@@ -10,23 +10,15 @@
  * quotes render the receipt panel on first render.
  */
 
-import { useState } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
+import { ArrowLeft, Download, FileText } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Download, FileText } from "lucide-react";
-import { useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
-
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
-import { formatMoney } from "@/lib/portal/format";
-
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useState } from "react";
 import { Badge } from "@/components/reui/badge";
 import {
 	Timeline,
@@ -35,14 +27,18 @@ import {
 	TimelineItem,
 	TimelineSeparator,
 } from "@/components/reui/timeline";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-
-import { QuotePaper } from "./quote-paper";
-import { ApprovalRail } from "./approval-rail";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { useToast } from "@/hooks/use-toast";
+import { formatMoney } from "@/lib/portal/format";
+import { cn } from "@/lib/utils";
 import { ApprovalBottomSheet } from "./approval-bottom-sheet";
-import { StaleVersionBanner } from "./stale-version-banner";
+import { ApprovalRail } from "./approval-rail";
+import { QuotePaper } from "./quote-paper";
 import { describeRecurringChange } from "./recurring-change";
+import { StaleVersionBanner } from "./stale-version-banner";
 
 export type QuoteDetailData = NonNullable<
 	FunctionReturnType<typeof api.portal.quotes.get>
@@ -73,7 +69,9 @@ function formatDate(ts?: number): string {
 	});
 }
 
-function badgeVariantFor(status: string): "success-light" | "outline" | "info-light" {
+function badgeVariantFor(
+	status: string,
+): "success-light" | "outline" | "info-light" {
 	switch (status) {
 		case "approved":
 			return "success-light";
@@ -241,9 +239,7 @@ export function QuoteDetailIsland({
 	// reactive query updates with a different latestDocument._id, surface
 	// the stale banner immediately. Pinned during render the first time a
 	// documentId is seen (or reset via the banner's onReload).
-	const [pinnedDocumentId, setPinnedDocumentId] = useState<string | null>(
-		null,
-	);
+	const [pinnedDocumentId, setPinnedDocumentId] = useState<string | null>(null);
 	if (pinnedDocumentId === null && data?.latestDocument?._id) {
 		setPinnedDocumentId(data.latestDocument._id);
 	}
@@ -265,7 +261,9 @@ export function QuoteDetailIsland({
 	);
 	const recurringChange = describeRecurringChange(recurringAgreement);
 	const agreementHref =
-		recurringAgreement && !recurringAgreement.isAgreement && recurringAgreement.sourceVisible
+		recurringAgreement &&
+		!recurringAgreement.isAgreement &&
+		recurringAgreement.sourceVisible
 			? (`/portal/c/${clientPortalId}/quotes/${recurringAgreement.sourceQuoteId}` as Route)
 			: null;
 
@@ -276,14 +274,10 @@ export function QuoteDetailIsland({
 				toast.error("Couldn't open PDF. Please try again.");
 				return;
 			}
-			const body = (await res.json().catch(() => null)) as
-				| { url?: unknown }
-				| null;
-			if (
-				!body ||
-				typeof body.url !== "string" ||
-				body.url.length === 0
-			) {
+			const body = (await res.json().catch(() => null)) as {
+				url?: unknown;
+			} | null;
+			if (!body || typeof body.url !== "string" || body.url.length === 0) {
 				toast.error("Couldn't open PDF. Please try again.");
 				return;
 			}
@@ -312,7 +306,7 @@ export function QuoteDetailIsland({
 		((latestApproval.action === "approved" && quote.status === "approved") ||
 			(latestApproval.action === "declined" && quote.status === "declined"));
 	const effectiveInitialReceipt = isReceiptCurrent
-		? latestApproval ?? undefined
+		? (latestApproval ?? undefined)
 		: undefined;
 
 	// Plan 14-10 Gap 6 fallback: when the quote is already resolved
@@ -389,27 +383,27 @@ export function QuoteDetailIsland({
 					Back
 				</Link>
 				<div className="flex items-center gap-2">
-				{agreementDownload?.url && (
-					<a
-						href={agreementDownload.url}
-						target="_blank"
-						rel="noreferrer"
-						className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-					>
-						<FileText className="h-3.5 w-3.5" aria-hidden="true" />
-						View agreement
-					</a>
-				)}
-				{latestDocument && (
-					<button
-						type="button"
-						onClick={handleDownloadPdf}
-						className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[13px] font-medium hover:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-					>
-						<Download className="h-3.5 w-3.5" aria-hidden="true" />
-						Download PDF
-					</button>
-				)}
+					{agreementDownload?.url && (
+						<a
+							href={agreementDownload.url}
+							target="_blank"
+							rel="noreferrer"
+							className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-card px-3 text-[13px] font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+						>
+							<FileText className="h-3.5 w-3.5" aria-hidden="true" />
+							View agreement
+						</a>
+					)}
+					{latestDocument && (
+						<button
+							type="button"
+							onClick={handleDownloadPdf}
+							className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[13px] font-medium hover:bg-accent cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+						>
+							<Download className="h-3.5 w-3.5" aria-hidden="true" />
+							Download PDF
+						</button>
+					)}
 				</div>
 			</header>
 
@@ -499,7 +493,9 @@ export function QuoteDetailIsland({
 									{agreementHref ? (
 										<>
 											{" "}
-											<Link href={agreementHref}>View the standing agreement</Link>
+											<Link href={agreementHref}>
+												View the standing agreement
+											</Link>
 										</>
 									) : null}
 								</p>

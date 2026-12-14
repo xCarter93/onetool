@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect, vi } from "vitest";
-import { cleanup, render, fireEvent } from "@testing-library/react";
+
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 vi.mock("framer-motion", () => ({
@@ -11,10 +12,7 @@ afterEach(() => {
 	cleanup();
 });
 
-import {
-	InstallmentList,
-	type InstallmentRow,
-} from "../installment-list";
+import { InstallmentList, type InstallmentRow } from "../installment-list";
 
 const TODAY = Date.UTC(2026, 7, 27);
 const DAY = 86_400_000;
@@ -45,12 +43,16 @@ describe("InstallmentList", () => {
 				orgToday={TODAY}
 			/>,
 		);
-		expect(container.querySelector("[data-installment-order-note]")).toHaveTextContent(
-			"Pay installments in order.",
-		);
+		expect(
+			container.querySelector("[data-installment-order-note]"),
+		).toHaveTextContent("Pay installments in order.");
 
 		rerender(
-			<InstallmentList installments={[row()]} activeIndex={0} orgToday={TODAY} />,
+			<InstallmentList
+				installments={[row()]}
+				activeIndex={0}
+				orgToday={TODAY}
+			/>,
 		);
 		expect(container.querySelector("[data-installment-order-note]")).toBeNull();
 	});
@@ -62,7 +64,11 @@ describe("InstallmentList", () => {
 			row({ _id: "c", sortOrder: 2, description: "Final" }),
 		];
 		const { container } = render(
-			<InstallmentList installments={installments} activeIndex={0} orgToday={TODAY} />,
+			<InstallmentList
+				installments={installments}
+				activeIndex={0}
+				orgToday={TODAY}
+			/>,
 		);
 		const rows = container.querySelectorAll("[data-installment-row]");
 		expect(rows.length).toBe(3);
@@ -84,7 +90,11 @@ describe("InstallmentList", () => {
 			row({ _id: "future", sortOrder: 2, status: "pending" }),
 		];
 		const { container } = render(
-			<InstallmentList installments={installments} activeIndex={1} orgToday={TODAY} />,
+			<InstallmentList
+				installments={installments}
+				activeIndex={1}
+				orgToday={TODAY}
+			/>,
 		);
 		const rows = container.querySelectorAll("[data-installment-row]");
 		expect(rows[1]!.getAttribute("data-active")).toBe("true");
@@ -107,7 +117,11 @@ describe("InstallmentList", () => {
 			}),
 		];
 		const { container, getByRole } = render(
-			<InstallmentList installments={installments} activeIndex={null} orgToday={TODAY} />,
+			<InstallmentList
+				installments={installments}
+				activeIndex={null}
+				orgToday={TODAY}
+			/>,
 		);
 		// Pill stays inline; card details live in the expandable receipt.
 		expect(container.textContent ?? "").toMatch(/Paid · /);
@@ -187,9 +201,7 @@ describe("InstallmentList", () => {
 			<InstallmentList installments={[]} activeIndex={null} orgToday={TODAY} />,
 		);
 		// No installment rows rendered.
-		expect(
-			container.querySelectorAll("[data-installment-row]").length,
-		).toBe(0);
+		expect(container.querySelectorAll("[data-installment-row]").length).toBe(0);
 		// The component renders an empty-state placeholder. For zero-payment-row
 		// invoices the parent island falls through to this empty InstallmentList
 		// (view-only) — this empty branch is the backstop.

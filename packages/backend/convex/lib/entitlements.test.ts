@@ -1,15 +1,19 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
+	entitlementsFromDocs,
 	FEATURES,
+	isFeatureAllowed,
 	METERS,
 	PLAN_GRACE_MS,
-	entitlementsFromDocs,
-	isFeatureAllowed,
 	periodKeyFor,
 	periodResetAt,
 	resolvePlan,
 } from "./entitlements";
-import { orgHasPremiumPlan, userHasPremiumOverride, PREMIUM_PLAN_SLUG } from "./permissions";
+import {
+	orgHasPremiumPlan,
+	PREMIUM_PLAN_SLUG,
+	userHasPremiumOverride,
+} from "./permissions";
 
 const NOW = Date.UTC(2026, 7, 22, 12, 0, 0); // 2026-08-22T12:00Z
 
@@ -19,7 +23,9 @@ describe("resolvePlan semantics table", () => {
 	});
 
 	it("actor override is strict === true", () => {
-		expect(resolvePlan({ actorOverride: true, now: NOW }).plan).toBe("business");
+		expect(resolvePlan({ actorOverride: true, now: NOW }).plan).toBe(
+			"business",
+		);
 		// Clerk revokes by writing the key back as null — must read free.
 		expect(resolvePlan({ actorOverride: null, now: NOW }).plan).toBe("free");
 		expect(resolvePlan({ actorOverride: false, now: NOW }).plan).toBe("free");
@@ -32,7 +38,7 @@ describe("resolvePlan semantics table", () => {
 		});
 		expect(resolvePlan({ orgOverride: null, now: NOW }).plan).toBe("free");
 		expect(
-			resolvePlan({ actorOverride: true, orgOverride: true, now: NOW }).source
+			resolvePlan({ actorOverride: true, orgOverride: true, now: NOW }).source,
 		).toBe("actorOverride");
 	});
 
@@ -43,7 +49,7 @@ describe("resolvePlan semantics table", () => {
 					clerkPlanSlug: PREMIUM_PLAN_SLUG,
 					subscriptionStatus,
 					now: NOW,
-				})
+				}),
 			).toEqual({ plan: "business", source: "subscription" });
 		}
 		for (const subscriptionStatus of [
@@ -61,7 +67,7 @@ describe("resolvePlan semantics table", () => {
 					clerkPlanSlug: PREMIUM_PLAN_SLUG,
 					subscriptionStatus,
 					now: NOW,
-				}).plan
+				}).plan,
 			).toBe("free");
 		}
 		// Right status, wrong slug (free_org rides along in Clerk items).
@@ -70,7 +76,7 @@ describe("resolvePlan semantics table", () => {
 				clerkPlanSlug: "free_org",
 				subscriptionStatus: "active",
 				now: NOW,
-			}).plan
+			}).plan,
 		).toBe("free");
 	});
 
@@ -99,7 +105,7 @@ describe("resolvePlan semantics table", () => {
 				trialEndsAt: NOW + 1000,
 				graceUntil: NOW + 1000,
 				now: NOW,
-			}).source
+			}).source,
 		).toBe("subscription");
 	});
 });
@@ -141,9 +147,10 @@ describe("docs-path parity with the legacy helpers", () => {
 				const legacy =
 					orgHasPremiumPlan(org) || userHasPremiumOverride(user ?? null);
 				const resolved = entitlementsFromDocs(org, user, NOW);
-				expect(resolved.plan === "business", JSON.stringify({ org, user })).toBe(
-					legacy
-				);
+				expect(
+					resolved.plan === "business",
+					JSON.stringify({ org, user }),
+				).toBe(legacy);
 			}
 		}
 	});

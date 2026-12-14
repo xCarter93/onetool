@@ -4,18 +4,18 @@ import {
 } from "@onetool/backend/convex/lib/formula";
 import { collectLoopBody } from "./graph-utils";
 import {
-	OBJECT_TYPE_LABELS,
-	RELATED_OBJECTS,
-	getFilterableFields,
-	isFetchOnlyObjectType,
 	type AutomationObjectType,
-	type TriggerableObjectType,
 	type AutomationTrigger,
 	type FetchNodeConfig,
 	type FieldDefinition,
 	type FieldType,
 	type FormulaResource,
+	getFilterableFields,
+	isFetchOnlyObjectType,
 	type LoopNodeConfig,
+	OBJECT_TYPE_LABELS,
+	RELATED_OBJECTS,
+	type TriggerableObjectType,
 	type TriggerConfig,
 	type WorkflowNode,
 } from "./node-types";
@@ -62,7 +62,7 @@ function childrenOf(node: WorkflowNode): string[] {
 function isReachableFrom(
 	startId: string,
 	targetId: string,
-	byId: Map<string, WorkflowNode>
+	byId: Map<string, WorkflowNode>,
 ): boolean {
 	if (startId === targetId) return false;
 	const visited = new Set<string>([startId]);
@@ -86,14 +86,14 @@ function isReachableFrom(
 /** Fetch nodes reachable to targetNodeId — used by the loop config's source picker. */
 export function getUpstreamFetchNodes(
 	nodes: WorkflowNode[],
-	targetNodeId: string
+	targetNodeId: string,
 ): { id: string; objectType: AutomationObjectType | undefined }[] {
 	const byId = new Map(nodes.map((n) => [n.id, n]));
 	return nodes
 		.filter(
 			(node) =>
 				node.type === "fetch_records" &&
-				isReachableFrom(node.id, targetNodeId, byId)
+				isReachableFrom(node.id, targetNodeId, byId),
 		)
 		.map((node) => ({
 			id: node.id,
@@ -115,7 +115,7 @@ export function getUpstreamFetchNodes(
 export function getScopeObjectType(
 	nodes: WorkflowNode[],
 	targetNodeId: string,
-	triggerObjectType: TriggerableObjectType | null
+	triggerObjectType: TriggerableObjectType | null,
 ): {
 	objectType: TriggerableObjectType | null;
 	inLoop: boolean;
@@ -152,7 +152,7 @@ export function getScopeObjectType(
 
 /** Normalizes the `type` discriminant across the editor draft and backend trigger shapes. */
 function effectiveTriggerType(
-	trigger: TriggerConfig | AutomationTrigger
+	trigger: TriggerConfig | AutomationTrigger,
 ): string {
 	const explicit = "type" in trigger ? trigger.type : undefined;
 	return explicit ?? "status_changed";
@@ -160,9 +160,24 @@ function effectiveTriggerType(
 
 /** Built-in globals, resolved on every run — shared by both variable-listing functions. */
 const GLOBAL_VARIABLE_OPTIONS: VariableOption[] = [
-	{ path: "workflow.now", label: "Current time", group: "Globals", fieldType: "datetime" },
-	{ path: "org.id", label: "Organization ID", group: "Globals", fieldType: "text" },
-	{ path: "org.name", label: "Organization name", group: "Globals", fieldType: "text" },
+	{
+		path: "workflow.now",
+		label: "Current time",
+		group: "Globals",
+		fieldType: "datetime",
+	},
+	{
+		path: "org.id",
+		label: "Organization ID",
+		group: "Globals",
+		fieldType: "text",
+	},
+	{
+		path: "org.name",
+		label: "Organization name",
+		group: "Globals",
+		fieldType: "text",
+	},
 	{
 		path: "user.id",
 		label: "Your user ID (empty on scheduled runs)",
@@ -210,7 +225,7 @@ const GLOBAL_VARIABLE_OPTIONS: VariableOption[] = [
 /** " ID" suffix for id-type fields (e.g. "Client" -> "Client ID") disambiguates FK references. */
 function fieldOptionLabel(
 	prefix: string,
-	field: { label: string; type: FieldType; isArray?: boolean }
+	field: { label: string; type: FieldType; isArray?: boolean },
 ): string {
 	const suffix = field.type === "id" ? (field.isArray ? " IDs" : " ID") : "";
 	return `${prefix} → ${field.label}${suffix}`;
@@ -227,7 +242,7 @@ function fieldOptionLabel(
 function relationVariableOptions(
 	objectType: AutomationObjectType,
 	pathPrefix: string,
-	labelPrefix: string
+	labelPrefix: string,
 ): VariableOption[] {
 	const options: VariableOption[] = [];
 	for (const relation of RELATED_OBJECTS[objectType] ?? []) {
@@ -254,7 +269,7 @@ function relationVariableOptions(
  * back to undefined, same as any other unknown ref type: never flagged.
  */
 function asRefType(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): FieldDefinition["refType"] {
 	switch (objectType) {
 		case "client":
@@ -269,7 +284,7 @@ function asRefType(
 
 /** trigger.record.<field> + trigger.event.oldValue/newValue — shared by both functions. */
 function triggerVariableOptions(
-	trigger: TriggerConfig | AutomationTrigger
+	trigger: TriggerConfig | AutomationTrigger,
 ): VariableOption[] {
 	const options: VariableOption[] = [];
 	// A scheduled trigger has no record, so it offers no trigger.record.* tokens.
@@ -301,7 +316,11 @@ function triggerVariableOptions(
 			});
 		}
 		options.push(
-			...relationVariableOptions(triggerObjectType, "trigger.record", "Trigger")
+			...relationVariableOptions(
+				triggerObjectType,
+				"trigger.record",
+				"Trigger",
+			),
 		);
 	}
 
@@ -318,7 +337,7 @@ function triggerVariableOptions(
 				label: "Trigger → New status",
 				group: "Trigger",
 				fieldType: "select",
-			}
+			},
 		);
 	}
 
@@ -333,7 +352,7 @@ function triggerVariableOptions(
 function formulaDependencyPaths(
 	formula: FormulaResource,
 	formulasById: Map<string, FormulaResource>,
-	visiting: Set<string>
+	visiting: Set<string>,
 ): Set<string> | null {
 	if (visiting.has(formula.id)) return null; // cycle
 	visiting.add(formula.id);
@@ -366,7 +385,7 @@ export function getAvailableVariables(
 	nodes: WorkflowNode[],
 	trigger: TriggerConfig | AutomationTrigger,
 	targetNodeId: string,
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): VariableOption[] {
 	// 1 + 2. trigger.record.<field>, trigger.event.oldValue/newValue.
 	const options: VariableOption[] = triggerVariableOptions(trigger);
@@ -396,9 +415,7 @@ export function getAvailableVariables(
 		options.push({
 			path: `node.${node.id}.result`,
 			label:
-				node.type === "aggregate"
-					? "Aggregate result"
-					: "Adjusted time result",
+				node.type === "aggregate" ? "Aggregate result" : "Adjusted time result",
 			group: "Computed",
 			fieldType: node.type === "aggregate" ? "number" : "datetime",
 		});
@@ -443,8 +460,8 @@ export function getAvailableVariables(
 			...relationVariableOptions(
 				sourceObjectType,
 				`loop.${node.id}.item`,
-				"Loop item"
-			)
+				"Loop item",
+			),
 		);
 		options.push({
 			path: `loop.${node.id}.index`,
@@ -548,7 +565,7 @@ export function partitionVariableGroups(options: VariableOption[]): {
 export function getAllVariableOptions(
 	nodes: WorkflowNode[],
 	trigger: TriggerConfig | AutomationTrigger,
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): VariableOption[] {
 	const options: VariableOption[] = triggerVariableOptions(trigger);
 
@@ -573,9 +590,7 @@ export function getAllVariableOptions(
 		options.push({
 			path: `node.${node.id}.result`,
 			label:
-				node.type === "aggregate"
-					? "Aggregate result"
-					: "Adjusted time result",
+				node.type === "aggregate" ? "Aggregate result" : "Adjusted time result",
 			group: "Computed",
 			fieldType: node.type === "aggregate" ? "number" : "datetime",
 		});
@@ -614,8 +629,8 @@ export function getAllVariableOptions(
 			...relationVariableOptions(
 				sourceObjectType,
 				`loop.${node.id}.item`,
-				"Loop item"
-			)
+				"Loop item",
+			),
 		);
 		options.push({
 			path: `loop.${node.id}.index`,

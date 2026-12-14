@@ -1,32 +1,32 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import {
+	configForGroupByKey,
+	DATE_RANGE_PRESETS,
+	type DateRangePreset,
+} from "@onetool/backend/convex/lib/reportConfig";
+import { DEFAULT_GROUP_BY } from "@onetool/backend/convex/lib/reportFields";
+import { REPORT_PRESETS } from "@onetool/backend/convex/lib/reportPresets";
 import { useMutation } from "convex/react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { Loader2 } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { PermissionGate } from "@/components/domain/permission-gate";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { REPORT_PRESETS } from "@onetool/backend/convex/lib/reportPresets";
 import {
 	ReportBuilder,
 	type ReportBuilderInitial,
 	type ReportBuilderSavePayload,
 } from "../components/report-builder";
 import {
+	type EntityType,
 	entityOptions,
 	groupByOptions,
-	visualizationOptions,
-	type EntityType,
 	type VizType,
+	visualizationOptions,
 } from "../report-config";
-import { DEFAULT_GROUP_BY } from "@onetool/backend/convex/lib/reportFields";
-import {
-	DATE_RANGE_PRESETS,
-	configForGroupByKey,
-	type DateRangePreset,
-} from "@onetool/backend/convex/lib/reportConfig";
 
 function isEntity(v: string | null): v is EntityType {
 	return !!v && entityOptions.some((o) => o.value === v);
@@ -80,7 +80,7 @@ function NewReportInner() {
 	if (isEntity(entityParam)) {
 		const entityType: EntityType = entityParam;
 		const validGroup = groupByOptions[entityType]?.some(
-			(o) => o.value === groupParam
+			(o) => o.value === groupParam,
 		);
 		const groupBy =
 			validGroup && groupParam ? groupParam : DEFAULT_GROUP_BY[entityType];
@@ -99,13 +99,12 @@ function NewReportInner() {
 		paramVisualization = built.visualization;
 	}
 
-	const initial: ReportBuilderInitial =
-		presetInitial ?? {
-			name,
-			description: "",
-			config: paramConfig,
-			visualization: paramVisualization,
-		};
+	const initial: ReportBuilderInitial = presetInitial ?? {
+		name,
+		description: "",
+		config: paramConfig,
+		visualization: paramVisualization,
+	};
 
 	const handleSave = async (payload: ReportBuilderSavePayload) => {
 		setSaving(true);
@@ -122,7 +121,7 @@ function NewReportInner() {
 			console.error("Failed to save report:", error);
 			toast.error(
 				"Couldn't save report",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 			setSaving(false);
 		}

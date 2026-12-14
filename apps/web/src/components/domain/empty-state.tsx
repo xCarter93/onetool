@@ -1,6 +1,11 @@
 "use client";
 
 import * as React from "react";
+import type {
+	IllustrationName,
+	IllustrationSize,
+} from "@/components/illustrations";
+import { Illustration } from "@/components/illustrations";
 import {
 	Empty,
 	EmptyDescription,
@@ -9,11 +14,6 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
-import { Illustration } from "@/components/illustrations";
-import type {
-	IllustrationName,
-	IllustrationSize,
-} from "@/components/illustrations";
 
 export interface EmptyStateProps {
 	icon?: React.ReactNode;
@@ -59,16 +59,13 @@ export function EmptyState({
 				compact
 					? "min-h-32 gap-0 border-0 bg-transparent p-4 md:p-4"
 					: "gap-2 rounded-lg border border-border bg-card p-6 md:p-8",
-				className
+				className,
 			)}
 		>
 			<EmptyHeader className={compact ? "gap-0.5" : undefined}>
 				{illustration != null ? (
 					<EmptyMedia className={compact ? "mb-2" : "mb-4"}>
-						<Illustration
-							name={illustration}
-							size={resolvedIllustrationSize}
-						/>
+						<Illustration name={illustration} size={resolvedIllustrationSize} />
 					</EmptyMedia>
 				) : (
 					icon != null && (
@@ -77,7 +74,7 @@ export function EmptyState({
 								"text-muted-foreground",
 								compact
 									? "mb-1 [&_svg:not([class*='size-'])]:size-6"
-									: "mb-2 [&_svg:not([class*='size-'])]:size-8"
+									: "mb-2 [&_svg:not([class*='size-'])]:size-8",
 							)}
 						>
 							{icon}
@@ -87,7 +84,7 @@ export function EmptyState({
 				<EmptyTitle
 					className={cn(
 						"text-muted-foreground",
-						compact ? "text-sm font-semibold" : "text-base font-semibold"
+						compact ? "text-sm font-semibold" : "text-base font-semibold",
 					)}
 				>
 					{title}
@@ -98,7 +95,9 @@ export function EmptyState({
 					</EmptyDescription>
 				)}
 			</EmptyHeader>
-			{action != null && <div className={compact ? "mt-3" : "mt-4"}>{action}</div>}
+			{action != null && (
+				<div className={compact ? "mt-3" : "mt-4"}>{action}</div>
+			)}
 		</Empty>
 	);
 }

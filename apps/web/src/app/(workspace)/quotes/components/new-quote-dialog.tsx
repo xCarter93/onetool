@@ -1,14 +1,15 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import { useForm, useStore } from "@tanstack/react-form";
-import * as z from "zod/v3";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useForm, useStore } from "@tanstack/react-form";
+import { useMutation, useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
+import * as React from "react";
+import * as z from "zod/v3";
 
 import { CreateRecordDialog } from "@/components/domain/create-record-dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import {
 	Field,
 	FieldDescription,
@@ -17,7 +18,6 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
 	Select,
 	SelectContent,
@@ -25,9 +25,9 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
-import { useToast } from "@/hooks/use-toast";
+import { Textarea } from "@/components/ui/textarea";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
 import { localDateToUtcMidnightMs } from "@/lib/dates";
 
 const DEFAULT_TERMS = "Payment due within 30 days of acceptance";
@@ -85,10 +85,13 @@ export function NewQuoteDialog({
 
 	// Gated reads — skip without the grant to avoid a FORBIDDEN crash. A skipped
 	// query stays `undefined` forever, so "loading" must be grant-aware.
-	const clients = useQuery(api.clients.listNamesForOrg, canReadClients ? {} : "skip");
+	const clients = useQuery(
+		api.clients.listNamesForOrg,
+		canReadClients ? {} : "skip",
+	);
 	const defaultProject = useQuery(
 		api.projects.get,
-		defaultProjectId && canReadProjects ? { id: defaultProjectId } : "skip"
+		defaultProjectId && canReadProjects ? { id: defaultProjectId } : "skip",
 	);
 
 	const createQuote = useMutation(api.quotes.create);
@@ -135,14 +138,17 @@ export function NewQuoteDialog({
 		},
 	});
 
-	const selectedClientId = useStore(form.store, (state) => state.values.clientId);
+	const selectedClientId = useStore(
+		form.store,
+		(state) => state.values.clientId,
+	);
 	const isSubmitting = useStore(form.store, (state) => state.isSubmitting);
 
 	const projects = useQuery(
 		api.projects.list,
 		selectedClientId && canReadProjects
 			? { clientId: selectedClientId as Id<"clients"> }
-			: "skip"
+			: "skip",
 	);
 
 	const clientOptions = React.useMemo(() => clients ?? [], [clients]);
@@ -210,7 +216,7 @@ export function NewQuoteDialog({
 						const isInvalid = field.state.meta.errors.length > 0;
 						// Never hand the Select a value it has no option for.
 						const selectValue = clientOptions.some(
-							(client) => client._id === field.state.value
+							(client) => client._id === field.state.value,
 						)
 							? field.state.value
 							: "";
@@ -268,7 +274,7 @@ export function NewQuoteDialog({
 				<form.Field name="projectId">
 					{(field) => {
 						const selectValue = projectOptions.some(
-							(project) => project._id === field.state.value
+							(project) => project._id === field.state.value,
 						)
 							? field.state.value
 							: "";
@@ -377,7 +383,9 @@ export function NewQuoteDialog({
 				<form.Field name="terms">
 					{(field) => (
 						<Field className="sm:col-span-2">
-							<FieldLabel htmlFor={field.name}>Terms &amp; conditions</FieldLabel>
+							<FieldLabel htmlFor={field.name}>
+								Terms &amp; conditions
+							</FieldLabel>
 							<Textarea
 								id={field.name}
 								name={field.name}

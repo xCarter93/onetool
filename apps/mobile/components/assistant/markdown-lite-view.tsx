@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 import { Linking, StyleSheet, Text, View } from "react-native";
+import { type InlineNode, parseMarkdownLite } from "@/lib/markdown-lite";
 import { fontFamily, type, useTokens } from "@/lib/theme";
-import { parseMarkdownLite, type InlineNode } from "@/lib/markdown-lite";
 
 const SAFE_LINK_SCHEMES = ["http://", "https://", "mailto:", "tel:"];
 
@@ -44,7 +44,13 @@ export function MarkdownLiteView({ text }: { text: string }) {
 									<Text style={[styles.listBullet, { color: t.sub }]}>
 										{block.ordered ? `${j + 1}.` : "•"}
 									</Text>
-									<Text style={[styles.paragraph, styles.listItemText, { color: t.ink }]}>
+									<Text
+										style={[
+											styles.paragraph,
+											styles.listItemText,
+											{ color: t.ink },
+										]}
+									>
 										<Inline nodes={item} t={t} />
 									</Text>
 								</View>
@@ -56,9 +62,14 @@ export function MarkdownLiteView({ text }: { text: string }) {
 				return (
 					<View
 						key={i}
-						style={[styles.code, { backgroundColor: t.secondary, borderColor: t.line }]}
+						style={[
+							styles.code,
+							{ backgroundColor: t.secondary, borderColor: t.line },
+						]}
 					>
-						<Text style={[styles.codeText, { color: t.ink }]}>{block.code}</Text>
+						<Text style={[styles.codeText, { color: t.ink }]}>
+							{block.code}
+						</Text>
 					</View>
 				);
 			})}
@@ -66,7 +77,13 @@ export function MarkdownLiteView({ text }: { text: string }) {
 	);
 }
 
-function Inline({ nodes, t }: { nodes: InlineNode[]; t: ReturnType<typeof useTokens> }) {
+function Inline({
+	nodes,
+	t,
+}: {
+	nodes: InlineNode[];
+	t: ReturnType<typeof useTokens>;
+}) {
 	return (
 		<>
 			{nodes.map((node, i) => {
@@ -103,9 +120,7 @@ function Inline({ nodes, t }: { nodes: InlineNode[]; t: ReturnType<typeof useTok
 					// attacker influenced. Without a scheme check this openURL is an
 					// arbitrary-scheme deep link, not just an exfil tap.
 					if (!isSafeLinkHref(node.href)) {
-						return (
-							<Text key={i}>{node.text}</Text>
-						);
+						return <Text key={i}>{node.text}</Text>;
 					}
 					return (
 						<Text

@@ -22,7 +22,7 @@ export function PickerChip({
 		<span
 			className={cn(
 				"flex min-w-0 items-center gap-1 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 text-xs",
-				className
+				className,
 			)}
 		>
 			{Icon && <Icon className="h-3 w-3 shrink-0 text-muted-foreground" />}

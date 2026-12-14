@@ -1,30 +1,30 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { projectRecurrenceRuleValidator } from "./lib/projectRecurrence";
-import { quoteContentSnapshotValidator } from "./lib/quoteContentSnapshot";
-import { recurringAgreementTermsValidator } from "./lib/recurringAgreementTerms";
-import { recurringPaymentRuleValidator } from "./lib/recurringPaymentRules";
-import {
-	automationStatusValidator,
-	executedNodeValidator,
-	loopSummaryValidator,
-	formulaResourceValidator,
-	nodeConfigValidator,
-	nodeTypeValidator,
-	objectTypeValidator,
-	triggerValidator,
-	triggerableObjectTypeValidator,
-} from "./lib/workflowTypes";
 import {
 	communityColorModeValidator,
 	communityFaqItemsValidator,
 	communitySectionConfigValidator,
 	communityTeamMembersValidator,
 } from "./lib/communityTypes";
+import { projectRecurrenceRuleValidator } from "./lib/projectRecurrence";
+import { quoteContentSnapshotValidator } from "./lib/quoteContentSnapshot";
+import { recurringAgreementTermsValidator } from "./lib/recurringAgreementTerms";
+import { recurringPaymentRuleValidator } from "./lib/recurringPaymentRules";
 import {
 	reportConfigV2Validator,
 	reportVisualizationValidator,
 } from "./lib/reportConfig";
+import {
+	automationStatusValidator,
+	executedNodeValidator,
+	formulaResourceValidator,
+	loopSummaryValidator,
+	nodeConfigValidator,
+	nodeTypeValidator,
+	objectTypeValidator,
+	triggerableObjectTypeValidator,
+	triggerValidator,
+} from "./lib/workflowTypes";
 
 // v2 workflow node shape: each node carries the unified `config` union
 // (see lib/workflowTypes.ts). Legacy v1 fields were dropped post-migration.
@@ -46,7 +46,7 @@ const workflowNodeValidator = v.object({
 		v.object({
 			x: v.number(),
 			y: v.number(),
-		})
+		}),
 	),
 });
 
@@ -76,8 +76,8 @@ export default defineSchema({
 				v.literal("incomplete"),
 				v.literal("incomplete_expired"),
 				v.literal("trialing"),
-				v.literal("unpaid")
-			)
+				v.literal("unpaid"),
+			),
 		),
 	})
 		.index("by_external_id", ["externalId"])
@@ -98,7 +98,7 @@ export default defineSchema({
 		address: v.optional(v.string()), // DEPRECATED: Use structured address fields below
 		phone: v.optional(v.string()),
 		companySize: v.optional(
-			v.union(v.literal("1-10"), v.literal("10-100"), v.literal("100+"))
+			v.union(v.literal("1-10"), v.literal("10-100"), v.literal("100+")),
 		),
 
 		// Structured address fields (replaces legacy `address` string)
@@ -138,8 +138,8 @@ export default defineSchema({
 				v.literal("ended"),
 				v.literal("abandoned"),
 				v.literal("expired"),
-				v.literal("upcoming")
-			)
+				v.literal("upcoming"),
+			),
 		),
 		billingCycleStart: v.optional(v.number()), // Timestamp of current billing cycle start
 		// Reverse-trial / gift end. Lives on the org doc so identity-less
@@ -159,7 +159,7 @@ export default defineSchema({
 				clientsCount: v.number(),
 				esignaturesSentThisMonth: v.number(),
 				lastEsignatureReset: v.number(), // Timestamp of last monthly reset
-			})
+			}),
 		),
 
 		// Stripe Connect
@@ -179,7 +179,7 @@ export default defineSchema({
 		stripeExternalAccountBankName: v.optional(v.string()),
 		stripeExternalAccountUpdatedAt: v.optional(v.number()),
 		plan: v.optional(
-			v.union(v.literal("trial"), v.literal("pro"), v.literal("cancelled"))
+			v.union(v.literal("trial"), v.literal("pro"), v.literal("cancelled")),
 		), // Deprecated: Use Clerk billing fields instead
 
 		// Settings
@@ -188,7 +188,7 @@ export default defineSchema({
 		// Celebration toasts (quote approved / invoice paid). Undefined = enabled, admins-only.
 		celebrationsEnabled: v.optional(v.boolean()),
 		celebrationsAudience: v.optional(
-			v.union(v.literal("admins"), v.literal("everyone"))
+			v.union(v.literal("admins"), v.literal("everyone")),
 		),
 
 		// Sequential numbering counters
@@ -235,11 +235,11 @@ export default defineSchema({
 						v.literal("none"),
 						v.literal("view"),
 						v.literal("modify"),
-						v.literal("delete")
+						v.literal("delete"),
 					),
 					allRecords: v.optional(v.boolean()),
-				})
-			)
+				}),
+			),
 		),
 		permissionsVersion: v.optional(v.number()),
 	})
@@ -259,7 +259,7 @@ export default defineSchema({
 			v.literal("lead"),
 			v.literal("active"),
 			v.literal("inactive"),
-			v.literal("archived")
+			v.literal("archived"),
 		),
 		leadSource: v.optional(
 			v.union(
@@ -271,8 +271,8 @@ export default defineSchema({
 				v.literal("trade-show"),
 				v.literal("cold-outreach"),
 				v.literal("community-page"),
-				v.literal("other")
-			)
+				v.literal("other"),
+			),
 		),
 
 		// Classification
@@ -280,7 +280,7 @@ export default defineSchema({
 
 		// Communication preferences
 		communicationPreference: v.optional(
-			v.union(v.literal("email"), v.literal("phone"), v.literal("both"))
+			v.union(v.literal("email"), v.literal("phone"), v.literal("both")),
 		),
 
 		// Metadata
@@ -352,8 +352,8 @@ export default defineSchema({
 				v.literal("industrial"),
 				v.literal("retail"),
 				v.literal("office"),
-				v.literal("mixed-use")
-			)
+				v.literal("mixed-use"),
+			),
 		),
 
 		// Address
@@ -418,11 +418,11 @@ export default defineSchema({
 					v.union(
 						v.literal("pending"),
 						v.literal("visited"),
-						v.literal("skipped")
-					)
+						v.literal("skipped"),
+					),
 				),
 				visitedAt: v.optional(v.number()),
-			})
+			}),
 		),
 
 		// Computed route result; cleared whenever start/stops/roundTrip change
@@ -436,8 +436,8 @@ export default defineSchema({
 				v.object({
 					distanceMeters: v.number(),
 					durationSeconds: v.number(),
-				})
-			)
+				}),
+			),
 		),
 		computedAt: v.optional(v.number()),
 
@@ -462,13 +462,17 @@ export default defineSchema({
 		state: v.union(
 			v.literal("active"),
 			v.literal("paused"),
-			v.literal("ended")
+			v.literal("ended"),
 		),
 		revision: v.optional(v.number()),
 		agreementQuoteId: v.optional(v.id("quotes")),
 		agreementReviewRequired: v.optional(v.boolean()),
-		activeAgreementRevisionId: v.optional(v.id("projectSeriesAgreementRevisions")),
-		pendingAgreementRevisionId: v.optional(v.id("projectSeriesAgreementRevisions")),
+		activeAgreementRevisionId: v.optional(
+			v.id("projectSeriesAgreementRevisions"),
+		),
+		pendingAgreementRevisionId: v.optional(
+			v.id("projectSeriesAgreementRevisions"),
+		),
 		nextGenerationAt: v.optional(v.number()),
 	})
 		.index("by_org", ["orgId"])
@@ -516,7 +520,7 @@ export default defineSchema({
 		state: v.union(
 			v.literal("materialized"),
 			v.literal("removed-by-user"),
-			v.literal("removed-from-setup")
+			v.literal("removed-from-setup"),
 		),
 		protected: v.boolean(),
 		appliedRevision: v.number(),
@@ -540,20 +544,31 @@ export default defineSchema({
 		terms: v.optional(v.string()),
 		discountEnabled: v.optional(v.boolean()),
 		discountAmount: v.optional(v.number()),
-		discountType: v.optional(v.union(v.literal("percentage"), v.literal("fixed"))),
+		discountType: v.optional(
+			v.union(v.literal("percentage"), v.literal("fixed")),
+		),
 		taxEnabled: v.optional(v.boolean()),
 		taxRate: v.optional(v.number()),
-		pdfSettings: v.optional(v.object({
-			showQuantities: v.boolean(),
-			showUnitPrices: v.boolean(),
-			showLineItemTotals: v.boolean(),
-			showTotals: v.boolean(),
-		})),
-		lineItems: v.array(v.object({
-			description: v.string(), quantity: v.number(), unit: v.string(),
-			rate: v.number(), amount: v.number(), cost: v.optional(v.number()),
-			skuId: v.optional(v.id("skus")), sortOrder: v.number(),
-		})),
+		pdfSettings: v.optional(
+			v.object({
+				showQuantities: v.boolean(),
+				showUnitPrices: v.boolean(),
+				showLineItemTotals: v.boolean(),
+				showTotals: v.boolean(),
+			}),
+		),
+		lineItems: v.array(
+			v.object({
+				description: v.string(),
+				quantity: v.number(),
+				unit: v.string(),
+				rate: v.number(),
+				amount: v.number(),
+				cost: v.optional(v.number()),
+				skuId: v.optional(v.id("skus")),
+				sortOrder: v.number(),
+			}),
+		),
 	})
 		.index("by_org", ["orgId"])
 		.index("by_series", ["seriesId"])
@@ -600,9 +615,16 @@ export default defineSchema({
 		templateId: v.id("projectSeriesQuoteTemplates"),
 		quoteVersionId: v.id("projectSeriesQuoteVersions"),
 		terms: v.optional(recurringAgreementTermsValidator),
-		status: v.union(v.literal("draft"), v.literal("pending"), v.literal("approved"), v.literal("superseded")),
+		status: v.union(
+			v.literal("draft"),
+			v.literal("pending"),
+			v.literal("approved"),
+			v.literal("superseded"),
+		),
 		approvalCycle: v.number(),
-		monthlyPaymentScheduleVersionId: v.optional(v.id("clientMonthlyPaymentScheduleVersions")),
+		monthlyPaymentScheduleVersionId: v.optional(
+			v.id("clientMonthlyPaymentScheduleVersions"),
+		),
 		approvalDocumentId: v.optional(v.id("documents")),
 		decisionEvidenceId: v.optional(v.id("quoteDecisionEvidence")),
 		approvedAt: v.optional(v.number()),
@@ -632,15 +654,19 @@ export default defineSchema({
 			v.literal("planned"),
 			v.literal("in-progress"),
 			v.literal("completed"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		projectType: v.union(v.literal("one-off"), v.literal("recurring")),
 		recurringSeriesId: v.optional(v.id("projectSeries")),
 		recurringNominalDate: v.optional(v.string()),
 		recurringFieldOverrides: v.optional(v.array(v.string())),
 		recurringAppliedRevision: v.optional(v.number()),
-		recurringState: v.optional(v.union(v.literal("paused"), v.literal("skipped"), v.literal("ended"))),
-		recurringSkipReason: v.optional(v.union(v.literal("manual"), v.literal("schedule-change"))),
+		recurringState: v.optional(
+			v.union(v.literal("paused"), v.literal("skipped"), v.literal("ended")),
+		),
+		recurringSkipReason: v.optional(
+			v.union(v.literal("manual"), v.literal("schedule-change")),
+		),
 
 		// Dates
 		startDate: v.optional(v.number()),
@@ -695,7 +721,7 @@ export default defineSchema({
 			v.literal("pending"),
 			v.literal("in-progress"),
 			v.literal("completed"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		completedAt: v.optional(v.number()),
 
@@ -706,8 +732,8 @@ export default defineSchema({
 				v.literal("daily"),
 				v.literal("weekly"),
 				v.literal("monthly"),
-				v.literal("yearly")
-			)
+				v.literal("yearly"),
+			),
 		),
 		repeatUntil: v.optional(v.number()),
 		parentTaskId: v.optional(v.id("tasks")), // Links recurring task instances to parent
@@ -750,7 +776,7 @@ export default defineSchema({
 			v.literal("sent"),
 			v.literal("approved"),
 			v.literal("declined"),
-			v.literal("expired")
+			v.literal("expired"),
 		),
 
 		// Financial — all money fields are DOLLARS (see lib/money.ts).
@@ -761,7 +787,7 @@ export default defineSchema({
 		// Percent (0-100) when discountType is "percentage", otherwise dollars
 		discountAmount: v.optional(v.number()),
 		discountType: v.optional(
-			v.union(v.literal("percentage"), v.literal("fixed"))
+			v.union(v.literal("percentage"), v.literal("fixed")),
 		),
 		taxEnabled: v.optional(v.boolean()),
 		taxRate: v.optional(v.number()), // Percentage
@@ -790,7 +816,7 @@ export default defineSchema({
 				showUnitPrices: v.boolean(),
 				showLineItemTotals: v.boolean(),
 				showTotals: v.boolean(),
-			})
+			}),
 		),
 
 		// Last time client-visible content (line items, pricing, PDF settings,
@@ -805,18 +831,22 @@ export default defineSchema({
 		requiresCountersignature: v.optional(v.boolean()),
 		countersignerId: v.optional(v.id("users")),
 		signingOrder: v.optional(
-			v.union(v.literal("client_first"), v.literal("org_first"))
+			v.union(v.literal("client_first"), v.literal("org_first")),
 		),
 
 		// Creator (optional — unset on historical + system-created rows)
 		createdByUserId: v.optional(v.id("users")),
-		projectSeriesQuoteTemplateId: v.optional(v.id("projectSeriesQuoteTemplates")),
+		projectSeriesQuoteTemplateId: v.optional(
+			v.id("projectSeriesQuoteTemplates"),
+		),
 		projectSeriesQuoteVersionId: v.optional(v.id("projectSeriesQuoteVersions")),
 		recurringQuoteAppliedVersion: v.optional(v.number()),
 		recurringQuoteOverride: v.optional(v.boolean()),
 		recurringAgreementSourceQuoteId: v.optional(v.id("quotes")),
 		recurringAgreementTerms: v.optional(recurringAgreementTermsValidator),
-		recurringAgreementRevisionId: v.optional(v.id("projectSeriesAgreementRevisions")),
+		recurringAgreementRevisionId: v.optional(
+			v.id("projectSeriesAgreementRevisions"),
+		),
 		recurringAgreementEvidenceId: v.optional(v.id("quoteDecisionEvidence")),
 		recurringInheritedAt: v.optional(v.number()),
 		recurringBillableAdditionSelectedAt: v.optional(v.number()),
@@ -845,9 +875,7 @@ export default defineSchema({
 		action: v.union(v.literal("approved"), v.literal("declined")),
 		declineReason: v.optional(v.string()),
 		signatureStorageId: v.optional(v.id("_storage")),
-		signatureMode: v.optional(
-			v.union(v.literal("typed"), v.literal("drawn"))
-		),
+		signatureMode: v.optional(v.union(v.literal("typed"), v.literal("drawn"))),
 		signatureRawData: v.optional(v.string()),
 		ipAddress: v.string(),
 		userAgent: v.string(),
@@ -861,7 +889,7 @@ export default defineSchema({
 				rate: v.number(),
 				amount: v.number(),
 				sortOrder: v.number(),
-			})
+			}),
 		),
 		subtotalSnapshot: v.number(), // dollars
 		taxSnapshot: v.number(), // dollars
@@ -899,11 +927,21 @@ export default defineSchema({
 		documentVersion: v.number(),
 		decisionKey: v.string(),
 		action: v.union(v.literal("approved"), v.literal("declined")),
-		channel: v.union(v.literal("portal"), v.literal("in_person"), v.literal("boldsign")),
+		channel: v.union(
+			v.literal("portal"),
+			v.literal("in_person"),
+			v.literal("boldsign"),
+		),
 		quoteApprovalId: v.optional(v.id("quoteApprovals")),
 		boldsignDocumentId: v.optional(v.string()),
-		snapshotSource: v.optional(v.union(v.literal("server"), v.literal("workspace"))),
-		contentBinding: v.union(v.literal("rendered_document"), v.literal("decision_time"), v.literal("unavailable")),
+		snapshotSource: v.optional(
+			v.union(v.literal("server"), v.literal("workspace")),
+		),
+		contentBinding: v.union(
+			v.literal("rendered_document"),
+			v.literal("decision_time"),
+			v.literal("unavailable"),
+		),
 		contentSnapshot: v.optional(quoteContentSnapshotValidator),
 		decidedAt: v.number(),
 		recordedAt: v.number(),
@@ -947,7 +985,7 @@ export default defineSchema({
 			v.literal("sent"),
 			v.literal("paid"),
 			v.literal("overdue"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 
 		// Financial — all DOLLARS. Two pricing modes, see lib/invoiceTotals.ts:
@@ -962,7 +1000,7 @@ export default defineSchema({
 		// Percent (0-100) when discountType is "percentage", otherwise dollars
 		discountAmount: v.optional(v.number()),
 		discountType: v.optional(
-			v.union(v.literal("percentage"), v.literal("fixed"))
+			v.union(v.literal("percentage"), v.literal("fixed")),
 		),
 		taxEnabled: v.optional(v.boolean()),
 		taxRate: v.optional(v.number()), // Percentage
@@ -976,7 +1014,7 @@ export default defineSchema({
 				showUnitPrices: v.boolean(),
 				showLineItemTotals: v.boolean(),
 				showTotals: v.boolean(),
-			})
+			}),
 		),
 
 		// Last time client-visible content (line items, pricing, PDF settings,
@@ -992,7 +1030,9 @@ export default defineSchema({
 		// or the meter re-debits).
 		firstSentAt: v.optional(v.number()),
 		recurringPaymentRule: v.optional(recurringPaymentRuleValidator),
-		paymentRuleSourceRevisionId: v.optional(v.id("projectSeriesAgreementRevisions")),
+		paymentRuleSourceRevisionId: v.optional(
+			v.id("projectSeriesAgreementRevisions"),
+		),
 		paymentScheduleAnchorAt: v.optional(v.number()),
 		paymentScheduleIsCustom: v.optional(v.boolean()),
 		recurringBillingPeriod: v.optional(v.string()),
@@ -1021,7 +1061,11 @@ export default defineSchema({
 		// Overdue sweep. dueDate trails status so the scan window holds only
 		// invoices that are actually flippable, never not-yet-due ones.
 		.index("by_status_due_date", ["orgId", "status", "dueDate"])
-		.index("by_org_client_recurring_period", ["orgId", "clientId", "recurringBillingPeriod"])
+		.index("by_org_client_recurring_period", [
+			"orgId",
+			"clientId",
+			"recurringBillingPeriod",
+		])
 		.index("by_public_token", ["publicToken"])
 		.searchIndex("search_text", {
 			searchField: "searchText",
@@ -1053,9 +1097,17 @@ export default defineSchema({
 		invoiceId: v.id("invoices"),
 		sourceProjectId: v.id("projects"),
 		sourceQuoteId: v.id("quotes"),
-		sourceAgreementRevisionId: v.optional(v.id("projectSeriesAgreementRevisions")),
+		sourceAgreementRevisionId: v.optional(
+			v.id("projectSeriesAgreementRevisions"),
+		),
 		serviceDate: v.number(),
-		property: v.optional(v.object({ id: v.id("clientProperties"), name: v.optional(v.string()), address: v.string() })),
+		property: v.optional(
+			v.object({
+				id: v.id("clientProperties"),
+				name: v.optional(v.string()),
+				address: v.string(),
+			}),
+		),
 		subtotal: v.number(),
 		discountAmount: v.number(),
 		taxAmount: v.number(),
@@ -1068,10 +1120,22 @@ export default defineSchema({
 		.index("by_source_quote", ["sourceQuoteId"]),
 
 	recurringBillingAllocations: defineTable({
-		orgId: v.id("organizations"), seriesId: v.id("projectSeries"), projectId: v.id("projects"), quoteId: v.id("quotes"),
-		invoiceId: v.optional(v.id("invoices")), previousInvoiceId: v.optional(v.id("invoices")),
-		state: v.union(v.literal("allocated"), v.literal("review"), v.literal("ready"), v.literal("deferred"), v.literal("nonbillable")),
-		reason: v.optional(v.string()), completedAt: v.number(), createdAt: v.number(),
+		orgId: v.id("organizations"),
+		seriesId: v.id("projectSeries"),
+		projectId: v.id("projects"),
+		quoteId: v.id("quotes"),
+		invoiceId: v.optional(v.id("invoices")),
+		previousInvoiceId: v.optional(v.id("invoices")),
+		state: v.union(
+			v.literal("allocated"),
+			v.literal("review"),
+			v.literal("ready"),
+			v.literal("deferred"),
+			v.literal("nonbillable"),
+		),
+		reason: v.optional(v.string()),
+		completedAt: v.number(),
+		createdAt: v.number(),
 	})
 		.index("by_org", ["orgId"])
 		.index("by_project_quote", ["projectId", "quoteId"])
@@ -1080,7 +1144,8 @@ export default defineSchema({
 		.index("by_project", ["projectId"]),
 
 	clientMonthlyPaymentSchedules: defineTable({
-		orgId: v.id("organizations"), clientId: v.id("clients"),
+		orgId: v.id("organizations"),
+		clientId: v.id("clients"),
 		activeVersionId: v.optional(v.id("clientMonthlyPaymentScheduleVersions")),
 		pendingVersionId: v.optional(v.id("clientMonthlyPaymentScheduleVersions")),
 	})
@@ -1088,22 +1153,37 @@ export default defineSchema({
 		.index("by_org_client", ["orgId", "clientId"]),
 
 	clientMonthlyPaymentScheduleVersions: defineTable({
-		orgId: v.id("organizations"), clientId: v.id("clients"), version: v.number(),
+		orgId: v.id("organizations"),
+		clientId: v.id("clients"),
+		version: v.number(),
 		rule: recurringPaymentRuleValidator,
 		seriesIds: v.array(v.id("projectSeries")),
 		approvedSeriesIds: v.array(v.id("projectSeries")),
 		agreementRevisionIds: v.array(v.id("projectSeriesAgreementRevisions")),
-		status: v.union(v.literal("pending_approval"), v.literal("scheduled"), v.literal("active"), v.literal("superseded"), v.literal("cancelled")),
+		status: v.union(
+			v.literal("pending_approval"),
+			v.literal("scheduled"),
+			v.literal("active"),
+			v.literal("superseded"),
+			v.literal("cancelled"),
+		),
 		effectiveMonth: v.optional(v.string()),
-		createdAt: v.number(), createdByUserId: v.id("users"),
+		createdAt: v.number(),
+		createdByUserId: v.id("users"),
 	})
 		.index("by_org", ["orgId"])
 		.index("by_org_client_version", ["orgId", "clientId", "version"])
 		.index("by_status_month", ["status", "effectiveMonth"]),
 
 	recurringMonthlyBillingRuns: defineTable({
-		orgId: v.id("organizations"), clientId: v.id("clients"), period: v.string(), invoiceId: v.optional(v.id("invoices")), createdAt: v.number(),
-		scanCursor: v.optional(v.string()), candidateQuoteIds: v.optional(v.array(v.id("quotes"))), scanComplete: v.optional(v.boolean()),
+		orgId: v.id("organizations"),
+		clientId: v.id("clients"),
+		period: v.string(),
+		invoiceId: v.optional(v.id("invoices")),
+		createdAt: v.number(),
+		scanCursor: v.optional(v.string()),
+		candidateQuoteIds: v.optional(v.array(v.id("quotes"))),
+		scanComplete: v.optional(v.boolean()),
 	})
 		.index("by_org", ["orgId"])
 		.index("by_org_client_period", ["orgId", "clientId", "period"]),
@@ -1128,7 +1208,7 @@ export default defineSchema({
 			v.literal("paid"),
 			v.literal("refunded"),
 			v.literal("overdue"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		paidAt: v.optional(v.number()),
 		// True when settled outside the portal (e.g. cash/check reconciled via
@@ -1137,7 +1217,7 @@ export default defineSchema({
 		// How a field payment was taken, set when a row is settled through
 		// payments.recordManualPayment (mobile "Record payment").
 		manualMethod: v.optional(
-			v.union(v.literal("cash"), v.literal("check"), v.literal("other"))
+			v.union(v.literal("cash"), v.literal("check"), v.literal("other")),
 		),
 		manualNote: v.optional(v.string()),
 
@@ -1215,12 +1295,10 @@ export default defineSchema({
 		status: v.union(
 			v.literal("open"),
 			v.literal("canceled"),
-			v.literal("succeeded")
+			v.literal("succeeded"),
 		),
 		// "unapplied": Stripe collected money this row could not absorb.
-		outcome: v.optional(
-			v.union(v.literal("recorded"), v.literal("unapplied"))
-		),
+		outcome: v.optional(v.union(v.literal("recorded"), v.literal("unapplied"))),
 		amountReceived: v.optional(v.number()), // dollars
 		createdAt: v.number(),
 		resolvedAt: v.optional(v.number()),
@@ -1254,10 +1332,14 @@ export default defineSchema({
 		version: v.number(), // Version number for tracking PDF versions (starts at 1)
 
 		quoteContentSnapshotId: v.optional(v.id("quoteDocumentContents")),
-		quoteSnapshotSource: v.optional(v.union(v.literal("server"), v.literal("workspace"))),
+		quoteSnapshotSource: v.optional(
+			v.union(v.literal("server"), v.literal("workspace")),
+		),
 		recurringAgreementLocked: v.optional(v.boolean()),
 		recurringAgreementEditedAt: v.optional(v.number()),
-		recurringSignatureSendState: v.optional(v.union(v.literal("sending"), v.literal("sent"), v.literal("uncertain"))),
+		recurringSignatureSendState: v.optional(
+			v.union(v.literal("sending"), v.literal("sent"), v.literal("uncertain")),
+		),
 		quoteContentSnapshot: v.optional(quoteContentSnapshotValidator),
 		quoteApprovalCycle: v.optional(v.number()),
 
@@ -1275,7 +1357,7 @@ export default defineSchema({
 				failedAt: v.optional(v.number()),
 				error: v.optional(v.string()),
 				notifiedAt: v.optional(v.number()),
-			})
+			}),
 		),
 
 		// BoldSign integration fields
@@ -1290,7 +1372,7 @@ export default defineSchema({
 					v.literal("Completed"),
 					v.literal("Declined"),
 					v.literal("Revoked"),
-					v.literal("Expired")
+					v.literal("Expired"),
 				),
 				sentTo: v.array(
 					v.object({
@@ -1299,7 +1381,7 @@ export default defineSchema({
 						email: v.string(),
 						signerType: v.string(), // "Signer" or "CC"
 						signerOrder: v.optional(v.number()), // 1-based signing order
-					})
+					}),
 				),
 				sentAt: v.optional(v.number()),
 				viewedAt: v.optional(v.number()),
@@ -1313,7 +1395,7 @@ export default defineSchema({
 				// When the Draft was created or last saved via Save & Close. Distinct
 				// from generatedAt (the PDF's timestamp), which the UI used to show.
 				draftSavedAt: v.optional(v.number()),
-			})
+			}),
 		),
 	})
 		.index("by_org", ["orgId"])
@@ -1371,7 +1453,7 @@ export default defineSchema({
 			v.literal("email_sent"),
 			v.literal("email_delivered"),
 			v.literal("email_opened"),
-			v.literal("email_received")
+			v.literal("email_received"),
 		),
 		entityType: v.union(
 			v.literal("client"),
@@ -1382,7 +1464,7 @@ export default defineSchema({
 			v.literal("task"),
 			v.literal("route"),
 			v.literal("user"),
-			v.literal("organization")
+			v.literal("organization"),
 		),
 		entityId: v.string(), // ID of the affected entity
 		entityName: v.string(), // Display name of the affected entity
@@ -1437,7 +1519,7 @@ export default defineSchema({
 			v.literal("boldsign_download_failed"),
 			// Stripe collected money a settled/cancelled payment row could not
 			// absorb; the owner has to refund or re-bill (in-app only).
-			v.literal("payment_unapplied")
+			v.literal("payment_unapplied"),
 		),
 		title: v.string(), // Notification title
 		message: v.string(), // Notification message content
@@ -1447,8 +1529,8 @@ export default defineSchema({
 				v.literal("project"),
 				v.literal("quote"),
 				v.literal("invoice"),
-				v.literal("task")
-			)
+				v.literal("task"),
+			),
 		),
 		entityId: v.optional(v.string()), // Related entity ID
 		actionUrl: v.optional(v.string()), // URL to navigate when clicked
@@ -1457,7 +1539,7 @@ export default defineSchema({
 		scheduledFor: v.optional(v.number()), // When to send the notification
 		sentAt: v.optional(v.number()), // When notification was actually sent
 		sentVia: v.optional(
-			v.union(v.literal("email"), v.literal("sms"), v.literal("in_app"))
+			v.union(v.literal("email"), v.literal("sms"), v.literal("in_app")),
 		),
 		hasAttachments: v.optional(v.boolean()), // Quick flag for whether this notification has attachments
 		// Optional Stripe webhook notification metadata.
@@ -1542,7 +1624,7 @@ export default defineSchema({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(),
 		message: v.string(), // RAW message (no authorId prefix)
@@ -1572,7 +1654,7 @@ export default defineSchema({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(), // ID of the client, project, or quote
 
@@ -1639,7 +1721,7 @@ export default defineSchema({
 			v.literal("degraded"),
 			v.literal("partial_outage"),
 			v.literal("major_outage"),
-			v.literal("unknown")
+			v.literal("unknown"),
 		),
 		lastChecked: v.number(), // Timestamp of last check
 		lastUpdated: v.number(), // When the status was last updated (from API)
@@ -1711,7 +1793,7 @@ export default defineSchema({
 			v.literal("opened"),
 			v.literal("bounced"),
 			v.literal("complained"),
-			v.literal("failed") // permanent send failure (Resend email.failed)
+			v.literal("failed"), // permanent send failure (Resend email.failed)
 		),
 
 		// Timestamps
@@ -1744,9 +1826,7 @@ export default defineSchema({
 		emailMessageId: v.id("emailMessages"),
 
 		// Absent on legacy rows, which are all inbound.
-		direction: v.optional(
-			v.union(v.literal("inbound"), v.literal("outbound"))
-		),
+		direction: v.optional(v.union(v.literal("inbound"), v.literal("outbound"))),
 
 		// Attachment metadata (from Resend) — outbound rows have no Resend id.
 		attachmentId: v.optional(v.string()),
@@ -1762,11 +1842,7 @@ export default defineSchema({
 		// stored by construction. A null storageId alone can't carry this: it
 		// means both "queued" and "gave up", and the UI reads it as "loading".
 		downloadState: v.optional(
-			v.union(
-				v.literal("pending"),
-				v.literal("stored"),
-				v.literal("failed")
-			)
+			v.union(v.literal("pending"), v.literal("stored"), v.literal("failed")),
 		),
 		downloadFailedAt: v.optional(v.number()),
 		downloadError: v.optional(v.string()),
@@ -1800,7 +1876,7 @@ export default defineSchema({
 		subject: v.optional(v.string()), // human display subject (latest message; denormalized for the inbox list)
 		lastMessagePreview: v.optional(v.string()), // snippet of the latest message (denormalized for the inbox list)
 		lastMessageDirection: v.optional(
-			v.union(v.literal("inbound"), v.literal("outbound"))
+			v.union(v.literal("inbound"), v.literal("outbound")),
 		), // direction of the latest message (inbox row affordance)
 		rootRfcMessageId: v.optional(v.string()), // Message-ID of the thread's root message (best-effort for backfilled threads)
 		lastMessageAt: v.number(), // timestamp of the most recent message (sort key for the inbox)
@@ -1822,7 +1898,7 @@ export default defineSchema({
 		reason: v.union(
 			v.literal("hard_bounce"),
 			v.literal("complaint"),
-			v.literal("manual")
+			v.literal("manual"),
 		),
 		source: v.string(), // where the suppression came from (e.g. "resend_webhook", "admin")
 		createdAt: v.number(),
@@ -1849,9 +1925,11 @@ export default defineSchema({
 		publishedBioContent: v.optional(v.any()),
 		draftServicesContent: v.optional(v.any()),
 		publishedServicesContent: v.optional(v.any()),
-		pricingModeDraft: v.optional(v.union(v.literal("structured"), v.literal("richText"))),
+		pricingModeDraft: v.optional(
+			v.union(v.literal("structured"), v.literal("richText")),
+		),
 		pricingModePublished: v.optional(
-			v.union(v.literal("structured"), v.literal("richText"))
+			v.union(v.literal("structured"), v.literal("richText")),
 		),
 		draftPricingContent: v.optional(v.any()),
 		publishedPricingContent: v.optional(v.any()),
@@ -1863,8 +1941,8 @@ export default defineSchema({
 					description: v.optional(v.string()),
 					features: v.optional(v.array(v.string())),
 					highlighted: v.optional(v.boolean()),
-				})
-			)
+				}),
+			),
 		),
 		publishedPricingTiers: v.optional(
 			v.array(
@@ -1874,8 +1952,8 @@ export default defineSchema({
 					description: v.optional(v.string()),
 					features: v.optional(v.array(v.string())),
 					highlighted: v.optional(v.boolean()),
-				})
-			)
+				}),
+			),
 		),
 		draftServiceTags: v.optional(v.array(v.string())),
 		publishedServiceTags: v.optional(v.array(v.string())),
@@ -1894,16 +1972,16 @@ export default defineSchema({
 				v.object({
 					storageId: v.id("_storage"),
 					sortOrder: v.number(),
-				})
-			)
+				}),
+			),
 		),
 		galleryItemsPublished: v.optional(
 			v.array(
 				v.object({
 					storageId: v.id("_storage"),
 					sortOrder: v.number(),
-				})
-			)
+				}),
+			),
 		),
 
 		// Business info (Phase 7)
@@ -1911,13 +1989,13 @@ export default defineSchema({
 			v.object({
 				name: v.optional(v.string()),
 				title: v.optional(v.string()),
-			})
+			}),
 		),
 		publishedOwnerInfo: v.optional(
 			v.object({
 				name: v.optional(v.string()),
 				title: v.optional(v.string()),
-			})
+			}),
 		),
 		draftCredentials: v.optional(
 			v.object({
@@ -1927,7 +2005,7 @@ export default defineSchema({
 				yearEstablished: v.optional(v.number()),
 				licenseNumber: v.optional(v.string()),
 				certifications: v.optional(v.array(v.string())),
-			})
+			}),
 		),
 		publishedCredentials: v.optional(
 			v.object({
@@ -1937,7 +2015,7 @@ export default defineSchema({
 				yearEstablished: v.optional(v.number()),
 				licenseNumber: v.optional(v.string()),
 				certifications: v.optional(v.array(v.string())),
-			})
+			}),
 		),
 		draftBusinessHours: v.optional(
 			v.object({
@@ -1949,10 +2027,10 @@ export default defineSchema({
 							open: v.string(),
 							close: v.string(),
 							isClosed: v.boolean(),
-						})
-					)
+						}),
+					),
 				),
-			})
+			}),
 		),
 		publishedBusinessHours: v.optional(
 			v.object({
@@ -1964,10 +2042,10 @@ export default defineSchema({
 							open: v.string(),
 							close: v.string(),
 							isClosed: v.boolean(),
-						})
-					)
+						}),
+					),
 				),
-			})
+			}),
 		),
 		draftSocialLinks: v.optional(
 			v.object({
@@ -1978,7 +2056,7 @@ export default defineSchema({
 				linkedin: v.optional(v.string()),
 				yelp: v.optional(v.string()),
 				google: v.optional(v.string()),
-			})
+			}),
 		),
 		publishedSocialLinks: v.optional(
 			v.object({
@@ -1989,7 +2067,7 @@ export default defineSchema({
 				linkedin: v.optional(v.string()),
 				yelp: v.optional(v.string()),
 				google: v.optional(v.string()),
-			})
+			}),
 		),
 
 		// Which of the three page structures the public page renders
@@ -2049,7 +2127,7 @@ export default defineSchema({
 			v.literal("contacted"),
 			v.literal("quoted"),
 			v.literal("converted"),
-			v.literal("archived")
+			v.literal("archived"),
 		),
 
 		// Links to whatever the lead became
@@ -2083,8 +2161,8 @@ export default defineSchema({
 				v.literal("search"),
 				v.literal("social"),
 				v.literal("referral"),
-				v.literal("direct")
-			)
+				v.literal("direct"),
+			),
 		),
 		count: v.number(),
 	})
@@ -2125,7 +2203,7 @@ export default defineSchema({
 				v.literal("project"),
 				v.literal("quote"),
 				v.literal("invoice"),
-				v.literal("task")
+				v.literal("task"),
 			),
 			entityId: v.string(),
 			field: v.optional(v.string()),
@@ -2138,7 +2216,7 @@ export default defineSchema({
 			v.literal("pending"),
 			v.literal("processing"),
 			v.literal("completed"),
-			v.literal("failed")
+			v.literal("failed"),
 		),
 		processedAt: v.optional(v.number()),
 		failedAt: v.optional(v.number()),
@@ -2177,7 +2255,7 @@ export default defineSchema({
 			v.literal("running"),
 			v.literal("paused"),
 			v.literal("done"),
-			v.literal("failed")
+			v.literal("failed"),
 		),
 		generation: v.number(),
 		// Index into the job's step list; step-local pagination cursor.
@@ -2223,7 +2301,7 @@ export default defineSchema({
 				formulas: v.optional(v.array(formulaResourceValidator)),
 				version: v.number(),
 				publishedAt: v.number(),
-			})
+			}),
 		),
 
 		// Next due time for scheduled triggers (epoch ms); maintained on
@@ -2271,7 +2349,7 @@ export default defineSchema({
 			v.literal("completed_with_errors"),
 			v.literal("failed"),
 			v.literal("skipped"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		completedAt: v.optional(v.number()),
 		// Accumulated parked (delay) wall time, excluded from the derived
@@ -2291,7 +2369,7 @@ export default defineSchema({
 				entityType: v.string(),
 				entityId: v.string(),
 				label: v.optional(v.string()),
-			})
+			}),
 		),
 		nodesExecuted: v.array(executedNodeValidator),
 		// True when any node in this run consumed a fetch scan that stopped at
@@ -2314,10 +2392,10 @@ export default defineSchema({
 					v.union(
 						v.literal("completed"),
 						v.literal("completed_with_errors"),
-						v.literal("failed")
-					)
+						v.literal("failed"),
+					),
 				),
-			})
+			}),
 		),
 		error: v.optional(v.string()),
 		// Recursion tracking - chain of automation IDs that led to this execution
@@ -2344,12 +2422,12 @@ export default defineSchema({
 						objectType: objectTypeValidator,
 						recordIds: v.array(v.string()),
 						count: v.number(),
-					})
+					}),
 				),
 				// aggregate/adjust_time results computed before the delay, so
 				// node.<id>.result still resolves after the run resumes.
 				nodeResults: v.optional(
-					v.array(v.object({ nodeId: v.string(), result: v.number() }))
+					v.array(v.object({ nodeId: v.string(), result: v.number() })),
 				),
 				// Present when parked at a loop chunk boundary (long loops run
 				// LOOP_CHUNK_SIZE iterations per mutation, commit-per-chunk).
@@ -2362,9 +2440,9 @@ export default defineSchema({
 						// Items not yet processed; ids deleted between chunks are
 						// skipped on resume without shifting the rest.
 						remainingItemIds: v.array(v.string()),
-					})
+					}),
 				),
-			})
+			}),
 		),
 		// De-dupe key for event-retry re-dispatch: `${domainEvents._id}:${automationId}`.
 		// Set only on event-driven runs (matchAndScheduleAutomations); absent on
@@ -2385,7 +2463,7 @@ export default defineSchema({
 				objectId: v.string(),
 				eventOldValue: v.optional(v.string()),
 				eventNewValue: v.optional(v.string()),
-			})
+			}),
 		),
 	})
 		.index("by_org", ["orgId"])
@@ -2522,7 +2600,7 @@ export default defineSchema({
 			v.literal("failed"),
 			// Parked until the payment it belongs to settles (e.g. a refund that
 			// arrived before payment_intent.succeeded); the paid cascade replays it.
-			v.literal("unresolved")
+			v.literal("unresolved"),
 		),
 		receivedAt: v.number(),
 		// Lease start for the active attempt; a redelivery inside the lease is skipped.
@@ -2587,7 +2665,7 @@ export default defineSchema({
 		status: v.union(
 			v.literal("connected"),
 			v.literal("needs_reauth"), // refresh failed / invalid_grant
-			v.literal("disconnected")
+			v.literal("disconnected"),
 		),
 		connectedByUserId: v.id("users"),
 		companyName: v.optional(v.string()), // from CompanyInfo, display only
@@ -2617,7 +2695,7 @@ export default defineSchema({
 			v.literal("invoice"),
 			v.literal("payment"),
 			v.literal("sku"),
-			v.literal("refund") // localId is the Stripe refund id
+			v.literal("refund"), // localId is the Stripe refund id
 		),
 		localId: v.string(), // Id<"clients"> | Id<"invoices"> | Id<"payments"> | Id<"skus"> | Stripe refund id
 		qboId: v.string(),
@@ -2636,7 +2714,7 @@ export default defineSchema({
 			v.literal("invoice"),
 			v.literal("payment"),
 			v.literal("sku"),
-			v.literal("refund") // localId is the Stripe refund id
+			v.literal("refund"), // localId is the Stripe refund id
 		),
 		localId: v.string(),
 		operation: v.union(v.literal("upsert"), v.literal("void")),
@@ -2645,7 +2723,7 @@ export default defineSchema({
 			v.literal("processing"),
 			v.literal("succeeded"),
 			v.literal("failed"), // exhausted retries — shows in error center
-			v.literal("ignored") // user dismissed
+			v.literal("ignored"), // user dismissed
 		),
 		attempts: v.number(),
 		runAfter: v.number(), // backoff gate; worker skips jobs not yet due
@@ -2680,7 +2758,7 @@ export default defineSchema({
 			v.literal("committing"), // applying decisions page by page
 			v.literal("awaiting_review"), // legacy: ambiguous rows need human picks
 			v.literal("completed"),
-			v.literal("failed")
+			v.literal("failed"),
 		),
 		startedByUserId: v.id("users"),
 		startedAt: v.number(),
@@ -2723,7 +2801,7 @@ export default defineSchema({
 			v.literal("imported"), // created as a new OneTool client
 			v.literal("property_created"), // job site added to the parent's client
 			v.literal("resolved"), // legacy: human picked a candidate pre-rework
-			v.literal("skipped") // sub-customer, or user chose Don't import
+			v.literal("skipped"), // sub-customer, or user chose Don't import
 		),
 		// Fields the commit pass needs to create a client, captured at fetch time
 		// (the QBO payload is long gone by the time the reviewer commits).
@@ -2739,9 +2817,9 @@ export default defineSchema({
 						state: v.optional(v.string()),
 						postalCode: v.optional(v.string()),
 						country: v.optional(v.string()),
-					})
+					}),
 				),
-			})
+			}),
 		),
 		candidateClientIds: v.optional(v.array(v.id("clients"))), // ambiguous only
 		linkedClientId: v.optional(v.id("clients")),
@@ -2752,7 +2830,7 @@ export default defineSchema({
 		parentDisplayName: v.optional(v.string()),
 		// Reviewer override; unset means "accept the proposal".
 		decision: v.optional(
-			v.union(v.literal("link"), v.literal("import"), v.literal("skip"))
+			v.union(v.literal("link"), v.literal("import"), v.literal("skip")),
 		),
 		decisionClientId: v.optional(v.id("clients")), // decision === "link"
 		skipReason: v.optional(v.string()), // "sub_customer" | "user_skipped"

@@ -1,15 +1,15 @@
-import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 import {
 	addMemberToOrg,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import type { Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Phase-2 granular RBAC: gating of domain functions (clients, projects,
@@ -39,12 +39,12 @@ describe("granular RBAC domain-function gating", () => {
 	async function findMembership(
 		ctx: { db: MutationCtx["db"] },
 		orgId: Id<"organizations">,
-		userId: Id<"users">
+		userId: Id<"users">,
 	) {
 		const membership = await ctx.db
 			.query("organizationMemberships")
 			.withIndex("by_org_user", (q) =>
-				q.eq("orgId", orgId).eq("userId", userId)
+				q.eq("orgId", orgId).eq("userId", userId),
 			)
 			.unique();
 		if (!membership) throw new Error("membership not found");
@@ -57,7 +57,7 @@ describe("granular RBAC domain-function gating", () => {
 		permissions: Record<
 			string,
 			{ level: "none" | "view" | "modify" | "delete"; allRecords?: boolean }
-		>
+		>,
 	) {
 		await t.run(async (ctx) => {
 			const membership = await findMembership(ctx, orgId, userId);
@@ -70,16 +70,16 @@ describe("granular RBAC domain-function gating", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `${orgClerkId}_owner`,
 				clerkOrgId: orgClerkId,
-			})
+			}),
 		);
 		const member = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: memberClerkId })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: memberClerkId }),
 		);
 		const asAdmin = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 		return { org, member, asAdmin, asMember };
 	}
@@ -111,13 +111,17 @@ describe("granular RBAC domain-function gating", () => {
 	// over unscoped raw rows of every entity the admin had withheld.
 	const reportArgs = (entityType: "clients" | "activities") => ({
 		entityType,
-		config: { version: 2 as const, entityType, metric: { op: "count" as const } },
+		config: {
+			version: 2 as const,
+			entityType,
+			metric: { op: "count" as const },
+		},
 	});
 
 	it("reports:view alone does NOT grant a clients report (SEC-6)", async () => {
 		const { org, member, asMember } = await seedOrgWithMember(
 			"org_sec6_1",
-			"user_sec6_1"
+			"user_sec6_1",
 		);
 		await grantMemberPermissions(org.orgId, member.userId, {
 			reports: { level: "view" },
@@ -139,7 +143,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("a record-scoped clients:view grant is still not enough (SEC-6)", async () => {
 		const { org, member, asMember } = await seedOrgWithMember(
 			"org_sec6_2",
-			"user_sec6_2"
+			"user_sec6_2",
 		);
 		// The report scan pages by_org with no record filter, so a member who can
 		// only see their own assignments must not be able to run one at all.
@@ -165,7 +169,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("reports:view + clients:view with allRecords succeeds (SEC-6)", async () => {
 		const { org, member, asMember } = await seedOrgWithMember(
 			"org_sec6_3",
-			"user_sec6_3"
+			"user_sec6_3",
 		);
 		await grantMemberPermissions(org.orgId, member.userId, {
 			reports: { level: "view" },
@@ -174,7 +178,7 @@ describe("granular RBAC domain-function gating", () => {
 
 		const result = await asMember.query(
 			api.reportData.executeReport,
-			reportArgs("clients")
+			reportArgs("clients"),
 		);
 		expect(result).toBeDefined();
 	});
@@ -182,7 +186,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("an activities report is admin-only even with every entity grant (SEC-6)", async () => {
 		const { org, member, asMember } = await seedOrgWithMember(
 			"org_sec6_4",
-			"user_sec6_4"
+			"user_sec6_4",
 		);
 		// Activity rows span every entity type and include the `user` rows
 		// (member_permissions_updated) that activities.ts restricts to admins.
@@ -199,7 +203,7 @@ describe("granular RBAC domain-function gating", () => {
 		try {
 			await asMember.query(
 				api.reportData.executeReport,
-				reportArgs("activities")
+				reportArgs("activities"),
 			);
 		} catch (e) {
 			caught = e;
@@ -211,10 +215,13 @@ describe("granular RBAC domain-function gating", () => {
 	it("an admin can still run both reports (SEC-6 does not break admins)", async () => {
 		const { asAdmin } = await seedOrgWithMember("org_sec6_5", "user_sec6_5");
 		expect(
-			await asAdmin.query(api.reportData.executeReport, reportArgs("clients"))
+			await asAdmin.query(api.reportData.executeReport, reportArgs("clients")),
 		).toBeDefined();
 		expect(
-			await asAdmin.query(api.reportData.executeReport, reportArgs("activities"))
+			await asAdmin.query(
+				api.reportData.executeReport,
+				reportArgs("activities"),
+			),
 		).toBeDefined();
 	});
 
@@ -223,7 +230,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("a record-scoped member is denied getHomeStats (SEC-7)", async () => {
 		const { org, member, asMember } = await seedOrgWithMember(
 			"org_sec7_1",
-			"user_sec7_1"
+			"user_sec7_1",
 		);
 		// Every grant present, but assigned-records only. The figures are org
 		// totals from org-keyed aggregates, so `view` alone must not suffice.
@@ -251,7 +258,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("the same member with allRecords gets the stats (SEC-7)", async () => {
 		const { org, member, asMember } = await seedOrgWithMember(
 			"org_sec7_2",
-			"user_sec7_2"
+			"user_sec7_2",
 		);
 		await grantMemberPermissions(org.orgId, member.userId, {
 			clients: { level: "view", allRecords: true },
@@ -274,7 +281,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("a scoped member can write contacts/properties/updates on an assigned client but not an unassigned one; a foreign org's client is rejected outright", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_scope_sub",
-			"user_scope_sub"
+			"user_scope_sub",
 		);
 		await grantMemberPermissions(org.orgId, member.userId, {
 			clients: { level: "modify" },
@@ -307,7 +314,7 @@ describe("granular RBAC domain-function gating", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_scope_sub_foreign",
 				clerkOrgId: "org_scope_sub_foreign",
-			})
+			}),
 		);
 		const foreignClient = await t
 			.withIdentity(createTestIdentity(foreign.clerkUserId, foreign.clerkOrgId))
@@ -370,7 +377,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("member with a clients view grant sees only derived-scope clients; allRecords sees all", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_read_3",
-			"user_read_3"
+			"user_read_3",
 		);
 
 		const clientC = await asAdmin.mutation(api.clients.create, {
@@ -411,9 +418,7 @@ describe("granular RBAC domain-function gating", () => {
 		});
 
 		const all = await asMember.query(api.clients.list, {});
-		expect(all.map((c) => c._id).sort()).toEqual(
-			[clientC, clientD].sort()
-		);
+		expect(all.map((c) => c._id).sort()).toEqual([clientC, clientD].sort());
 	});
 
 	// ── 3. Write scope: projects.update ──────────────────────────────────
@@ -421,7 +426,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("member (default projects modify) can update an assigned project but not an unassigned one; allRecords lifts the scope", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_write_4",
-			"user_write_4"
+			"user_write_4",
 		);
 
 		const client = await asAdmin.mutation(api.clients.create, {
@@ -447,7 +452,7 @@ describe("granular RBAC domain-function gating", () => {
 			asMember.mutation(api.projects.update, {
 				id: assignedProject,
 				title: "Assigned - updated",
-			})
+			}),
 		).resolves.toBe(assignedProject);
 
 		let caught: unknown;
@@ -474,7 +479,7 @@ describe("granular RBAC domain-function gating", () => {
 			asMember.mutation(api.projects.update, {
 				id: unassignedProject,
 				title: "Unassigned - updated via allRecords",
-			})
+			}),
 		).resolves.toBe(unassignedProject);
 	});
 
@@ -483,7 +488,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("modify+allRecords is not enough to delete; delete+allRecords succeeds", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_delete_5",
-			"user_delete_5"
+			"user_delete_5",
 		);
 
 		const client = await asAdmin.mutation(api.clients.create, {
@@ -520,7 +525,7 @@ describe("granular RBAC domain-function gating", () => {
 		});
 
 		await expect(
-			asMember.mutation(api.projects.remove, { id: project })
+			asMember.mutation(api.projects.remove, { id: project }),
 		).resolves.toBe(project);
 
 		const stillThere = await asAdmin.query(api.projects.get, { id: project });
@@ -532,7 +537,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("a scoped member creating a task without assigneeUserId is auto-assigned", async () => {
 		const { asMember, member } = await seedOrgWithMember(
 			"org_autoassign_6",
-			"user_autoassign_6"
+			"user_autoassign_6",
 		);
 
 		const taskId = await asMember.mutation(api.tasks.create, {
@@ -573,7 +578,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("member is denied automations.create by default; a modify grant allows it; admin always passes", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_automations_8",
-			"user_automations_8"
+			"user_automations_8",
 		);
 
 		let caught: unknown;
@@ -642,7 +647,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("member with a quotes view grant sees quotes derived from their assigned project's client only", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_quotes_9",
-			"user_quotes_9"
+			"user_quotes_9",
 		);
 
 		const clientC = await asAdmin.mutation(api.clients.create, {
@@ -701,7 +706,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("admin/owner passes every gate — clients.list unfiltered, projects.remove unscoped", async () => {
 		const { asAdmin } = await seedOrgWithMember(
 			"org_admin_10",
-			"user_admin_10"
+			"user_admin_10",
 		);
 
 		const client = await asAdmin.mutation(api.clients.create, {
@@ -720,7 +725,7 @@ describe("granular RBAC domain-function gating", () => {
 		expect(clients.map((c) => c._id)).toContain(client);
 
 		await expect(
-			asAdmin.mutation(api.projects.remove, { id: project })
+			asAdmin.mutation(api.projects.remove, { id: project }),
 		).resolves.toBe(project);
 	});
 
@@ -729,7 +734,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("a scoped member reading an out-of-scope client by ID via clients.get is FORBIDDEN; allRecords lifts the scope", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_get_12",
-			"user_get_12"
+			"user_get_12",
 		);
 
 		const clientC = await asAdmin.mutation(api.clients.create, {
@@ -756,7 +761,7 @@ describe("granular RBAC domain-function gating", () => {
 		});
 
 		await expect(
-			asMember.query(api.clients.get, { id: clientC })
+			asMember.query(api.clients.get, { id: clientC }),
 		).resolves.toMatchObject({ _id: clientC });
 
 		let caught: unknown;
@@ -777,7 +782,7 @@ describe("granular RBAC domain-function gating", () => {
 		});
 
 		await expect(
-			asMember.query(api.clients.get, { id: clientD })
+			asMember.query(api.clients.get, { id: clientD }),
 		).resolves.toMatchObject({ _id: clientD });
 	});
 
@@ -786,7 +791,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("a scoped member reading an out-of-scope quote by ID via quotes.get is FORBIDDEN; allRecords lifts the scope", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_get_13",
-			"user_get_13"
+			"user_get_13",
 		);
 
 		const clientC = await asAdmin.mutation(api.clients.create, {
@@ -829,7 +834,7 @@ describe("granular RBAC domain-function gating", () => {
 
 		// In scope via the assigned project's derived client.
 		await expect(
-			asMember.query(api.quotes.get, { id: quoteOnProject })
+			asMember.query(api.quotes.get, { id: quoteOnProject }),
 		).resolves.toMatchObject({ _id: quoteOnProject });
 
 		let caught: unknown;
@@ -850,7 +855,7 @@ describe("granular RBAC domain-function gating", () => {
 		});
 
 		await expect(
-			asMember.query(api.quotes.get, { id: quoteOnOtherClient })
+			asMember.query(api.quotes.get, { id: quoteOnOtherClient }),
 		).resolves.toMatchObject({ _id: quoteOnOtherClient });
 	});
 
@@ -861,19 +866,19 @@ describe("granular RBAC domain-function gating", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "org_get_14_owner",
 				clerkOrgId: "org_get_14",
-			})
+			}),
 		);
 		const memberA = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_get_14_a" })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_get_14_a" }),
 		);
 		const memberB = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_get_14_b" })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_get_14_b" }),
 		);
 		const asMemberA = t.withIdentity(
-			createTestIdentity(memberA.clerkUserId, org.clerkOrgId)
+			createTestIdentity(memberA.clerkUserId, org.clerkOrgId),
 		);
 		const asMemberB = t.withIdentity(
-			createTestIdentity(memberB.clerkUserId, org.clerkOrgId)
+			createTestIdentity(memberB.clerkUserId, org.clerkOrgId),
 		);
 
 		await grantMemberPermissions(org.orgId, memberA.userId, {
@@ -891,7 +896,7 @@ describe("granular RBAC domain-function gating", () => {
 
 		// Owner can read their own report.
 		await expect(
-			asMemberA.query(api.reports.get, { id: reportId })
+			asMemberA.query(api.reports.get, { id: reportId }),
 		).resolves.toMatchObject({ _id: reportId });
 
 		// Another member (view grant, no ownership) is denied.
@@ -917,22 +922,22 @@ describe("granular RBAC domain-function gating", () => {
 	it("member with default permissions gets null from getJourneyProgress (no FORBIDDEN)", async () => {
 		const { asMember } = await seedOrgWithMember(
 			"org_journey_1",
-			"user_journey_1"
+			"user_journey_1",
 		);
 
 		await expect(
-			asMember.query(api.homeStats.getJourneyProgress, {})
+			asMember.query(api.homeStats.getJourneyProgress, {}),
 		).resolves.toBeNull();
 	});
 
 	it("admin still gets full journey progress", async () => {
 		const { asAdmin } = await seedOrgWithMember(
 			"org_journey_2",
-			"user_journey_2"
+			"user_journey_2",
 		);
 
 		await expect(
-			asAdmin.query(api.homeStats.getJourneyProgress, {})
+			asAdmin.query(api.homeStats.getJourneyProgress, {}),
 		).resolves.toMatchObject({ hasClient: false, hasOrganization: false });
 	});
 
@@ -941,7 +946,7 @@ describe("granular RBAC domain-function gating", () => {
 	it("related-fields preview omits relations outside the member's record scope", async () => {
 		const { org, member, asAdmin, asMember } = await seedOrgWithMember(
 			"org_srf_1",
-			"user_srf_1"
+			"user_srf_1",
 		);
 		await grantMemberPermissions(org.orgId, member.userId, {
 			automations: { level: "view" },
@@ -965,10 +970,13 @@ describe("granular RBAC domain-function gating", () => {
 			status: "pending",
 		});
 
-		const result = await asMember.query(api.automations.getSampleRelatedFields, {
-			entityType: "task",
-			entityId: taskId,
-		});
+		const result = await asMember.query(
+			api.automations.getSampleRelatedFields,
+			{
+				entityType: "task",
+				entityId: taskId,
+			},
+		);
 		expect(result.client).toBeUndefined();
 	});
 
@@ -998,4 +1006,3 @@ describe("granular RBAC domain-function gating", () => {
 		expect(result.client?._id).toBeUndefined();
 	});
 });
-

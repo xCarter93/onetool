@@ -1,11 +1,10 @@
 "use client";
 
-import * as React from "react";
-import { usePathname } from "next/navigation";
 import { OrganizationSwitcher } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
-
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { usePathname } from "next/navigation";
+import * as React from "react";
 
 import {
 	SidebarMenu,
@@ -52,7 +51,7 @@ function useMarkOrgSwitchingOnClerkClick(): void {
 			// organization" sit outside it and must not trigger a fake switch.
 			if (
 				!menuItem.closest(
-					'[role="group"][aria-label="List of all organization memberships"]'
+					'[role="group"][aria-label="List of all organization memberships"]',
 				)
 			) {
 				return;
@@ -77,7 +76,7 @@ export function TeamSwitcher() {
 	const shouldInvert = organization?.logoInvertInDarkMode ?? true;
 	const avatarImageClass = cn(
 		"w-8 h-8 rounded-[4px] object-cover",
-		shouldInvert && "dark:invert dark:brightness-0"
+		shouldInvert && "dark:invert dark:brightness-0",
 	);
 	// Clerk re-diffs its theme whenever `appearance` changes identity, so only
 	// rebuild it when the inputs actually change.
@@ -90,7 +89,9 @@ export function TeamSwitcher() {
 					: "w-full justify-start gap-2 p-2 border-0 bg-transparent hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground rounded-[4px] text-foreground transition-colors duration-150 [&_svg:last-child]:w-3 [&_svg:last-child]:h-3 [&_svg:last-child]:text-muted-foreground",
 				organizationSwitcherTriggerIcon:
 					"bg-sidebar-primary text-sidebar-primary-foreground size-8 rounded-[4px]",
-				organizationPreview: isCollapsed ? "flex-1 text-left pl-1.5" : "flex-1 text-left",
+				organizationPreview: isCollapsed
+					? "flex-1 text-left pl-1.5"
+					: "flex-1 text-left",
 				organizationPreviewMainIdentifier:
 					"text-sm font-semibold truncate text-foreground",
 				organizationPreviewSecondaryIdentifier:
@@ -111,7 +112,7 @@ export function TeamSwitcher() {
 			},
 			variables: { ...clerkBrandVariables, fontSize: "0.875rem" },
 		}),
-		[isCollapsed, avatarImageClass]
+		[isCollapsed, avatarImageClass],
 	);
 	return (
 		<SidebarMenu>
@@ -122,7 +123,7 @@ export function TeamSwitcher() {
 						"flex items-center",
 						isCollapsed
 							? "w-10 h-10 justify-center overflow-hidden mx-auto"
-							: "w-full"
+							: "w-full",
 					)}
 				>
 					<OrganizationSwitcher

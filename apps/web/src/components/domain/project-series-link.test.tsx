@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
 import * as React from "react";
 import "@testing-library/jest-dom/vitest";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 
 const permissions = { can: () => true, hasAllRecords: () => true };
 const fetched = vi.fn();
 vi.mock("convex/react", () => ({ useQuery: () => fetched() }));
-vi.mock("@/hooks/use-permissions", () => ({ usePermissions: () => permissions }));
+vi.mock("@/hooks/use-permissions", () => ({
+	usePermissions: () => permissions,
+}));
 
 import { ProjectSeriesLink } from "./project-series-link";
 
@@ -33,7 +35,9 @@ describe("ProjectSeriesLink", () => {
 
 	it("renders nothing for a one-off project", () => {
 		const { container } = render(
-			<ProjectSeriesLink project={{ ...project, recurringSeriesId: undefined }} />,
+			<ProjectSeriesLink
+				project={{ ...project, recurringSeriesId: undefined }}
+			/>,
 		);
 		expect(container).toBeEmptyDOMElement();
 	});

@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { encryptToken, decryptToken } from "./quickbooksCrypto";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { decryptToken, encryptToken } from "./quickbooksCrypto";
 
 // base64 of a fixed 32-byte key.
 const KEY = btoa("0123456789abcdef0123456789abcdef");
@@ -29,7 +29,7 @@ describe("quickbooksCrypto", () => {
 	it("passes legacy plaintext through decryptToken unchanged", async () => {
 		vi.stubEnv("QUICKBOOKS_TOKEN_ENC_KEY", KEY);
 		expect(await decryptToken("legacy_plaintext_token")).toBe(
-			"legacy_plaintext_token"
+			"legacy_plaintext_token",
 		);
 		expect(await decryptToken("")).toBe("");
 	});
@@ -52,11 +52,11 @@ describe("quickbooksCrypto", () => {
 		vi.stubEnv("VITEST", "");
 		vi.stubEnv("QUICKBOOKS_ENVIRONMENT", "production");
 		await expect(encryptToken("prod_token")).rejects.toThrow(
-			/QUICKBOOKS_TOKEN_ENC_KEY is not set/
+			/QUICKBOOKS_TOKEN_ENC_KEY is not set/,
 		);
 		// Legacy plaintext rows still read.
 		expect(await decryptToken("legacy_plaintext_token")).toBe(
-			"legacy_plaintext_token"
+			"legacy_plaintext_token",
 		);
 	});
 
@@ -65,7 +65,7 @@ describe("quickbooksCrypto", () => {
 		vi.stubEnv("VITEST", "");
 		vi.stubEnv("QUICKBOOKS_ENVIRONMENT", "");
 		await expect(encryptToken("token")).rejects.toThrow(
-			/QUICKBOOKS_TOKEN_ENC_KEY is not set/
+			/QUICKBOOKS_TOKEN_ENC_KEY is not set/,
 		);
 	});
 
@@ -74,7 +74,7 @@ describe("quickbooksCrypto", () => {
 		const stored = await encryptToken("secret");
 		vi.stubEnv("QUICKBOOKS_TOKEN_ENC_KEY", "");
 		await expect(decryptToken(stored)).rejects.toThrow(
-			/QUICKBOOKS_TOKEN_ENC_KEY is not set/
+			/QUICKBOOKS_TOKEN_ENC_KEY is not set/,
 		);
 	});
 

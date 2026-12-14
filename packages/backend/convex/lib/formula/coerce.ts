@@ -30,11 +30,17 @@ export function toNumber(v: Val, label: string): number {
 	if (typeof v === "string") {
 		const n = numericStringToNumber(v);
 		if (n === null) {
-			throw new FormulaError("TYPE", `${label} expected a number, got the string "${v}"`);
+			throw new FormulaError(
+				"TYPE",
+				`${label} expected a number, got the string "${v}"`,
+			);
 		}
 		return n;
 	}
-	throw new FormulaError("TYPE", `${label} expected a number, got ${describe(v)}`);
+	throw new FormulaError(
+		"TYPE",
+		`${label} expected a number, got ${describe(v)}`,
+	);
 }
 
 /** Coerce to an integer number (TYPE if non-integer or not numeric). */
@@ -62,7 +68,10 @@ export function guardNumber(n: number, label: string): number {
 /** Require a string value; used by strict text functions (UPPER, LEFT, ...). */
 export function requireString(v: Val, label: string): string {
 	if (typeof v !== "string") {
-		throw new FormulaError("TYPE", `${label} expected a string, got ${describe(v)}`);
+		throw new FormulaError(
+			"TYPE",
+			`${label} expected a string, got ${describe(v)}`,
+		);
 	}
 	return v;
 }
@@ -82,7 +91,7 @@ export function guardStr(s: string): string {
 	if (s.length > FORMULA_LIMITS.maxStrLen) {
 		throw new FormulaError(
 			"LIMIT",
-			`String result exceeds maximum length (${s.length} > ${FORMULA_LIMITS.maxStrLen})`
+			`String result exceeds maximum length (${s.length} > ${FORMULA_LIMITS.maxStrLen})`,
 		);
 	}
 	return s;
@@ -208,10 +217,15 @@ export function compareValues(a: Val, b: Val, tz: string): number {
 	const aDate = a instanceof Date;
 	const bDate = b instanceof Date;
 	if (aDate || bDate) {
-		if (a === null || b === null || typeof a === "boolean" || typeof b === "boolean") {
+		if (
+			a === null ||
+			b === null ||
+			typeof a === "boolean" ||
+			typeof b === "boolean"
+		) {
 			throw new FormulaError(
 				"TYPE",
-				`Cannot order-compare ${describe(a)} and ${describe(b)}`
+				`Cannot order-compare ${describe(a)} and ${describe(b)}`,
 			);
 		}
 		const da = toDate(a, "Left side of the comparison").getTime();
@@ -226,7 +240,7 @@ export function compareValues(a: Val, b: Val, tz: string): number {
 	if (na === null || nb === null) {
 		throw new FormulaError(
 			"TYPE",
-			`Cannot order-compare ${describe(a)} and ${describe(b)}`
+			`Cannot order-compare ${describe(a)} and ${describe(b)}`,
 		);
 	}
 	return na - nb;
@@ -261,11 +275,17 @@ export function toDate(v: Val, label: string): Date {
 	if (typeof v === "string") {
 		const ms = Date.parse(v);
 		if (Number.isNaN(ms)) {
-			throw new FormulaError("TYPE", `${label} could not be parsed as a date: "${v}"`);
+			throw new FormulaError(
+				"TYPE",
+				`${label} could not be parsed as a date: "${v}"`,
+			);
 		}
 		return new Date(ms);
 	}
-	throw new FormulaError("TYPE", `${label} expected a date, got ${describe(v)}`);
+	throw new FormulaError(
+		"TYPE",
+		`${label} expected a date, got ${describe(v)}`,
+	);
 }
 
 export type ZonedParts = {
@@ -313,7 +333,14 @@ export function getZonedParts(epochMs: number, tz: string): ZonedParts {
 
 function tzOffsetMs(instant: number, tz: string): number {
 	const p = getZonedParts(instant, tz);
-	const asUTC = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+	const asUTC = Date.UTC(
+		p.year,
+		p.month - 1,
+		p.day,
+		p.hour,
+		p.minute,
+		p.second,
+	);
 	return asUTC - instant;
 }
 
@@ -323,7 +350,14 @@ function tzOffsetMs(instant: number, tz: string): number {
  * twice to stay correct across DST transitions.
  */
 export function zonedPartsToEpoch(p: ZonedParts, tz: string): number {
-	const utcGuess = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+	const utcGuess = Date.UTC(
+		p.year,
+		p.month - 1,
+		p.day,
+		p.hour,
+		p.minute,
+		p.second,
+	);
 	const offset1 = tzOffsetMs(utcGuess, tz);
 	let epoch = utcGuess - offset1;
 	const offset2 = tzOffsetMs(epoch, tz);
@@ -336,7 +370,7 @@ export function startOfDayEpoch(epochMs: number, tz: string): number {
 	const p = getZonedParts(epochMs, tz);
 	return zonedPartsToEpoch(
 		{ year: p.year, month: p.month, day: p.day, hour: 0, minute: 0, second: 0 },
-		tz
+		tz,
 	);
 }
 
@@ -356,6 +390,6 @@ export function normalizeResolved(v: unknown): Val {
 	if (t === "number" || t === "string" || t === "boolean") return v as Val;
 	throw new FormulaError(
 		"TYPE",
-		`Resolved variable has an unsupported value type (${t}); only number, string, boolean, date, or null are allowed`
+		`Resolved variable has an unsupported value type (${t}); only number, string, boolean, date, or null are allowed`,
 	);
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 const entitlements = { isLoading: false, allows: (_key: string) => true };
@@ -35,7 +36,7 @@ import { FramedAssistantDock } from "../framed-assistant-dock";
 
 function renderDock(onOpen = () => {}) {
 	return render(
-		<FramedAssistantDock open={false} pinned={false} onOpen={onOpen} />
+		<FramedAssistantDock open={false} pinned={false} onOpen={onOpen} />,
 	);
 }
 
@@ -45,7 +46,7 @@ describe("FramedAssistantDock", () => {
 		expect(screen.getByText("Report assistant")).toBeInTheDocument();
 		expect(screen.getByText("Ask me about this report.")).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Open assistant chat" })
+			screen.getByRole("button", { name: "Open assistant chat" }),
 		).toBeInTheDocument();
 	});
 
@@ -54,7 +55,7 @@ describe("FramedAssistantDock", () => {
 		renderDock();
 		expect(screen.queryByText("Report assistant")).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Open assistant chat" })
+			screen.getByRole("button", { name: "Open assistant chat" }),
 		).toBeInTheDocument();
 	});
 
@@ -74,7 +75,7 @@ describe("FramedAssistantDock", () => {
 		const onOpen = vi.fn();
 		renderDock(onOpen);
 		fireEvent.click(
-			screen.getByRole("button", { name: "Dismiss report assistant hint" })
+			screen.getByRole("button", { name: "Dismiss report assistant hint" }),
 		);
 		expect(screen.queryByText("Report assistant")).not.toBeInTheDocument();
 		expect(onOpen).not.toHaveBeenCalled();
@@ -83,7 +84,7 @@ describe("FramedAssistantDock", () => {
 	it("shows the frame again on a fresh mount (dismissal is not persisted)", () => {
 		const first = renderDock();
 		fireEvent.click(
-			screen.getByRole("button", { name: "Dismiss report assistant hint" })
+			screen.getByRole("button", { name: "Dismiss report assistant hint" }),
 		);
 		first.unmount();
 		renderDock();

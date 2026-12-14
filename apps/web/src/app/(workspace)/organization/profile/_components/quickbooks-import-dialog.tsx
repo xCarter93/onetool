@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { useAction, useMutation, useQuery } from "convex/react";
-import { AlertTriangle } from "lucide-react";
-
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -49,7 +48,8 @@ export function isQuietFailure(run: { lastError?: string } | null): boolean {
 /** The backend throws `new ConvexError("import_already_running")`. */
 function isAlreadyRunning(error: unknown): boolean {
 	const data = (error as { data?: unknown } | null)?.data;
-	if (typeof data === "string" && data === "import_already_running") return true;
+	if (typeof data === "string" && data === "import_already_running")
+		return true;
 	return (
 		error instanceof Error && error.message.includes("import_already_running")
 	);

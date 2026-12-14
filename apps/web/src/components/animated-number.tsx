@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import {
+	motion,
+	useReducedMotion,
 	useSpring,
 	useTransform,
-	useReducedMotion,
-	motion,
 } from "motion/react";
+import { useEffect, useRef } from "react";
 
 interface AnimatedNumberProps {
 	value: number;
@@ -23,7 +23,7 @@ export function AnimatedNumber({
 }: AnimatedNumberProps) {
 	const spring = useSpring(0, { duration, bounce: 0 });
 	const display = useTransform(spring, (current) =>
-		format(Math.round(current))
+		format(Math.round(current)),
 	);
 	const hasAnimatedRef = useRef(false);
 	const reduced = useReducedMotion();

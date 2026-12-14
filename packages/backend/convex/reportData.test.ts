@@ -1,24 +1,24 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestIdentity,
-	createTestClient,
-	createTestProject,
-	createTestTask,
-	createTestQuote,
-	createTestInvoice,
-	addMemberToOrg,
-} from "./test.helpers";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { evaluateReportFilters, type ReportFilters } from "./lib/reportFilters";
+import type { Id } from "./_generated/dataModel";
+import { configForGroupByKey, type ReportConfigV2 } from "./lib/reportConfig";
 import {
 	GROUP_BY_OPTIONS,
 	isGenericGroupBy,
 	type ReportEntityType,
 } from "./lib/reportFields";
-import { configForGroupByKey, type ReportConfigV2 } from "./lib/reportConfig";
-import type { Id } from "./_generated/dataModel";
+import { evaluateReportFilters, type ReportFilters } from "./lib/reportFilters";
+import {
+	addMemberToOrg,
+	createTestClient,
+	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestProject,
+	createTestQuote,
+	createTestTask,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Pins the observable semantics of reportData.executeReport (the only live
@@ -29,7 +29,7 @@ import type { Id } from "./_generated/dataModel";
 /** An ungrouped count config — the shape every detail-mode request carries. */
 const detailConfig = (
 	entityType: ReportConfigV2["entityType"],
-	extra: Partial<ReportConfigV2> = {}
+	extra: Partial<ReportConfigV2> = {},
 ): ReportConfigV2 => ({
 	version: 2,
 	entityType,
@@ -55,14 +55,16 @@ describe("reportData.executeReport", () => {
 			}
 			return setup;
 		});
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		return { org, asOrg };
 	}
 
 	const countConfig = (
 		entityType: ReportConfigV2["entityType"],
 		groupBy: string,
-		extra: Partial<ReportConfigV2> = {}
+		extra: Partial<ReportConfigV2> = {},
 	): ReportConfigV2 => ({
 		version: 2,
 		entityType,
@@ -114,7 +116,11 @@ describe("reportData.executeReport", () => {
 			config: countConfig("clients", "status"),
 			sort: "value_asc",
 		});
-		expect(sorted.data.map((d) => d.label)).toEqual(["Lead", "Active", "Archived"]);
+		expect(sorted.data.map((d) => d.label)).toEqual([
+			"Lead",
+			"Active",
+			"Archived",
+		]);
 
 		const limited = await asOrg.query(api.reportData.executeReport, {
 			entityType: "clients",
@@ -140,7 +146,11 @@ describe("reportData.executeReport", () => {
 			config: countConfig("clients", "status"),
 			sort: "label_asc",
 		});
-		expect(result.data.map((d) => d.label)).toEqual(["Active", "Archived", "Lead"]);
+		expect(result.data.map((d) => d.label)).toEqual([
+			"Active",
+			"Archived",
+			"Lead",
+		]);
 	});
 
 	it("sort arg (R9): time buckets stay chronological — user sort is ignored", async () => {
@@ -180,8 +190,16 @@ describe("reportData.executeReport", () => {
 			config: countConfig("clients", "leadSource"),
 		});
 
-		expect(result.data[0]).toEqual({ label: "Website", value: 2, bucketKey: "website" });
-		expect(result.data[1]).toEqual({ label: "Referral", value: 1, bucketKey: "referral" });
+		expect(result.data[0]).toEqual({
+			label: "Website",
+			value: 2,
+			bucketKey: "website",
+		});
+		expect(result.data[1]).toEqual({
+			label: "Referral",
+			value: 1,
+			bucketKey: "referral",
+		});
 	});
 
 	it("clients creationDate_month buckets by creation time", async () => {
@@ -208,7 +226,9 @@ describe("reportData.executeReport", () => {
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
 			await createTestProject(ctx, org.orgId, clientId, { status: "planned" });
-			await createTestProject(ctx, org.orgId, clientId, { status: "completed" });
+			await createTestProject(ctx, org.orgId, clientId, {
+				status: "completed",
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -216,7 +236,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("projects", "status"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({ Planned: 1, Completed: 1 });
 	});
 
@@ -224,8 +246,12 @@ describe("reportData.executeReport", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestProject(ctx, org.orgId, clientId, { projectType: "recurring" });
-			await createTestProject(ctx, org.orgId, clientId, { projectType: "one-off" });
+			await createTestProject(ctx, org.orgId, clientId, {
+				projectType: "recurring",
+			});
+			await createTestProject(ctx, org.orgId, clientId, {
+				projectType: "one-off",
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -233,8 +259,10 @@ describe("reportData.executeReport", () => {
 			config: countConfig("projects", "projectType"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
-		expect(byLabel).toEqual({ "Recurring": 1, "One-off": 1 });
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
+		expect(byLabel).toEqual({ Recurring: 1, "One-off": 1 });
 	});
 
 	// ==========================================================================
@@ -252,7 +280,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("tasks", "status", { includeEmptyValues: true }),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		// All four statuses present even at zero.
 		expect(byLabel).toEqual({
 			Pending: 1,
@@ -292,8 +322,14 @@ describe("reportData.executeReport", () => {
 		const inRange = Date.UTC(2024, 5, 15);
 		const outOfRange = Date.UTC(2024, 8, 15);
 		await t.run(async (ctx) => {
-			await createTestTask(ctx, org.orgId, { date: inRange, status: "pending" });
-			await createTestTask(ctx, org.orgId, { date: outOfRange, status: "pending" });
+			await createTestTask(ctx, org.orgId, {
+				date: inRange,
+				status: "pending",
+			});
+			await createTestTask(ctx, org.orgId, {
+				date: outOfRange,
+				status: "pending",
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -320,9 +356,18 @@ describe("reportData.executeReport", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 500.5 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 250 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "approved", total: 1000 });
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 500.5,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 250,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "approved",
+				total: 1000,
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -433,14 +478,19 @@ describe("reportData.executeReport", () => {
 
 		expect(result.total).toBe(800);
 		expect(result.data).toEqual([
-			{ label: "Jan 2024", value: 800, bucketKey: "2024-01", metadata: { dateKey: "2024-01" } },
+			{
+				label: "Jan 2024",
+				value: 800,
+				bucketKey: "2024-01",
+				metadata: { dateKey: "2024-01" },
+			},
 		]);
 	});
 
 	it("expanded revenue-by-client config resolves labels, series-limited, paid only", async () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) =>
-			createTestClient(ctx, org.orgId, { companyName: "Acme Co" })
+			createTestClient(ctx, org.orgId, { companyName: "Acme Co" }),
 		);
 		await t.run(async (ctx) => {
 			await createTestInvoice(ctx, org.orgId, clientId, {
@@ -450,9 +500,13 @@ describe("reportData.executeReport", () => {
 			});
 		});
 
-		const { config, visualization } = configForGroupByKey("invoices", "client", {
-			visualization: { type: "bar" },
-		});
+		const { config, visualization } = configForGroupByKey(
+			"invoices",
+			"client",
+			{
+				visualization: { type: "bar" },
+			},
+		);
 		const result = await asOrg.query(api.reportData.executeReport, {
 			entityType: "invoices",
 			config,
@@ -460,7 +514,12 @@ describe("reportData.executeReport", () => {
 		});
 
 		expect(result.data).toEqual([
-			{ label: "Acme Co", value: 750, bucketKey: clientId, metadata: { clientId } },
+			{
+				label: "Acme Co",
+				value: 750,
+				bucketKey: clientId,
+				metadata: { clientId },
+			},
 		]);
 	});
 
@@ -471,7 +530,7 @@ describe("reportData.executeReport", () => {
 	async function insertActivity(
 		orgId: Id<"organizations">,
 		userId: Id<"users">,
-		overrides: { activityType?: string; timestamp?: number } = {}
+		overrides: { activityType?: string; timestamp?: number } = {},
 	) {
 		return await t.run(async (ctx) => {
 			return await ctx.db.insert("activities", {
@@ -490,8 +549,12 @@ describe("reportData.executeReport", () => {
 
 	it("activities by activityType counts with underscore-separated labels", async () => {
 		const { org, asOrg } = await seedOrg();
-		await insertActivity(org.orgId, org.userId, { activityType: "client_created" });
-		await insertActivity(org.orgId, org.userId, { activityType: "client_created" });
+		await insertActivity(org.orgId, org.userId, {
+			activityType: "client_created",
+		});
+		await insertActivity(org.orgId, org.userId, {
+			activityType: "client_created",
+		});
 		await insertActivity(org.orgId, org.userId, { activityType: "quote_sent" });
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -499,7 +562,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("activities", "activityType"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({ "Client Created": 2, "Quote Sent": 1 });
 	});
 
@@ -515,7 +580,10 @@ describe("reportData.executeReport", () => {
 
 		await t.run(async (ctx) => {
 			await createTestTask(ctx, org.orgId, { date: end, status: "pending" });
-			await createTestTask(ctx, org.orgId, { date: thirtyMinAfter, status: "pending" });
+			await createTestTask(ctx, org.orgId, {
+				date: thirtyMinAfter,
+				status: "pending",
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -596,12 +664,14 @@ describe("reportData.executeReport", () => {
 						groups: [
 							{
 								logic: "and",
-								rules: [{ field: "notARealField", operator: "equals", value: "x" }],
+								rules: [
+									{ field: "notARealField", operator: "equals", value: "x" },
+								],
 							},
 						],
 					},
 				}),
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -613,9 +683,18 @@ describe("reportData.executeReport", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 100 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 50 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "approved", total: 400 });
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 100,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 50,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "approved",
+				total: 400,
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -628,7 +707,9 @@ describe("reportData.executeReport", () => {
 			},
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({ Sent: 150, Approved: 400 });
 		expect(result.total).toBe(550);
 		expect(result.metadata?.totalIsCurrency).toBe(true);
@@ -645,7 +726,7 @@ describe("reportData.executeReport", () => {
 					entityType: "quotes",
 					metric: { op: "sum", field: "notARealField" },
 				},
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -660,7 +741,7 @@ describe("reportData.executeReport", () => {
 					entityType: "quotes",
 					metric: { op: "sum", field: "status" },
 				},
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -680,7 +761,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("clients", "isActive"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({ True: 2, False: 1 });
 	});
 
@@ -698,7 +781,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("clients", "companyName"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({ Constructor: 2, "  Proto  ": 1, Acme: 1 });
 	});
 
@@ -709,7 +794,7 @@ describe("reportData.executeReport", () => {
 			asOrg.query(api.reportData.executeReport, {
 				entityType: "quotes",
 				config: countConfig("quotes", "status_month"),
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -720,7 +805,7 @@ describe("reportData.executeReport", () => {
 			asOrg.query(api.reportData.executeReport, {
 				entityType: "invoices",
 				config: countConfig("invoices", "issuedDate"),
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -790,7 +875,7 @@ describe("reportData.executeReport", () => {
 				entityType: "quotes",
 				config: detailConfig("quotes"),
 				detail: { columns: ["notARealColumn"] },
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -802,7 +887,7 @@ describe("reportData.executeReport", () => {
 				entityType: "quotes",
 				config: detailConfig("quotes"),
 				detail: { columns: [] },
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -811,7 +896,10 @@ describe("reportData.executeReport", () => {
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
 			for (let i = 0; i < 5; i++) {
-				await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: i });
+				await createTestQuote(ctx, org.orgId, clientId, {
+					status: "sent",
+					total: i,
+				});
 			}
 		});
 
@@ -831,8 +919,14 @@ describe("reportData.executeReport", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 100 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "draft", total: 200 });
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 100,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "draft",
+				total: 200,
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -893,7 +987,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("activities", "entityType"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({ Client: 1, Invoice: 1 });
 	});
 
@@ -917,7 +1013,9 @@ describe("reportData.executeReport", () => {
 					groups: [
 						{
 							logic: "and",
-							rules: [{ field: "status", operator: "equals", value: "completed" }],
+							rules: [
+								{ field: "status", operator: "equals", value: "completed" },
+							],
 						},
 					],
 				},
@@ -926,7 +1024,12 @@ describe("reportData.executeReport", () => {
 
 		expect(result.total).toBe(1);
 		expect(result.data).toEqual([
-			{ label: "Apr 2024", value: 1, bucketKey: "2024-04", metadata: { dateKey: "2024-04" } },
+			{
+				label: "Apr 2024",
+				value: 1,
+				bucketKey: "2024-04",
+				metadata: { dateKey: "2024-04" },
+			},
 		]);
 	});
 
@@ -976,7 +1079,12 @@ describe("reportData.executeReport", () => {
 
 		expect(result.total).toBe(500);
 		expect(result.data).toEqual([
-			{ label: "Jul 2024", value: 500, bucketKey: "2024-07", metadata: { dateKey: "2024-07" } },
+			{
+				label: "Jul 2024",
+				value: 500,
+				bucketKey: "2024-07",
+				metadata: { dateKey: "2024-07" },
+			},
 		]);
 	});
 
@@ -992,7 +1100,7 @@ describe("reportData.executeReport", () => {
 				email: "jamie@example.com",
 				image: "https://example.com/image.jpg",
 				externalId: "user_jamie",
-			})
+			}),
 		);
 		await t.run(async (ctx) => {
 			await createTestTask(ctx, org.orgId, { assigneeUserId: org.userId });
@@ -1006,7 +1114,9 @@ describe("reportData.executeReport", () => {
 			config: countConfig("tasks", "assigneeUserId"),
 		});
 
-		const byLabel = Object.fromEntries(result.data.map((d) => [d.label, d.value]));
+		const byLabel = Object.fromEntries(
+			result.data.map((d) => [d.label, d.value]),
+		);
 		expect(byLabel).toEqual({
 			"Test User": 2,
 			"Jamie Rivera": 1,
@@ -1024,10 +1134,12 @@ describe("GROUP_BY_OPTIONS invariants", () => {
 				});
 				const groupable =
 					config.metric.op === "ratio" ||
-					(config.groupBy !== undefined && isGenericGroupBy(entity, config.groupBy));
-				expect(groupable, `${entity}.${value} must resolve to something executable`).toBe(
-					true
-				);
+					(config.groupBy !== undefined &&
+						isGenericGroupBy(entity, config.groupBy));
+				expect(
+					groupable,
+					`${entity}.${value} must resolve to something executable`,
+				).toBe(true);
 			}
 		}
 	});
@@ -1047,16 +1159,26 @@ describe("evaluateReportFilters (pure function)", () => {
 				},
 			],
 		};
-		expect(evaluateReportFilters({ status: "active", total: 200 }, filters)).toBe(true);
-		expect(evaluateReportFilters({ status: "active", total: 50 }, filters)).toBe(false);
+		expect(
+			evaluateReportFilters({ status: "active", total: 200 }, filters),
+		).toBe(true);
+		expect(
+			evaluateReportFilters({ status: "active", total: 50 }, filters),
+		).toBe(false);
 	});
 
 	it("or-logic across groups", () => {
 		const filters: ReportFilters = {
 			logic: "or",
 			groups: [
-				{ logic: "and", rules: [{ field: "status", operator: "equals", value: "a" }] },
-				{ logic: "and", rules: [{ field: "status", operator: "equals", value: "b" }] },
+				{
+					logic: "and",
+					rules: [{ field: "status", operator: "equals", value: "a" }],
+				},
+				{
+					logic: "and",
+					rules: [{ field: "status", operator: "equals", value: "b" }],
+				},
 			],
 		};
 		expect(evaluateReportFilters({ status: "b" }, filters)).toBe(true);
@@ -1067,17 +1189,28 @@ describe("evaluateReportFilters (pure function)", () => {
 		const filters: ReportFilters = {
 			logic: "and",
 			groups: [
-				{ logic: "and", rules: [{ field: "companyName", operator: "contains", value: "ACME" }] },
+				{
+					logic: "and",
+					rules: [
+						{ field: "companyName", operator: "contains", value: "ACME" },
+					],
+				},
 			],
 		};
-		expect(evaluateReportFilters({ companyName: "Acme Corp" }, filters)).toBe(true);
-		expect(evaluateReportFilters({ companyName: "Other" }, filters)).toBe(false);
+		expect(evaluateReportFilters({ companyName: "Acme Corp" }, filters)).toBe(
+			true,
+		);
+		expect(evaluateReportFilters({ companyName: "Other" }, filters)).toBe(
+			false,
+		);
 	});
 
 	it("is_empty / is_not_empty treat undefined, null, and empty string as empty", () => {
 		const isEmpty: ReportFilters = {
 			logic: "and",
-			groups: [{ logic: "and", rules: [{ field: "notes", operator: "is_empty" }] }],
+			groups: [
+				{ logic: "and", rules: [{ field: "notes", operator: "is_empty" }] },
+			],
 		};
 		expect(evaluateReportFilters({ notes: undefined }, isEmpty)).toBe(true);
 		expect(evaluateReportFilters({ notes: null }, isEmpty)).toBe(true);
@@ -1089,7 +1222,10 @@ describe("evaluateReportFilters (pure function)", () => {
 		const before: ReportFilters = {
 			logic: "and",
 			groups: [
-				{ logic: "and", rules: [{ field: "dueDate", operator: "before", value: 1000 }] },
+				{
+					logic: "and",
+					rules: [{ field: "dueDate", operator: "before", value: 1000 }],
+				},
 			],
 		};
 		expect(evaluateReportFilters({ dueDate: 999 }, before)).toBe(true);
@@ -1099,7 +1235,10 @@ describe("evaluateReportFilters (pure function)", () => {
 		const after: ReportFilters = {
 			logic: "and",
 			groups: [
-				{ logic: "and", rules: [{ field: "dueDate", operator: "after", value: 1000 }] },
+				{
+					logic: "and",
+					rules: [{ field: "dueDate", operator: "after", value: 1000 }],
+				},
 			],
 		};
 		expect(evaluateReportFilters({ dueDate: 1001 }, after)).toBe(true);
@@ -1118,7 +1257,11 @@ describe("evaluateReportFilters (pure function)", () => {
 				{
 					logic: "and",
 					rules: [
-						{ field: "paidAt", operator: "on", value: Date.UTC(2026, 7, 27, 15, 0) },
+						{
+							field: "paidAt",
+							operator: "on",
+							value: Date.UTC(2026, 7, 27, 15, 0),
+						},
 					],
 				},
 			],
@@ -1132,21 +1275,30 @@ describe("evaluateReportFilters (pure function)", () => {
 				{
 					logic: "and",
 					rules: [
-						{ field: "paidAt", operator: "on", value: Date.UTC(2026, 7, 28, 15, 0) },
+						{
+							field: "paidAt",
+							operator: "on",
+							value: Date.UTC(2026, 7, 28, 15, 0),
+						},
 					],
 				},
 			],
 		};
 		expect(evaluateReportFilters(row, onAug28, "America/New_York")).toBe(false);
 		expect(evaluateReportFilters(row, onAug28)).toBe(true);
-		expect(evaluateReportFilters({ paidAt: null }, onAug28, "America/New_York")).toBe(false);
+		expect(
+			evaluateReportFilters({ paidAt: null }, onAug28, "America/New_York"),
+		).toBe(false);
 	});
 
 	it("comparison operators only match numbers", () => {
 		const filters: ReportFilters = {
 			logic: "and",
 			groups: [
-				{ logic: "and", rules: [{ field: "total", operator: "greater_than", value: 10 }] },
+				{
+					logic: "and",
+					rules: [{ field: "total", operator: "greater_than", value: 10 }],
+				},
 			],
 		};
 		expect(evaluateReportFilters({ total: "20" }, filters)).toBe(false);
@@ -1156,7 +1308,12 @@ describe("evaluateReportFilters (pure function)", () => {
 	it("throws is not applicable here — unknown-field rejection happens at executeReport validation time, not in the pure evaluator", () => {
 		const filters: ReportFilters = {
 			logic: "and",
-			groups: [{ logic: "and", rules: [{ field: "whatever", operator: "equals", value: 1 }] }],
+			groups: [
+				{
+					logic: "and",
+					rules: [{ field: "whatever", operator: "equals", value: 1 }],
+				},
+			],
 		};
 		// The evaluator itself is permissive; field-existence validation is the caller's job.
 		expect(evaluateReportFilters({}, filters)).toBe(false);
@@ -1172,9 +1329,11 @@ describe("registry widening (R6): payments + line items", () => {
 
 	async function seedFinancials() {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		const seeded = await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, org.orgId, {});
 			const inv1 = await createTestInvoice(ctx, org.orgId, clientId, {
@@ -1242,12 +1401,32 @@ describe("registry widening (R6): payments + line items", () => {
 		const { asOrg } = await seedFinancials();
 		const result = await asOrg.query(api.reportData.executeReport, {
 			entityType: "payments",
-			config: { version: 2, entityType: "payments", metric: { op: "count" }, groupBy: "status" },
+			config: {
+				version: 2,
+				entityType: "payments",
+				metric: { op: "count" },
+				groupBy: "status",
+			},
 		});
 		expect(result.data).toStrictEqual([
-			{ label: "Pending", value: 1, bucketKey: "pending", metadata: { totalValue: 100 } },
-			{ label: "Paid", value: 1, bucketKey: "paid", metadata: { totalValue: 900 } },
-			{ label: "Overdue", value: 1, bucketKey: "overdue", metadata: { totalValue: 250 } },
+			{
+				label: "Pending",
+				value: 1,
+				bucketKey: "pending",
+				metadata: { totalValue: 100 },
+			},
+			{
+				label: "Paid",
+				value: 1,
+				bucketKey: "paid",
+				metadata: { totalValue: 900 },
+			},
+			{
+				label: "Overdue",
+				value: 1,
+				bucketKey: "overdue",
+				metadata: { totalValue: 250 },
+			},
 		]);
 		expect(result.total).toBe(1250);
 		expect(result.metadata?.totalIsCurrency).toBe(true);
@@ -1285,7 +1464,9 @@ describe("registry widening (R6): payments + line items", () => {
 				groupBy: "invoiceId",
 			},
 		});
-		expect(result.data.map((d) => ({ label: d.label, value: d.value }))).toStrictEqual([
+		expect(
+			result.data.map((d) => ({ label: d.label, value: d.value })),
+		).toStrictEqual([
 			{ label: "INV-B", value: 900 },
 			{ label: "INV-A", value: 350 },
 		]);
@@ -1302,7 +1483,9 @@ describe("registry widening (R6): payments + line items", () => {
 				groupBy: "skuId",
 			},
 		});
-		expect(result.data.map((d) => ({ label: d.label, value: d.value }))).toStrictEqual([
+		expect(
+			result.data.map((d) => ({ label: d.label, value: d.value })),
+		).toStrictEqual([
 			{ label: "Standard Mow", value: 900 },
 			{ label: "No SKU", value: 50 },
 		]);
@@ -1315,7 +1498,9 @@ describe("registry widening (R6): payments + line items", () => {
 		await t.run(async (ctx) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
-				.withIndex("by_org_user", (q) => q.eq("orgId", org.orgId).eq("userId", member.userId))
+				.withIndex("by_org_user", (q) =>
+					q.eq("orgId", org.orgId).eq("userId", member.userId),
+				)
 				.unique();
 			if (!membership) throw new Error("membership not found");
 			await ctx.db.patch(membership._id, {
@@ -1326,7 +1511,9 @@ describe("registry widening (R6): payments + line items", () => {
 				},
 			});
 		});
-		const asMember = t.withIdentity(createTestIdentity(member.clerkUserId, org.clerkOrgId));
+		const asMember = t.withIdentity(
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
+		);
 
 		const bare = { version: 2, metric: { op: "count" } } as const;
 		// quotes allRecords covers quoteLineItems…
@@ -1345,7 +1532,7 @@ describe("registry widening (R6): payments + line items", () => {
 				})
 				.then(
 					() => null,
-					(error: unknown) => error
+					(error: unknown) => error,
 				);
 			expect(caught, entityType).not.toBeNull();
 		}
@@ -1368,14 +1555,16 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			if (timezone) await ctx.db.patch(setup.orgId, { timezone });
 			return setup;
 		});
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		return { org, asOrg };
 	}
 
 	const countConfig = (
 		entityType: ReportConfigV2["entityType"],
 		groupBy?: string,
-		extra: Partial<ReportConfigV2> = {}
+		extra: Partial<ReportConfigV2> = {},
 	): ReportConfigV2 => ({
 		version: 2,
 		entityType,
@@ -1408,7 +1597,9 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			entityType: "clients",
 			config: countConfig("clients", "status"),
 		});
-		expect(byStatus.data.map((d) => ({ label: d.label, bucketKey: d.bucketKey }))).toEqual([
+		expect(
+			byStatus.data.map((d) => ({ label: d.label, bucketKey: d.bucketKey })),
+		).toEqual([
 			{ label: "Lead", bucketKey: "lead" },
 			{ label: "Active", bucketKey: "active" },
 		]);
@@ -1450,7 +1641,9 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			config: countConfig("tasks", "clientId.leadSource"),
 		});
 
-		expect(result.data.map((d) => ({ label: d.label, bucketKey: d.bucketKey }))).toEqual([
+		expect(
+			result.data.map((d) => ({ label: d.label, bucketKey: d.bucketKey })),
+		).toEqual([
 			{ label: "Website", bucketKey: "website" },
 			{ label: "No Client", bucketKey: "__broken:clients" },
 		]);
@@ -1476,9 +1669,18 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", quoteNumber: "Q-1" });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", quoteNumber: "Q-2" });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "draft", quoteNumber: "Q-3" });
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				quoteNumber: "Q-1",
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				quoteNumber: "Q-2",
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "draft",
+				quoteNumber: "Q-3",
+			});
 		});
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -1487,7 +1689,10 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			detail: { columns: ["quoteNumber", "status"], bucketKey: "sent" },
 		});
 
-		expect(result.detail?.rows.map((r) => r.quoteNumber).sort()).toEqual(["Q-1", "Q-2"]);
+		expect(result.detail?.rows.map((r) => r.quoteNumber).sort()).toEqual([
+			"Q-1",
+			"Q-2",
+		]);
 		expect(result.detail?.totalMatched).toBe(2);
 		expect(result.detail?.rowsTruncated).toBe(false);
 		expect(result.total).toBe(2);
@@ -1509,7 +1714,9 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			detail: { columns: ["companyName"], bucketKey: "unknown" },
 		});
 
-		expect(result.detail?.rows.map((r) => r.companyName)).toEqual(["No Source"]);
+		expect(result.detail?.rows.map((r) => r.companyName)).toEqual([
+			"No Source",
+		]);
 		expect(result.detail?.totalMatched).toBe(1);
 	});
 
@@ -1534,7 +1741,9 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			config,
 			detail: { columns: ["invoiceNumber"], bucketKey: "2026-02" },
 		});
-		expect(feb.detail?.rows.map((r) => r.invoiceNumber)).toEqual(["INV-BOUNDARY"]);
+		expect(feb.detail?.rows.map((r) => r.invoiceNumber)).toEqual([
+			"INV-BOUNDARY",
+		]);
 		expect(feb.detail?.totalMatched).toBe(1);
 
 		const jan = await asOrg.query(api.reportData.executeReport, {
@@ -1542,16 +1751,26 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			config,
 			detail: { columns: ["invoiceNumber"], bucketKey: "2026-01" },
 		});
-		expect(jan.detail?.rows.map((r) => r.invoiceNumber)).toEqual(["INV-MID-JAN"]);
+		expect(jan.detail?.rows.map((r) => r.invoiceNumber)).toEqual([
+			"INV-MID-JAN",
+		]);
 	});
 
 	it("detail bucketKey: dotted-path bucket scopes line items to one client", async () => {
 		const { org, asOrg } = await seedOrg();
 		await t.run(async (ctx) => {
-			const acme = await createTestClient(ctx, org.orgId, { companyName: "Acme" });
-			const globex = await createTestClient(ctx, org.orgId, { companyName: "Globex" });
-			const acmeQuote = await createTestQuote(ctx, org.orgId, acme, { quoteNumber: "Q-A" });
-			const globexQuote = await createTestQuote(ctx, org.orgId, globex, { quoteNumber: "Q-G" });
+			const acme = await createTestClient(ctx, org.orgId, {
+				companyName: "Acme",
+			});
+			const globex = await createTestClient(ctx, org.orgId, {
+				companyName: "Globex",
+			});
+			const acmeQuote = await createTestQuote(ctx, org.orgId, acme, {
+				quoteNumber: "Q-A",
+			});
+			const globexQuote = await createTestQuote(ctx, org.orgId, globex, {
+				quoteNumber: "Q-G",
+			});
 			const lineItem = (quoteId: Id<"quotes">, description: string) =>
 				ctx.db.insert("quoteLineItems", {
 					orgId: org.orgId,
@@ -1588,7 +1807,10 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 				companyName: "Acme",
 				leadSource: "website",
 			});
-			await createTestTask(ctx, org.orgId, { clientId: acme, title: "Has client" });
+			await createTestTask(ctx, org.orgId, {
+				clientId: acme,
+				title: "Has client",
+			});
 			await createTestTask(ctx, org.orgId, { title: "No client" });
 		});
 
@@ -1610,7 +1832,7 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 				entityType: "quotes",
 				config: countConfig("quotes"),
 				detail: { columns: ["quoteNumber"], bucketKey: "sent" },
-			})
+			}),
 		).rejects.toThrow(/requires a groupBy/);
 	});
 
@@ -1644,7 +1866,10 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		const quoteId = await t.run((ctx) =>
-			createTestQuote(ctx, org.orgId, clientId, { status: "sent", quoteNumber: "Q-1" })
+			createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				quoteNumber: "Q-1",
+			}),
 		);
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -1665,7 +1890,10 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 	it("detail: a registered FK column returns the raw id string", async () => {
 		const { org, asOrg } = await seedOrg();
 		await t.run((ctx) =>
-			createTestTask(ctx, org.orgId, { assigneeUserId: org.userId, title: "Mow" })
+			createTestTask(ctx, org.orgId, {
+				assigneeUserId: org.userId,
+				title: "Mow",
+			}),
 		);
 
 		const result = await asOrg.query(api.reportData.executeReport, {
@@ -1688,17 +1916,20 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 		["tasks", "projectId"],
 		["payments", "invoiceId"],
 		["quoteLineItems", "quoteId"],
-	] as const)("detail: %s.%s is not an accepted column", async (entityType, column) => {
-		const { asOrg } = await seedOrg();
+	] as const)(
+		"detail: %s.%s is not an accepted column",
+		async (entityType, column) => {
+			const { asOrg } = await seedOrg();
 
-		await expect(
-			asOrg.query(api.reportData.executeReport, {
-				entityType,
-				config: detailConfig(entityType),
-				detail: { columns: [column] },
-			})
-		).rejects.toThrow(/Unknown report detail column/);
-	});
+			await expect(
+				asOrg.query(api.reportData.executeReport, {
+					entityType,
+					config: detailConfig(entityType),
+					detail: { columns: [column] },
+				}),
+			).rejects.toThrow(/Unknown report detail column/);
+		},
+	);
 
 	// ==========================================================================
 	// 4b. Detail rows expose their FK ids through `refs`
@@ -1707,7 +1938,9 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 	it("detail refs: line item rows carry their parent quote id", async () => {
 		const { org, asOrg } = await seedOrg();
 		const { quoteId } = await t.run(async (ctx) => {
-			const clientId = await createTestClient(ctx, org.orgId, { companyName: "Acme" });
+			const clientId = await createTestClient(ctx, org.orgId, {
+				companyName: "Acme",
+			});
 			const quoteId = await createTestQuote(ctx, org.orgId, clientId, {
 				quoteNumber: "Q-A",
 			});
@@ -1747,7 +1980,10 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 				projectId,
 				date: Date.UTC(2026, 0, 2),
 			});
-			await createTestTask(ctx, org.orgId, { title: "Orphan", date: Date.UTC(2026, 0, 1) });
+			await createTestTask(ctx, org.orgId, {
+				title: "Orphan",
+				date: Date.UTC(2026, 0, 1),
+			});
 			return { clientId, projectId };
 		});
 
@@ -1767,7 +2003,9 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 
 	it("detail refs: an entity with no relation edges never carries refs", async () => {
 		const { org, asOrg } = await seedOrg();
-		await t.run((ctx) => createTestClient(ctx, org.orgId, { companyName: "Acme" }));
+		await t.run((ctx) =>
+			createTestClient(ctx, org.orgId, { companyName: "Acme" }),
+		);
 
 		const result = await asOrg.query(api.reportData.executeReport, {
 			entityType: "clients",
@@ -1802,7 +2040,10 @@ describe("drill-down: bucketKey on data points and detail scoping", () => {
 			detail: { columns: ["status"] },
 		});
 
-		expect(result.detail?.rows.map((r) => r.status).sort()).toEqual(["approved", "declined"]);
+		expect(result.detail?.rows.map((r) => r.status).sort()).toEqual([
+			"approved",
+			"declined",
+		]);
 		expect(result.detail?.totalMatched).toBe(2);
 	});
 });

@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	decodePolyline5,
-	encodePolyline5,
 	downsample,
-	shrinkPolylineForQuery,
+	encodePolyline5,
 	type LngLat,
+	shrinkPolylineForQuery,
 } from "./polylineCodec";
 
 function syntheticRoute(points: number): LngLat[] {

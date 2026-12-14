@@ -3,8 +3,9 @@
 // Pins the R7 extraction of TypedPrimitiveControl out of the automations
 // ValueInput: each field type must keep rendering its matched control, and the
 // id branch must delegate to the caller's renderRecordPicker slot.
-import { afterEach, describe, expect, it, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { TypedPrimitiveControl } from "../typed-primitive-control";
@@ -20,7 +21,7 @@ describe("TypedPrimitiveControl", () => {
 				value={null}
 				onChange={onChange}
 				placeholder="Value"
-			/>
+			/>,
 		);
 		const input = screen.getByPlaceholderText("Value");
 		expect(input).toHaveAttribute("type", "text");
@@ -36,7 +37,7 @@ describe("TypedPrimitiveControl", () => {
 				value={5}
 				onChange={onChange}
 				placeholder="Amount"
-			/>
+			/>,
 		);
 		const input = screen.getByPlaceholderText("Amount");
 		expect(input).toHaveAttribute("type", "number");
@@ -52,7 +53,7 @@ describe("TypedPrimitiveControl", () => {
 				field={{ type: "boolean" }}
 				value={true}
 				onChange={() => {}}
-			/>
+			/>,
 		);
 		expect(screen.getByRole("combobox")).toBeInTheDocument();
 	});
@@ -69,7 +70,7 @@ describe("TypedPrimitiveControl", () => {
 				}}
 				value="paid"
 				onChange={() => {}}
-			/>
+			/>,
 		);
 		expect(screen.getByRole("combobox")).toHaveTextContent("Paid");
 	});
@@ -82,11 +83,11 @@ describe("TypedPrimitiveControl", () => {
 				value="rec_123"
 				onChange={() => {}}
 				renderRecordPicker={slot}
-			/>
+			/>,
 		);
 		expect(screen.getByTestId("record-picker-slot")).toBeInTheDocument();
 		expect(slot).toHaveBeenCalledWith(
-			expect.objectContaining({ value: "rec_123" })
+			expect.objectContaining({ value: "rec_123" }),
 		);
 	});
 
@@ -96,7 +97,7 @@ describe("TypedPrimitiveControl", () => {
 				field={{ type: "id", refType: "client" }}
 				value="rec_123"
 				onChange={() => {}}
-			/>
+			/>,
 		);
 		expect(screen.getByDisplayValue("rec_123")).toHaveAttribute("type", "text");
 	});

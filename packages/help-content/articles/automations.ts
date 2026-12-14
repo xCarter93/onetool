@@ -4,7 +4,8 @@ export const automationsArticles: HelpArticle[] = [
 	{
 		slug: "automations-overview",
 		title: "Automations overview",
-		subtitle: "Let OneTool watch your business and handle the routine follow up for you.",
+		subtitle:
+			"Let OneTool watch your business and handle the routine follow up for you.",
 		kind: "concept",
 		availability: "business",
 		permission: "Admins only, on the Business plan.",
@@ -13,7 +14,15 @@ export const automationsArticles: HelpArticle[] = [
 			caption: "The Automations page with the monitoring dashboard",
 			asset: "automations/automations-overview/hero",
 		},
-		keywords: ["workflow", "trigger", "rules", "monitoring", "draft", "published", "beta"],
+		keywords: [
+			"workflow",
+			"trigger",
+			"rules",
+			"monitoring",
+			"draft",
+			"published",
+			"beta",
+		],
 		sections: [
 			{
 				heading: "What automations do",
@@ -84,11 +93,20 @@ export const automationsArticles: HelpArticle[] = [
 	{
 		slug: "building-an-automation",
 		title: "Building an automation",
-		subtitle: "Build an automation on the visual canvas and publish it when it is ready.",
+		subtitle:
+			"Build an automation on the visual canvas and publish it when it is ready.",
 		kind: "howto",
 		availability: "business",
 		permission: "Admins only, on the Business plan.",
-		keywords: ["editor", "canvas", "workflow", "publish", "draft", "trigger", "steps"],
+		keywords: [
+			"editor",
+			"canvas",
+			"workflow",
+			"publish",
+			"draft",
+			"trigger",
+			"steps",
+		],
 		sections: [
 			{
 				heading: "Start in the editor",
@@ -150,7 +168,8 @@ export const automationsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Inserting a step from the plus button on a connection",
-						asset: "automations/building-an-automation/inserting-a-step-from-the-plus",
+						asset:
+							"automations/building-an-automation/inserting-a-step-from-the-plus",
 					},
 					{
 						type: "note",
@@ -201,8 +220,10 @@ export const automationsArticles: HelpArticle[] = [
 					{
 						type: "media",
 						media: "video",
-						caption: "Building and publishing an automation from start to finish",
-						asset: "automations/building-an-automation/building-and-publishing-an-automation-from",
+						caption:
+							"Building and publishing an automation from start to finish",
+						asset:
+							"automations/building-an-automation/building-and-publishing-an-automation-from",
 					},
 				],
 			},
@@ -219,19 +240,23 @@ export const automationsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Do my edits change the live automation right away?",
-				answer: "No. Save keeps your edits in a draft. The live version keeps running the last published flow until you click Publish changes.",
+				answer:
+					"No. Save keeps your edits in a draft. The live version keeps running the last published flow until you click Publish changes.",
 			},
 			{
 				question: "I deleted the trigger and the whole canvas cleared. Why?",
-				answer: "The trigger is the root of the flow, so removing it clears the canvas. The editor asks you to confirm before it does.",
+				answer:
+					"The trigger is the root of the flow, so removing it clears the canvas. The editor asks you to confirm before it does.",
 			},
 			{
 				question: "How do I delete an automation or start over?",
-				answer: "Open the **⋯** menu at the right end of the top bar. **Clear workflow** removes every step and keeps the trigger. **Delete automation** deletes the automation and its run history for good.",
+				answer:
+					"Open the **⋯** menu at the right end of the top bar. **Clear workflow** removes every step and keeps the trigger. **Delete automation** deletes the automation and its run history for good.",
 			},
 			{
 				question: "What does the beta badge in the editor mean?",
-				answer: "Automations is in beta. Your automations work, but the available steps and some behavior may still change while the feature matures.",
+				answer:
+					"Automations is in beta. Your automations work, but the available steps and some behavior may still change while the feature matures.",
 			},
 		],
 		related: [
@@ -242,7 +267,8 @@ export const automationsArticles: HelpArticle[] = [
 	{
 		slug: "triggers-and-actions",
 		title: "Triggers and actions",
-		subtitle: "Browse the catalog of triggers and steps you can combine in an automation.",
+		subtitle:
+			"Browse the catalog of triggers and steps you can combine in an automation.",
 		kind: "concept",
 		availability: "business",
 		permission: "Admins only, on the Business plan.",
@@ -251,7 +277,16 @@ export const automationsArticles: HelpArticle[] = [
 			caption: "The step picker in the automation editor",
 			asset: "automations/triggers-and-actions/hero",
 		},
-		keywords: ["steps", "condition", "branch", "loop", "delay", "send email", "variables", "schedule"],
+		keywords: [
+			"steps",
+			"condition",
+			"branch",
+			"loop",
+			"delay",
+			"send email",
+			"variables",
+			"schedule",
+		],
 		sections: [
 			{
 				heading: "Triggers",
@@ -350,7 +385,15 @@ export const automationsArticles: HelpArticle[] = [
 		kind: "howto",
 		availability: "business",
 		permission: "Admins only, on the Business plan.",
-		keywords: ["debug", "dry run", "logs", "failed", "skipped", "timeline", "monitor"],
+		keywords: [
+			"debug",
+			"dry run",
+			"logs",
+			"failed",
+			"skipped",
+			"timeline",
+			"monitor",
+		],
 		sections: [
 			{
 				heading: "Test runs are safe",
@@ -376,7 +419,8 @@ export const automationsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "A test run's execution timeline in the Debug tab",
-						asset: "automations/testing-and-run-history/test-runs-execution-timeline-in-the",
+						asset:
+							"automations/testing-and-run-history/test-runs-execution-timeline-in-the",
 					},
 				],
 			},
@@ -413,7 +457,8 @@ export const automationsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Runs tab filtered by status",
-						asset: "automations/testing-and-run-history/runs-tab-filtered-by-status",
+						asset:
+							"automations/testing-and-run-history/runs-tab-filtered-by-status",
 					},
 				],
 			},
@@ -442,15 +487,18 @@ export const automationsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Does a test run send emails or change my data?",
-				answer: "No. Test runs make no changes and send no messages or emails. Run now is the option with real effects.",
+				answer:
+					"No. Test runs make no changes and send no messages or emails. Run now is the option with real effects.",
 			},
 			{
 				question: "Why does a run show a step as skipped instead of failed?",
-				answer: "Some steps skip on purpose rather than fail the whole run. Send Email skips when the daily 200 email cap is reached or when the plan no longer includes automations, and the timeline records the reason either way.",
+				answer:
+					"Some steps skip on purpose rather than fail the whole run. Send Email skips when the daily 200 email cap is reached or when the plan no longer includes automations, and the timeline records the reason either way.",
 			},
 			{
 				question: "Why is my automation not running at all?",
-				answer: "Check its status on the Automations tab. A Draft has never been published, and edits after publishing stay in the draft until you publish the changes. An automation only runs while it is Active.",
+				answer:
+					"Check its status on the Automations tab. A Draft has never been published, and edits after publishing stay in the draft until you publish the changes. An automation only runs while it is Active.",
 			},
 		],
 		related: [

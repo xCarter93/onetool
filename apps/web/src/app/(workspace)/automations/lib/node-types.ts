@@ -9,103 +9,98 @@
  * payloads and the in-progress trigger draft.
  */
 
-import type { Node, Edge } from "@xyflow/react";
+import {
+	CREATABLE_OBJECT_TYPES,
+	RELATED_OBJECTS,
+} from "@onetool/backend/convex/lib/fieldRegistry";
 import type {
 	AutomationAction,
 	AutomationObjectType,
+	ConditionGroup,
 	TriggerableObjectType,
 	WorkflowNodeConfig,
 	WorkflowNodeType,
-	ConditionGroup,
 } from "@onetool/backend/convex/lib/workflowTypes";
 import {
 	AUTOMATION_OBJECT_TYPES,
 	TRIGGERABLE_OBJECT_TYPES,
 } from "@onetool/backend/convex/lib/workflowTypes";
-import {
-	RELATED_OBJECTS,
-	CREATABLE_OBJECT_TYPES,
-} from "@onetool/backend/convex/lib/fieldRegistry";
+import type { Edge, Node } from "@xyflow/react";
 
 // ---------------------------------------------------------------------------
 // 1. Shared model re-exports
 // ---------------------------------------------------------------------------
 
-export {
-	AUTOMATION_OBJECT_TYPES,
-	TRIGGERABLE_OBJECT_TYPES,
-	isFetchOnlyObjectType,
-	LOOP_FETCH_ONLY_ERROR,
-	CONDITION_OPERATORS,
-	VALUELESS_OPERATORS,
-	NODE_TYPES,
-	MAX_FETCH_LIMIT,
-	DEFAULT_FETCH_LIMIT,
-	MAX_LOOP_ITERATIONS,
-	MAX_CONDITION_GROUPS,
-	MAX_RULES_PER_GROUP,
-	MAX_DELAY_MS,
-	DELAY_UNIT_MS,
-	MAX_DUE_IN_DAYS,
-	AGGREGATE_OPERATIONS,
-	ADJUST_TIME_UNITS,
-	ADJUST_TIME_UNIT_MS,
-	FORMULA_RETURN_TYPES,
-	MAX_FORMULAS,
-} from "@onetool/backend/convex/lib/workflowTypes";
-
-export type {
-	AutomationObjectType,
-	TriggerableObjectType,
-	AutomationTrigger,
-	AutomationTriggerV2,
-	AutomationStatus,
-	AutomationAction,
-	ActionTarget,
-	TeamMessageMention,
-	ConditionOperator,
-	ConditionRule,
-	ConditionGroup,
-	ValueRef,
-	WorkflowNodeConfig,
-	WorkflowNodeType,
-	AggregateOperation,
-	AdjustTimeUnit,
-	FormulaResource,
-	FormulaReturnType,
-} from "@onetool/backend/convex/lib/workflowTypes";
-
-export {
-	FIELD_REGISTRY,
-	OPERATORS_BY_TYPE,
-	RELATED_OBJECTS,
-	RELATION_FIELD,
-	CREATABLE_OBJECT_TYPES,
-	USER_REF_RECIPIENT_FIELDS,
-	getFieldDefinition,
-	getWritableFields,
-	getFilterableFields,
-	getCreatableFields,
-	getRequiredCreateFields,
-	isCreatableObjectType,
-	operatorsForField,
-	getStatusOptions,
-	parseRelationKey,
-	getFieldDefinitionForKey,
-} from "@onetool/backend/convex/lib/fieldRegistry";
-
 export type {
 	FieldDefinition,
 	FieldType,
 } from "@onetool/backend/convex/lib/fieldRegistry";
-
+export {
+	CREATABLE_OBJECT_TYPES,
+	FIELD_REGISTRY,
+	getCreatableFields,
+	getFieldDefinition,
+	getFieldDefinitionForKey,
+	getFilterableFields,
+	getRequiredCreateFields,
+	getStatusOptions,
+	getWritableFields,
+	isCreatableObjectType,
+	OPERATORS_BY_TYPE,
+	operatorsForField,
+	parseRelationKey,
+	RELATED_OBJECTS,
+	RELATION_FIELD,
+	USER_REF_RECIPIENT_FIELDS,
+} from "@onetool/backend/convex/lib/fieldRegistry";
 export {
 	DEFAULT_SCHEDULE_TIME,
 	describeSchedule,
 	validateSchedule,
 } from "@onetool/backend/convex/lib/schedule";
-
-export type { AutomationSchedule } from "@onetool/backend/convex/lib/workflowTypes";
+export type {
+	ActionTarget,
+	AdjustTimeUnit,
+	AggregateOperation,
+	AutomationAction,
+	AutomationObjectType,
+	AutomationSchedule,
+	AutomationStatus,
+	AutomationTrigger,
+	AutomationTriggerV2,
+	ConditionGroup,
+	ConditionOperator,
+	ConditionRule,
+	FormulaResource,
+	FormulaReturnType,
+	TeamMessageMention,
+	TriggerableObjectType,
+	ValueRef,
+	WorkflowNodeConfig,
+	WorkflowNodeType,
+} from "@onetool/backend/convex/lib/workflowTypes";
+export {
+	ADJUST_TIME_UNIT_MS,
+	ADJUST_TIME_UNITS,
+	AGGREGATE_OPERATIONS,
+	AUTOMATION_OBJECT_TYPES,
+	CONDITION_OPERATORS,
+	DEFAULT_FETCH_LIMIT,
+	DELAY_UNIT_MS,
+	FORMULA_RETURN_TYPES,
+	isFetchOnlyObjectType,
+	LOOP_FETCH_ONLY_ERROR,
+	MAX_CONDITION_GROUPS,
+	MAX_DELAY_MS,
+	MAX_DUE_IN_DAYS,
+	MAX_FETCH_LIMIT,
+	MAX_FORMULAS,
+	MAX_LOOP_ITERATIONS,
+	MAX_RULES_PER_GROUP,
+	NODE_TYPES,
+	TRIGGERABLE_OBJECT_TYPES,
+	VALUELESS_OPERATORS,
+} from "@onetool/backend/convex/lib/workflowTypes";
 
 // ---------------------------------------------------------------------------
 // 2. Object-type UI options
@@ -181,12 +176,18 @@ export type DelayUntilNodeConfig = Extract<
 >;
 
 /** Per-action-type aliases (narrowed from the shared action union). */
-export type UpdateFieldAction = Extract<AutomationAction, { type: "update_field" }>;
+export type UpdateFieldAction = Extract<
+	AutomationAction,
+	{ type: "update_field" }
+>;
 export type UpdateFieldsAction = Extract<
 	AutomationAction,
 	{ type: "update_fields" }
 >;
-export type CreateTaskAction = Extract<AutomationAction, { type: "create_task" }>;
+export type CreateTaskAction = Extract<
+	AutomationAction,
+	{ type: "create_task" }
+>;
 export type CreateRecordAction = Extract<
 	AutomationAction,
 	{ type: "create_record" }
@@ -230,10 +231,7 @@ export type NodeType = WorkflowNodeType;
 // ---------------------------------------------------------------------------
 
 export type TriggerType =
-	| "status_changed"
-	| "record_created"
-	| "record_updated"
-	| "scheduled";
+	"status_changed" | "record_created" | "record_updated" | "scheduled";
 
 export const TRIGGER_TYPE_OPTIONS: {
 	value: TriggerType;
@@ -314,7 +312,7 @@ export const VARIABLE_LEFT_OPERATORS = [
 
 /** The object type bound to `trigger.record`, or null when there is none. */
 export function triggerScopeObjectType(
-	trigger: TriggerConfig | null | undefined
+	trigger: TriggerConfig | null | undefined,
 ): TriggerableObjectType | null {
 	if (!trigger || trigger.type === "scheduled") return null;
 	return trigger.objectType ?? null;
@@ -333,7 +331,7 @@ export type ActionTargetOption = {
 };
 
 export function getTargetOptions(
-	objectType: TriggerableObjectType
+	objectType: TriggerableObjectType,
 ): ActionTargetOption[] {
 	return [
 		{
@@ -439,7 +437,11 @@ export type BranchGhostNodeData = {
 	nodeType: "branchGhost";
 	/** The incoming branch edge id, used to route the insert. */
 	edgeId: string;
-	onInsertNode?: (edgeId: string, nodeType: string, actionType?: string) => void;
+	onInsertNode?: (
+		edgeId: string,
+		nodeType: string,
+		actionType?: string,
+	) => void;
 };
 
 /**
@@ -483,7 +485,10 @@ export type PlaceholderRFNode = Node<PlaceholderNodeData, "placeholderNode">;
 export type TerminalRFNode = Node<TerminalNodeData, "terminalNode">;
 export type MergeRFNode = Node<MergeNodeData, "mergeNode">;
 export type BranchGhostRFNode = Node<BranchGhostNodeData, "branchGhostNode">;
-export type LoopContainerRFNode = Node<LoopContainerNodeData, "loopContainerNode">;
+export type LoopContainerRFNode = Node<
+	LoopContainerNodeData,
+	"loopContainerNode"
+>;
 
 export type AppNode =
 	| TriggerRFNode
@@ -509,14 +514,7 @@ export type AppNode =
 // ---------------------------------------------------------------------------
 
 export type BranchType =
-	| "next"
-	| "yes"
-	| "no"
-	| "each"
-	| "after"
-	| "loop_back"
-	| "merge_in"
-	| "merge";
+	"next" | "yes" | "no" | "each" | "after" | "loop_back" | "merge_in" | "merge";
 
 export type EdgeData = {
 	branchType?: BranchType;
@@ -540,7 +538,11 @@ export type EdgeData = {
 	/** Edge lives inside a loop body — renders in the loop's accent color. */
 	inLoop?: boolean;
 	/** actionType selects the action variant when nodeType is "action". */
-	onInsertNode?: (edgeId: string, nodeType: string, actionType?: string) => void;
+	onInsertNode?: (
+		edgeId: string,
+		nodeType: string,
+		actionType?: string,
+	) => void;
 };
 
 export type AppEdge = Edge<EdgeData>;

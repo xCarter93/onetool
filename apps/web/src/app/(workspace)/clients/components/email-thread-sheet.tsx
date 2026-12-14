@@ -1,43 +1,42 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { Send } from "lucide-react";
-
+import { useEffect, useRef, useState } from "react";
+import { initialsOf } from "@/app/(workspace)/inbox/lib/inbox-utils";
 import {
-	Sheet,
-	SheetContent,
-	SheetHeader,
-	SheetTitle,
-	SheetDescription,
-} from "@/components/ui/sheet";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useToast } from "@/hooks/use-toast";
+	type ComposerAttachment,
+	toOutboundAttachments,
+} from "@/components/shared/email/attachment-types";
+import { EmailAttachmentList } from "@/components/shared/email/email-attachment-list";
 import {
 	EmailComposer,
 	type EmailComposerPayload,
 } from "@/components/shared/email/email-composer";
+import {
+	EmailDeliveryIndicator,
+	formatMessageTimestamp,
+} from "@/components/shared/email/email-delivery-indicator";
+import { EmailMessageBody } from "@/components/shared/email/email-message-body";
 import {
 	EmailRecipientsField,
 	mergeCc,
 	NO_RECIPIENTS,
 	type RecipientsValue,
 } from "@/components/shared/email/email-recipients-field";
-import {
-	toOutboundAttachments,
-	type ComposerAttachment,
-} from "@/components/shared/email/attachment-types";
 import { emailSendErrorMessage } from "@/components/shared/email/send-error";
-import { EmailMessageBody } from "@/components/shared/email/email-message-body";
-import { EmailAttachmentList } from "@/components/shared/email/email-attachment-list";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Input } from "@/components/ui/input";
 import {
-	EmailDeliveryIndicator,
-	formatMessageTimestamp,
-} from "@/components/shared/email/email-delivery-indicator";
-import { initialsOf } from "@/app/(workspace)/inbox/lib/inbox-utils";
+	Sheet,
+	SheetContent,
+	SheetDescription,
+	SheetHeader,
+	SheetTitle,
+} from "@/components/ui/sheet";
+import { useToast } from "@/hooks/use-toast";
 
 interface EmailThreadSheetProps {
 	isOpen: boolean;
@@ -65,7 +64,7 @@ export function EmailThreadSheet({
 
 	const thread = useQuery(
 		api.emailMessages.getEmailThread,
-		threadDocId ? { threadDocId } : "skip"
+		threadDocId ? { threadDocId } : "skip",
 	);
 	const client = useQuery(api.clients.get, { id: clientId });
 	const allContacts = useQuery(api.clientContacts.listByClient, { clientId });
@@ -84,12 +83,12 @@ export function EmailThreadSheet({
 						name: `${contact.firstName} ${contact.lastName}`.trim(),
 					},
 				]
-			: []
+			: [],
 	);
 
 	const selectedContact = allContacts?.find(
 		(contact) =>
-			contact.email?.toLowerCase() === recipients.to[0]?.toLowerCase()
+			contact.email?.toLowerCase() === recipients.to[0]?.toLowerCase(),
 	);
 
 	// Auto-scroll to bottom when thread updates
@@ -122,7 +121,7 @@ export function EmailThreadSheet({
 		(thread !== undefined && (!thread || thread.length === 0));
 
 	const handleSend = async (
-		payload: EmailComposerPayload
+		payload: EmailComposerPayload,
 	): Promise<boolean> => {
 		if (isNewEmail && !subject.trim()) {
 			toast.error("Subject required", "Please enter a subject for the email");
@@ -171,7 +170,7 @@ export function EmailThreadSheet({
 		} catch (error) {
 			toast.error(
 				"Send failed",
-				emailSendErrorMessage(error, "Failed to send email")
+				emailSendErrorMessage(error, "Failed to send email"),
 			);
 			return false;
 		} finally {

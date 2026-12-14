@@ -5,8 +5,8 @@ import {
 	AlertTriangle,
 	Check,
 	CheckCheck,
-	MailOpen,
 	type LucideIcon,
+	MailOpen,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -17,12 +17,7 @@ export function formatMessageTimestamp(ms: number): string {
 }
 
 export type EmailDeliveryStatus =
-	| "sent"
-	| "delivered"
-	| "opened"
-	| "bounced"
-	| "complained"
-	| "failed";
+	"sent" | "delivered" | "opened" | "bounced" | "complained" | "failed";
 
 export interface EmailDeliveryFields {
 	status: EmailDeliveryStatus;
@@ -81,13 +76,17 @@ export function EmailDeliveryIndicator({
 			className={cn(
 				"inline-flex items-center gap-1 text-xs",
 				indicator.negative ? "text-destructive" : "text-muted-foreground",
-				className
+				className,
 			)}
 		>
 			<Icon className="size-3" aria-hidden="true" />
 			{indicator.label}
 			{at !== undefined && (
-				<span className={indicator.negative ? undefined : "text-muted-foreground/70"}>
+				<span
+					className={
+						indicator.negative ? undefined : "text-muted-foreground/70"
+					}
+				>
 					{format(new Date(at), "h:mm a")}
 				</span>
 			)}

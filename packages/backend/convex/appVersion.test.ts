@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "./test.setup";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
+import { setupConvexTest } from "./test.setup";
 
 const TEST_SECRET = "vercel_test_webhook_secret";
 
@@ -11,12 +11,12 @@ async function sign(body: string, secret: string): Promise<string> {
 		new TextEncoder().encode(secret),
 		{ name: "HMAC", hash: "SHA-1" },
 		false,
-		["sign"]
+		["sign"],
 	);
 	const signature = await crypto.subtle.sign(
 		"HMAC",
 		key,
-		new TextEncoder().encode(body)
+		new TextEncoder().encode(body),
 	);
 	return Array.from(new Uint8Array(signature))
 		.map((b) => b.toString(16).padStart(2, "0"))
@@ -35,7 +35,7 @@ function promotedEvent(url: string, sha?: string) {
 async function post(
 	t: ReturnType<typeof convexTest>,
 	body: string,
-	signature: string
+	signature: string,
 ) {
 	return await t.fetch("/vercel-deploy-webhook", {
 		method: "POST",

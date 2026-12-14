@@ -11,7 +11,8 @@ export const HELP_CATEGORY_META: HelpCategoryMeta[] = [
 	{
 		slug: "clients",
 		name: "Clients",
-		description: "Keep every customer, contact, and service address in one place.",
+		description:
+			"Keep every customer, contact, and service address in one place.",
 		group: "features",
 	},
 	{
@@ -23,31 +24,36 @@ export const HELP_CATEGORY_META: HelpCategoryMeta[] = [
 	{
 		slug: "quotes",
 		name: "Quotes and e-signatures",
-		description: "Send priced proposals your clients can approve and sign online.",
+		description:
+			"Send priced proposals your clients can approve and sign online.",
 		group: "features",
 	},
 	{
 		slug: "invoices-and-payments",
 		name: "Invoices and payments",
-		description: "Bill for finished work and collect payment by card, cash, or check.",
+		description:
+			"Bill for finished work and collect payment by card, cash, or check.",
 		group: "features",
 	},
 	{
 		slug: "client-portal",
 		name: "Client portal",
-		description: "The branded site where your clients approve quotes and pay invoices.",
+		description:
+			"The branded site where your clients approve quotes and pay invoices.",
 		group: "features",
 	},
 	{
 		slug: "inbox",
 		name: "Email inbox",
-		description: "A shared inbox for every email between your team and your clients.",
+		description:
+			"A shared inbox for every email between your team and your clients.",
 		group: "features",
 	},
 	{
 		slug: "automations",
 		name: "Automations",
-		description: "Build workflows that react to changes in your business automatically.",
+		description:
+			"Build workflows that react to changes in your business automatically.",
 		group: "features",
 	},
 	{
@@ -59,19 +65,22 @@ export const HELP_CATEGORY_META: HelpCategoryMeta[] = [
 	{
 		slug: "routing",
 		name: "Routing",
-		description: "Turn a list of stops into an efficient driving route for the day.",
+		description:
+			"Turn a list of stops into an efficient driving route for the day.",
 		group: "features",
 	},
 	{
 		slug: "reports",
 		name: "Reports",
-		description: "Build and save custom views of your clients, jobs, and revenue.",
+		description:
+			"Build and save custom views of your clients, jobs, and revenue.",
 		group: "features",
 	},
 	{
 		slug: "community",
 		name: "Community page",
-		description: "A free public page for your business that showcases your work and captures leads.",
+		description:
+			"A free public page for your business that showcases your work and captures leads.",
 		group: "features",
 	},
 	{
@@ -83,7 +92,8 @@ export const HELP_CATEGORY_META: HelpCategoryMeta[] = [
 	{
 		slug: "mobile-app",
 		name: "Mobile app",
-		description: "Take OneTool into the field with the iPhone and iPad companion app.",
+		description:
+			"Take OneTool into the field with the iPhone and iPad companion app.",
 		group: "features",
 	},
 ];

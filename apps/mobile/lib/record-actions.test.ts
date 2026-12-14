@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
-	resolveInvoiceActions,
-	resolveQuoteActions,
 	type InvoiceCapabilities,
 	type InvoiceStatus,
 	type QuoteCapabilities,
 	type QuoteStatus,
 	type RecordActionKey,
 	type ResolvedAction,
+	resolveInvoiceActions,
+	resolveQuoteActions,
 } from "./record-actions";
 
 const quoteCaps = (
-	overrides: Partial<QuoteCapabilities> = {}
+	overrides: Partial<QuoteCapabilities> = {},
 ): QuoteCapabilities => ({
 	canModify: true,
 	canModifyInvoices: true,
@@ -21,7 +21,7 @@ const quoteCaps = (
 });
 
 const invoiceCaps = (
-	overrides: Partial<InvoiceCapabilities> = {}
+	overrides: Partial<InvoiceCapabilities> = {},
 ): InvoiceCapabilities => ({
 	canModify: true,
 	portalIssue: null,
@@ -37,7 +37,11 @@ const keysBySlot = (actions: ResolvedAction[]) => ({
 describe("resolveQuoteActions — aligned CTA table (full capabilities)", () => {
 	const table: Record<
 		QuoteStatus,
-		{ primary: RecordActionKey[]; secondary: RecordActionKey[]; overflow: RecordActionKey[] }
+		{
+			primary: RecordActionKey[];
+			secondary: RecordActionKey[];
+			overflow: RecordActionKey[];
+		}
 	> = {
 		draft: {
 			primary: ["send_quote"],
@@ -87,7 +91,10 @@ describe("resolveQuoteActions — aligned CTA table (full capabilities)", () => 
 	});
 
 	it("swaps Convert for View invoice once converted", () => {
-		const actions = resolveQuoteActions("approved", quoteCaps({ hasInvoice: true }));
+		const actions = resolveQuoteActions(
+			"approved",
+			quoteCaps({ hasInvoice: true }),
+		);
 		expect(keysBySlot(actions).primary).toEqual(["view_invoice"]);
 		expect(actions.map((a) => a.key)).not.toContain("convert_to_invoice");
 	});
@@ -95,7 +102,7 @@ describe("resolveQuoteActions — aligned CTA table (full capabilities)", () => 
 	it("hides Convert without invoice-modify permission", () => {
 		const actions = resolveQuoteActions(
 			"approved",
-			quoteCaps({ canModifyInvoices: false })
+			quoteCaps({ canModifyInvoices: false }),
 		);
 		expect(keysBySlot(actions).primary).toEqual([]);
 		expect(keysBySlot(actions).overflow).toEqual([]);
@@ -104,7 +111,11 @@ describe("resolveQuoteActions — aligned CTA table (full capabilities)", () => 
 	it("still shows View invoice to a viewer without any modify permission", () => {
 		const actions = resolveQuoteActions(
 			"approved",
-			quoteCaps({ canModify: false, canModifyInvoices: false, hasInvoice: true })
+			quoteCaps({
+				canModify: false,
+				canModifyInvoices: false,
+				hasInvoice: true,
+			}),
 		);
 		expect(actions.map((a) => a.key)).toEqual(["view_invoice"]);
 	});
@@ -114,7 +125,7 @@ describe("resolveQuoteActions — signature capability (reserved for Slice 3)", 
 	it("upgrades the sent primary slot to Get signature", () => {
 		const actions = resolveQuoteActions(
 			"sent",
-			quoteCaps({ signatureCapture: true })
+			quoteCaps({ signatureCapture: true }),
 		);
 		expect(keysBySlot(actions)).toEqual({
 			primary: ["get_signature"],
@@ -129,10 +140,15 @@ describe("resolveQuoteActions — signature capability (reserved for Slice 3)", 
 	});
 
 	it("changes nothing outside sent", () => {
-		for (const status of ["draft", "approved", "declined", "expired"] as const) {
-			expect(resolveQuoteActions(status, quoteCaps({ signatureCapture: true }))).toEqual(
-				resolveQuoteActions(status, quoteCaps())
-			);
+		for (const status of [
+			"draft",
+			"approved",
+			"declined",
+			"expired",
+		] as const) {
+			expect(
+				resolveQuoteActions(status, quoteCaps({ signatureCapture: true })),
+			).toEqual(resolveQuoteActions(status, quoteCaps()));
 		}
 	});
 });
@@ -146,18 +162,24 @@ describe("resolveQuoteActions — permission and portal gating", () => {
 			"expired",
 		] as QuoteStatus[]) {
 			expect(
-				resolveQuoteActions(status, quoteCaps({ canModify: false, canModifyInvoices: false }))
+				resolveQuoteActions(
+					status,
+					quoteCaps({ canModify: false, canModifyInvoices: false }),
+				),
 			).toEqual([]);
 		}
 	});
 
 	it("disables (not hides) send actions with the portal reason", () => {
 		for (const issue of ["no_portal_access", "no_primary_email"] as const) {
-			const [send] = resolveQuoteActions("draft", quoteCaps({ portalIssue: issue }));
+			const [send] = resolveQuoteActions(
+				"draft",
+				quoteCaps({ portalIssue: issue }),
+			);
 			expect(send.key).toBe("send_quote");
 			expect(send.disabled).toBe(true);
 			expect(send.disabledReason).toMatch(
-				issue === "no_portal_access" ? /portal access/i : /primary contact/i
+				issue === "no_portal_access" ? /portal access/i : /primary contact/i,
 			);
 		}
 	});
@@ -165,7 +187,7 @@ describe("resolveQuoteActions — permission and portal gating", () => {
 	it("does not let a portal issue disable the manual status flips", () => {
 		const actions = resolveQuoteActions(
 			"sent",
-			quoteCaps({ portalIssue: "no_portal_access" })
+			quoteCaps({ portalIssue: "no_portal_access" }),
 		);
 		const approve = actions.find((a) => a.key === "mark_approved");
 		const decline = actions.find((a) => a.key === "mark_declined");
@@ -178,7 +200,11 @@ describe("resolveQuoteActions — permission and portal gating", () => {
 describe("resolveInvoiceActions — aligned CTA table (full capabilities)", () => {
 	const table: Record<
 		InvoiceStatus,
-		{ primary: RecordActionKey[]; secondary: RecordActionKey[]; overflow: RecordActionKey[] }
+		{
+			primary: RecordActionKey[];
+			secondary: RecordActionKey[];
+			overflow: RecordActionKey[];
+		}
 	> = {
 		draft: {
 			primary: ["send_invoice"],
@@ -201,7 +227,10 @@ describe("resolveInvoiceActions — aligned CTA table (full capabilities)", () =
 
 	for (const [status, expected] of Object.entries(table)) {
 		it(`resolves ${status}`, () => {
-			const actions = resolveInvoiceActions(status as InvoiceStatus, invoiceCaps());
+			const actions = resolveInvoiceActions(
+				status as InvoiceStatus,
+				invoiceCaps(),
+			);
 			expect(keysBySlot(actions)).toEqual(expected);
 			expect(actions.every((a) => !a.disabled)).toBe(true);
 		});
@@ -211,19 +240,27 @@ describe("resolveInvoiceActions — aligned CTA table (full capabilities)", () =
 describe("resolveInvoiceActions — permission and portal gating", () => {
 	it("keeps Share pay link (a read) for users without modify permission", () => {
 		for (const status of ["sent", "overdue"] as const) {
-			const actions = resolveInvoiceActions(status, invoiceCaps({ canModify: false }));
+			const actions = resolveInvoiceActions(
+				status,
+				invoiceCaps({ canModify: false }),
+			);
 			expect(actions.map((a) => a.key)).toEqual(["share_pay_link"]);
 			expect(actions[0].disabled).toBe(false);
 		}
 	});
 
 	it("hides everything on draft without modify permission", () => {
-		expect(resolveInvoiceActions("draft", invoiceCaps({ canModify: false }))).toEqual([]);
+		expect(
+			resolveInvoiceActions("draft", invoiceCaps({ canModify: false })),
+		).toEqual([]);
 	});
 
 	it("disables send on draft with the portal reason", () => {
 		for (const issue of ["no_portal_access", "no_primary_email"] as const) {
-			const [send] = resolveInvoiceActions("draft", invoiceCaps({ portalIssue: issue }));
+			const [send] = resolveInvoiceActions(
+				"draft",
+				invoiceCaps({ portalIssue: issue }),
+			);
 			expect(send).toMatchObject({ key: "send_invoice", disabled: true });
 			expect(send.disabledReason).toBeTruthy();
 		}
@@ -232,17 +269,23 @@ describe("resolveInvoiceActions — permission and portal gating", () => {
 	it("disables Share pay link only for missing portal access, not missing email", () => {
 		const noAccess = resolveInvoiceActions(
 			"sent",
-			invoiceCaps({ portalIssue: "no_portal_access" })
+			invoiceCaps({ portalIssue: "no_portal_access" }),
 		);
-		expect(noAccess.find((a) => a.key === "share_pay_link")?.disabled).toBe(true);
+		expect(noAccess.find((a) => a.key === "share_pay_link")?.disabled).toBe(
+			true,
+		);
 
 		const noEmail = resolveInvoiceActions(
 			"sent",
-			invoiceCaps({ portalIssue: "no_primary_email" })
+			invoiceCaps({ portalIssue: "no_primary_email" }),
 		);
-		expect(noEmail.find((a) => a.key === "share_pay_link")?.disabled).toBe(false);
+		expect(noEmail.find((a) => a.key === "share_pay_link")?.disabled).toBe(
+			false,
+		);
 		// …while the email-dependent resend stays disabled.
-		expect(noEmail.find((a) => a.key === "resend_invoice")?.disabled).toBe(true);
+		expect(noEmail.find((a) => a.key === "resend_invoice")?.disabled).toBe(
+			true,
+		);
 	});
 
 	it("never offers Share pay link on a draft (portal setup happens at send)", () => {
@@ -253,8 +296,10 @@ describe("resolveInvoiceActions — permission and portal gating", () => {
 	it("keeps Record payment enabled regardless of portal issues (cash needs no portal)", () => {
 		const actions = resolveInvoiceActions(
 			"overdue",
-			invoiceCaps({ portalIssue: "no_portal_access" })
+			invoiceCaps({ portalIssue: "no_portal_access" }),
 		);
-		expect(actions.find((a) => a.key === "record_payment")?.disabled).toBe(false);
+		expect(actions.find((a) => a.key === "record_payment")?.disabled).toBe(
+			false,
+		);
 	});
 });

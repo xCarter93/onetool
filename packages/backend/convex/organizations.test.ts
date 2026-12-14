@@ -1,8 +1,8 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /** Clerk backend stub: records the seat-cap writes syncSeatCap performs, so
  * the scheduled action is observable without the network. */
@@ -15,7 +15,7 @@ vi.mock("@clerk/backend", () => ({
 		organizations: {
 			updateOrganization: async (
 				organizationId: string,
-				params: { maxAllowedMemberships: number }
+				params: { maxAllowedMemberships: number },
 			) => {
 				seatWrites.push({ organizationId, ...params });
 				return {};
@@ -140,7 +140,7 @@ describe("Organizations", () => {
 
 			const needsCompletion = await asUser.query(
 				api.organizations.needsMetadataCompletion,
-				{}
+				{},
 			);
 			expect(needsCompletion).toBe(true);
 		});
@@ -175,7 +175,7 @@ describe("Organizations", () => {
 
 			const needsCompletion = await asUser.query(
 				api.organizations.needsMetadataCompletion,
-				{}
+				{},
 			);
 			expect(needsCompletion).toBe(false);
 		});
@@ -217,7 +217,7 @@ describe("Organizations", () => {
 
 			const needsCompletion = await asMember.query(
 				api.organizations.needsMetadataCompletion,
-				{}
+				{},
 			);
 			expect(needsCompletion).toBe(false);
 		});
@@ -315,9 +315,9 @@ describe("Organizations", () => {
 			await expect(
 				asMember.mutation(api.organizations.update, {
 					name: "Hacked Name",
-				})
+				}),
 			).rejects.toThrowError(
-				"Only organization owner can update organization details"
+				"Only organization owner can update organization details",
 			);
 		});
 
@@ -349,7 +349,7 @@ describe("Organizations", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.organizations.update, {})
+				asUser.mutation(api.organizations.update, {}),
 			).rejects.toThrowError("No valid updates provided");
 		});
 	});
@@ -441,7 +441,7 @@ describe("Organizations", () => {
 			await expect(
 				asMember.mutation(api.organizations.completeMetadata, {
 					email: "hacked@example.com",
-				})
+				}),
 			).rejects.toThrowError("Only organization owner can complete metadata");
 		});
 	});
@@ -615,7 +615,7 @@ describe("Organizations", () => {
 			await expect(
 				asMember.mutation(api.organizations.removeMember, {
 					userId: memberId,
-				})
+				}),
 			).rejects.toThrowError("Only organization owner can remove members");
 		});
 
@@ -651,7 +651,7 @@ describe("Organizations", () => {
 			await expect(
 				asOwner.mutation(api.organizations.removeMember, {
 					userId: ownerId,
-				})
+				}),
 			).rejects.toThrowError("Organization owner cannot be removed");
 		});
 	});
@@ -697,7 +697,7 @@ describe("Organizations", () => {
 
 			const ctx = await asUser.query(
 				api.organizations.getOrgForCallerInternal,
-				{}
+				{},
 			);
 
 			expect(ctx).toMatchObject({
@@ -744,7 +744,7 @@ describe("Organizations", () => {
 
 			const ctx = await asUser.query(
 				api.organizations.getOrgForCallerInternal,
-				{}
+				{},
 			);
 			expect(ctx.stripeConnectAccountId).toBeNull();
 		});
@@ -766,7 +766,7 @@ describe("Organizations", () => {
 			});
 
 			await expect(
-				asUser.query(api.organizations.getOrgForCallerInternal, {})
+				asUser.query(api.organizations.getOrgForCallerInternal, {}),
 			).rejects.toThrowError(/ORG_NOT_FOUND|No active organization/);
 		});
 
@@ -810,7 +810,7 @@ describe("Organizations", () => {
 			});
 
 			await expect(
-				asMember.query(api.organizations.getOrgForCallerInternal, {})
+				asMember.query(api.organizations.getOrgForCallerInternal, {}),
 			).rejects.toThrowError("NOT_ORG_OWNER");
 		});
 	});
@@ -821,21 +821,25 @@ describe("Organizations", () => {
 		it("no public mutation lets an owner bind an account or assert readiness (audit repro)", async () => {
 			const org = await t.run((ctx) => createTestOrg(ctx));
 			const owner = t.withIdentity(
-				createTestIdentity(org.clerkUserId, org.clerkOrgId)
+				createTestIdentity(org.clerkUserId, org.clerkOrgId),
 			);
 			await expect(
 				owner.mutation(
 					// @ts-expect-error — removed public export
 					api.organizations.setStripeConnectAccountIdInternal,
-					{ accountId: "acct_not_verified_with_stripe" }
-				)
+					{ accountId: "acct_not_verified_with_stripe" },
+				),
 			).rejects.toThrow();
 			await expect(
 				owner.mutation(
 					// @ts-expect-error — removed public export
 					api.organizations.syncStripeConnectStatusFromLive,
-					{ chargesEnabled: true, payoutsEnabled: true, detailsSubmitted: true }
-				)
+					{
+						chargesEnabled: true,
+						payoutsEnabled: true,
+						detailsSubmitted: true,
+					},
+				),
 			).rejects.toThrow();
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeConnectAccountId).toBeUndefined();
@@ -852,7 +856,7 @@ describe("Organizations", () => {
 				"updateStripeCapabilityInternal",
 			] as const) {
 				expect((mod[name] as { isInternal?: boolean }).isInternal, name).toBe(
-					true
+					true,
 				);
 			}
 		});
@@ -861,29 +865,32 @@ describe("Organizations", () => {
 	describe("bindStripeConnectAccountInternal", () => {
 		it("binds the account to the given org", async () => {
 			const org = await t.run((ctx) => createTestOrg(ctx));
-			await t.mutation(internal.organizations.bindStripeConnectAccountInternal, {
-				orgId: org.orgId,
-				accountId: "acct_new",
-			});
+			await t.mutation(
+				internal.organizations.bindStripeConnectAccountInternal,
+				{
+					orgId: org.orgId,
+					accountId: "acct_new",
+				},
+			);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeConnectAccountId).toBe("acct_new");
 		});
 
 		it("throws DUPLICATE_CONNECT_ACCOUNT when the account already maps to another org", async () => {
 			const orgA = await t.run((ctx) =>
-				createTestOrg(ctx, { clerkUserId: "user_a", clerkOrgId: "org_a" })
+				createTestOrg(ctx, { clerkUserId: "user_a", clerkOrgId: "org_a" }),
 			);
 			const orgB = await t.run((ctx) =>
-				createTestOrg(ctx, { clerkUserId: "user_b", clerkOrgId: "org_b" })
+				createTestOrg(ctx, { clerkUserId: "user_b", clerkOrgId: "org_b" }),
 			);
 			await t.run((ctx) =>
-				ctx.db.patch(orgB.orgId, { stripeConnectAccountId: "acct_X" })
+				ctx.db.patch(orgB.orgId, { stripeConnectAccountId: "acct_X" }),
 			);
 			await expect(
 				t.mutation(internal.organizations.bindStripeConnectAccountInternal, {
 					orgId: orgA.orgId,
 					accountId: "acct_X",
-				})
+				}),
 			).rejects.toThrowError(/DUPLICATE_CONNECT_ACCOUNT/);
 			const saved = await t.run((ctx) => ctx.db.get(orgA.orgId));
 			expect(saved?.stripeConnectAccountId).toBeUndefined();
@@ -892,12 +899,15 @@ describe("Organizations", () => {
 		it("re-binding the same account to the same org is idempotent", async () => {
 			const org = await t.run((ctx) => createTestOrg(ctx));
 			await t.run((ctx) =>
-				ctx.db.patch(org.orgId, { stripeConnectAccountId: "acct_self" })
+				ctx.db.patch(org.orgId, { stripeConnectAccountId: "acct_self" }),
 			);
-			await t.mutation(internal.organizations.bindStripeConnectAccountInternal, {
-				orgId: org.orgId,
-				accountId: "acct_self",
-			});
+			await t.mutation(
+				internal.organizations.bindStripeConnectAccountInternal,
+				{
+					orgId: org.orgId,
+					accountId: "acct_self",
+				},
+			);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeConnectAccountId).toBe("acct_self");
 		});
@@ -912,7 +922,7 @@ describe("Organizations", () => {
 					stripeChargesEnabled: true,
 					stripePayoutsEnabled: true,
 					stripeExternalAccountLast4: "4242",
-				})
+				}),
 			);
 			await t.mutation(internal.organizations.clearStripeConnectStateInternal, {
 				orgId: org.orgId,
@@ -932,7 +942,7 @@ describe("Organizations", () => {
 				ctx.db.patch(org.orgId, {
 					stripeConnectAccountId: "acct_cap",
 					stripePayoutsEnabled: true,
-				})
+				}),
 			);
 			await t.mutation(internal.organizations.updateStripeCapabilityInternal, {
 				orgId: org.orgId,
@@ -944,7 +954,7 @@ describe("Organizations", () => {
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripePayoutsEnabled).toBe(true);
 			const notifications = await t.run((ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
 			expect(notifications).toHaveLength(0);
 		});
@@ -956,20 +966,23 @@ describe("Organizations", () => {
 					stripeConnectAccountId: "acct_pay",
 					stripeChargesEnabled: true,
 					stripePayoutsEnabled: true,
-				})
+				}),
 			);
-			await t.mutation(internal.organizations.updateStripeConnectStatusInternal, {
-				orgId: org.orgId,
-				chargesEnabled: true,
-				payoutsEnabled: false,
-				detailsSubmitted: true,
-				requirementsCurrentlyDue: ["external_account"],
-				requirementsDisabledReason: "requirements.past_due",
-			});
+			await t.mutation(
+				internal.organizations.updateStripeConnectStatusInternal,
+				{
+					orgId: org.orgId,
+					chargesEnabled: true,
+					payoutsEnabled: false,
+					detailsSubmitted: true,
+					requirementsCurrentlyDue: ["external_account"],
+					requirementsDisabledReason: "requirements.past_due",
+				},
+			);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripePayoutsEnabled).toBe(false);
 			const notifications = await t.run((ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
 			expect(notifications).toHaveLength(1);
 			expect(notifications[0]?.notificationType).toBe("capability_degraded");
@@ -1014,7 +1027,7 @@ describe("Organizations", () => {
 				api.organizations.deleteOrganization,
 				{
 					confirmationText: "Test Org",
-				}
+				},
 			);
 
 			expect(result).toEqual({ success: true });
@@ -1059,9 +1072,9 @@ describe("Organizations", () => {
 			await expect(
 				asUser.mutation(api.organizations.deleteOrganization, {
 					confirmationText: "Wrong Name",
-				})
+				}),
 			).rejects.toThrowError(
-				"Confirmation text must match organization name exactly"
+				"Confirmation text must match organization name exactly",
 			);
 		});
 
@@ -1102,10 +1115,8 @@ describe("Organizations", () => {
 			await expect(
 				asMember.mutation(api.organizations.deleteOrganization, {
 					confirmationText: "Test Org",
-				})
-			).rejects.toThrowError(
-				"Only organization owner can delete organization"
-			);
+				}),
+			).rejects.toThrowError("Only organization owner can delete organization");
 		});
 	});
 
@@ -1226,7 +1237,7 @@ describe("Organizations", () => {
 					isMetadataComplete: false,
 				});
 				expect(org?.receivingAddress).toMatch(
-					/^org-[a-f0-9]+@inbound\.onetool\.biz$/
+					/^org-[a-f0-9]+@inbound\.onetool\.biz$/,
 				);
 			});
 
@@ -1263,7 +1274,7 @@ describe("Organizations", () => {
 						clerkOrganizationId: "org_new",
 						name: "New Org",
 						ownerClerkUserId: "nonexistent_user",
-					})
+					}),
 				).rejects.toThrowError("Owner user not found: nonexistent_user");
 			});
 		});
@@ -1338,7 +1349,8 @@ describe("Organizations", () => {
 					hasPremiumFeatureAccess: true,
 				});
 				expect(
-					(await t.run(async (ctx) => ctx.db.get(orgId)))?.hasPremiumFeatureAccess
+					(await t.run(async (ctx) => ctx.db.get(orgId)))
+						?.hasPremiumFeatureAccess,
 				).toBe(true);
 
 				await t.mutation(internal.organizations.updateFromClerk, {
@@ -1347,7 +1359,8 @@ describe("Organizations", () => {
 					hasPremiumFeatureAccess: false,
 				});
 				expect(
-					(await t.run(async (ctx) => ctx.db.get(orgId)))?.hasPremiumFeatureAccess
+					(await t.run(async (ctx) => ctx.db.get(orgId)))
+						?.hasPremiumFeatureAccess,
 				).toBe(false);
 			});
 		});
@@ -1380,9 +1393,12 @@ describe("Organizations", () => {
 				// Fake timers BEFORE the mutation so the scheduled runAfter(0)
 				// cascade worker is captured and drained (not fired post-txn).
 				vi.useFakeTimers();
-				const result = await t.mutation(internal.organizations.deleteFromClerk, {
-					clerkOrganizationId: "org_clerk_delete",
-				});
+				const result = await t.mutation(
+					internal.organizations.deleteFromClerk,
+					{
+						clerkOrganizationId: "org_clerk_delete",
+					},
+				);
 
 				expect(result).toEqual({ success: true });
 
@@ -1404,9 +1420,12 @@ describe("Organizations", () => {
 
 			it("should handle deletion of non-existent organization gracefully", async () => {
 				// This should not throw, just return null when org not found
-				const result = await t.mutation(internal.organizations.deleteFromClerk, {
-					clerkOrganizationId: "nonexistent_org",
-				});
+				const result = await t.mutation(
+					internal.organizations.deleteFromClerk,
+					{
+						clerkOrganizationId: "nonexistent_org",
+					},
+				);
 
 				expect(result).toBeNull();
 			});
@@ -1500,7 +1519,7 @@ describe("Organizations", () => {
 			const organization = await asUser.query(api.organizations.get, {});
 			// Legacy address should be computed from structured fields
 			expect(organization?.address).toBe(
-				"123 Main Street, San Francisco, CA, 94102"
+				"123 Main Street, San Francisco, CA, 94102",
 			);
 		});
 
@@ -1642,7 +1661,7 @@ describe("Organizations", () => {
 
 			const organization = await asUser.query(api.organizations.get, {});
 			expect(organization?.address).toBe(
-				"123 Legacy Street, Old Town, CA 90210"
+				"123 Legacy Street, Old Town, CA 90210",
 			);
 			expect(organization?.isMetadataComplete).toBe(true);
 		});

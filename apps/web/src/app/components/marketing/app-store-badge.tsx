@@ -14,7 +14,7 @@ export function AppStoreBadge({ className }: { className?: string }) {
 			aria-label="Download on the App Store"
 			className={cn(
 				"inline-flex shrink-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent-ink) focus-visible:ring-offset-2 focus-visible:ring-offset-(--sheet)",
-				className
+				className,
 			)}
 		>
 			<Image

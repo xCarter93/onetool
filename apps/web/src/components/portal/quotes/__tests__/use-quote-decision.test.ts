@@ -5,8 +5,8 @@
 // `{ error }` shape for any older callers. Drives the real hook against a
 // stubbed `fetch` — no hook-injection seam (REVIEWS-mandated).
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { SignaturePayload } from "../signature-card";
 import { useQuoteDecision } from "../use-quote-decision";

@@ -1,16 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
+	addMemberToOrg,
 	createTestClient,
-	createTestInvoice,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
 	createTestProject,
 	createTestQuote,
-	addMemberToOrg,
 } from "./test.helpers";
-import type { Doc, Id } from "./_generated/dataModel";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * The reschedule path: patch-in-place, the rows a reschedule may not touch, the
@@ -27,7 +27,7 @@ describe("payments.configurePayments", () => {
 	});
 
 	async function seed(
-		invoiceOverrides: Parameters<typeof createTestInvoice>[3] = {}
+		invoiceOverrides: Parameters<typeof createTestInvoice>[3] = {},
 	) {
 		const seeded = await t.run(async (ctx) => {
 			const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
@@ -41,7 +41,7 @@ describe("payments.configurePayments", () => {
 		return {
 			...seeded,
 			asUser: t.withIdentity(
-				createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId)
+				createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId),
 			),
 		};
 	}
@@ -49,7 +49,7 @@ describe("payments.configurePayments", () => {
 	async function insertRow(
 		orgId: Id<"organizations">,
 		invoiceId: Id<"invoices">,
-		row: Partial<Doc<"payments">> & { paymentAmount: number; dueDate: number }
+		row: Partial<Doc<"payments">> & { paymentAmount: number; dueDate: number },
 	) {
 		return await t.run(async (ctx) =>
 			ctx.db.insert("payments", {
@@ -58,13 +58,11 @@ describe("payments.configurePayments", () => {
 				sortOrder: 0,
 				status: "pending",
 				...row,
-			})
+			}),
 		);
 	}
 
-	async function rowsOf(
-		invoiceId: Id<"invoices">
-	): Promise<Doc<"payments">[]> {
+	async function rowsOf(invoiceId: Id<"invoices">): Promise<Doc<"payments">[]> {
 		return await t.run(async (ctx) => {
 			const rows = await ctx.db
 				.query("payments")
@@ -93,7 +91,12 @@ describe("payments.configurePayments", () => {
 			await asUser.mutation(api.payments.configurePayments, {
 				invoiceId,
 				payments: [
-					{ id: rowId, paymentAmount: 1000, dueDate: TODAY + 14 * DAY, sortOrder: 0 },
+					{
+						id: rowId,
+						paymentAmount: 1000,
+						dueDate: TODAY + 14 * DAY,
+						sortOrder: 0,
+					},
 				],
 			});
 
@@ -139,7 +142,7 @@ describe("payments.configurePayments", () => {
 					payments: [
 						{ id: paidId, paymentAmount: 600, dueDate: TODAY, sortOrder: 0 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/no longer editable/);
 		});
 
@@ -159,7 +162,7 @@ describe("payments.configurePayments", () => {
 						{ id: rowId, paymentAmount: 500, dueDate: TODAY, sortOrder: 0 },
 						{ id: rowId, paymentAmount: 500, dueDate: TODAY, sortOrder: 1 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/only appear once/);
 		});
 	});
@@ -182,7 +185,7 @@ describe("payments.configurePayments", () => {
 					payments: [
 						{ paymentAmount: 600, dueDate: TODAY + 7 * DAY, sortOrder: 0 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/must equal invoice total/);
 
 			await asUser.mutation(api.payments.configurePayments, {
@@ -215,7 +218,7 @@ describe("payments.configurePayments", () => {
 					payments: [
 						{ paymentAmount: 600, dueDate: TODAY + 7 * DAY, sortOrder: 0 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/must equal invoice total/);
 
 			await asUser.mutation(api.payments.configurePayments, {
@@ -244,7 +247,7 @@ describe("payments.configurePayments", () => {
 					payments: [
 						{ paymentAmount: 600, dueDate: TODAY + 7 * DAY, sortOrder: 0 },
 					],
-				})
+				}),
 			).rejects.toThrowError(/must equal invoice total/);
 
 			await asUser.mutation(api.payments.configurePayments, {
@@ -333,7 +336,7 @@ describe("payments.configurePayments", () => {
 				return rows.filter(
 					(row) =>
 						row.eventType === "entity.status_changed" &&
-						row.payload.entityId === invoiceId
+						row.payload.entityId === invoiceId,
 				);
 			});
 		}
@@ -454,32 +457,64 @@ describe("payments.configurePayments", () => {
 
 	it("denies a client-scoped member on a consolidated invoice they cannot read", async () => {
 		const { orgId, invoiceId, clerkOrgId } = await seed();
-		const rowId = await insertRow(orgId, invoiceId, { paymentAmount: 1000, dueDate: TODAY });
+		const rowId = await insertRow(orgId, invoiceId, {
+			paymentAmount: 1000,
+			dueDate: TODAY,
+		});
 		const member = await t.run(async (ctx) => {
 			const invoice = (await ctx.db.get(invoiceId))!;
 			const member = await addMemberToOrg(ctx, orgId);
-			const membership = await ctx.db.query("organizationMemberships")
-				.withIndex("by_org_user", (q) => q.eq("orgId", orgId).eq("userId", member.userId)).unique();
+			const membership = await ctx.db
+				.query("organizationMemberships")
+				.withIndex("by_org_user", (q) =>
+					q.eq("orgId", orgId).eq("userId", member.userId),
+				)
+				.unique();
 			await ctx.db.patch(membership!._id, {
 				permissions: { invoices: { level: "modify", allRecords: false } },
 			});
 			for (const title of ["Visit A", "Visit B"]) {
-				const projectId = await createTestProject(ctx, orgId, invoice.clientId, { title });
+				const projectId = await createTestProject(
+					ctx,
+					orgId,
+					invoice.clientId,
+					{ title },
+				);
 				await ctx.db.patch(projectId, { assignedUserIds: [member.userId] });
-				const quoteId = await createTestQuote(ctx, orgId, invoice.clientId, { projectId });
+				const quoteId = await createTestQuote(ctx, orgId, invoice.clientId, {
+					projectId,
+				});
 				await ctx.db.insert("invoiceGroups", {
-					orgId, invoiceId, sourceProjectId: projectId, sourceQuoteId: quoteId,
-					serviceDate: TODAY, subtotal: 500, discountAmount: 0, taxAmount: 0, total: 500, sortOrder: 0,
+					orgId,
+					invoiceId,
+					sourceProjectId: projectId,
+					sourceQuoteId: quoteId,
+					serviceDate: TODAY,
+					subtotal: 500,
+					discountAmount: 0,
+					taxAmount: 0,
+					total: 500,
+					sortOrder: 0,
 				});
 			}
 			return member;
 		});
 
-		await expect(t.withIdentity(createTestIdentity(member.clerkUserId, clerkOrgId))
-			.mutation(api.payments.configurePayments, {
-				invoiceId,
-				payments: [{ id: rowId, paymentAmount: 1000, dueDate: TODAY + DAY, sortOrder: 0 }],
-			})).rejects.toThrow(/FORBIDDEN/);
+		await expect(
+			t
+				.withIdentity(createTestIdentity(member.clerkUserId, clerkOrgId))
+				.mutation(api.payments.configurePayments, {
+					invoiceId,
+					payments: [
+						{
+							id: rowId,
+							paymentAmount: 1000,
+							dueDate: TODAY + DAY,
+							sortOrder: 0,
+						},
+					],
+				}),
+		).rejects.toThrow(/FORBIDDEN/);
 		expect((await rowsOf(invoiceId))[0].dueDate).toBe(TODAY);
 	});
 
@@ -491,30 +526,43 @@ describe("payments.configurePayments", () => {
 				dueDate: TODAY,
 			});
 
-			await expect(asUser.mutation(api.payments.configurePaymentsWithScope, {
-				invoiceId,
-				scope: "future",
-				futureRule: {
-					type: "percentage",
-					installments: [{ percentage: 100, dayOffset: 30 }],
-				},
-				payments: [{ id: rowId, paymentAmount: 1000, dueDate: TODAY + 30 * DAY, sortOrder: 0 }],
-			})).rejects.toThrow();
+			await expect(
+				asUser.mutation(api.payments.configurePaymentsWithScope, {
+					invoiceId,
+					scope: "future",
+					futureRule: {
+						type: "percentage",
+						installments: [{ percentage: 100, dayOffset: 30 }],
+					},
+					payments: [
+						{
+							id: rowId,
+							paymentAmount: 1000,
+							dueDate: TODAY + 30 * DAY,
+							sortOrder: 0,
+						},
+					],
+				}),
+			).rejects.toThrow();
 
 			const rows = await rowsOf(invoiceId);
 			expect(rows).toHaveLength(1);
 			expect(rows[0]._id).toBe(rowId);
 			expect(rows[0].dueDate).toBe(TODAY);
-			expect((await invoiceOf(invoiceId))?.paymentScheduleIsCustom).toBeUndefined();
+			expect(
+				(await invoiceOf(invoiceId))?.paymentScheduleIsCustom,
+			).toBeUndefined();
 		});
 
 		it("requires an explicit reusable rule for future scope", async () => {
 			const { invoiceId, asUser } = await seed();
-			await expect(asUser.mutation(api.payments.configurePaymentsWithScope, {
-				invoiceId,
-				scope: "future",
-				payments: [{ paymentAmount: 1000, dueDate: TODAY, sortOrder: 0 }],
-			})).rejects.toThrow("reusable payment rule");
+			await expect(
+				asUser.mutation(api.payments.configurePaymentsWithScope, {
+					invoiceId,
+					scope: "future",
+					payments: [{ paymentAmount: 1000, dueDate: TODAY, sortOrder: 0 }],
+				}),
+			).rejects.toThrow("reusable payment rule");
 		});
 
 		it("denies scoped staff before changing the invoice schedule", async () => {
@@ -525,8 +573,12 @@ describe("payments.configurePayments", () => {
 			});
 			const member = await t.run(async (ctx) => {
 				const member = await addMemberToOrg(ctx, orgId);
-				const membership = await ctx.db.query("organizationMemberships")
-					.withIndex("by_org_user", (q) => q.eq("orgId", orgId).eq("userId", member.userId)).unique();
+				const membership = await ctx.db
+					.query("organizationMemberships")
+					.withIndex("by_org_user", (q) =>
+						q.eq("orgId", orgId).eq("userId", member.userId),
+					)
+					.unique();
 				await ctx.db.patch(membership!._id, {
 					permissions: {
 						projects: { level: "modify", allRecords: false },
@@ -537,13 +589,26 @@ describe("payments.configurePayments", () => {
 				return member;
 			});
 
-			await expect(t.withIdentity(createTestIdentity(member.clerkUserId, clerkOrgId))
-				.mutation(api.payments.configurePaymentsWithScope, {
-					invoiceId,
-					scope: "future",
-					futureRule: { type: "percentage", installments: [{ percentage: 100, dayOffset: 30 }] },
-					payments: [{ id: rowId, paymentAmount: 1000, dueDate: TODAY + DAY, sortOrder: 0 }],
-				})).rejects.toThrow("Organization-wide");
+			await expect(
+				t
+					.withIdentity(createTestIdentity(member.clerkUserId, clerkOrgId))
+					.mutation(api.payments.configurePaymentsWithScope, {
+						invoiceId,
+						scope: "future",
+						futureRule: {
+							type: "percentage",
+							installments: [{ percentage: 100, dayOffset: 30 }],
+						},
+						payments: [
+							{
+								id: rowId,
+								paymentAmount: 1000,
+								dueDate: TODAY + DAY,
+								sortOrder: 0,
+							},
+						],
+					}),
+			).rejects.toThrow("Organization-wide");
 			expect((await rowsOf(invoiceId))[0].dueDate).toBe(TODAY);
 		});
 	});

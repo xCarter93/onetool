@@ -1,5 +1,5 @@
-import { HELP_CATEGORIES } from "@/lib/help";
 import { PLAN_MATRIX } from "@onetool/backend/convex/lib/planMatrix";
+import { HELP_CATEGORIES } from "@/lib/help";
 
 // /llms.txt (llmstxt.org): a curated index of the public surface for LLMs and
 // agentic browsers, which otherwise have to guess at it from rendered HTML.
@@ -41,7 +41,7 @@ const PLANS = [
 	``,
 	...PLAN_MATRIX.map(
 		(row) =>
-			`- ${row.label}: Free ${planValue(row.free)} / Business ${planValue(row.business)}`
+			`- ${row.label}: Free ${planValue(row.free)} / Business ${planValue(row.business)}`,
 	),
 ].join("\n");
 
@@ -60,14 +60,22 @@ export function GET() {
 		SCOPE,
 		[
 			`## Product`,
-			link("/", "OneTool", "Landing page — the full product story in one page."),
+			link(
+				"/",
+				"OneTool",
+				"Landing page — the full product story in one page.",
+			),
 			link("/#pricing", "Pricing", "Plans and what each one includes."),
 			link(
 				"/#compare",
 				"Compare",
-				"How OneTool's published rates line up against other field-service tools."
+				"How OneTool's published rates line up against other field-service tools.",
 			),
-			link("/#faq", "FAQ", "Common questions about switching, data, and billing."),
+			link(
+				"/#faq",
+				"FAQ",
+				"Common questions about switching, data, and billing.",
+			),
 			link("/help", "Help centre", "Every guide, grouped by area."),
 		].join("\n"),
 		PLANS,
@@ -79,7 +87,7 @@ export function GET() {
 				link(
 					`/help/${category.slug}`,
 					`${category.name} overview`,
-					"Category index."
+					"Category index.",
 				),
 				...category.articles.map((article) =>
 					link(
@@ -89,19 +97,27 @@ export function GET() {
 						// assistant quoting this file names the plan the user can find.
 						article.availability === "business"
 							? `${article.subtitle} (Business plan)`
-							: article.subtitle
-					)
+							: article.subtitle,
+					),
 				),
-			].join("\n")
+			].join("\n"),
 		),
 		[
 			`## Legal`,
-			link("/terms-of-service", "Terms of Service", "Terms governing use of OneTool."),
-			link("/privacy-policy", "Privacy Policy", "What data OneTool collects and why."),
+			link(
+				"/terms-of-service",
+				"Terms of Service",
+				"Terms governing use of OneTool.",
+			),
+			link(
+				"/privacy-policy",
+				"Privacy Policy",
+				"What data OneTool collects and why.",
+			),
 			link(
 				"/data-security",
 				"Data security",
-				"How customer data is stored, encrypted, and accessed."
+				"How customer data is stored, encrypted, and accessed.",
 			),
 		].join("\n"),
 	];

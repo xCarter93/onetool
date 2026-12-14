@@ -17,8 +17,7 @@ export function buildPortalAppearance(isDark: boolean): Appearance {
 			colorTextSecondary: secondary,
 			colorDanger: isDark ? "#fa7e8d" : "#cf263c",
 			colorSuccess: isDark ? "#64ca80" : "#24813e",
-			fontFamily:
-				'"Outfit", system-ui, -apple-system, "Segoe UI", sans-serif',
+			fontFamily: '"Outfit", system-ui, -apple-system, "Segoe UI", sans-serif',
 			fontSizeBase: "16px",
 			spacingUnit: "4px",
 			borderRadius: "4px",

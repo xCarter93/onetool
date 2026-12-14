@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const NOW = Date.UTC(2026, 8, 6, 16);
 
@@ -133,10 +133,9 @@ describe("projectSeries.getSetupChecklist", () => {
 	it("finds a quote on a visit before any agreement exists", async () => {
 		const f = await fixture();
 		const quoteId = await addQuote(f);
-		const checklist = await f.user.query(
-			api.projectSeries.getSetupChecklist,
-			{ seriesId: f.seriesId },
-		);
+		const checklist = await f.user.query(api.projectSeries.getSetupChecklist, {
+			seriesId: f.seriesId,
+		});
 		expect(checklist.quote).toMatchObject({ _id: quoteId, total: 125 });
 		expect(checklist.quote?.quoteNumber).toBeTruthy();
 		expect(checklist.billing).toBeNull();
@@ -146,10 +145,9 @@ describe("projectSeries.getSetupChecklist", () => {
 		const f = await fixture();
 		const quoteId = await addQuote(f);
 		await f.user.mutation(api.quotes.update, { id: quoteId, status: "sent" });
-		const checklist = await f.user.query(
-			api.projectSeries.getSetupChecklist,
-			{ seriesId: f.seriesId },
-		);
+		const checklist = await f.user.query(api.projectSeries.getSetupChecklist, {
+			seriesId: f.seriesId,
+		});
 		expect(checklist.quote).toBeNull();
 	});
 
@@ -160,10 +158,9 @@ describe("projectSeries.getSetupChecklist", () => {
 		const series = (await t.run((ctx) => ctx.db.get(f.seriesId)))!;
 		expect(series.agreementQuoteId).toBe(quoteId);
 		expect(series.pendingAgreementRevisionId).toBeDefined();
-		const checklist = await f.user.query(
-			api.projectSeries.getSetupChecklist,
-			{ seriesId: f.seriesId },
-		);
+		const checklist = await f.user.query(api.projectSeries.getSetupChecklist, {
+			seriesId: f.seriesId,
+		});
 		expect(checklist.quote?._id).toBe(quoteId);
 		expect(checklist.billing).toBeNull();
 	});

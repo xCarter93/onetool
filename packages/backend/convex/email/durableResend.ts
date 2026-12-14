@@ -1,5 +1,5 @@
-import { components, internal } from "../_generated/api";
 import { Resend } from "@convex-dev/resend";
+import { components, internal } from "../_generated/api";
 
 /**
  * The single durable @convex-dev/resend component instance — the one outbound

@@ -1,10 +1,10 @@
 import "server-only";
-import { type NextRequest, NextResponse } from "next/server";
-import { fetchMutation } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { fetchMutation } from "convex/nextjs";
+import { type NextRequest, NextResponse } from "next/server";
 import {
-	readSessionCookie,
 	clearSessionCookieOnResponse,
+	readSessionCookie,
 } from "@/lib/portal/cookie";
 import { verifySessionJwt } from "@/lib/portal/jwt";
 import { isSameOrigin } from "@/lib/portal/origin";

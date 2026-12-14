@@ -1,15 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useQuery } from "convex/react";
-
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useOrgOwner } from "@/app/(workspace)/organization/profile/_hooks/use-org-owner";
 import { EmptyState } from "@/components/domain/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEntitlements } from "@/hooks/use-entitlements";
-import { useOrgOwner } from "@/app/(workspace)/organization/profile/_hooks/use-org-owner";
 import { useQuickBooksEnabled } from "@/hooks/use-quickbooks-enabled";
 import { QboImportReview } from "./components/qbo-import-review";
 
@@ -94,12 +93,19 @@ export default function QuickBooksImportPage() {
 	// The route is reachable by URL, so it carries the same flag gate as the
 	// Integrations card rather than trusting that nothing links here.
 	const canReview =
-		qboEnabled && !ownerLoading && !accessLoading && isOwner && hasPremiumAccess;
+		qboEnabled &&
+		!ownerLoading &&
+		!accessLoading &&
+		isOwner &&
+		hasPremiumAccess;
 	const connection = useQuery(
 		api.quickbooks.getConnectionStatus,
-		canReview ? {} : "skip"
+		canReview ? {} : "skip",
 	);
-	const run = useQuery(api.quickbooksImport.getImportRun, canReview ? {} : "skip");
+	const run = useQuery(
+		api.quickbooksImport.getImportRun,
+		canReview ? {} : "skip",
+	);
 
 	// Landing on the page mid-commit has to survive the run flipping to
 	// completed, so remember that this visit watched a live run. Derived at

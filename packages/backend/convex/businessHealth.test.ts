@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { setupConvexTest } from "./test.setup";
 import {
 	addMemberToOrg,
 	createTestClient,
@@ -12,18 +11,13 @@ import {
 	createTestOrg,
 	createTestQuote,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type PaymentOverrides = {
 	paymentAmount: number;
-	status?:
-		| "pending"
-		| "sent"
-		| "paid"
-		| "refunded"
-		| "overdue"
-		| "cancelled";
+	status?: "pending" | "sent" | "paid" | "refunded" | "overdue" | "cancelled";
 	paidAt?: number;
 	dueDate?: number;
 	sortOrder?: number;
@@ -41,7 +35,7 @@ async function insertPayment(
 	ctx: { db: MutationCtx["db"] },
 	orgId: Id<"organizations">,
 	invoiceId: Id<"invoices">,
-	overrides: PaymentOverrides
+	overrides: PaymentOverrides,
 ): Promise<Id<"payments">> {
 	return await ctx.db.insert("payments", {
 		orgId,
@@ -65,7 +59,7 @@ async function grantMemberPermissions(
 	permissions: Record<
 		string,
 		{ level: "none" | "view" | "modify" | "delete"; allRecords?: boolean }
-	>
+	>,
 ): Promise<void> {
 	const membership = await ctx.db
 		.query("organizationMemberships")
@@ -241,7 +235,7 @@ describe("businessHealth.get", () => {
 			amount: 2000,
 		});
 		expect(health.needsAttention[0].dueDate).toBeLessThan(
-			health.needsAttention[1].dueDate as number
+			health.needsAttention[1].dueDate as number,
 		);
 	});
 
@@ -294,7 +288,7 @@ describe("businessHealth.get", () => {
 			amount: 500,
 		});
 		expect(health.needsAttention[3].sentAt).toBeLessThan(
-			health.needsAttention[4].sentAt as number
+			health.needsAttention[4].sentAt as number,
 		);
 	});
 
@@ -348,7 +342,7 @@ describe("businessHealth.get", () => {
 			1,
 			3,
 			0,
-			0
+			0,
 		);
 
 		const { clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
@@ -428,16 +422,16 @@ describe("businessHealth.get", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "bh_owner",
 				clerkOrgId: "bh_org",
-			})
+			}),
 		);
 		const member = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: "bh_member" })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: "bh_member" }),
 		);
 		const asAdmin = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const clientId = await asAdmin.mutation(api.clients.create, {
@@ -498,7 +492,7 @@ describe("businessHealth.get", () => {
 		// No quotes:view → no quote pipeline and no quote rows in the list.
 		expect(memberHealth.awaiting).toEqual({ count: 0, total: 0 });
 		expect(
-			memberHealth.needsAttention.some((row) => row.kind === "quote")
+			memberHealth.needsAttention.some((row) => row.kind === "quote"),
 		).toBe(false);
 	});
 
@@ -628,7 +622,7 @@ describe("businessHealth.get payload is stable across read-path changes", () => 
 					status: "paid",
 					paidAt: NOW - 2 * DAY_MS,
 					refundedAmount: 400,
-				}
+				},
 			);
 			const pCancelled = await insertPayment(ctx, org.orgId, cancelled, {
 				paymentAmount: 900,
@@ -702,7 +696,7 @@ describe("businessHealth.get payload is stable across read-path changes", () => 
 		});
 
 		const asUser = t.withIdentity(
-			createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+			createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 		);
 		const health = await asUser.query(api.businessHealth.get, {});
 

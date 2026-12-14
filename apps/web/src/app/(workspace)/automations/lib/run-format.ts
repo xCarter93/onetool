@@ -10,12 +10,7 @@ export type RunStatus =
 	| "cancelled";
 
 type BadgeVariant =
-	| "default"
-	| "secondary"
-	| "destructive"
-	| "success"
-	| "warning"
-	| "outline";
+	"default" | "secondary" | "destructive" | "success" | "warning" | "outline";
 
 export const RUN_STATUS_META: Record<
 	RunStatus,
@@ -100,7 +95,9 @@ export function formatTriggerSource(triggeredBy: string | undefined): string {
 		case "automation":
 			return "Chained";
 		default:
-			return triggeredBy.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
+			return triggeredBy
+				.replace(/_/g, " ")
+				.replace(/^\w/, (c) => c.toUpperCase());
 	}
 }
 
@@ -109,12 +106,12 @@ export function formatTriggerSource(triggeredBy: string | undefined): string {
  * (a run can contain more than one loop). Zeroed out when there's no summary.
  */
 export function summarizeLoopFailures(
-	loopSummary: Doc<"workflowExecutions">["loopSummary"]
+	loopSummary: Doc<"workflowExecutions">["loopSummary"],
 ): { total: number; failed: number } {
 	if (!loopSummary || loopSummary.length === 0) return { total: 0, failed: 0 };
 	return loopSummary.reduce(
 		(acc, s) => ({ total: acc.total + s.total, failed: acc.failed + s.failed }),
-		{ total: 0, failed: 0 }
+		{ total: 0, failed: 0 },
 	);
 }
 

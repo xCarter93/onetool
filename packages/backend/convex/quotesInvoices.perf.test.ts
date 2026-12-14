@@ -1,7 +1,6 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import {
@@ -12,6 +11,7 @@ import {
 	createTestOrg,
 	createTestProject,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Behaviour freeze for the Convex read/write performance batch: sequential
@@ -44,7 +44,7 @@ describe("quotes/invoices performance batch", () => {
 	async function createQuote(
 		asUser: ReturnType<typeof asUserFor>,
 		clientId: Id<"clients">,
-		extra: { projectId?: Id<"projects">; status?: "draft" | "sent" } = {}
+		extra: { projectId?: Id<"projects">; status?: "draft" | "sent" } = {},
 	) {
 		return await asUser.mutation(api.quotes.create, {
 			clientId,
@@ -64,7 +64,7 @@ describe("quotes/invoices performance batch", () => {
 			ctx.db
 				.query("orgCounters")
 				.withIndex("by_org", (q) => q.eq("orgId", orgId))
-				.unique()
+				.unique(),
 		);
 	}
 
@@ -127,7 +127,9 @@ describe("quotes/invoices performance batch", () => {
 
 			const numbers = [];
 			for (let i = 0; i < 4; i++) {
-				numbers.push(await quoteNumberOf(await createQuote(asUser, org.clientId)));
+				numbers.push(
+					await quoteNumberOf(await createQuote(asUser, org.clientId)),
+				);
 			}
 
 			expect(numbers).toEqual(["Q-000002", "Q-000003", "Q-000004", "Q-000005"]);
@@ -148,9 +150,12 @@ describe("quotes/invoices performance batch", () => {
 			const next = await createQuote(asUser, org.clientId);
 			expect(await quoteNumberOf(next)).toBe("Q-000051");
 
-			await asUser.mutation(api.quotes.update, { id: next, quoteNumber: "Q-000075" });
+			await asUser.mutation(api.quotes.update, {
+				id: next,
+				quoteNumber: "Q-000075",
+			});
 			expect(await quoteNumberOf(await createQuote(asUser, org.clientId))).toBe(
-				"Q-000076"
+				"Q-000076",
 			);
 		});
 	});
@@ -158,7 +163,7 @@ describe("quotes/invoices performance batch", () => {
 	describe("invoice numbering", () => {
 		async function approvedQuote(
 			asUser: ReturnType<typeof asUserFor>,
-			clientId: Id<"clients">
+			clientId: Id<"clients">,
 		) {
 			const quoteId = await createQuote(asUser, clientId);
 			await t.run((ctx) => ctx.db.patch(quoteId, { status: "approved" }));
@@ -171,7 +176,7 @@ describe("quotes/invoices performance batch", () => {
 			await t.run((ctx) =>
 				createTestInvoice(ctx, org.orgId, org.clientId, {
 					invoiceNumber: "INV-000007",
-				})
+				}),
 			);
 
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
@@ -189,7 +194,7 @@ describe("quotes/invoices performance batch", () => {
 			await t.run((ctx) =>
 				createTestInvoice(ctx, org.orgId, org.clientId, {
 					invoiceNumber: "INV-1234567",
-				})
+				}),
 			);
 
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
@@ -260,7 +265,7 @@ describe("quotes/invoices performance batch", () => {
 			});
 			// Simulate a stale stored tax figure on the quote.
 			await t.run((ctx) =>
-				ctx.db.patch(quoteId, { status: "approved", taxAmount: 5 })
+				ctx.db.patch(quoteId, { status: "approved", taxAmount: 5 }),
 			);
 
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
@@ -268,7 +273,11 @@ describe("quotes/invoices performance batch", () => {
 			});
 
 			const invoice = await t.run((ctx) => ctx.db.get(invoiceId));
-			expect(invoice).toMatchObject({ subtotal: 200, taxAmount: 20, total: 220 });
+			expect(invoice).toMatchObject({
+				subtotal: 200,
+				taxAmount: 20,
+				total: 220,
+			});
 		});
 	});
 
@@ -281,10 +290,10 @@ describe("quotes/invoices performance batch", () => {
 			const org = await seedOrg();
 			const asUser = asUserFor(org);
 			const otherClientId = await t.run((ctx) =>
-				createTestClient(ctx, org.orgId, { companyName: "Other Co" })
+				createTestClient(ctx, org.orgId, { companyName: "Other Co" }),
 			);
 			const projectId = await t.run((ctx) =>
-				createTestProject(ctx, org.orgId, org.clientId)
+				createTestProject(ctx, org.orgId, org.clientId),
 			);
 
 			const a = await createQuote(asUser, org.clientId, { projectId });
@@ -293,27 +302,27 @@ describe("quotes/invoices performance batch", () => {
 			const d = await createQuote(asUser, org.clientId, { projectId });
 
 			expect(await asUser.query(api.quotes.list, {})).toMatchObject(
-				[d, c, b, a].map((id) => ({ _id: id }))
+				[d, c, b, a].map((id) => ({ _id: id })),
 			);
 			expect(
-				await asUser.query(api.quotes.list, { clientId: org.clientId })
+				await asUser.query(api.quotes.list, { clientId: org.clientId }),
 			).toMatchObject([d, b, a].map((id) => ({ _id: id })));
-			expect(
-				await asUser.query(api.quotes.list, { projectId })
-			).toMatchObject([d, a].map((id) => ({ _id: id })));
-			expect(await asUser.query(api.quotes.list, { status: "sent" })).toMatchObject(
-				[{ _id: b }]
+			expect(await asUser.query(api.quotes.list, { projectId })).toMatchObject(
+				[d, a].map((id) => ({ _id: id })),
 			);
+			expect(
+				await asUser.query(api.quotes.list, { status: "sent" }),
+			).toMatchObject([{ _id: b }]);
 		});
 
 		it("invoices.list stays newest-first and keeps AND semantics across filters", async () => {
 			const org = await seedOrg();
 			const asUser = asUserFor(org);
 			const otherClientId = await t.run((ctx) =>
-				createTestClient(ctx, org.orgId, { companyName: "Other Co" })
+				createTestClient(ctx, org.orgId, { companyName: "Other Co" }),
 			);
 			const projectId = await t.run((ctx) =>
-				createTestProject(ctx, org.orgId, org.clientId)
+				createTestProject(ctx, org.orgId, org.clientId),
 			);
 
 			const seeded = await t.run(async (ctx) => {
@@ -332,13 +341,13 @@ describe("quotes/invoices performance batch", () => {
 			});
 
 			expect(await asUser.query(api.invoices.list, {})).toMatchObject(
-				[seeded.c, seeded.b, seeded.a].map((id) => ({ _id: id }))
+				[seeded.c, seeded.b, seeded.a].map((id) => ({ _id: id })),
 			);
 			expect(
-				await asUser.query(api.invoices.list, { clientId: org.clientId })
+				await asUser.query(api.invoices.list, { clientId: org.clientId }),
 			).toMatchObject([seeded.c, seeded.a].map((id) => ({ _id: id })));
 			expect(
-				await asUser.query(api.invoices.list, { projectId })
+				await asUser.query(api.invoices.list, { projectId }),
 			).toMatchObject([seeded.c, seeded.a].map((id) => ({ _id: id })));
 			// status AND clientId both narrow — quotes.list drops status here,
 			// invoices.list must not.
@@ -346,10 +355,10 @@ describe("quotes/invoices performance batch", () => {
 				await asUser.query(api.invoices.list, {
 					status: "sent",
 					clientId: org.clientId,
-				})
+				}),
 			).toMatchObject([{ _id: seeded.a }]);
 			expect(
-				await asUser.query(api.invoices.list, { status: "sent", projectId })
+				await asUser.query(api.invoices.list, { status: "sent", projectId }),
 			).toMatchObject([{ _id: seeded.a }]);
 		});
 
@@ -357,18 +366,18 @@ describe("quotes/invoices performance batch", () => {
 			const org = await seedOrg({ clerkUserId: "u_a", clerkOrgId: "org_a" });
 			const other = await seedOrg({ clerkUserId: "u_b", clerkOrgId: "org_b" });
 			const foreignProjectId = await t.run((ctx) =>
-				createTestProject(ctx, other.orgId, other.clientId)
+				createTestProject(ctx, other.orgId, other.clientId),
 			);
 			await t.run((ctx) =>
 				createTestInvoice(ctx, other.orgId, other.clientId, {
 					projectId: foreignProjectId,
-				})
+				}),
 			);
 
 			expect(
 				await asUserFor(org).query(api.invoices.list, {
 					projectId: foreignProjectId,
-				})
+				}),
 			).toEqual([]);
 		});
 	});
@@ -383,11 +392,16 @@ describe("quotes/invoices performance batch", () => {
 		it("reports the remaining balance net of a partial payment", async () => {
 			const org = await seedOrg();
 			const invoiceId = await t.run(async (ctx) => {
-				const invoiceId = await createTestInvoice(ctx, org.orgId, org.clientId, {
-					status: "sent",
-					total: 1000,
-					dueDate: Date.now() - 7 * DAY_MS,
-				});
+				const invoiceId = await createTestInvoice(
+					ctx,
+					org.orgId,
+					org.clientId,
+					{
+						status: "sent",
+						total: 1000,
+						dueDate: Date.now() - 7 * DAY_MS,
+					},
+				);
 				await ctx.db.insert("payments", {
 					orgId: org.orgId,
 					invoiceId,
@@ -423,7 +437,7 @@ describe("quotes/invoices performance batch", () => {
 					status: "overdue",
 					total: 250,
 					dueDate: Date.now() - DAY_MS,
-				})
+				}),
 			);
 
 			const overdue = await asUserFor(org).query(api.invoices.getOverdue, {});
@@ -437,12 +451,12 @@ describe("quotes/invoices performance batch", () => {
 				createTestInvoice(ctx, org.orgId, org.clientId, {
 					status: "sent",
 					dueDate: Date.now() - DAY_MS,
-				})
+				}),
 			);
 			const asUser = asUserFor(org);
 
 			expect(await asUser.query(api.invoices.getOverdue, {})).toEqual(
-				await asUser.query(api.invoices.getOverdue, { now: Date.now() })
+				await asUser.query(api.invoices.getOverdue, { now: Date.now() }),
 			);
 		});
 	});
@@ -468,7 +482,7 @@ describe("quotes/invoices performance batch", () => {
 					total: 100,
 				});
 				const storageId = await ctx.storage.store(
-					new Blob(["pdf"], { type: "application/pdf" })
+					new Blob(["pdf"], { type: "application/pdf" }),
 				);
 				await ctx.db.insert("documents", {
 					orgId: org.orgId,
@@ -515,17 +529,17 @@ describe("quotes/invoices performance batch", () => {
 				clerkOrgId: "scope_org",
 			});
 			const member = await t.run((ctx) =>
-				addMemberToOrg(ctx, org.orgId, { clerkUserId: "scope_member" })
+				addMemberToOrg(ctx, org.orgId, { clerkUserId: "scope_member" }),
 			);
 			const otherClientId = await t.run((ctx) =>
-				createTestClient(ctx, org.orgId, { companyName: "Unassigned Co" })
+				createTestClient(ctx, org.orgId, { companyName: "Unassigned Co" }),
 			);
 
 			const { assignedProjectId } = await t.run(async (ctx: MutationCtx) => {
 				const assignedProjectId = await createTestProject(
 					ctx,
 					org.orgId,
-					org.clientId
+					org.clientId,
 				);
 				await ctx.db.patch(assignedProjectId, {
 					assignedUserIds: [member.userId],
@@ -535,7 +549,7 @@ describe("quotes/invoices performance batch", () => {
 				const membership = await ctx.db
 					.query("organizationMemberships")
 					.withIndex("by_org_user", (q) =>
-						q.eq("orgId", org.orgId).eq("userId", member.userId)
+						q.eq("orgId", org.orgId).eq("userId", member.userId),
 					)
 					.unique();
 				await ctx.db.patch(membership!._id, {
@@ -549,7 +563,7 @@ describe("quotes/invoices performance batch", () => {
 
 			const asAdmin = asUserFor(org);
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 			return { org, otherClientId, assignedProjectId, asAdmin, asMember };
 		}
@@ -571,7 +585,7 @@ describe("quotes/invoices performance batch", () => {
 					unit: "each",
 					rate: 10,
 					sortOrder: 0,
-				})
+				}),
 			).resolves.toBeDefined();
 
 			await expect(
@@ -582,7 +596,7 @@ describe("quotes/invoices performance batch", () => {
 					unit: "each",
 					rate: 10,
 					sortOrder: 0,
-				})
+				}),
 			).rejects.toThrow();
 		});
 
@@ -590,14 +604,12 @@ describe("quotes/invoices performance batch", () => {
 			const { org, otherClientId, assignedProjectId, asMember } =
 				await seedScopedMember();
 
-			const { inScope, outOfScope } = await t.run(
-				async (ctx: MutationCtx) => ({
-					inScope: await createTestInvoice(ctx, org.orgId, org.clientId, {
-						projectId: assignedProjectId,
-					}),
-					outOfScope: await createTestInvoice(ctx, org.orgId, otherClientId),
-				})
-			);
+			const { inScope, outOfScope } = await t.run(async (ctx: MutationCtx) => ({
+				inScope: await createTestInvoice(ctx, org.orgId, org.clientId, {
+					projectId: assignedProjectId,
+				}),
+				outOfScope: await createTestInvoice(ctx, org.orgId, otherClientId),
+			}));
 
 			await expect(
 				asMember.mutation(api.invoiceLineItems.create, {
@@ -606,7 +618,7 @@ describe("quotes/invoices performance batch", () => {
 					quantity: 1,
 					unitPrice: 10,
 					sortOrder: 0,
-				})
+				}),
 			).resolves.toBeDefined();
 
 			await expect(
@@ -616,7 +628,7 @@ describe("quotes/invoices performance batch", () => {
 					quantity: 1,
 					unitPrice: 10,
 					sortOrder: 0,
-				})
+				}),
 			).rejects.toThrow();
 		});
 	});

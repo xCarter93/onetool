@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	computeLiveTraversalStatuses,
 	computeNodeResults,
 	computeNodeStatuses,
 	nodeResultFacts,
-	runEdgeClass,
 	RUN_STATUS_META,
+	runEdgeClass,
 	runStatusRingClass,
 } from "./run-status";
 
@@ -30,7 +30,9 @@ describe("computeNodeStatuses", () => {
 		const statuses = computeNodeStatuses({
 			status: "completed_with_errors",
 			nodesExecuted: [{ nodeId: "L", result: "success" }],
-			loopSummary: [{ nodeId: "L", total: 3, succeeded: 2, failed: 1, skipped: 0 }],
+			loopSummary: [
+				{ nodeId: "L", total: 3, succeeded: 2, failed: 1, skipped: 0 },
+			],
 		});
 		expect(statuses.L).toBe("failed");
 	});
@@ -110,8 +112,18 @@ describe("computeLiveTraversalStatuses", () => {
 		const statuses = computeLiveTraversalStatuses({
 			status: "running",
 			nodesExecuted: [
-				{ nodeId: "yes-head", result: "success", loopNodeId: "loop", loopIndex: 0 },
-				{ nodeId: "no-head", result: "success", loopNodeId: "loop", loopIndex: 1 },
+				{
+					nodeId: "yes-head",
+					result: "success",
+					loopNodeId: "loop",
+					loopIndex: 0,
+				},
+				{
+					nodeId: "no-head",
+					result: "success",
+					loopNodeId: "loop",
+					loopIndex: 1,
+				},
 			],
 		});
 		expect(statuses["yes-head"]).toBeUndefined();
@@ -135,8 +147,18 @@ describe("computeLiveTraversalStatuses", () => {
 		const statuses = computeLiveTraversalStatuses({
 			status: "running",
 			nodesExecuted: [
-				{ nodeId: "a-body", result: "success", loopNodeId: "loop-a", loopIndex: 2 },
-				{ nodeId: "b-body", result: "success", loopNodeId: "loop-b", loopIndex: 0 },
+				{
+					nodeId: "a-body",
+					result: "success",
+					loopNodeId: "loop-a",
+					loopIndex: 2,
+				},
+				{
+					nodeId: "b-body",
+					result: "success",
+					loopNodeId: "loop-b",
+					loopIndex: 0,
+				},
 			],
 		});
 		expect(statuses["a-body"]).toBe("success");
@@ -148,8 +170,18 @@ describe("computeLiveTraversalStatuses", () => {
 			status: "running",
 			currentNodeId: "next",
 			nodesExecuted: [
-				{ nodeId: "stale", result: "success", loopNodeId: "loop", loopIndex: 0 },
-				{ nodeId: "fresh", result: "success", loopNodeId: "loop", loopIndex: 1 },
+				{
+					nodeId: "stale",
+					result: "success",
+					loopNodeId: "loop",
+					loopIndex: 0,
+				},
+				{
+					nodeId: "fresh",
+					result: "success",
+					loopNodeId: "loop",
+					loopIndex: 1,
+				},
 			],
 		});
 		expect(statuses.next).toBe("running");
@@ -198,11 +230,21 @@ describe("computeNodeResults", () => {
 		const results = computeNodeResults({
 			status: "failed",
 			nodesExecuted: [
-				{ nodeId: "a", result: "success", startedAt: 1000, completedAt: 2200, recordsProcessed: 12 },
+				{
+					nodeId: "a",
+					result: "success",
+					startedAt: 1000,
+					completedAt: 2200,
+					recordsProcessed: 12,
+				},
 				{ nodeId: "b", result: "failed", error: "Record not found" },
 			],
 		});
-		expect(results.a).toEqual({ status: "success", durationMs: 1200, recordsProcessed: 12 });
+		expect(results.a).toEqual({
+			status: "success",
+			durationMs: 1200,
+			recordsProcessed: 12,
+		});
 		expect(results.b).toEqual({ status: "failed", error: "Record not found" });
 	});
 
@@ -210,9 +252,28 @@ describe("computeNodeResults", () => {
 		const results = computeNodeResults({
 			status: "completed_with_errors",
 			nodesExecuted: [
-				{ nodeId: "body", result: "success", loopNodeId: "L", loopIndex: 0, startedAt: 0, completedAt: 5 },
-				{ nodeId: "body", result: "failed", error: "first", loopNodeId: "L", loopIndex: 1 },
-				{ nodeId: "body", result: "failed", error: "second", loopNodeId: "L", loopIndex: 2 },
+				{
+					nodeId: "body",
+					result: "success",
+					loopNodeId: "L",
+					loopIndex: 0,
+					startedAt: 0,
+					completedAt: 5,
+				},
+				{
+					nodeId: "body",
+					result: "failed",
+					error: "first",
+					loopNodeId: "L",
+					loopIndex: 1,
+				},
+				{
+					nodeId: "body",
+					result: "failed",
+					error: "second",
+					loopNodeId: "L",
+					loopIndex: 2,
+				},
 			],
 		});
 		expect(results.body).toEqual({ status: "failed", error: "first" });
@@ -222,9 +283,16 @@ describe("computeNodeResults", () => {
 		const results = computeNodeResults({
 			status: "completed_with_errors",
 			nodesExecuted: [{ nodeId: "L", result: "success" }],
-			loopSummary: [{ nodeId: "L", total: 14, succeeded: 12, failed: 2, skipped: 0 }],
+			loopSummary: [
+				{ nodeId: "L", total: 14, succeeded: 12, failed: 2, skipped: 0 },
+			],
 		});
-		expect(results.L.loop).toEqual({ total: 14, succeeded: 12, failed: 2, skipped: 0 });
+		expect(results.L.loop).toEqual({
+			total: 14,
+			succeeded: 12,
+			failed: 2,
+			skipped: 0,
+		});
 		expect(nodeResultFacts(results.L)).toEqual(["12 of 14 items", "2 failed"]);
 	});
 
@@ -239,10 +307,13 @@ describe("computeNodeResults", () => {
 
 describe("nodeResultFacts", () => {
 	it("formats duration and record count", () => {
-		expect(nodeResultFacts({ status: "success", durationMs: 1200, recordsProcessed: 1 })).toEqual([
-			"1.2s",
-			"1 record",
-		]);
+		expect(
+			nodeResultFacts({
+				status: "success",
+				durationMs: 1200,
+				recordsProcessed: 1,
+			}),
+		).toEqual(["1.2s", "1 record"]);
 	});
 
 	it("is empty when nothing was measured", () => {

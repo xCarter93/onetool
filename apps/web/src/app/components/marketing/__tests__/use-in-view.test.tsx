@@ -10,17 +10,31 @@ let disconnected: boolean;
 
 beforeEach(() => {
 	disconnected = false;
-	vi.stubGlobal("IntersectionObserver", class {
-		constructor(callback: IntersectionObserverCallback, init?: IntersectionObserverInit) {
-			options = init;
-			intersect = (visible, ratio = visible ? 1 : 0) =>
-				callback([{ isIntersecting: visible, intersectionRatio: ratio } as IntersectionObserverEntry], this as never);
-		}
-		observe() {}
-		disconnect() {
-			disconnected = true;
-		}
-	});
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			constructor(
+				callback: IntersectionObserverCallback,
+				init?: IntersectionObserverInit,
+			) {
+				options = init;
+				intersect = (visible, ratio = visible ? 1 : 0) =>
+					callback(
+						[
+							{
+								isIntersecting: visible,
+								intersectionRatio: ratio,
+							} as IntersectionObserverEntry,
+						],
+						this as never,
+					);
+			}
+			observe() {}
+			disconnect() {
+				disconnected = true;
+			}
+		},
+	);
 });
 
 afterEach(() => {

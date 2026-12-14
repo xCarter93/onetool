@@ -8,17 +8,20 @@
 //  3. Typed mode requires name.trim().length >= 2
 //  4. Disabled prop propagates through SignatureCard to its pads
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
 	cleanup();
 });
 
-import {
-	SignatureCard,
-	type SignaturePayload,
-} from "../signature-card";
+import { SignatureCard, type SignaturePayload } from "../signature-card";
 
 // Mock the typed renderer so tests never touch document.fonts.
 vi.mock("@/lib/portal/quotes/render-typed-signature", () => ({
@@ -45,24 +48,16 @@ describe("SignatureCard", () => {
 
 	it("renders Type tab by default with Caveat live preview", () => {
 		const onChange = vi.fn();
-		render(
-			<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} />,
-		);
+		render(<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} />);
 		// Type tab is active by default — input renders.
-		expect(
-			screen.getByPlaceholderText("Your full legal name"),
-		).toBeTruthy();
+		expect(screen.getByPlaceholderText("Your full legal name")).toBeTruthy();
 		// Caveat preview renders its placeholder copy.
-		expect(
-			screen.getByText("Your signature will appear here"),
-		).toBeTruthy();
+		expect(screen.getByText("Your signature will appear here")).toBeTruthy();
 	});
 
 	it("toggle to Draw mode emits non-usable drawn payload", () => {
 		const onChange = vi.fn();
-		render(
-			<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} />,
-		);
+		render(<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} />);
 		// There may be both a tab and a tabpanel matching /Draw/i; filter to tab.
 		const drawTab = screen
 			.getAllByRole("tab")
@@ -80,9 +75,7 @@ describe("SignatureCard", () => {
 
 	it("typed mode does not emit a usable payload for name.trim().length < 2", async () => {
 		const onChange = vi.fn();
-		render(
-			<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} />,
-		);
+		render(<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} />);
 		const input = screen.getByPlaceholderText(
 			"Your full legal name",
 		) as HTMLInputElement;
@@ -99,11 +92,7 @@ describe("SignatureCard", () => {
 	it("disabled prop disables the typed input and Draw tab", () => {
 		const onChange = vi.fn();
 		render(
-			<SignatureCard
-				value={NON_USABLE_TYPED}
-				onChange={onChange}
-				disabled
-			/>,
+			<SignatureCard value={NON_USABLE_TYPED} onChange={onChange} disabled />,
 		);
 		const input = screen.getByPlaceholderText(
 			"Your full legal name",

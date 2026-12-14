@@ -1,5 +1,5 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
 import { setupConvexTest } from "../test.setup";
 
@@ -63,7 +63,7 @@ describe("Auth Helpers", () => {
 
 					const { getCurrentUserOrgId } = await import("../lib/auth");
 					return await getCurrentUserOrgId(ctx);
-				})
+				}),
 			).rejects.toThrowError("User not authenticated");
 		});
 
@@ -103,7 +103,7 @@ describe("Auth Helpers", () => {
 
 					const { getCurrentUserOrgId } = await import("../lib/auth");
 					return await getCurrentUserOrgId(ctx);
-				})
+				}),
 			).rejects.toThrowError("No active organization found in user session");
 		});
 
@@ -253,7 +253,7 @@ describe("Auth Helpers", () => {
 
 					const { getCurrentUserOrThrow } = await import("../lib/auth");
 					return await getCurrentUserOrThrow(ctx);
-				})
+				}),
 			).rejects.toThrowError("User not authenticated");
 		});
 	});
@@ -343,7 +343,7 @@ describe("Auth Helpers", () => {
 
 					const { validateOrgAccess } = await import("../lib/auth");
 					return await validateOrgAccess(ctx, orgId2);
-				})
+				}),
 			).rejects.toThrowError("User does not have access to this organization");
 		});
 	});

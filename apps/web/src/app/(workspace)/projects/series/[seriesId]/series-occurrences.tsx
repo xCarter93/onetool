@@ -1,17 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
-import { CalendarDays, RotateCcw } from "lucide-react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { ColumnDef } from "@tanstack/react-table";
 import { useTable } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { useMutation, useQuery } from "convex/react";
+import { CalendarDays, RotateCcw } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
 import { StatusBadge, type StatusRole } from "@/components/domain/status-badge";
+import {
+	DataGrid,
+	DataGridContainer,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import {
 	Frame,
 	FrameDescription,
@@ -19,23 +24,18 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import {
-	DataGrid,
-	DataGridContainer,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-	formatVisitDate,
-	stateLabel,
-} from "../../components/recurrence/labels";
 import {
 	AssigneeStack,
 	type OrgUser,
 } from "../../../home/components/calendar/assignee-stack";
+import {
+	formatVisitDate,
+	stateLabel,
+} from "../../components/recurrence/labels";
 
 // Same vocabulary as the visit page's billing panel; unknown states render no badge.
 const BILLING_STATE: Record<string, { label: string; role: StatusRole }> = {

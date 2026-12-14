@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import DOMPurify from "dompurify";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,7 @@ export const EMAIL_HTML_CLASSES = cn(
 	"[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5",
 	"[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5",
 	"[&_li]:my-0.5",
-	"[&_blockquote]:my-2 [&_blockquote]:border-l [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground"
+	"[&_blockquote]:my-2 [&_blockquote]:border-l [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-muted-foreground",
 );
 
 /**
@@ -114,7 +114,7 @@ export function EmailMessageBody({
 			isOutbound && message.htmlBody
 				? sanitizeComposerHtml(message.htmlBody)
 				: null,
-		[isOutbound, message.htmlBody]
+		[isOutbound, message.htmlBody],
 	);
 
 	// Inbound original: sanitize lazily, only once the user asks for it.
@@ -123,7 +123,7 @@ export function EmailMessageBody({
 			!isOutbound && hasHtml && showOriginal && message.htmlBody
 				? sanitizeInboundHtml(message.htmlBody)
 				: null,
-		[isOutbound, hasHtml, showOriginal, message.htmlBody]
+		[isOutbound, hasHtml, showOriginal, message.htmlBody],
 	);
 
 	if (outboundHtml) {

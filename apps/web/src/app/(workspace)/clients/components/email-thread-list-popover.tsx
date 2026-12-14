@@ -1,18 +1,18 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { EmailThreadSummary } from "@onetool/backend/convex/emailMessages";
+import { useQuery } from "convex/react";
+import { formatDistanceToNow } from "date-fns";
+import { Loader2, Mail, MailOpen } from "lucide-react";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { Mail, MailOpen, Loader2 } from "lucide-react";
-import { EmptyState } from "@/components/domain/empty-state";
-import { formatDistanceToNow } from "date-fns";
 import { cn } from "@/lib/utils";
 import { EmailThreadSheet } from "./email-thread-sheet";
 
@@ -32,9 +32,9 @@ export function EmailThreadListPopover({
 	>();
 
 	// Fetch all email threads for this client
-	const threads = useQuery(api.emailMessages.listThreadsByClient, { clientId }) as
-		| EmailThreadSummary[]
-		| undefined;
+	const threads = useQuery(api.emailMessages.listThreadsByClient, {
+		clientId,
+	}) as EmailThreadSummary[] | undefined;
 
 	const handleThreadClick = (threadDocId: Id<"emailThreads">) => {
 		setSelectedThreadDocId(threadDocId);
@@ -93,7 +93,7 @@ export function EmailThreadListPopover({
 														"mt-0.5",
 														thread.hasUnread
 															? "text-primary"
-															: "text-muted-foreground"
+															: "text-muted-foreground",
 													)}
 												>
 													{thread.hasUnread ? (
@@ -111,7 +111,7 @@ export function EmailThreadListPopover({
 																"text-sm truncate",
 																thread.hasUnread
 																	? "font-semibold"
-																	: "font-medium"
+																	: "font-medium",
 															)}
 														>
 															{thread.subject}
@@ -121,7 +121,7 @@ export function EmailThreadListPopover({
 																new Date(thread.latestMessageAt),
 																{
 																	addSuffix: true,
-																}
+																},
 															)}
 														</span>
 													</div>

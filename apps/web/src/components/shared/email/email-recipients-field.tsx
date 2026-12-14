@@ -1,8 +1,6 @@
 "use client";
 
 import { useId, useMemo, useState } from "react";
-
-import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
 	Combobox,
@@ -15,6 +13,7 @@ import {
 	ComboboxList,
 	useComboboxAnchor,
 } from "@/components/ui/combobox";
+import { cn } from "@/lib/utils";
 
 export interface RecipientsValue {
 	to: string[];
@@ -68,15 +67,14 @@ export function EmailRecipientsField({
 	className,
 }: EmailRecipientsFieldProps) {
 	const [expanded, setExpanded] = useState(false);
-	const showExtraRows =
-		expanded || value.cc.length > 0 || value.bcc.length > 0;
+	const showExtraRows = expanded || value.cc.length > 0 || value.bcc.length > 0;
 
 	return (
 		<div
 			className={cn(
 				"divide-y divide-border rounded-lg border border-border bg-background",
 				disabled && "opacity-70",
-				className
+				className,
 			)}
 		>
 			<RecipientRow
@@ -156,7 +154,7 @@ function RecipientRow({
 
 	const taken = useMemo(
 		() => new Set(values.map((email) => email.toLowerCase())),
-		[values]
+		[values],
 	);
 
 	const matches = useMemo(() => {
@@ -182,7 +180,7 @@ function RecipientRow({
 	// same path through Base UI's selection handling.
 	const options = useMemo(
 		() => [...matches.map((m) => m.email), ...(canCreate ? [typed] : [])],
-		[matches, canCreate, typed]
+		[matches, canCreate, typed],
 	);
 
 	const labelFor = (email: string) =>
@@ -238,7 +236,7 @@ function RecipientRow({
 				<ComboboxList>
 					{options.map((email) => {
 						const suggestion = suggestions.find(
-							(s) => s.email.toLowerCase() === email.toLowerCase()
+							(s) => s.email.toLowerCase() === email.toLowerCase(),
 						);
 						return (
 							<ComboboxItem key={email} value={email}>

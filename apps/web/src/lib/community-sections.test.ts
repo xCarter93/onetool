@@ -78,15 +78,16 @@ describe("resolveSectionLayout", () => {
 
 describe("sectionLayoutMap", () => {
 	it("answers for every section, configured or not", () => {
-		expect(sectionLayoutMap([{ id: "gallery", visible: true, layout: "grid" }]))
-			.toEqual({
-				bio: undefined,
-				services: undefined,
-				pricing: "tiers",
-				gallery: "grid",
-				faq: undefined,
-				team: undefined,
-			});
+		expect(
+			sectionLayoutMap([{ id: "gallery", visible: true, layout: "grid" }]),
+		).toEqual({
+			bio: undefined,
+			services: undefined,
+			pricing: "tiers",
+			gallery: "grid",
+			faq: undefined,
+			team: undefined,
+		});
 	});
 });
 

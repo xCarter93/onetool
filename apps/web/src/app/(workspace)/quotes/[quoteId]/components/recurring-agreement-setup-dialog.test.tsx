@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import * as React from "react";
+
 import {
 	cleanup,
 	fireEvent,
@@ -7,9 +7,10 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import * as React from "react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const prepare = vi.fn(async (_args?: unknown) => null);
 
@@ -192,7 +193,8 @@ describe("recurring agreement setup", () => {
 		prepare.mockRejectedValueOnce(
 			new ConvexError({
 				code: "PENDING_REVISION_REPLACE",
-				message: "This series already has an agreement PDF that has not been sent.",
+				message:
+					"This series already has an agreement PDF that has not been sent.",
 			}),
 		);
 		render(<Setup />);

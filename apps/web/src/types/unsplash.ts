@@ -67,4 +67,3 @@ export interface UnsplashResponse {
 	fetchedAt: string;
 	isFallback?: boolean;
 }
-

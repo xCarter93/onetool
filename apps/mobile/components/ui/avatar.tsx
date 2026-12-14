@@ -1,6 +1,6 @@
+import { Image } from "expo-image";
 import React, { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
 import { fontFamily, useTokens } from "@/lib/theme";
 
 interface AvatarProps {

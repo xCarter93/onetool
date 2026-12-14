@@ -1,19 +1,20 @@
+import { ChevronRight, icons } from "lucide-react-native";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronRight, icons } from "lucide-react-native";
-import { fontFamily, radii, recordTint, spacing, useTokens } from "@/lib/theme";
 import { Badge } from "@/components/ui";
-import { formatRelativeTime } from "@/lib/notification-utils";
 import {
-	compactRelativeTime,
 	type ActivityDisplay,
 	type ActivityIconKey,
+	compactRelativeTime,
 } from "@/lib/activity-feed";
+import { formatRelativeTime } from "@/lib/notification-utils";
+import { fontFamily, radii, recordTint, spacing, useTokens } from "@/lib/theme";
 
 // Aliased so the lookup is a plain value (import/namespace can't validate a
 // computed key on an imported namespace). The annotation is also the compile-time
 // proof that every ActivityIconKey really exists in lucide.
-const ICONS: Record<ActivityIconKey, (typeof icons)[keyof typeof icons]> = icons;
+const ICONS: Record<ActivityIconKey, (typeof icons)[keyof typeof icons]> =
+	icons;
 
 /**
  * One business event, rendered as a Panel row: type tile, description and
@@ -75,7 +76,9 @@ export function ActivityRow({
 				</View>
 			</View>
 			<Text style={[styles.stamp, { color: t.sub }]}>{stamp}</Text>
-			{onPress ? <ChevronRight size={16} color={t.input} strokeWidth={2} /> : null}
+			{onPress ? (
+				<ChevronRight size={16} color={t.input} strokeWidth={2} />
+			) : null}
 		</Pressable>
 	);
 }

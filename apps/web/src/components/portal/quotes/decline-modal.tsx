@@ -7,8 +7,8 @@
  * legitimate). Submission state managed by parent via onConfirm Promise.
  */
 
-import { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 const REASON_CHIPS = [
 	"Too expensive",
@@ -18,8 +18,7 @@ const REASON_CHIPS = [
 ] as const;
 
 export type DeclineModalConfirmResult =
-	| { ok: true }
-	| { ok: false; error: { code: string; message: string } };
+	{ ok: true } | { ok: false; error: { code: string; message: string } };
 
 export interface DeclineModalProps {
 	open: boolean;
@@ -94,9 +93,7 @@ export function DeclineModal({
 			} else {
 				// Plan 14-07 / UAT Gap 3: keep the dialog open and surface the
 				// failure inline so the user can retry or read the error.
-				setSubmitError(
-					result.error.message || "Failed to decline. Try again.",
-				);
+				setSubmitError(result.error.message || "Failed to decline. Try again.");
 			}
 		} catch (err) {
 			// Defensive: a future caller might still throw; never silently close.

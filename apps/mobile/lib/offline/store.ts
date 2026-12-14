@@ -1,18 +1,28 @@
-import { useSyncExternalStore } from "react";
 import * as Crypto from "expo-crypto";
-import { COMMANDS, FILE_ARGS_KEY, type OperationArgs, type OperationName } from "./commands";
-import { deleteDurable, type DurableFile } from "./files";
+import { useSyncExternalStore } from "react";
+import {
+	COMMANDS,
+	FILE_ARGS_KEY,
+	type OperationArgs,
+	type OperationName,
+} from "./commands";
 import {
 	deletePartitionOutbox,
 	insertOp,
 	loadOps,
+	type OpDisplay,
 	pruneOps,
 	purgePartitionCache,
-	saveOp,
-	type OpDisplay,
 	type StoredOp,
+	saveOp,
 } from "./db";
-import { canEnqueue, DEFAULT_LIMITS, isOpen, recoverAfterRestart } from "./queue";
+import { type DurableFile, deleteDurable } from "./files";
+import {
+	canEnqueue,
+	DEFAULT_LIMITS,
+	isOpen,
+	recoverAfterRestart,
+} from "./queue";
 
 type Snapshot = { partition: string | null; ops: StoredOp[] };
 
@@ -39,7 +49,9 @@ export function useOutbox(): Snapshot {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export async function activatePartition(partition: string | null): Promise<void> {
+export async function activatePartition(
+	partition: string | null,
+): Promise<void> {
 	if (partition === snapshot.partition) return;
 	if (!partition) {
 		publish({ partition: null, ops: [] });
@@ -49,13 +61,15 @@ export async function activatePartition(partition: string | null): Promise<void>
 	const recovered = recoverAfterRestart(loaded) as StoredOp[];
 	publish({ partition, ops: recovered });
 	for (const op of recovered) {
-		if (op.status !== loaded.find((o) => o.id === op.id)?.status) await saveOp(op);
+		if (op.status !== loaded.find((o) => o.id === op.id)?.status)
+			await saveOp(op);
 	}
 	const now = Date.now();
 	const removed = await pruneOps(partition, now - DAY_MS, now - 30 * DAY_MS);
 	if (removed.length > 0) {
 		await deleteDurable(removed);
-		if (snapshot.partition === partition) publish({ partition, ops: loadOps(partition) });
+		if (snapshot.partition === partition)
+			publish({ partition, ops: loadOps(partition) });
 	}
 }
 
@@ -64,15 +78,19 @@ export async function replaceOp(op: StoredOp): Promise<void> {
 	if (snapshot.partition !== op.partition) return;
 	publish({
 		partition: snapshot.partition,
-		ops: snapshot.ops.map((existing) => (existing.id === op.id ? op : existing)),
+		ops: snapshot.ops.map((existing) =>
+			existing.id === op.id ? op : existing,
+		),
 	});
 }
 
-type FileArgKeys<Name extends OperationName> = Name extends "quotes.approveInPerson"
-	? "signatureStorageId"
-	: never;
+type FileArgKeys<Name extends OperationName> =
+	Name extends "quotes.approveInPerson" ? "signatureStorageId" : never;
 
-export type EnqueueArgs<Name extends OperationName> = Omit<OperationArgs<Name>, FileArgKeys<Name>>;
+export type EnqueueArgs<Name extends OperationName> = Omit<
+	OperationArgs<Name>,
+	FileArgKeys<Name>
+>;
 
 export type EnqueueOptions = {
 	display: OpDisplay;
@@ -98,9 +116,16 @@ export async function enqueue<Name extends OperationName>(
 
 	const storedArgs =
 		files.length > 0
-			? { ...args, [FILE_ARGS_KEY]: Object.fromEntries(files.map((f) => [f.argName, f.file.id])) }
+			? {
+					...args,
+					[FILE_ARGS_KEY]: Object.fromEntries(
+						files.map((f) => [f.argName, f.file.id]),
+					),
+				}
 			: args;
-	const chainKey = (COMMANDS[name].chainKey as (a: EnqueueArgs<Name>) => string)(args);
+	const chainKey = (
+		COMMANDS[name].chainKey as (a: EnqueueArgs<Name>) => string
+	)(args);
 	const op = await insertOp(
 		{
 			partition,
@@ -124,7 +149,8 @@ export async function enqueue<Name extends OperationName>(
 			bytes: f.file.bytes,
 		})),
 	);
-	if (snapshot.partition === partition) publish({ partition, ops: [...snapshot.ops, op] });
+	if (snapshot.partition === partition)
+		publish({ partition, ops: [...snapshot.ops, op] });
 	return { ok: true, op };
 }
 
@@ -133,7 +159,10 @@ export function openOps(): StoredOp[] {
 }
 
 /** Drops the partition's cached reads; open work stays unless `discardOutbox`. */
-export async function clearPartition(partition: string, discardOutbox: boolean): Promise<void> {
+export async function clearPartition(
+	partition: string,
+	discardOutbox: boolean,
+): Promise<void> {
 	await purgePartitionCache(partition);
 	if (discardOutbox) {
 		await deleteDurable(await deletePartitionOutbox(partition));

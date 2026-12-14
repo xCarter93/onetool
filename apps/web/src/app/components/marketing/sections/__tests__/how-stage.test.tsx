@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { act, cleanup, render } from "@testing-library/react";
-import { StrictMode, type CSSProperties } from "react";
+import { type CSSProperties, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setMotionPaused } from "../../motion-pause";
 import { HowStage } from "../how-stage";
 
-let observers: { callback: IntersectionObserverCallback; targets: Set<Element> }[];
+let observers: {
+	callback: IntersectionObserverCallback;
+	targets: Set<Element>;
+}[];
 let top: number;
 let reducedMotion: boolean;
 let mediaListeners: Set<() => void>;
@@ -18,7 +21,10 @@ const setReducedMotion = (matches: boolean) => {
 const intersect = (target: Element) => {
 	for (const observer of observers) {
 		if (observer.targets.has(target)) {
-			observer.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], observer as never);
+			observer.callback(
+				[{ isIntersecting: true, target } as IntersectionObserverEntry],
+				observer as never,
+			);
 		}
 	}
 };
@@ -30,27 +36,39 @@ beforeEach(() => {
 	top = 2000;
 	reducedMotion = false;
 	mediaListeners = new Set();
-	vi.stubGlobal("matchMedia", vi.fn(() => ({
-		get matches() { return reducedMotion; },
-		addEventListener: (_type: string, listener: () => void) => mediaListeners.add(listener),
-		removeEventListener: (_type: string, listener: () => void) => mediaListeners.delete(listener),
-	})));
-	vi.stubGlobal("IntersectionObserver", class {
-		targets = new Set<Element>();
-		constructor(public callback: IntersectionObserverCallback) {
-			observers.push(this);
-		}
-		observe(target: Element) {
-			this.targets.add(target);
-		}
-		unobserve(target: Element) {
-			this.targets.delete(target);
-		}
-		disconnect() {
-			this.targets.clear();
-		}
-	});
-	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top }) as DOMRect);
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn(() => ({
+			get matches() {
+				return reducedMotion;
+			},
+			addEventListener: (_type: string, listener: () => void) =>
+				mediaListeners.add(listener),
+			removeEventListener: (_type: string, listener: () => void) =>
+				mediaListeners.delete(listener),
+		})),
+	);
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			targets = new Set<Element>();
+			constructor(public callback: IntersectionObserverCallback) {
+				observers.push(this);
+			}
+			observe(target: Element) {
+				this.targets.add(target);
+			}
+			unobserve(target: Element) {
+				this.targets.delete(target);
+			}
+			disconnect() {
+				this.targets.clear();
+			}
+		},
+	);
+	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+		() => ({ top }) as DOMRect,
+	);
 });
 
 afterEach(() => {
@@ -65,8 +83,12 @@ function renderStage() {
 	const { container } = render(
 		<HowStage>
 			<nav>
-				<a href="#win" data-how-link="0" aria-current="true">Win</a>
-				<a href="#run" data-how-link="1">Run</a>
+				<a href="#win" data-how-link="0" aria-current="true">
+					Win
+				</a>
+				<a href="#run" data-how-link="1">
+					Run
+				</a>
 			</nav>
 			<ol>
 				<li data-how-step="0">
@@ -74,13 +96,19 @@ function renderStage() {
 				</li>
 				<li data-how-step="1" />
 			</ol>
-		</HowStage>
+		</HowStage>,
 	);
-	const get = (selector: string) => container.querySelector<HTMLElement>(selector)!;
-	return { frame: get("[data-how-scene]"), chapter: get('[data-how-step="1"]'), get };
+	const get = (selector: string) =>
+		container.querySelector<HTMLElement>(selector)!;
+	return {
+		frame: get("[data-how-scene]"),
+		chapter: get('[data-how-step="1"]'),
+		get,
+	};
 }
 
-const progress = (frame: HTMLElement) => Number(frame.style.getPropertyValue("--a5"));
+const progress = (frame: HTMLElement) =>
+	Number(frame.style.getPropertyValue("--a5"));
 
 describe("HowStage", () => {
 	it("finishes a linked scene that enters the viewport between StrictMode effect setups", () => {
@@ -89,10 +117,14 @@ describe("HowStage", () => {
 			.mockReturnValue({ top: 100 } as DOMRect);
 		const { container } = render(
 			<StrictMode>
-				<HowStage><div data-how-scene="5" style={{ "--a5": 1 } as CSSProperties} /></HowStage>
+				<HowStage>
+					<div data-how-scene="5" style={{ "--a5": 1 } as CSSProperties} />
+				</HowStage>
 			</StrictMode>,
 		);
-		expect(progress(container.querySelector<HTMLElement>("[data-how-scene]")!)).toBe(1);
+		expect(
+			progress(container.querySelector<HTMLElement>("[data-how-scene]")!),
+		).toBe(1);
 	});
 	it("plays a scene's entrance once, when it scrolls into view", () => {
 		const { frame } = renderStage();
@@ -145,5 +177,4 @@ describe("HowStage", () => {
 		act(() => document.dispatchEvent(new Event("visibilitychange")));
 		expect(progress(frame)).toBe(1);
 	});
-
 });

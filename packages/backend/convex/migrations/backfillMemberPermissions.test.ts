@@ -2,11 +2,11 @@ import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { setupConvexTest } from "../test.setup";
 import {
 	DEFAULT_MEMBER_PERMISSIONS,
 	PERMISSIONS_VERSION,
 } from "../lib/permissionKeys";
+import { setupConvexTest } from "../test.setup";
 
 const backfill =
 	internal.migrations.backfillMemberPermissions.backfillMemberPermissions;
@@ -44,21 +44,23 @@ describe("backfillMemberPermissions", () => {
 				ownerUserId,
 			});
 
-			const ownerMembershipId = await ctx.db.insert(
-				"organizationMemberships",
-				{ orgId, userId: ownerUserId, role: "owner" }
-			);
-			const adminMembershipId = await ctx.db.insert(
-				"organizationMemberships",
-				{ orgId, userId: adminUserId, role: "org:admin" }
-			);
+			const ownerMembershipId = await ctx.db.insert("organizationMemberships", {
+				orgId,
+				userId: ownerUserId,
+				role: "owner",
+			});
+			const adminMembershipId = await ctx.db.insert("organizationMemberships", {
+				orgId,
+				userId: adminUserId,
+				role: "org:admin",
+			});
 			const memberAMembershipId = await ctx.db.insert(
 				"organizationMemberships",
-				{ orgId, userId: memberAUserId, role: "org:member" }
+				{ orgId, userId: memberAUserId, role: "org:member" },
 			);
 			const memberBMembershipId = await ctx.db.insert(
 				"organizationMemberships",
-				{ orgId, userId: memberBUserId, role: "member" }
+				{ orgId, userId: memberBUserId, role: "member" },
 			);
 
 			return {
@@ -113,7 +115,7 @@ describe("backfillMemberPermissions", () => {
 		const ids = await seedFixture();
 		// Simulate a member whose grants were explicitly cleared to no-access.
 		await t.run((ctx) =>
-			ctx.db.patch(ids.memberAMembershipId, { permissions: {} })
+			ctx.db.patch(ids.memberAMembershipId, { permissions: {} }),
 		);
 
 		const result = await t.mutation(backfill, {});

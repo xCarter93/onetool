@@ -1,5 +1,5 @@
-import posthog from "posthog-js";
 import type { GetMessagesResponse, Ticket } from "posthog-js";
+import posthog from "posthog-js";
 
 /**
  * PostHog Support (conversations) wrappers. The conversations module loads
@@ -62,7 +62,7 @@ function serialized<T>(op: () => Promise<T>): Promise<T> {
 	const run = conversationChain.then(op, op);
 	conversationChain = run.then(
 		() => undefined,
-		() => undefined
+		() => undefined,
 	);
 	return run;
 }
@@ -74,14 +74,14 @@ function serialized<T>(op: () => Promise<T>): Promise<T> {
  */
 export function sendSupportMessage(
 	message: string,
-	traits: { name?: string; email?: string }
+	traits: { name?: string; email?: string },
 ): Promise<string | null> {
 	return serialized(async () => {
 		try {
 			const response = await posthog.conversations?.sendMessage(
 				message,
 				traits,
-				true
+				true,
 			);
 			return response?.ticket_id ?? null;
 		} catch {
@@ -98,7 +98,7 @@ export async function getSupportTickets(): Promise<Ticket[] | null> {
 		return [...response.results].sort(
 			(a, b) =>
 				Date.parse(b.last_message_at ?? b.created_at) -
-				Date.parse(a.last_message_at ?? a.created_at)
+				Date.parse(a.last_message_at ?? a.created_at),
 		);
 	} catch {
 		return null;
@@ -106,7 +106,7 @@ export async function getSupportTickets(): Promise<Ticket[] | null> {
 }
 
 export function getSupportMessages(
-	ticketId: string
+	ticketId: string,
 ): Promise<GetMessagesResponse | null> {
 	// getMessages switches the manager's current ticket — serialize it.
 	return serialized(async () => {
@@ -118,7 +118,9 @@ export function getSupportMessages(
 	});
 }
 
-export async function markSupportTicketRead(ticketId: string): Promise<boolean> {
+export async function markSupportTicketRead(
+	ticketId: string,
+): Promise<boolean> {
 	try {
 		const response = await posthog.conversations?.markAsRead(ticketId);
 		return response?.success ?? false;
@@ -135,7 +137,7 @@ export async function markSupportTicketRead(ticketId: string): Promise<boolean> 
 export function replyToSupportTicket(
 	ticketId: string,
 	message: string,
-	traits: { name?: string; email?: string }
+	traits: { name?: string; email?: string },
 ): Promise<boolean> {
 	return serialized(async () => {
 		try {
@@ -172,7 +174,7 @@ export function rememberTicketIntent(ticketId: string, intent: SupportIntent) {
 	try {
 		window.localStorage.setItem(
 			INTENT_STORE_KEY,
-			JSON.stringify({ ...recallTicketIntents(), [ticketId]: intent })
+			JSON.stringify({ ...recallTicketIntents(), [ticketId]: intent }),
 		);
 	} catch {
 		// Storage unavailable — the list just shows the generic label.

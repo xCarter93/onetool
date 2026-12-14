@@ -1,17 +1,13 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useMemo, useRef, useState, useCallback } from "react";
+import { useMutation, useQuery } from "convex/react";
+import { FileIcon, Loader2, Upload } from "lucide-react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-	FileIcon,
-	Upload,
-	Loader2,
-} from "lucide-react";
-import { EmptyState } from "@/components/domain/empty-state";
 import { ClientDocumentsModal } from "./client-documents-modal";
 
 export type UnifiedClientDocument = {
@@ -50,7 +46,10 @@ function formatFileSize(bytes: number): string {
 	if (bytes === 0) return "0 Bytes";
 	const k = 1024;
 	const sizes = ["Bytes", "KB", "MB", "GB"];
-	const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
+	const i = Math.min(
+		Math.floor(Math.log(bytes) / Math.log(k)),
+		sizes.length - 1,
+	);
 	return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + " " + sizes[i];
 }
 
@@ -67,7 +66,9 @@ interface ClientDocumentsSectionProps {
 	clientId: Id<"clients">;
 }
 
-export function ClientDocumentsSection({ clientId }: ClientDocumentsSectionProps) {
+export function ClientDocumentsSection({
+	clientId,
+}: ClientDocumentsSectionProps) {
 	const toast = useToast();
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [isUploading, setIsUploading] = useState(false);
@@ -84,7 +85,8 @@ export function ClientDocumentsSection({ clientId }: ClientDocumentsSectionProps
 
 	// Merge and sort documents
 	const allDocuments = useMemo<UnifiedClientDocument[] | undefined>(() => {
-		if (uploadedDocs === undefined || communicationDocs === undefined) return undefined;
+		if (uploadedDocs === undefined || communicationDocs === undefined)
+			return undefined;
 
 		const unified: UnifiedClientDocument[] = [
 			...uploadedDocs.map((doc) => ({
@@ -110,63 +112,66 @@ export function ClientDocumentsSection({ clientId }: ClientDocumentsSectionProps
 		return unified.sort((a, b) => b.uploadedAt - a.uploadedAt);
 	}, [uploadedDocs, communicationDocs]);
 
-	const handleUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-		const file = e.target.files?.[0];
-		if (!file) return;
+	const handleUpload = useCallback(
+		async (e: React.ChangeEvent<HTMLInputElement>) => {
+			const file = e.target.files?.[0];
+			if (!file) return;
 
-		// Reset input
-		if (fileInputRef.current) {
-			fileInputRef.current.value = "";
-		}
-
-		// Validate file
-		if (file.size > MAX_FILE_SIZE) {
-			toast.error("File too large", "Maximum file size is 10MB.");
-			return;
-		}
-		if (!ALLOWED_MIME_TYPES.includes(file.type)) {
-			toast.error("Unsupported file type", `${file.type} is not supported.`);
-			return;
-		}
-
-		setIsUploading(true);
-		const loadingToastId = toast.loading("Uploading document…", file.name);
-		try {
-			// Get upload URL
-			const uploadUrl = await generateUploadUrl();
-
-			// Upload file
-			const result = await fetch(uploadUrl, {
-				method: "POST",
-				headers: { "Content-Type": file.type },
-				body: file,
-			});
-
-			if (!result.ok) {
-				throw new Error("Failed to upload file");
+			// Reset input
+			if (fileInputRef.current) {
+				fileInputRef.current.value = "";
 			}
 
-			const { storageId } = await result.json();
+			// Validate file
+			if (file.size > MAX_FILE_SIZE) {
+				toast.error("File too large", "Maximum file size is 10MB.");
+				return;
+			}
+			if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+				toast.error("Unsupported file type", `${file.type} is not supported.`);
+				return;
+			}
 
-			// Create document record
-			await createDocument({
-				clientId,
-				name: file.name,
-				fileName: file.name,
-				fileSize: file.size,
-				mimeType: file.type,
-				storageId,
-			});
+			setIsUploading(true);
+			const loadingToastId = toast.loading("Uploading document…", file.name);
+			try {
+				// Get upload URL
+				const uploadUrl = await generateUploadUrl();
 
-			toast.removeToast(loadingToastId);
-			toast.success("Uploaded", `${file.name} has been uploaded.`);
-		} catch (err) {
-			toast.removeToast(loadingToastId);
-			toast.error("Upload failed", convexErrorMessage(err, "Upload failed"));
-		} finally {
-			setIsUploading(false);
-		}
-	}, [clientId, createDocument, generateUploadUrl, toast]);
+				// Upload file
+				const result = await fetch(uploadUrl, {
+					method: "POST",
+					headers: { "Content-Type": file.type },
+					body: file,
+				});
+
+				if (!result.ok) {
+					throw new Error("Failed to upload file");
+				}
+
+				const { storageId } = await result.json();
+
+				// Create document record
+				await createDocument({
+					clientId,
+					name: file.name,
+					fileName: file.name,
+					fileSize: file.size,
+					mimeType: file.type,
+					storageId,
+				});
+
+				toast.removeToast(loadingToastId);
+				toast.success("Uploaded", `${file.name} has been uploaded.`);
+			} catch (err) {
+				toast.removeToast(loadingToastId);
+				toast.error("Upload failed", convexErrorMessage(err, "Upload failed"));
+			} finally {
+				setIsUploading(false);
+			}
+		},
+		[clientId, createDocument, generateUploadUrl, toast],
+	);
 
 	const mostRecent = allDocuments?.[0];
 	const totalCount = allDocuments?.length ?? 0;
@@ -214,10 +219,7 @@ export function ClientDocumentsSection({ clientId }: ClientDocumentsSectionProps
 			</div>
 
 			{totalCount === 0 ? (
-				<EmptyState
-					illustration="documents-none"
-					title="No documents yet"
-				/>
+				<EmptyState illustration="documents-none" title="No documents yet" />
 			) : (
 				<div className="space-y-2">
 					{/* Most recent document */}
@@ -230,9 +232,12 @@ export function ClientDocumentsSection({ clientId }: ClientDocumentsSectionProps
 						>
 							<FileIcon className="h-4 w-4 text-muted-foreground shrink-0" />
 							<div className="flex-1 min-w-0">
-								<p className="text-sm text-foreground truncate">{mostRecent.fileName}</p>
+								<p className="text-sm text-foreground truncate">
+									{mostRecent.fileName}
+								</p>
 								<p className="text-xs text-muted-foreground">
-									{formatFileSize(mostRecent.fileSize)} &middot; {formatDate(mostRecent.uploadedAt)}
+									{formatFileSize(mostRecent.fileSize)} &middot;{" "}
+									{formatDate(mostRecent.uploadedAt)}
 								</p>
 							</div>
 						</a>

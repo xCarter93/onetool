@@ -1,13 +1,13 @@
-import { cache } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { getConvexClient } from "@/lib/convexClient";
-import { api } from "@onetool/backend/convex/_generated/api";
+import { SITE_URL } from "@/lib/site-url";
 import {
 	CommunityPageView,
 	type CommunityPageViewData,
 } from "./community-page-view";
-import { SITE_URL } from "@/lib/site-url";
 
 // PUB-16: public near-static content — cache rendered pages for 60s
 export const revalidate = 60;

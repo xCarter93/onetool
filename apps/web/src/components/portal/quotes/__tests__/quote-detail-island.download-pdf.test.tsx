@@ -5,9 +5,15 @@
 // "noopener,noreferrer") to preserve portal context and sidestep JSDOM
 // window.location brittleness. Tests spy on window.open as a clean mock surface.
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+} from "@testing-library/react";
 
 if (!window.matchMedia) {
 	Object.defineProperty(window, "matchMedia", {
@@ -105,9 +111,7 @@ describe("QuoteDetailIsland — Download PDF button (Plan 14.1-03)", () => {
 			latestApproval: null,
 		});
 
-		const openSpy = vi
-			.spyOn(window, "open")
-			.mockImplementation(() => null);
+		const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
 
 		const mockFetch = vi.fn(
 			async () =>
@@ -167,9 +171,7 @@ describe("QuoteDetailIsland — Download PDF button (Plan 14.1-03)", () => {
 			latestApproval: null,
 		});
 
-		const openSpy = vi
-			.spyOn(window, "open")
-			.mockImplementation(() => null);
+		const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
 		const mockFetch = vi.fn(
 			async () =>
 				({

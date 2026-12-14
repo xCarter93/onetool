@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
 import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
 
 /** Reference HMAC-SHA256 hex, computed independently of the implementation. */
 async function hmacHex(secret: string, message: string): Promise<string> {
@@ -11,12 +11,12 @@ async function hmacHex(secret: string, message: string): Promise<string> {
 		encoder.encode(secret),
 		{ name: "HMAC", hash: "SHA-256" },
 		false,
-		["sign"]
+		["sign"],
 	);
 	const signature = await crypto.subtle.sign(
 		"HMAC",
 		key,
-		encoder.encode(message)
+		encoder.encode(message),
 	);
 	return Array.from(new Uint8Array(signature))
 		.map((b) => b.toString(16).padStart(2, "0"))
@@ -42,7 +42,7 @@ describe("support.getConversationsIdentity", () => {
 	async function setup() {
 		const org = await t.run(async (ctx) => createTestOrg(ctx, {}));
 		const asUser = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { ...org, asUser };
 	}
@@ -53,13 +53,11 @@ describe("support.getConversationsIdentity", () => {
 
 		const identity = await asUser.query(
 			api.support.getConversationsIdentity,
-			{}
+			{},
 		);
 		expect(identity).not.toBeNull();
 		expect(identity!.distinctId).toBe(clerkUserId);
-		expect(identity!.hash).toBe(
-			await hmacHex("phs_test_secret", clerkUserId)
-		);
+		expect(identity!.hash).toBe(await hmacHex("phs_test_secret", clerkUserId));
 	});
 
 	it("returns null when the secret env var is unset", async () => {
@@ -68,7 +66,7 @@ describe("support.getConversationsIdentity", () => {
 
 		const identity = await asUser.query(
 			api.support.getConversationsIdentity,
-			{}
+			{},
 		);
 		expect(identity).toBeNull();
 	});

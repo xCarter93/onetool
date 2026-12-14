@@ -1,5 +1,9 @@
 import { StatusBadge } from "@/components/domain/status-badge";
-import { DRIVE_MIN, ROUTE, ROUTE_MILES } from "@/remotion/scenes/routing-map-data";
+import {
+	DRIVE_MIN,
+	ROUTE,
+	ROUTE_MILES,
+} from "@/remotion/scenes/routing-map-data";
 import { AppStoreBadge } from "../app-store-badge";
 import { JOB } from "../hero/job";
 import { CrewPhone } from "./crew-phone";
@@ -13,9 +17,27 @@ const at = (x: number, y: number) => ({
 const ROUTE_D = `M ${ROUTE.map(([x, y]) => `${x} ${y}`).join(" L ")}`;
 
 const STOPS = [
-	{ pin: "S", name: "Ridgeline yard", detail: "Start · 8:40 AM", x: 179.9, y: 689.4 },
-	{ pin: "1", name: "Elm Street Plaza", detail: "Power wash · 9:00 AM", x: 180, y: 288.1 },
-	{ pin: "2", name: JOB.client, detail: `${JOB.title} · 11:00 AM`, x: 594.7, y: 456.1 },
+	{
+		pin: "S",
+		name: "Ridgeline yard",
+		detail: "Start · 8:40 AM",
+		x: 179.9,
+		y: 689.4,
+	},
+	{
+		pin: "1",
+		name: "Elm Street Plaza",
+		detail: "Power wash · 9:00 AM",
+		x: 180,
+		y: 288.1,
+	},
+	{
+		pin: "2",
+		name: JOB.client,
+		detail: `${JOB.title} · 11:00 AM`,
+		x: 594.7,
+		y: 456.1,
+	},
 ];
 
 function MapArt({ theme }: { theme: "light" | "dark" }) {
@@ -53,11 +75,21 @@ export function RunMap() {
 					>
 						<MapArt theme="light" />
 						<MapArt theme="dark" />
-						<svg viewBox={`${MAP.x} ${MAP.y} ${MAP.w} ${MAP.h}`} preserveAspectRatio="none" aria-hidden="true">
+						<svg
+							viewBox={`${MAP.x} ${MAP.y} ${MAP.w} ${MAP.h}`}
+							preserveAspectRatio="none"
+							aria-hidden="true"
+						>
 							<path d={ROUTE_D} pathLength={1} className="lp-run-line" />
 						</svg>
 						{STOPS.map((stop) => (
-							<span key={stop.pin} className="lp-pin" data-start={stop.pin === "S" || undefined} style={at(stop.x, stop.y)} aria-hidden="true">
+							<span
+								key={stop.pin}
+								className="lp-pin"
+								data-start={stop.pin === "S" || undefined}
+								style={at(stop.x, stop.y)}
+								aria-hidden="true"
+							>
 								{stop.pin}
 							</span>
 						))}
@@ -77,7 +109,11 @@ export function RunMap() {
 					<ol className="lp-job-stops">
 						{STOPS.map((stop) => (
 							<li key={stop.pin}>
-								<span className="lp-pin" data-start={stop.pin === "S" || undefined} aria-hidden="true">
+								<span
+									className="lp-pin"
+									data-start={stop.pin === "S" || undefined}
+									aria-hidden="true"
+								>
 									{stop.pin}
 								</span>
 								<div>
@@ -88,7 +124,8 @@ export function RunMap() {
 						))}
 					</ol>
 					<p className="lp-run-drive">
-						{STOPS.length - 1} stops · {ROUTE_MILES} mi · {DRIVE_MIN} min of driving
+						{STOPS.length - 1} stops · {ROUTE_MILES} mi · {DRIVE_MIN} min of
+						driving
 					</p>
 				</div>
 
@@ -96,7 +133,8 @@ export function RunMap() {
 			</div>
 
 			<p className="lp-run-app mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-(--ink-3)">
-				Crews run the day from the iOS app. Their route still works without signal.
+				Crews run the day from the iOS app. Their route still works without
+				signal.
 				<AppStoreBadge className="h-10" />
 			</p>
 		</div>

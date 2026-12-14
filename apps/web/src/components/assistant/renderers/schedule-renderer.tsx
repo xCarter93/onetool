@@ -72,9 +72,7 @@ function Row({
 
 function OverflowNote({ hidden }: { hidden: number }) {
 	if (hidden <= 0) return null;
-	return (
-		<p className="pt-1 text-xs text-muted-foreground">+{hidden} more</p>
-	);
+	return <p className="pt-1 text-xs text-muted-foreground">+{hidden} more</p>;
 }
 
 export function ScheduleRenderer({ output }: ToolRendererProps) {
@@ -92,7 +90,7 @@ export function ScheduleRenderer({ output }: ToolRendererProps) {
 
 	const sortedTasks = [...tasks].sort((a, b) => dayMs(a.date) - dayMs(b.date));
 	const sortedProjects = [...projects].sort(
-		(a, b) => dayMs(a.startDate) - dayMs(b.startDate)
+		(a, b) => dayMs(a.startDate) - dayMs(b.startDate),
 	);
 
 	return (

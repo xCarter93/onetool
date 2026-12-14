@@ -14,44 +14,44 @@ import {
 	AUTOMATION_EMAIL_RECIPIENT_CAP,
 	EMAIL_ADDRESS_PATTERN,
 } from "@onetool/backend/convex/lib/workflowTypes";
-import { collectLoopBody } from "./graph-utils";
 import type { EditorNode } from "./flow-adapter";
+import { collectLoopBody } from "./graph-utils";
 import {
+	type ActionNodeConfig,
 	ADJUST_TIME_UNITS,
+	type AdjustTimeNodeConfig,
 	AGGREGATE_OPERATIONS,
+	type AggregateNodeConfig,
+	type AutomationObjectType,
+	type ConditionNodeConfig,
+	type ConditionRule,
 	DELAY_UNIT_MS,
-	MAX_DELAY_MS,
-	MAX_DUE_IN_DAYS,
-	MAX_FETCH_LIMIT,
-	MAX_LOOP_ITERATIONS,
-	VALUELESS_OPERATORS,
-	RELATION_FIELD,
-	USER_REF_RECIPIENT_FIELDS,
+	type DelayNodeConfig,
+	type DelayUntilNodeConfig,
+	type FetchNodeConfig,
+	type FieldType,
+	type FormulaResource,
 	getCreatableFields,
 	getFieldDefinition,
 	getRequiredCreateFields,
 	getWritableFields,
 	isCreatableObjectType,
-	operatorsForField,
-	validateSchedule,
-	type ActionNodeConfig,
-	type AdjustTimeNodeConfig,
-	type AggregateNodeConfig,
-	type AutomationObjectType,
-	type ConditionNodeConfig,
-	type ConditionRule,
-	type DelayNodeConfig,
-	type DelayUntilNodeConfig,
 	isFetchOnlyObjectType,
 	LOOP_FETCH_ONLY_ERROR,
-	type FetchNodeConfig,
-	type FieldType,
 	type LoopNodeConfig,
-	type FormulaResource,
+	MAX_DELAY_MS,
+	MAX_DUE_IN_DAYS,
+	MAX_FETCH_LIMIT,
+	MAX_LOOP_ITERATIONS,
+	operatorsForField,
+	RELATION_FIELD,
 	type TriggerConfig,
-	type ValueRef,
-	type WorkflowNode,
 	triggerScopeObjectType,
+	USER_REF_RECIPIENT_FIELDS,
+	VALUELESS_OPERATORS,
+	type ValueRef,
+	validateSchedule,
+	type WorkflowNode,
 } from "./node-types";
 import { getScopeObjectType } from "./variables";
 
@@ -85,9 +85,10 @@ export type ValidationResult = {
  */
 function varFallbackTypeError(
 	fieldType: FieldType,
-	value: ValueRef | undefined
+	value: ValueRef | undefined,
 ): string | null {
-	if (!value || value.kind !== "var" || value.fallback === undefined) return null;
+	if (!value || value.kind !== "var" || value.fallback === undefined)
+		return null;
 	const fb = value.fallback;
 	switch (fieldType) {
 		case "boolean":
@@ -110,7 +111,7 @@ function varFallbackTypeError(
 
 function isRuleComplete(
 	objectType: AutomationObjectType | null,
-	rule: ConditionRule
+	rule: ConditionRule,
 ): boolean {
 	if (rule.left) {
 		// Tests a scope value, not a record field — there is no field to check
@@ -126,7 +127,7 @@ function isRuleComplete(
 		}
 	}
 	const valueless = (VALUELESS_OPERATORS as readonly string[]).includes(
-		rule.operator
+		rule.operator,
 	);
 	if (!valueless) {
 		if (rule.value === undefined) return false;
@@ -142,7 +143,7 @@ function isRuleComplete(
 
 function validateTrigger(
 	trigger: TriggerConfig | null,
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!trigger) {
 		errors.push({ type: "no_trigger", message: "No trigger configured" });
@@ -196,7 +197,7 @@ function validateTrigger(
 		// Entry criteria run against records being matched, so a rule must name a
 		// real field — the backend rejects a variable left side here too.
 		const hasVariableLeft = trigger.entryCriteria.groups.some((group) =>
-			group.rules.some((rule) => rule.left !== undefined)
+			group.rules.some((rule) => rule.left !== undefined),
 		);
 		if (hasVariableLeft) {
 			errors.push({
@@ -205,7 +206,7 @@ function validateTrigger(
 			});
 		}
 		const incomplete = trigger.entryCriteria.groups.some((group) =>
-			group.rules.some((rule) => !isRuleComplete(objectType, rule))
+			group.rules.some((rule) => !isRuleComplete(objectType, rule)),
 		);
 		if (incomplete) {
 			errors.push({
@@ -226,7 +227,7 @@ function validateConditionNode(
 	// Node sits inside a loop body and has no configured false (No) branch.
 	inLoopWithDanglingFalseBranch: boolean,
 	errors: ValidationResult["errors"],
-	warnings: ValidationResult["warnings"]
+	warnings: ValidationResult["warnings"],
 ): void {
 	if (!config || config.groups.length === 0) {
 		errors.push({
@@ -237,7 +238,7 @@ function validateConditionNode(
 		return;
 	}
 	const hasCompleteRule = config.groups.some((group) =>
-		group.rules.some((rule) => isRuleComplete(objectType, rule))
+		group.rules.some((rule) => isRuleComplete(objectType, rule)),
 	);
 	if (!hasCompleteRule) {
 		errors.push({
@@ -270,7 +271,7 @@ function validateActionNode(
 	// trigger without an object type, unconfigured fetch feeding a loop) are
 	// already flagged at their own source.
 	scheduledTopLevel: boolean,
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config) {
 		errors.push({
@@ -421,7 +422,7 @@ function validateActionNode(
 
 			const creatable = getCreatableFields(objectType);
 			const requiredKeys = new Set(
-				getRequiredCreateFields(objectType).map((f) => f.key)
+				getRequiredCreateFields(objectType).map((f) => f.key),
 			);
 			const linkFk =
 				action.linkToScope && scopeObjectType
@@ -723,7 +724,7 @@ function validateActionNode(
 function validateFetchNode(
 	nodeId: string,
 	config: FetchNodeConfig | undefined,
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config || !config.objectType) {
 		errors.push({
@@ -767,12 +768,13 @@ function validateLoopNode(
 	config: LoopNodeConfig | undefined,
 	nodes: EditorNode[],
 	workflowNodes: WorkflowNode[],
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config?.sourceNodeId) {
 		errors.push({
 			type: "missing_required_config",
-			message: 'Loops need a "Find records" step to run earlier in the workflow',
+			message:
+				'Loops need a "Find records" step to run earlier in the workflow',
 			nodeId,
 		});
 		return;
@@ -781,7 +783,8 @@ function validateLoopNode(
 	if (!source || source.type !== "fetch_records") {
 		errors.push({
 			type: "missing_required_config",
-			message: 'Loops need a "Find records" step to run earlier in the workflow',
+			message:
+				'Loops need a "Find records" step to run earlier in the workflow',
 			nodeId,
 		});
 		return;
@@ -848,12 +851,13 @@ function validateAggregateNode(
 	nodeId: string,
 	config: AggregateNodeConfig | undefined,
 	nodes: EditorNode[],
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config?.sourceNodeId) {
 		errors.push({
 			type: "missing_required_config",
-			message: 'Aggregates need a "Find records" step to run earlier in the workflow',
+			message:
+				'Aggregates need a "Find records" step to run earlier in the workflow',
 			nodeId,
 		});
 		return;
@@ -862,7 +866,8 @@ function validateAggregateNode(
 	if (!source || source.type !== "fetch_records") {
 		errors.push({
 			type: "missing_required_config",
-			message: 'Aggregates need a "Find records" step to run earlier in the workflow',
+			message:
+				'Aggregates need a "Find records" step to run earlier in the workflow',
 			nodeId,
 		});
 		return;
@@ -908,7 +913,7 @@ function validateAggregateNode(
 function validateAdjustTimeNode(
 	nodeId: string,
 	config: AdjustTimeNodeConfig | undefined,
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config?.base) {
 		errors.push({
@@ -929,7 +934,8 @@ function validateAdjustTimeNode(
 			});
 			return;
 		}
-		const date = typeof raw === "number" ? new Date(raw) : new Date(String(raw));
+		const date =
+			typeof raw === "number" ? new Date(raw) : new Date(String(raw));
 		if (Number.isNaN(date.getTime())) {
 			errors.push({
 				type: "missing_required_config",
@@ -970,7 +976,7 @@ function validateAdjustTimeNode(
 function validateDelayNode(
 	nodeId: string,
 	config: DelayNodeConfig | undefined,
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config) {
 		errors.push({
@@ -1000,7 +1006,7 @@ function validateDelayNode(
 function validateDelayUntilNode(
 	nodeId: string,
 	config: DelayUntilNodeConfig | undefined,
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	if (!config?.until) {
 		errors.push({
@@ -1021,7 +1027,8 @@ function validateDelayUntilNode(
 			});
 			return;
 		}
-		const date = typeof raw === "number" ? new Date(raw) : new Date(String(raw));
+		const date =
+			typeof raw === "number" ? new Date(raw) : new Date(String(raw));
 		if (Number.isNaN(date.getTime())) {
 			errors.push({
 				type: "missing_required_config",
@@ -1076,7 +1083,7 @@ function readsTriggerRecord(path: string): boolean {
 function validateScheduledRecordScope(
 	nodes: EditorNode[],
 	workflowNodes: WorkflowNode[],
-	errors: ValidationResult["errors"]
+	errors: ValidationResult["errors"],
 ): void {
 	for (const node of nodes) {
 		const config = (node as WorkflowNode).config;
@@ -1111,7 +1118,7 @@ function validateScheduledRecordScope(
 				errors.push({
 					type: "no_trigger_record",
 					message:
-						"There is no record to link this task to — a scheduled automation has no triggering record. Put it inside a Loop, or turn off \"Link to record\".",
+						'There is no record to link this task to — a scheduled automation has no triggering record. Put it inside a Loop, or turn off "Link to record".',
 					nodeId: node.id,
 				});
 			}
@@ -1124,7 +1131,7 @@ function validateScheduledRecordScope(
 export function validateWorkflowForSave(
 	trigger: TriggerConfig | null,
 	nodes: EditorNode[],
-	formulas?: FormulaResource[]
+	formulas?: FormulaResource[],
 ): ValidationResult {
 	const errors: ValidationResult["errors"] = [];
 	const warnings: ValidationResult["warnings"] = [];
@@ -1144,7 +1151,7 @@ export function validateWorkflowForSave(
 	// walks — loop-body membership excludes placeholders, matching the
 	// scope logic in the panels/sidebar.
 	const workflowNodes: WorkflowNode[] = nodes.filter(
-		(n): n is WorkflowNode => n.type !== "placeholder"
+		(n): n is WorkflowNode => n.type !== "placeholder",
 	);
 
 	if (trigger?.type === "scheduled") {
@@ -1185,7 +1192,7 @@ export function validateWorkflowForSave(
 					scope.objectType,
 					scope.inLoop && !node.elseNodeId,
 					errors,
-					warnings
+					warnings,
 				);
 				break;
 			}
@@ -1196,7 +1203,7 @@ export function validateWorkflowForSave(
 					config as ActionNodeConfig | undefined,
 					scope.objectType,
 					trigger?.type === "scheduled" && !scope.inLoop,
-					errors
+					errors,
 				);
 				break;
 			}
@@ -1204,7 +1211,7 @@ export function validateWorkflowForSave(
 				validateFetchNode(
 					node.id,
 					config as FetchNodeConfig | undefined,
-					errors
+					errors,
 				);
 				break;
 			case "loop":
@@ -1213,7 +1220,7 @@ export function validateWorkflowForSave(
 					config as LoopNodeConfig | undefined,
 					nodes,
 					workflowNodes,
-					errors
+					errors,
 				);
 				break;
 			case "aggregate":
@@ -1221,32 +1228,36 @@ export function validateWorkflowForSave(
 					node.id,
 					config as AggregateNodeConfig | undefined,
 					nodes,
-					errors
+					errors,
 				);
 				break;
 			case "adjust_time":
 				validateAdjustTimeNode(
 					node.id,
 					config as AdjustTimeNodeConfig | undefined,
-					errors
+					errors,
 				);
 				break;
 			case "delay":
 				validateDelayNode(
 					node.id,
 					config as DelayNodeConfig | undefined,
-					errors
+					errors,
 				);
 				break;
 			case "delay_until":
 				validateDelayUntilNode(
 					node.id,
 					config as DelayUntilNodeConfig | undefined,
-					errors
+					errors,
 				);
 				break;
 			case "end": {
-				const inLoop = getScopeObjectType(workflowNodes, node.id, objectType).inLoop;
+				const inLoop = getScopeObjectType(
+					workflowNodes,
+					node.id,
+					objectType,
+				).inLoop;
 				if (inLoop) {
 					errors.push({
 						type: "end_inside_loop",
@@ -1258,7 +1269,11 @@ export function validateWorkflowForSave(
 				break;
 			}
 			case "next_item": {
-				const inLoop = getScopeObjectType(workflowNodes, node.id, objectType).inLoop;
+				const inLoop = getScopeObjectType(
+					workflowNodes,
+					node.id,
+					objectType,
+				).inLoop;
 				if (!inLoop) {
 					errors.push({
 						type: "next_item_outside_loop",
@@ -1278,13 +1293,13 @@ export function validateWorkflowForSave(
 
 /** First warning message, if any — for a non-blocking toast after save/publish. */
 export function getValidationWarningMessage(
-	result: ValidationResult
+	result: ValidationResult,
 ): string | null {
 	return result.warnings[0]?.message ?? null;
 }
 
 export function getValidationToastMessage(
-	result: ValidationResult
+	result: ValidationResult,
 ): string | null {
 	if (result.valid) return null;
 

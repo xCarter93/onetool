@@ -1,18 +1,19 @@
 import { ConvexError, v } from "convex/values";
-import { action, ActionCtx } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
+import { ActionCtx, action } from "./_generated/server";
 import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
-import { requireLevel } from "./lib/permissions";
 import { requireFeature } from "./lib/entitlements";
-import { rateLimiter } from "./rateLimits";
-import { solveStopOrder, type LatLng } from "./lib/tsp";
-import { stopValidator } from "./routes";
+import { requireLevel } from "./lib/permissions";
 import { shrinkPolylineForQuery } from "./lib/polylineCodec";
 import { SERVER_EVENTS, trackServerEvent } from "./lib/posthog";
+import { internalMutation } from "./lib/triggers";
+import { type LatLng, solveStopOrder } from "./lib/tsp";
+import { rateLimiter } from "./rateLimits";
+import { stopValidator } from "./routes";
 
-type MapboxService = "directions" | "matrix" | "optimization" | "search_box" | "isochrone";
+type MapboxService =
+	"directions" | "matrix" | "optimization" | "search_box" | "isochrone";
 
 /**
  * Mapbox route computation + gas-station search for the Routing page.
@@ -35,7 +36,7 @@ function getMapboxApiKey(): string {
 	const key = process.env.MAPBOX_API_KEY;
 	if (!key) {
 		throw new Error(
-			"MAPBOX_API_KEY is not configured. Set it in the Convex dashboard."
+			"MAPBOX_API_KEY is not configured. Set it in the Convex dashboard.",
 		);
 	}
 	return key;
@@ -104,7 +105,7 @@ async function mapboxGet(url: string): Promise<Record<string, unknown>> {
 		throw new Error(
 			response.status === 429
 				? "Mapbox rate limit reached. Try again in a minute."
-				: "Route service request failed. Try again."
+				: "Route service request failed. Try again.",
 		);
 	}
 	return (await response.json()) as Record<string, unknown>;
@@ -121,7 +122,7 @@ type DirectionsRoute = {
 class MapboxRouteError extends Error {
 	constructor(
 		public readonly code: string,
-		message: string
+		message: string,
 	) {
 		super(message);
 	}
@@ -131,7 +132,7 @@ async function fetchDirections(
 	coords: string[],
 	token: string,
 	ctx: ActionCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<DirectionsRoute> {
 	const url =
 		`https://api.mapbox.com/directions/v5/${DIRECTIONS_PROFILE}/` +
@@ -146,7 +147,7 @@ async function fetchDirections(
 			String(data.code),
 			data.code === "NoRoute"
 				? "No drivable route found between these stops."
-				: `Route computation failed (${String(data.code)}).`
+				: `Route computation failed (${String(data.code)}).`,
 		);
 	}
 	const route = (data.routes as DirectionsRoute[] | undefined)?.[0];
@@ -165,7 +166,7 @@ async function findUnreachableStops(
 	stops: Array<{ latitude: number; longitude: number }>,
 	token: string,
 	ctx: ActionCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<number[]> {
 	try {
 		const coords = [coordPair(start), ...stops.map(coordPair)];
@@ -176,7 +177,9 @@ async function findUnreachableStops(
 		const data = await mapboxGet(url);
 		await captureMapboxUsage(ctx, orgId, "matrix");
 		if (data.code !== "Ok") return [];
-		const row = (data.durations as Array<Array<number | null>> | undefined)?.[0];
+		const row = (
+			data.durations as Array<Array<number | null>> | undefined
+		)?.[0];
 		if (!row) return [];
 		return stops.flatMap((_, i) => (row[i + 1] == null ? [i] : []));
 	} catch (error) {
@@ -197,7 +200,7 @@ async function fetchOptimizedTrip(
 	roundTrip: boolean,
 	token: string,
 	ctx: ActionCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{ trip: DirectionsRoute; stopOrder: number[] } | null> {
 	// v1 only implements roundtrip=false with source=first AND destination=last;
 	// omitting destination there defaults it to `any` and returns NotImplemented.
@@ -212,7 +215,9 @@ async function fetchOptimizedTrip(
 	const data = (await mapboxGet(url)) as unknown as OptimizationResponse;
 	await captureMapboxUsage(ctx, orgId, "optimization");
 	if (data.code !== "Ok" || !data.trips?.[0] || !data.waypoints) {
-		console.warn(`Optimization v1 returned ${data.code}; using local heuristic`);
+		console.warn(
+			`Optimization v1 returned ${data.code}; using local heuristic`,
+		);
 		return null;
 	}
 	// waypoints[i] is input coordinate i (0 = start); waypoint_index is its
@@ -246,7 +251,7 @@ export const trackMapboxUsageEvent = internalMutation({
 async function captureMapboxUsage(
 	ctx: ActionCtx,
 	orgId: Id<"organizations">,
-	service: MapboxService
+	service: MapboxService,
 ): Promise<void> {
 	try {
 		await ctx.runMutation(internal.routingActions.trackMapboxUsageEvent, {
@@ -293,7 +298,7 @@ export const applyRouteResult = internalMutation({
 			v.object({
 				distanceMeters: v.number(),
 				durationSeconds: v.number(),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<{ applied: boolean }> => {
@@ -328,7 +333,7 @@ export const computeRoute = action({
 	handler: async (ctx, args): Promise<ComputeRouteResult> => {
 		const route: Doc<"routes"> = await ctx.runMutation(
 			internal.routingActions.authorizeRoute,
-			{ routeId: args.routeId, limiter: "routeCompute" }
+			{ routeId: args.routeId, limiter: "routeCompute" },
 		);
 
 		const stops = [...route.stops].sort((a, b) => a.order - b.order);
@@ -356,7 +361,7 @@ export const computeRoute = action({
 						route.roundTrip,
 						token,
 						ctx,
-						route.orgId
+						route.orgId,
 					);
 				}
 				if (solved) {
@@ -369,7 +374,7 @@ export const computeRoute = action({
 					const heuristicOrder = solveStopOrder(
 						route.start as LatLng,
 						stops as LatLng[],
-						route.roundTrip
+						route.roundTrip,
 					);
 					orderedStops = heuristicOrder.map((idx) => stops[idx]);
 					const coords = [startPair, ...orderedStops.map(coordPair)];
@@ -395,7 +400,7 @@ export const computeRoute = action({
 					stops,
 					token,
 					ctx,
-					route.orgId
+					route.orgId,
 				);
 				if (unreachable.length > 0) {
 					throw new ConvexError({
@@ -426,7 +431,7 @@ export const computeRoute = action({
 				totalDistanceMeters: trip.distance,
 				totalDurationSeconds: trip.duration,
 				legs,
-			}
+			},
 		);
 
 		return {
@@ -442,16 +447,12 @@ export const computeRoute = action({
 export const searchGasAlongRoute = action({
 	args: {
 		routeId: v.id("routes"),
-		timeDeviationMinutes: v.union(
-			v.literal(5),
-			v.literal(10),
-			v.literal(15)
-		),
+		timeDeviationMinutes: v.union(v.literal(5), v.literal(10), v.literal(15)),
 	},
 	handler: async (ctx, args): Promise<GasStation[]> => {
 		const route: Doc<"routes"> = await ctx.runMutation(
 			internal.routingActions.authorizeRoute,
-			{ routeId: args.routeId, limiter: "routeGasSearch" }
+			{ routeId: args.routeId, limiter: "routeGasSearch" },
 		);
 		if (!route.geometry) {
 			throw new Error("Compute the route before searching for gas stations");
@@ -472,10 +473,12 @@ export const searchGasAlongRoute = action({
 		await captureMapboxUsage(ctx, route.orgId, "isochrone");
 
 		const features =
-			(data.features as Array<{
-				geometry?: { coordinates?: [number, number] };
-				properties?: { name?: string; full_address?: string };
-			}> | undefined) ?? [];
+			(data.features as
+				| Array<{
+						geometry?: { coordinates?: [number, number] };
+						properties?: { name?: string; full_address?: string };
+				  }>
+				| undefined) ?? [];
 
 		return features
 			.filter((f) => Array.isArray(f.geometry?.coordinates))

@@ -1,16 +1,16 @@
 "use client";
 
+import { Expand, Loader2, X } from "lucide-react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { Expand, Loader2, X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import {
 	helpImageSrcSet,
 	helpImageUrl,
 	helpVideoPosterUrl,
 	helpVideoUrl,
 } from "@/lib/help/media";
+import { cn } from "@/lib/utils";
 import { MediaPlaceholder } from "./media-placeholder";
 
 /** Crisp at 2x for the ~960px tall box the lightbox renders, without a huge fetch. */
@@ -42,7 +42,12 @@ interface HelpMediaProps {
  * carry native controls including fullscreen, and morphing a playing video is
  * visibly rough.
  */
-export function HelpMedia({ media, caption, asset, className }: HelpMediaProps) {
+export function HelpMedia({
+	media,
+	caption,
+	asset,
+	className,
+}: HelpMediaProps) {
 	const [missing, setMissing] = useState(false);
 	const [expansion, setExpansion] = useState<Expansion | null>(null);
 	const [pending, setPending] = useState(false);
@@ -51,7 +56,7 @@ export function HelpMedia({ media, caption, asset, className }: HelpMediaProps) 
 	// Keyed by asset: the instance can be reused for a different slot on
 	// navigation, and an unkeyed cache would hand back the previous image.
 	const preloadRef = useRef<{ asset: string; img: HTMLImageElement } | null>(
-		null
+		null,
 	);
 	const reduceMotion = useReducedMotion();
 
@@ -160,7 +165,7 @@ export function HelpMedia({ media, caption, asset, className }: HelpMediaProps) 
 						"pointer-events-none absolute right-3 top-3 flex size-8 items-center justify-center rounded-lg border border-border bg-background transition-opacity",
 						pending
 							? "opacity-100"
-							: "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+							: "opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100",
 					)}
 				>
 					{pending ? (
@@ -302,6 +307,6 @@ function HelpMediaLightbox({
 				</div>
 			)}
 		</AnimatePresence>,
-		document.body
+		document.body,
 	);
 }

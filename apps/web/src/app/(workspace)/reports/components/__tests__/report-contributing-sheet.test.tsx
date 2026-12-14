@@ -1,21 +1,34 @@
 // @vitest-environment jsdom
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn() }));
 
 const downloadCsv = vi.fn();
 vi.mock("@/lib/csv-export", async () => {
-	const actual = await vi.importActual<typeof import("@/lib/csv-export")>(
-		"@/lib/csv-export"
-	);
-	return { ...actual, downloadCsv: (...args: unknown[]) => downloadCsv(...args) };
+	const actual =
+		await vi.importActual<typeof import("@/lib/csv-export")>(
+			"@/lib/csv-export",
+		);
+	return {
+		...actual,
+		downloadCsv: (...args: unknown[]) => downloadCsv(...args),
+	};
 });
 
 import { useQuery } from "convex/react";
-import { ReportContributingSheet } from "../report-contributing-sheet";
 import type { ReportConfigV2 } from "../../report-config";
+import { ReportContributingSheet } from "../report-contributing-sheet";
 
 const mockedUseQuery = vi.mocked(useQuery);
 
@@ -27,7 +40,8 @@ class ResizeObserverStub {
 }
 const originalResizeObserver = globalThis.ResizeObserver;
 beforeAll(() => {
-	globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+	globalThis.ResizeObserver =
+		ResizeObserverStub as unknown as typeof ResizeObserver;
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
@@ -53,7 +67,7 @@ function detailResult(
 		totalMatched: number;
 		rowsTruncated: boolean;
 		truncated: boolean;
-	}> = {}
+	}> = {},
 ) {
 	return {
 		data: [],
@@ -85,7 +99,7 @@ function detailResult(
 }
 
 function renderSheet(
-	props: Partial<React.ComponentProps<typeof ReportContributingSheet>> = {}
+	props: Partial<React.ComponentProps<typeof ReportContributingSheet>> = {},
 ) {
 	return render(
 		<ReportContributingSheet
@@ -95,7 +109,7 @@ function renderSheet(
 			visualization={{ type: "bar" }}
 			reportName="Invoice report"
 			{...props}
-		/>
+		/>,
 	);
 }
 
@@ -115,7 +129,9 @@ describe("ReportContributingSheet — rows", () => {
 	it("a page-less entity links its leading cell to the parent record via refs", () => {
 		mockedUseQuery.mockReturnValue({
 			...detailResult({
-				columns: [{ field: "description", label: "Description", type: "string" }],
+				columns: [
+					{ field: "description", label: "Description", type: "string" },
+				],
 				rows: [
 					{ id: "qli_1", refs: { quoteId: "q_1" }, description: "Mulch" },
 					{ id: "qli_2", description: "Orphan" },
@@ -128,19 +144,23 @@ describe("ReportContributingSheet — rows", () => {
 
 		expect(screen.getByRole("link", { name: "Mulch" })).toHaveAttribute(
 			"href",
-			"/quotes/q_1"
+			"/quotes/q_1",
 		);
 		// No parent ref — the label still shows, just not as a link.
-		expect(screen.queryByRole("link", { name: "Orphan" })).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("link", { name: "Orphan" }),
+		).not.toBeInTheDocument();
 		expect(screen.getByText("Orphan")).toBeInTheDocument();
 	});
 
 	it("activity rows are never linked", () => {
 		mockedUseQuery.mockReturnValue(
 			detailResult({
-				columns: [{ field: "description", label: "Description", type: "string" }],
+				columns: [
+					{ field: "description", label: "Description", type: "string" },
+				],
 				rows: [{ id: "act_1", description: "Sent invoice" }],
-			})
+			}),
 		);
 		renderSheet({ config: { ...invoicesByStatus, entityType: "activities" } });
 
@@ -173,12 +193,12 @@ describe("ReportContributingSheet — header and states", () => {
 				],
 				totalMatched: 4200,
 				rowsTruncated: true,
-			})
+			}),
 		);
 		renderSheet();
 
 		expect(
-			screen.getByText("Showing first 3 of 4,200 records")
+			screen.getByText("Showing first 3 of 4,200 records"),
 		).toBeInTheDocument();
 	});
 
@@ -190,13 +210,11 @@ describe("ReportContributingSheet — header and states", () => {
 	});
 
 	it("renders an empty state when nothing is behind the selection", () => {
-		mockedUseQuery.mockReturnValue(
-			detailResult({ rows: [], totalMatched: 0 })
-		);
+		mockedUseQuery.mockReturnValue(detailResult({ rows: [], totalMatched: 0 }));
 		renderSheet();
 
 		expect(
-			screen.getByText("No records behind this selection.")
+			screen.getByText("No records behind this selection."),
 		).toBeInTheDocument();
 	});
 
@@ -205,7 +223,7 @@ describe("ReportContributingSheet — header and states", () => {
 		const { baseElement } = renderSheet();
 
 		expect(
-			baseElement.querySelectorAll('[data-slot="skeleton"]').length
+			baseElement.querySelectorAll('[data-slot="skeleton"]').length,
 		).toBeGreaterThan(0);
 	});
 });
@@ -227,7 +245,7 @@ describe("ReportContributingSheet — query args", () => {
 		renderSheet({ config: ungrouped, scope: { bucketKey: "paid" } });
 
 		expect(mockedUseQuery.mock.calls[0][1]).not.toHaveProperty(
-			"detail.bucketKey"
+			"detail.bucketKey",
 		);
 	});
 
@@ -245,7 +263,7 @@ describe("ReportContributingSheet — CSV", () => {
 		renderSheet();
 
 		expect(
-			screen.queryByRole("button", { name: /Download CSV/ })
+			screen.queryByRole("button", { name: /Download CSV/ }),
 		).not.toBeInTheDocument();
 	});
 

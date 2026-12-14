@@ -4,7 +4,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "welcome-to-onetool",
 		title: "Welcome to OneTool",
-		subtitle: "Learn what OneTool is and how it helps you run your service business.",
+		subtitle:
+			"Learn what OneTool is and how it helps you run your service business.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -72,11 +73,19 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "set-up-your-organization",
 		title: "Set up your organization",
-		subtitle: "Create your organization and fill in your business details in five short steps.",
+		subtitle:
+			"Create your organization and fill in your business details in five short steps.",
 		kind: "howto",
 		availability: "all",
 		permission: "The person who signs up becomes the organization owner.",
-		keywords: ["onboarding", "signup", "create account", "organization", "logo", "wizard"],
+		keywords: [
+			"onboarding",
+			"signup",
+			"create account",
+			"organization",
+			"logo",
+			"wizard",
+		],
 		sections: [
 			{
 				heading: "Before you begin",
@@ -111,7 +120,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Organization step of the setup wizard",
-						asset: "getting-started/set-up-your-organization/organization-step-of-the-setup-wizard",
+						asset:
+							"getting-started/set-up-your-organization/organization-step-of-the-setup-wizard",
 					},
 				],
 			},
@@ -164,7 +174,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 						type: "media",
 						media: "video",
 						caption: "Setting up an organization from start to finish",
-						asset: "getting-started/set-up-your-organization/setting-up-an-organization-from-start",
+						asset:
+							"getting-started/set-up-your-organization/setting-up-an-organization-from-start",
 					},
 				],
 			},
@@ -172,11 +183,13 @@ export const gettingStartedArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Can I change these details later?",
-				answer: "Yes. Everything from this wizard lives in your organization settings under Overview and Business Info, and admins can edit most of it at any time. Business details are editable by the organization owner.",
+				answer:
+					"Yes. Everything from this wizard lives in your organization settings under Overview and Business Info, and admins can edit most of it at any time. Business details are editable by the organization owner.",
 			},
 			{
 				question: "Why does the wizard ask for my name again?",
-				answer: "Some sign in methods, like Sign in with Apple, only share your name the very first time you use them. OneTool asks here so your name is always filled in correctly on your account.",
+				answer:
+					"Some sign in methods, like Sign in with Apple, only share your name the very first time you use them. OneTool asks here so your name is always filled in correctly on your account.",
 			},
 		],
 		related: [
@@ -188,7 +201,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "navigating-the-workspace",
 		title: "Navigating the workspace",
-		subtitle: "Get to know the sidebar, your landing page, and where everything lives.",
+		subtitle:
+			"Get to know the sidebar, your landing page, and where everything lives.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -196,7 +210,15 @@ export const gettingStartedArticles: HelpArticle[] = [
 			caption: "The workspace with the sidebar open",
 			asset: "getting-started/navigating-the-workspace/hero",
 		},
-		keywords: ["sidebar", "navigation", "home", "dashboard", "admin", "member", "layout"],
+		keywords: [
+			"sidebar",
+			"navigation",
+			"home",
+			"dashboard",
+			"admin",
+			"member",
+			"layout",
+		],
 		sections: [
 			{
 				heading: "The sidebar",
@@ -280,12 +302,12 @@ export const gettingStartedArticles: HelpArticle[] = [
 				blocks: [
 					{
 						type: "paragraph",
-						text: "Type at least two characters and results appear grouped by type, closest matches first. Matching starts from the beginning of each word: typing \"hen\" finds \"Henderson\", and a bare number like \"1042\" finds quote Q-1042.",
+						text: 'Type at least two characters and results appear grouped by type, closest matches first. Matching starts from the beginning of each word: typing "hen" finds "Henderson", and a bare number like "1042" finds quote Q-1042.',
 					},
 					{
 						type: "list",
 						items: [
-							"**Clients**, matched by company name, notes, or tags, and also by a contact's name or a property's address, so searching \"Henderson\" or \"Maple St\" finds the right client.",
+							'**Clients**, matched by company name, notes, or tags, and also by a contact\'s name or a property\'s address, so searching "Henderson" or "Maple St" finds the right client.',
 							"**Projects**, by title, description, or project number.",
 							"**Quotes**, by title, quote number, or their message text.",
 							"**Invoices**, by invoice number.",
@@ -324,7 +346,14 @@ export const gettingStartedArticles: HelpArticle[] = [
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to clients.",
-		keywords: ["client", "customer", "contact", "address", "property", "create client"],
+		keywords: [
+			"client",
+			"customer",
+			"contact",
+			"address",
+			"property",
+			"create client",
+		],
 		sections: [
 			{
 				heading: "What a client holds",
@@ -383,11 +412,13 @@ export const gettingStartedArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "How many clients can I have?",
-				answer: "As many as you like. Clients are unlimited on every plan, and importing from a CSV file works on Free too, up to 2,000 rows in total.",
+				answer:
+					"As many as you like. Clients are unlimited on every plan, and importing from a CSV file works on Free too, up to 2,000 rows in total.",
 			},
 			{
 				question: "Can a client have more than one address?",
-				answer: "Yes. Open the client and use the Properties & Contacts tab to add as many properties and contacts as you need. One of each is marked as primary.",
+				answer:
+					"Yes. Open the client and use the Properties & Contacts tab to add as many properties and contacts as you need. One of each is marked as primary.",
 			},
 		],
 		related: [
@@ -399,11 +430,20 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "create-your-first-project",
 		title: "Create your first project",
-		subtitle: "Turn a job into a project with dates, an assigned team, and tasks.",
+		subtitle:
+			"Turn a job into a project with dates, an assigned team, and tasks.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to projects.",
-		keywords: ["project", "job", "work", "kanban", "planned", "recurring", "one-off"],
+		keywords: [
+			"project",
+			"job",
+			"work",
+			"kanban",
+			"planned",
+			"recurring",
+			"one-off",
+		],
 		sections: [
 			{
 				heading: "What a project is",
@@ -432,7 +472,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The new project dialog",
-						asset: "getting-started/create-your-first-project/new-project-dialog",
+						asset:
+							"getting-started/create-your-first-project/new-project-dialog",
 					},
 				],
 			},
@@ -462,11 +503,13 @@ export const gettingStartedArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What is the difference between a project and a task?",
-				answer: "A project is the whole job for a client. Tasks are the scheduled pieces of work inside it, each with its own date, assignee, and status. Small jobs are often one project with a single task.",
+				answer:
+					"A project is the whole job for a client. Tasks are the scheduled pieces of work inside it, each with its own date, assignee, and status. Small jobs are often one project with a single task.",
 			},
 			{
 				question: "Can I delete a project?",
-				answer: "Yes, from the project page or the row actions, after a confirmation. Deleting a project is permanent, unlike clients, which are archived and restorable.",
+				answer:
+					"Yes, from the project page or the row actions, after a confirmation. Deleting a project is permanent, unlike clients, which are archived and restorable.",
 			},
 		],
 		related: [
@@ -478,11 +521,19 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "send-your-first-quote",
 		title: "Send your first quote",
-		subtitle: "Build a priced proposal and send it to your client for approval.",
+		subtitle:
+			"Build a priced proposal and send it to your client for approval.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to quotes.",
-		keywords: ["quote", "proposal", "estimate", "line items", "approve", "send"],
+		keywords: [
+			"quote",
+			"proposal",
+			"estimate",
+			"line items",
+			"approve",
+			"send",
+		],
 		sections: [
 			{
 				heading: "How quotes work",
@@ -530,7 +581,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The line item grid on a quote",
-						asset: "getting-started/send-your-first-quote/quote-line-item-editor",
+						asset:
+							"getting-started/send-your-first-quote/quote-line-item-editor",
 					},
 					{
 						type: "tip",
@@ -560,11 +612,13 @@ export const gettingStartedArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What do the quote statuses mean?",
-				answer: "Draft means you are still working on it. Sent means the client can see and act on it. Approved and Declined record their decision, and Expired means an e-signature request lapsed before it was signed.",
+				answer:
+					"Draft means you are still working on it. Sent means the client can see and act on it. Approved and Declined record their decision, and Expired means an e-signature request lapsed before it was signed.",
 			},
 			{
 				question: "Can I approve a quote myself?",
-				answer: "Yes. If a client approves verbally or on paper, open the quote and click Mark Approved to record the decision.",
+				answer:
+					"Yes. If a client approves verbally or on paper, open the quote and click Mark Approved to record the decision.",
 			},
 		],
 		related: [
@@ -576,11 +630,19 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "invoice-and-get-paid",
 		title: "Invoice and get paid",
-		subtitle: "Turn an approved quote into an invoice and collect payment online.",
+		subtitle:
+			"Turn an approved quote into an invoice and collect payment online.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to invoices.",
-		keywords: ["invoice", "payment", "billing", "stripe", "paid", "convert quote"],
+		keywords: [
+			"invoice",
+			"payment",
+			"billing",
+			"stripe",
+			"paid",
+			"convert quote",
+		],
 		sections: [
 			{
 				heading: "From quote to invoice",
@@ -601,7 +663,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Converting an approved quote into an invoice",
-						asset: "getting-started/invoice-and-get-paid/converting-an-approved-quote-into-an",
+						asset:
+							"getting-started/invoice-and-get-paid/converting-an-approved-quote-into-an",
 					},
 					{
 						type: "note",
@@ -644,11 +707,13 @@ export const gettingStartedArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What do the invoice statuses mean?",
-				answer: "Draft is unsent, Sent is awaiting payment, Paid is settled, and Cancelled is void. The morning after a sent invoice's due date passes, OneTool moves it to Overdue, where it stays until the client pays or you reschedule the installments to later dates.",
+				answer:
+					"Draft is unsent, Sent is awaiting payment, Paid is settled, and Cancelled is void. The morning after a sent invoice's due date passes, OneTool moves it to Overdue, where it stays until the client pays or you reschedule the installments to later dates.",
 			},
 			{
 				question: "Do my clients need an account to pay?",
-				answer: "No account or password. They sign in to their portal with a one-time code sent to their email, then view and pay the invoice there.",
+				answer:
+					"No account or password. They sign in to their portal with a one-time code sent to their email, then view and pay the invoice there.",
 			},
 		],
 		related: [
@@ -660,10 +725,19 @@ export const gettingStartedArticles: HelpArticle[] = [
 	{
 		slug: "get-help-and-share-feedback",
 		title: "Get help and share feedback",
-		subtitle: "Reach a real person for questions, bug reports, and feature ideas without leaving the app.",
+		subtitle:
+			"Reach a real person for questions, bug reports, and feature ideas without leaving the app.",
 		kind: "howto",
 		availability: "all",
-		keywords: ["support", "contact", "bug", "feedback", "feature request", "help", "email"],
+		keywords: [
+			"support",
+			"contact",
+			"bug",
+			"feedback",
+			"feature request",
+			"help",
+			"email",
+		],
 		sections: [
 			{
 				heading: "Message us from the workspace",
@@ -728,7 +802,8 @@ export const gettingStartedArticles: HelpArticle[] = [
 			},
 			{
 				question: "The in-app form says support chat couldn't load. What now?",
-				answer: "That's usually a browser ad blocker. Email support@onetool.biz instead; it reaches the same place.",
+				answer:
+					"That's usually a browser ad blocker. Email support@onetool.biz instead; it reaches the same place.",
 			},
 		],
 		related: ["mobile-app/onetool-on-iphone-and-ipad"],

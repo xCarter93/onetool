@@ -29,7 +29,7 @@ export function isDraftComplete(rule: ReportFilterRule): boolean {
  * meaningful remains. Used before both querying and saving.
  */
 export function sanitizeReportFilters(
-	filters: ReportFilters | undefined
+	filters: ReportFilters | undefined,
 ): ReportFilters | undefined {
 	if (!filters) return undefined;
 
@@ -65,7 +65,7 @@ export type RuleDropTarget = { groupIndex: number; ruleIndex?: number };
 export function moveRuleBetweenGroups(
 	groups: ReportFilterGroup[],
 	from: RuleLocation,
-	to: RuleDropTarget
+	to: RuleDropTarget,
 ): ReportFilterGroup[] {
 	const rule = groups[from.groupIndex]?.rules[from.ruleIndex];
 	const target = groups[to.groupIndex];
@@ -91,7 +91,7 @@ export function moveRuleBetweenGroups(
 export function reorderGroups(
 	groups: ReportFilterGroup[],
 	from: number,
-	to: number
+	to: number,
 ): ReportFilterGroup[] {
 	if (!groups[from] || !groups[to] || from === to) return groups;
 	const next = [...groups];

@@ -1,32 +1,9 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import React from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { FiltersWithClear } from "@/components/filters/radius-full";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { EmptyState } from "@/components/domain/empty-state";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { useCreateRecord } from "@/components/domain/create-record-provider";
-import { LearnMoreLink } from "@/components/help/learn-more";
-import type { Filter, FilterFieldConfig } from "@/components/ui/filters";
-import {
-	Frame,
-	FrameFooter,
-	FrameHeader,
-	FramePanel,
-} from "@/components/reui/frame";
-import {
-	DataGrid,
-	DataGridContainer,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { ColumnDef, SortingState, useTable } from "@tanstack/react-table";
+import { useMutation, useQuery } from "convex/react";
 import {
 	CheckCircle2,
 	ExternalLink,
@@ -45,16 +22,41 @@ import {
 	X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useState } from "react";
-import { useToast } from "@/hooks/use-toast";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import React, { useState } from "react";
+import { useCreateRecord } from "@/components/domain/create-record-provider";
+import { EmptyState } from "@/components/domain/empty-state";
+import { PermissionGate } from "@/components/domain/permission-gate";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { StatusBadge } from "@/components/domain/status-badge";
+import { FiltersWithClear } from "@/components/filters/radius-full";
+import { LearnMoreLink } from "@/components/help/learn-more";
 import { MetricFrame } from "@/components/metric-frame";
+import {
+	DataGrid,
+	DataGridContainer,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import {
+	Frame,
+	FrameFooter,
+	FrameHeader,
+	FramePanel,
+} from "@/components/reui/frame";
+import { ActivityColumnHeader } from "@/components/shared/activity-column-header";
+import { ActivitySparkline } from "@/components/shared/activity-sparkline";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import type { Filter, FilterFieldConfig } from "@/components/ui/filters";
+import { Input } from "@/components/ui/input";
 import { useActivitySparklines } from "@/hooks/use-activity-sparklines";
+import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import {
 	type DragEndEvent,
 	KanbanBoard,
@@ -64,9 +66,6 @@ import {
 	KanbanProvider,
 } from "../projects/components/kanban";
 import { ClientDetailDrawer } from "./components/client-detail-drawer";
-import { ActivitySparkline } from "@/components/shared/activity-sparkline";
-import { ActivityColumnHeader } from "@/components/shared/activity-column-header";
-import { cn } from "@/lib/utils";
 
 type Client = {
 	id: string;

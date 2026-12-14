@@ -1,16 +1,16 @@
 "use node";
-import { v } from "convex/values";
-import { action, internalAction } from "./_generated/server";
-import { api, internal } from "./_generated/api";
 import { NonRetryableError } from "@convex-dev/workpool";
 import {
 	DocumentApi,
-	SendForSign,
 	DocumentSigner,
 	EmbeddedDocumentEditJsonRequest,
 	EmbeddedDocumentRequest,
 	RevokeDocument,
+	SendForSign,
 } from "boldsign";
+import { v } from "convex/values";
+import { api, internal } from "./_generated/api";
+import { action, internalAction } from "./_generated/server";
 
 // ============================================================================
 // BoldSign API Configuration
@@ -25,7 +25,7 @@ function getBoldSignApiKey(): string {
 	const apiKey = process.env.BOLDSIGN_API_KEY;
 	if (!apiKey) {
 		throw new Error(
-			"BOLDSIGN_API_KEY is not configured. Please add it to your environment variables."
+			"BOLDSIGN_API_KEY is not configured. Please add it to your environment variables.",
 		);
 	}
 	return apiKey;
@@ -48,7 +48,7 @@ function createDocumentApi(): InstanceType<typeof DocumentApi> {
  */
 function buildRedirectUrl(
 	origin: string | undefined,
-	quoteId: string
+	quoteId: string,
 ): string | undefined {
 	if (!origin) return undefined;
 	try {
@@ -98,7 +98,7 @@ export const createEmbeddedSignatureRequest = action({
 		// Org-scoped context: latest PDF, derived signers, cap verdict, reusable Draft.
 		const context = await ctx.runQuery(
 			internal.boldsign.getEmbeddedRequestContext,
-			{ quoteId: args.quoteId }
+			{ quoteId: args.quoteId },
 		);
 
 		// Nothing to send until a quote PDF exists.
@@ -106,7 +106,10 @@ export const createEmbeddedSignatureRequest = action({
 			return { ok: false, reason: "no_pdf" };
 		}
 
-		if (context.recurringAgreement) throw new Error("Use Send agreement for signature to preserve the approved terms");
+		if (context.recurringAgreement)
+			throw new Error(
+				"Use Send agreement for signature to preserve the approved terms",
+			);
 
 		// Enforce the monthly cap before creating any BoldSign draft.
 		if (context.usage.overCap) {
@@ -137,7 +140,7 @@ export const createEmbeddedSignatureRequest = action({
 			const editApi = createDocumentApi();
 			const edited = await editApi.createEmbeddedEditUrl(
 				context.existing.boldsignDocumentId,
-				editRequest
+				editRequest,
 			);
 			if (!edited.editUrl) {
 				throw new Error("BoldSign did not return an embedded edit URL");
@@ -203,7 +206,7 @@ export const createEmbeddedSignatureRequest = action({
 
 		const documentApi = createDocumentApi();
 		console.log(
-			`${LOG_PREFIX} Creating embedded request with ${context.signers.length} signer(s)`
+			`${LOG_PREFIX} Creating embedded request with ${context.signers.length} signer(s)`,
 		);
 		const response =
 			await documentApi.createEmbeddedRequestUrlDocument(request);
@@ -324,7 +327,7 @@ export const downloadCompletedDocument = internalAction({
 				clearTimeout(timeoutId);
 				if ((error as Error).name === "AbortError") {
 					throw new Error(
-						"Request to download document from BoldSign timed out after 10 seconds"
+						"Request to download document from BoldSign timed out after 10 seconds",
 					);
 				}
 				throw error;
@@ -335,7 +338,7 @@ export const downloadCompletedDocument = internalAction({
 
 			if (!response.ok) {
 				throw new Error(
-					`Failed to download document from BoldSign: ${response.status} ${response.statusText}`
+					`Failed to download document from BoldSign: ${response.status} ${response.statusText}`,
 				);
 			}
 
@@ -367,7 +370,7 @@ export const downloadCompletedDocument = internalAction({
 				// permanent, so retrying just re-downloads the PDF to reject it again.
 				throw new NonRetryableError(
 					err instanceof Error ? err.message : String(err),
-					{ cause: err }
+					{ cause: err },
 				);
 			}
 
@@ -388,22 +391,51 @@ export const sendRecurringAgreementForSignature = action({
 		v.object({ ok: v.literal(true) }),
 		v.object({ ok: v.literal(false), reason: v.literal("no_pdf") }),
 		v.object({ ok: v.literal(false), reason: v.literal("no_signer") }),
-		v.object({ ok: v.literal(false), reason: v.literal("limit"), used: v.number(), limit: v.number() })
+		v.object({
+			ok: v.literal(false),
+			reason: v.literal("limit"),
+			used: v.number(),
+			limit: v.number(),
+		}),
 	),
-	handler: async (ctx, args): Promise<{ ok: true } | { ok: false; reason: "no_pdf" | "no_signer" } | { ok: false; reason: "limit"; used: number; limit: number }> => {
+	handler: async (
+		ctx,
+		args,
+	): Promise<
+		| { ok: true }
+		| { ok: false; reason: "no_pdf" | "no_signer" }
+		| { ok: false; reason: "limit"; used: number; limit: number }
+	> => {
 		const apiClient = createDocumentApi();
-		await ctx.runAction(api.pdfActions.ensureQuotePdf, { quoteId: args.quoteId });
-		const context = await ctx.runQuery(internal.boldsign.getEmbeddedRequestContext, args);
+		await ctx.runAction(api.pdfActions.ensureQuotePdf, {
+			quoteId: args.quoteId,
+		});
+		const context = await ctx.runQuery(
+			internal.boldsign.getEmbeddedRequestContext,
+			args,
+		);
 		if (!context.ok) return context;
-		if (!context.recurringAgreement) throw new Error("This quote is not a recurring agreement");
-		if (context.usage.overCap) return { ok: false, reason: "limit", used: context.usage.used, limit: context.usage.limit ?? 0 };
+		if (!context.recurringAgreement)
+			throw new Error("This quote is not a recurring agreement");
+		if (context.usage.overCap)
+			return {
+				ok: false,
+				reason: "limit",
+				used: context.usage.used,
+				limit: context.usage.limit ?? 0,
+			};
 		if (!context.signers.length) return { ok: false, reason: "no_signer" };
 		const blob = await ctx.storage.get(context.pdfStorageId);
 		if (!blob) return { ok: false, reason: "no_pdf" };
 		const request = new SendForSign();
 		request.title = context.quoteTitle;
 		request.message = context.message;
-		request.files = [{ value: Buffer.from(await blob.arrayBuffer()), options: { filename: context.filename, contentType: "application/pdf" } }];
+		request.files = [
+			{
+				value: Buffer.from(await blob.arrayBuffer()),
+				options: { filename: context.filename, contentType: "application/pdf" },
+			},
+		];
 		request.signers = context.signers.map((s) => {
 			const signer = new DocumentSigner();
 			signer.name = s.name;
@@ -415,36 +447,73 @@ export const sendRecurringAgreementForSignature = action({
 		request.useTextTags = true;
 		request.enableSigningOrder = context.enableSigningOrder;
 		request.disableEmails = false;
-		await ctx.runMutation(internal.boldsign.reserveRecurringSignatureSend, { quoteId: args.quoteId, documentId: context.documentId });
+		await ctx.runMutation(internal.boldsign.reserveRecurringSignatureSend, {
+			quoteId: args.quoteId,
+			documentId: context.documentId,
+		});
 		try {
 			const result = await apiClient.sendDocument(request);
-			if (!result.documentId) throw new Error("The signature provider did not return a request ID");
-			await ctx.runMutation(internal.boldsign.updateDocumentWithEmbeddedRequest, {
-				quoteId: args.quoteId, documentId: context.documentId, boldsignDocumentId: result.documentId,
-				sendUrl: "", sendUrlExpiresAt: Date.now(), recurringAgreementLocked: true,
-				sentTo: context.signers.map((s) => ({ ...s, signerType: "Signer" })),
+			if (!result.documentId)
+				throw new Error("The signature provider did not return a request ID");
+			await ctx.runMutation(
+				internal.boldsign.updateDocumentWithEmbeddedRequest,
+				{
+					quoteId: args.quoteId,
+					documentId: context.documentId,
+					boldsignDocumentId: result.documentId,
+					sendUrl: "",
+					sendUrlExpiresAt: Date.now(),
+					recurringAgreementLocked: true,
+					sentTo: context.signers.map((s) => ({ ...s, signerType: "Signer" })),
+				},
+			);
+			await ctx.runMutation(internal.boldsign.handleWebhook, {
+				boldsignDocumentId: result.documentId,
+				eventType: "Sent",
+				eventTimestamp: Date.now(),
 			});
-			await ctx.runMutation(internal.boldsign.handleWebhook, { boldsignDocumentId: result.documentId, eventType: "Sent", eventTimestamp: Date.now() });
 			return { ok: true };
 		} catch {
-			await ctx.runMutation(internal.boldsign.markRecurringSignatureUncertain, { documentId: context.documentId });
-			throw new Error("The signature send could not be confirmed. Check the signature request before retrying to avoid sending twice.");
+			await ctx.runMutation(internal.boldsign.markRecurringSignatureUncertain, {
+				documentId: context.documentId,
+			});
+			throw new Error(
+				"The signature send could not be confirmed. Check the signature request before retrying to avoid sending twice.",
+			);
 		}
 	},
 });
 
 export const withdrawRecurringAgreement = action({
-	args: { seriesId: v.id("projectSeries"), expectedRevisionId: v.id("projectSeriesAgreementRevisions") },
+	args: {
+		seriesId: v.id("projectSeries"),
+		expectedRevisionId: v.id("projectSeriesAgreementRevisions"),
+	},
 	returns: v.object({ withdrawn: v.boolean() }),
 	handler: async (ctx, args): Promise<{ withdrawn: boolean }> => {
-		const pending = await ctx.runQuery(api.projectSeriesAgreements.getWithdrawalContext, args);
-		if (pending.providerRevocationRequired && pending.boldsignDocumentId && !pending.providerAlreadyTerminal) {
+		const pending = await ctx.runQuery(
+			api.projectSeriesAgreements.getWithdrawalContext,
+			args,
+		);
+		if (
+			pending.providerRevocationRequired &&
+			pending.boldsignDocumentId &&
+			!pending.providerAlreadyTerminal
+		) {
 			const documentApi = createDocumentApi();
-			const properties = await documentApi.getProperties(pending.boldsignDocumentId);
+			const properties = await documentApi.getProperties(
+				pending.boldsignDocumentId,
+			);
 			const providerStatus = String(properties.status ?? "");
-			if (providerStatus === "Completed") throw new Error("This agreement was completed before its withdrawal could be confirmed");
+			if (providerStatus === "Completed")
+				throw new Error(
+					"This agreement was completed before its withdrawal could be confirmed",
+				);
 			if (["Revoked", "Declined", "Expired"].includes(providerStatus)) {
-				const terminalEvent = providerStatus as "Revoked" | "Declined" | "Expired";
+				const terminalEvent = providerStatus as
+					| "Revoked"
+					| "Declined"
+					| "Expired";
 				await ctx.runMutation(internal.boldsign.handleWebhook, {
 					boldsignDocumentId: pending.boldsignDocumentId,
 					eventType: terminalEvent,
@@ -452,7 +521,8 @@ export const withdrawRecurringAgreement = action({
 				});
 			} else {
 				const request = new RevokeDocument();
-				request.message = "This recurring agreement revision was withdrawn by the sender.";
+				request.message =
+					"This recurring agreement revision was withdrawn by the sender.";
 				await documentApi.revokeDocument(pending.boldsignDocumentId, request);
 				await ctx.runMutation(internal.boldsign.handleWebhook, {
 					boldsignDocumentId: pending.boldsignDocumentId,

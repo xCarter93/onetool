@@ -1,11 +1,11 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
 	buildReceivingAddress,
 	validateReceivingLocalPart,
 } from "./email/receivingAddress";
+import { setupConvexTest } from "./test.setup";
 
 describe("Receiving address", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -83,7 +83,7 @@ describe("Receiving address", () => {
 		it("rejects local parts that are too short or too long", () => {
 			expect(validateReceivingLocalPart("ab")).toMatch(/at least 3/);
 			expect(validateReceivingLocalPart("a".repeat(25))).toMatch(
-				/24 characters or less/
+				/24 characters or less/,
 			);
 		});
 
@@ -121,7 +121,7 @@ describe("Receiving address", () => {
 
 			const result = await asOwner.query(
 				api.organizations.checkReceivingAddressAvailable,
-				{ localPart: "  AcmeCleaning  " }
+				{ localPart: "  AcmeCleaning  " },
 			);
 
 			expect(result).toEqual({ available: true });
@@ -132,7 +132,7 @@ describe("Receiving address", () => {
 
 			const result = await asOwner.query(
 				api.organizations.checkReceivingAddressAvailable,
-				{ localPart: "ab" }
+				{ localPart: "ab" },
 			);
 
 			expect(result.available).toBe(false);
@@ -148,7 +148,7 @@ describe("Receiving address", () => {
 
 			const result = await asOwner.query(
 				api.organizations.checkReceivingAddressAvailable,
-				{ localPart: "taken-name" }
+				{ localPart: "taken-name" },
 			);
 
 			expect(result.available).toBe(false);
@@ -163,7 +163,7 @@ describe("Receiving address", () => {
 
 			const result = await asOwner.query(
 				api.organizations.checkReceivingAddressAvailable,
-				{ localPart: "mine-already" }
+				{ localPart: "mine-already" },
 			);
 
 			expect(result).toEqual({ available: true });
@@ -176,7 +176,7 @@ describe("Receiving address", () => {
 
 			const address = await asOwner.mutation(
 				api.organizations.setReceivingAddress,
-				{ localPart: "Acme-Yard " }
+				{ localPart: "Acme-Yard " },
 			);
 
 			expect(address).toBe(buildReceivingAddress("acme-yard"));
@@ -191,7 +191,7 @@ describe("Receiving address", () => {
 			await expect(
 				asMember.mutation(api.organizations.setReceivingAddress, {
 					localPart: "member-try",
-				})
+				}),
 			).rejects.toThrow(/Only organization owner/);
 		});
 
@@ -201,7 +201,7 @@ describe("Receiving address", () => {
 			await expect(
 				asOwner.mutation(api.organizations.setReceivingAddress, {
 					localPart: "org-sneaky",
-				})
+				}),
 			).rejects.toThrow(/org-/);
 		});
 
@@ -215,7 +215,7 @@ describe("Receiving address", () => {
 			await expect(
 				asOwner.mutation(api.organizations.setReceivingAddress, {
 					localPart: "first-org",
-				})
+				}),
 			).rejects.toThrow(/already taken/);
 		});
 
@@ -229,7 +229,7 @@ describe("Receiving address", () => {
 			await expect(
 				secondOwner.mutation(api.organizations.setReceivingAddress, {
 					localPart: "old-name",
-				})
+				}),
 			).rejects.toThrow(/already taken/);
 
 			await firstOwner.mutation(api.organizations.setReceivingAddress, {
@@ -238,7 +238,7 @@ describe("Receiving address", () => {
 
 			const claimed = await secondOwner.mutation(
 				api.organizations.setReceivingAddress,
-				{ localPart: "old-name" }
+				{ localPart: "old-name" },
 			);
 			expect(claimed).toBe(buildReceivingAddress("old-name"));
 		});

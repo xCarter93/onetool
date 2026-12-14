@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { Id } from "./_generated/dataModel";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Unified Inbox backend (emailThreads.ts) — org isolation and mutation auth.
@@ -33,7 +33,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			status?: "open" | "archived";
 			lastMessageAt?: number;
 			participantEmails?: string[];
-		} = {}
+		} = {},
 	): Promise<Id<"emailThreads">> {
 		return await ctx.db.insert("emailThreads", {
 			orgId,
@@ -73,7 +73,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const threads = await asA.query(api.emailThreads.listThreadsByOrg, {});
 
@@ -102,7 +102,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			expect(clientId).toBeDefined();
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 
 			const all = await asA.query(api.emailThreads.listThreadsByOrg, {});
@@ -127,10 +127,10 @@ describe("EmailThreads (Unified Inbox)", () => {
 		it("resolves the counterparty contact per org, ignoring address case", async () => {
 			const { orgA, orgB } = await twoOrgSetup();
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const asB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 
 			const { clientA, clientB } = await t.run(async (ctx) => ({
@@ -197,7 +197,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const thread = await asA.query(api.emailThreads.getThread, {
 				threadDocId,
@@ -217,7 +217,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const count = await asA.query(api.emailThreads.countUnreadThreads, {});
 
@@ -233,17 +233,17 @@ describe("EmailThreads (Unified Inbox)", () => {
 			});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 
 			await expect(
-				asA.mutation(api.emailThreads.markRead, { threadDocId })
+				asA.mutation(api.emailThreads.markRead, { threadDocId }),
 			).rejects.toThrow();
 			await expect(
-				asA.mutation(api.emailThreads.markUnread, { threadDocId })
+				asA.mutation(api.emailThreads.markUnread, { threadDocId }),
 			).rejects.toThrow();
 			await expect(
-				asA.mutation(api.emailThreads.archiveThread, { threadDocId })
+				asA.mutation(api.emailThreads.archiveThread, { threadDocId }),
 			).rejects.toThrow();
 
 			// The foreign thread must be untouched.
@@ -265,20 +265,20 @@ describe("EmailThreads (Unified Inbox)", () => {
 				});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 
 			await expect(
 				asA.mutation(api.emailThreads.linkThreadToClient, {
 					threadDocId: foreignThread,
 					clientId: ownClient,
-				})
+				}),
 			).rejects.toThrow();
 			await expect(
 				asA.mutation(api.emailThreads.linkThreadToClient, {
 					threadDocId: ownThread,
 					clientId: foreignClient,
-				})
+				}),
 			).rejects.toThrow();
 		});
 	});
@@ -310,7 +310,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			await asA.mutation(api.emailThreads.markRead, { threadDocId });
 
@@ -348,7 +348,7 @@ describe("EmailThreads (Unified Inbox)", () => {
 			});
 
 			const asA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			await asA.mutation(api.emailThreads.linkThreadToClient, {
 				threadDocId,

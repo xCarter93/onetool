@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { fetchActionMock, getConvexTokenForCallerMock } = vi.hoisted(() => ({
 	fetchActionMock: vi.fn(),
@@ -44,7 +44,7 @@ describe("POST /api/stripe-connect/status", () => {
 		expect(fetchActionMock).toHaveBeenCalledWith(
 			api.stripeConnectActions.refreshStatus,
 			{},
-			{ token: "jwt.token.value" }
+			{ token: "jwt.token.value" },
 		);
 	});
 

@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Characterization tests for clients.listWithProjectCounts, written against the
@@ -33,7 +33,7 @@ describe("clients.listWithProjectCounts", () => {
 			entityId: string;
 			activityType: "client_created" | "client_updated";
 			timestamp: number;
-		}
+		},
 	) {
 		return await ctx.db.insert("activities", {
 			orgId: args.orgId,
@@ -84,7 +84,7 @@ describe("clients.listWithProjectCounts", () => {
 				});
 
 				return { clientA, clientB, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
@@ -113,7 +113,7 @@ describe("clients.listWithProjectCounts", () => {
 					projectType: "one-off" as const,
 				});
 				return { clientA, clientB, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
@@ -135,14 +135,14 @@ describe("clients.listWithProjectCounts", () => {
 					clerkUserId,
 					clerkOrgId,
 				};
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const clients = await asUser.query(api.clients.listWithProjectCounts, {});
 
 		expect(clients.find((c) => c.id === clientId)?.lastActivity).toBe(
-			new Date(creationTime).toISOString()
+			new Date(creationTime).toISOString(),
 		);
 	});
 
@@ -178,14 +178,14 @@ describe("clients.listWithProjectCounts", () => {
 				});
 
 				return { clientId, newest, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const clients = await asUser.query(api.clients.listWithProjectCounts, {});
 
 		expect(clients.find((c) => c.id === clientId)?.lastActivity).toBe(
-			new Date(newest).toISOString()
+			new Date(newest).toISOString(),
 		);
 	});
 
@@ -225,11 +225,11 @@ describe("clients.listWithProjectCounts", () => {
 		const clients = await asUser.query(api.clients.listWithProjectCounts, {});
 
 		expect(clients.find((c) => c.id === clientA)?.lastActivity).toBe(
-			new Date(tsA).toISOString()
+			new Date(tsA).toISOString(),
 		);
 		// B has none of its own — falls back to its creation time.
 		expect(clients.find((c) => c.id === clientB)?.lastActivity).toBe(
-			new Date(creationB).toISOString()
+			new Date(creationB).toISOString(),
 		);
 	});
 
@@ -261,16 +261,17 @@ describe("clients.listWithProjectCounts", () => {
 		expect(visible).toHaveLength(3);
 		expect(visible.find((c) => c.name === "Active Co")?.status).toBe("Active");
 		expect(visible.find((c) => c.name === "Lead Co")?.status).toBe("Prospect");
-		expect(visible.find((c) => c.name === "Inactive Co")?.status).toBe("Paused");
+		expect(visible.find((c) => c.name === "Inactive Co")?.status).toBe(
+			"Paused",
+		);
 		expect(visible.find((c) => c.name === "Archived Co")).toBeUndefined();
 
-		const withArchived = await asUser.query(
-			api.clients.listWithProjectCounts,
-			{ includeArchived: true }
-		);
+		const withArchived = await asUser.query(api.clients.listWithProjectCounts, {
+			includeArchived: true,
+		});
 		expect(withArchived).toHaveLength(4);
 		expect(withArchived.find((c) => c.name === "Archived Co")?.status).toBe(
-			"Archived"
+			"Archived",
 		);
 	});
 
@@ -340,7 +341,7 @@ describe("clients.listWithProjectCounts", () => {
 			jobTitle: "Owner",
 		});
 		expect(
-			clients.find((c) => c.id === withoutContact)?.primaryContact
+			clients.find((c) => c.id === withoutContact)?.primaryContact,
 		).toBeNull();
 	});
 
@@ -415,10 +416,10 @@ describe("clients.listWithProjectCounts", () => {
 		});
 
 		const asUserA = t.withIdentity(
-			createTestIdentity(setup.a.clerkUserId, setup.a.clerkOrgId)
+			createTestIdentity(setup.a.clerkUserId, setup.a.clerkOrgId),
 		);
 		const asUserB = t.withIdentity(
-			createTestIdentity(setup.b.clerkUserId, setup.b.clerkOrgId)
+			createTestIdentity(setup.b.clerkUserId, setup.b.clerkOrgId),
 		);
 
 		const listA = await asUserA.query(api.clients.listWithProjectCounts, {});
@@ -431,7 +432,7 @@ describe("clients.listWithProjectCounts", () => {
 		expect(listB[0].id).toBe(setup.clientB);
 		expect(listB[0].activeProjects).toBe(3);
 		expect(listB[0].lastActivity).toBe(
-			new Date(1_700_000_000_000).toISOString()
+			new Date(1_700_000_000_000).toISOString(),
 		);
 	});
 });

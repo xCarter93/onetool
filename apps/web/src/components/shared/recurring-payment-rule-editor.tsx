@@ -1,9 +1,9 @@
 "use client";
 
 import {
+	type RecurringPaymentRule,
 	RecurringPaymentRuleError,
 	validateRecurringPaymentRule,
-	type RecurringPaymentRule,
 } from "@onetool/backend/convex/lib/recurringPaymentRules";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

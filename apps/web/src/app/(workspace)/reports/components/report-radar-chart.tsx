@@ -2,18 +2,25 @@
 
 import React from "react";
 import {
+	PolarAngleAxis,
+	PolarGrid,
+	PolarRadiusAxis,
 	Radar,
 	RadarChart,
-	PolarGrid,
-	PolarAngleAxis,
-	PolarRadiusAxis,
 } from "recharts";
-import { ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
+import {
+	ChartConfig,
+	ChartContainer,
+	ChartTooltip,
+} from "@/components/ui/chart";
 import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import { formatReportTotal } from "../report-config";
 import { ChartNoData, isChartDataEmpty } from "./chart-no-data";
-import { ReportChartTooltip, measureLabel } from "./report-chart-tooltip";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
+import { measureLabel, ReportChartTooltip } from "./report-chart-tooltip";
 
 interface DataPoint {
 	name: string;
@@ -73,12 +80,20 @@ export function ReportRadarChart({
 			<div className="flex items-center justify-between text-sm">
 				<span className="text-muted-foreground">{data.length} categories</span>
 				<span className="font-medium text-foreground">
-					Total: {formatReportTotal(total, { isCurrency: totalIsCurrency, isPercent: totalIsPercent }, { compact: true })}
+					Total:{" "}
+					{formatReportTotal(
+						total,
+						{ isCurrency: totalIsCurrency, isPercent: totalIsPercent },
+						{ compact: true },
+					)}
 				</span>
 			</div>
 
 			{/* grow fills a tall canvas; shrink-0 keeps 420px as the floor — the % radii follow. */}
-			<ChartContainer config={chartConfig} className="h-[420px] w-full shrink-0 grow">
+			<ChartContainer
+				config={chartConfig}
+				className="h-[420px] w-full shrink-0 grow"
+			>
 				<RadarChart data={data} outerRadius="80%">
 					<ChartStripeDefs idPrefix={patternPrefix} colors={[RADAR_COLOR]} />
 					<PolarGrid stroke="var(--border)" />

@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 
 /**
  * Workflow automation v2 data model.
@@ -61,7 +61,7 @@ export type TriggerableObjectType = Exclude<
 
 export const TRIGGERABLE_OBJECT_TYPES = AUTOMATION_OBJECT_TYPES.filter(
 	(t): t is TriggerableObjectType =>
-		!(FETCH_ONLY_OBJECT_TYPES as readonly string[]).includes(t)
+		!(FETCH_ONLY_OBJECT_TYPES as readonly string[]).includes(t),
 );
 
 /**
@@ -72,7 +72,7 @@ export const LOOP_FETCH_ONLY_ERROR =
 	"Line items can be read and aggregated, but looping over them isn't supported";
 
 export function isFetchOnlyObjectType(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): objectType is FetchOnlyObjectType {
 	return (FETCH_ONLY_OBJECT_TYPES as readonly string[]).includes(objectType);
 }
@@ -85,7 +85,7 @@ export const objectTypeValidator = v.union(
 	v.literal("invoice"),
 	v.literal("task"),
 	v.literal("quote_line_item"),
-	v.literal("invoice_line_item")
+	v.literal("invoice_line_item"),
 );
 
 /**
@@ -99,7 +99,7 @@ export const triggerableObjectTypeValidator = v.union(
 	v.literal("project"),
 	v.literal("quote"),
 	v.literal("invoice"),
-	v.literal("task")
+	v.literal("task"),
 );
 
 // ---------------------------------------------------------------------------
@@ -125,7 +125,7 @@ export const valueRefValidator = v.union(
 		kind: v.literal("var"),
 		path: v.string(),
 		fallback: v.optional(v.union(v.string(), v.number(), v.boolean())),
-	})
+	}),
 );
 
 export type ValueRef = Infer<typeof valueRefValidator>;
@@ -170,7 +170,7 @@ export const conditionOperatorValidator = v.union(
 	v.literal("is_false"),
 	v.literal("before"),
 	v.literal("after"),
-	v.literal("on")
+	v.literal("on"),
 );
 
 /** Operators that do not take a comparison value. */
@@ -216,7 +216,7 @@ export const actionTargetValidator = v.union(
 	v.literal("self"),
 	// A record related to the one in scope (resolved via the field registry
 	// relations map, e.g. a task's project, a quote's client).
-	v.object({ related: triggerableObjectTypeValidator })
+	v.object({ related: triggerableObjectTypeValidator }),
 );
 
 export type ActionTarget = Infer<typeof actionTargetValidator>;
@@ -241,7 +241,7 @@ export const updateFieldsActionValidator = v.object({
 		v.object({
 			field: v.string(),
 			value: valueRefValidator,
-		})
+		}),
 	),
 });
 
@@ -273,7 +273,7 @@ export const createRecordActionValidator = v.object({
 		v.object({
 			field: v.string(),
 			value: valueRefValidator,
-		})
+		}),
 	),
 	linkToScope: v.optional(v.boolean()),
 });
@@ -291,7 +291,7 @@ export const sendNotificationActionValidator = v.object({
 				target: actionTargetValidator,
 				field: v.string(),
 			}),
-		})
+		}),
 	),
 	/**
 	 * Delivery channels. Undefined = legacy in-app-only (bell, no push).
@@ -299,7 +299,7 @@ export const sendNotificationActionValidator = v.object({
 	 * so push-only (["push"] alone) is not supported yet — the executor skips it.
 	 */
 	channels: v.optional(
-		v.array(v.union(v.literal("in_app"), v.literal("push")))
+		v.array(v.union(v.literal("in_app"), v.literal("push"))),
 	),
 	/** Supports {{trigger.record.<field>}} / {{loop.<id>.item.<field>}} interpolation. */
 	message: v.string(),
@@ -316,7 +316,7 @@ export const teamMessageMentionValidator = v.union(
 	v.object({ kind: v.literal("none") }),
 	v.object({ kind: v.literal("user"), userId: v.id("users") }),
 	v.object({ kind: v.literal("created_by") }),
-	v.object({ kind: v.literal("assigned_team") })
+	v.object({ kind: v.literal("assigned_team") }),
 );
 
 export type TeamMessageMention = Infer<typeof teamMessageMentionValidator>;
@@ -326,7 +326,7 @@ export const sendTeamMessageActionValidator = v.object({
 	recipients: v.union(
 		v.literal("all_members"),
 		v.literal("admins"),
-		v.object({ userIds: v.array(v.string()) })
+		v.object({ userIds: v.array(v.string()) }),
 	),
 	/** Which record the posted message attaches to. Defaults to "self". */
 	target: v.optional(actionTargetValidator),
@@ -359,7 +359,7 @@ export const sendEmailActionValidator = v.object({
 	type: v.literal("send_email"),
 	recipient: v.union(
 		v.object({ kind: v.literal("primary_contact") }),
-		v.object({ kind: v.literal("custom"), addresses: v.array(v.string()) })
+		v.object({ kind: v.literal("custom"), addresses: v.array(v.string()) }),
 	),
 	subject: v.string(),
 	body: v.string(),
@@ -372,7 +372,7 @@ export const actionValidator = v.union(
 	createRecordActionValidator,
 	sendNotificationActionValidator,
 	sendTeamMessageActionValidator,
-	sendEmailActionValidator
+	sendEmailActionValidator,
 );
 
 export type AutomationAction = Infer<typeof actionValidator>;
@@ -387,7 +387,7 @@ export const conditionNodeConfigValidator = v.object({
 	groups: v.array(conditionGroupValidator),
 	/** What record the rules read from. Defaults to "trigger". */
 	source: v.optional(
-		v.union(v.literal("trigger"), v.object({ loopNodeId: v.string() }))
+		v.union(v.literal("trigger"), v.object({ loopNodeId: v.string() })),
 	),
 });
 
@@ -406,7 +406,7 @@ export const fetchNodeConfigValidator = v.object({
 		v.object({
 			field: v.string(),
 			direction: v.union(v.literal("asc"), v.literal("desc")),
-		})
+		}),
 	),
 });
 
@@ -466,7 +466,7 @@ export const aggregateNodeConfigValidator = v.object({
 		v.literal("sum"),
 		v.literal("avg"),
 		v.literal("min"),
-		v.literal("max")
+		v.literal("max"),
 	),
 });
 
@@ -482,7 +482,7 @@ export const adjustTimeNodeConfigValidator = v.object({
 		v.literal("minutes"),
 		v.literal("hours"),
 		v.literal("days"),
-		v.literal("weeks")
+		v.literal("weeks"),
 	),
 	direction: v.union(v.literal("add"), v.literal("subtract")),
 });
@@ -497,7 +497,7 @@ export const nodeConfigValidator = v.union(
 	delayNodeConfigValidator,
 	delayUntilNodeConfigValidator,
 	endNodeConfigValidator,
-	nextItemNodeConfigValidator
+	nextItemNodeConfigValidator,
 );
 
 export type WorkflowNodeConfig = Infer<typeof nodeConfigValidator>;
@@ -527,7 +527,7 @@ export const nodeTypeValidator = v.union(
 	v.literal("delay"),
 	v.literal("delay_until"),
 	v.literal("end"),
-	v.literal("next_item")
+	v.literal("next_item"),
 );
 
 // ---------------------------------------------------------------------------
@@ -568,7 +568,7 @@ export const scheduleValidator = v.object({
 	frequency: v.union(
 		v.literal("daily"),
 		v.literal("weekly"),
-		v.literal("monthly")
+		v.literal("monthly"),
 	),
 	/** IANA timezone, e.g. "America/New_York". */
 	timezone: v.string(),
@@ -632,7 +632,7 @@ export const triggerValidator = v.union(
 	statusChangedTriggerValidator,
 	recordCreatedTriggerValidator,
 	recordUpdatedTriggerValidator,
-	scheduledTriggerValidator
+	scheduledTriggerValidator,
 );
 
 export type AutomationTrigger = Infer<typeof triggerValidator>;
@@ -654,7 +654,7 @@ export type AutomationTriggerV2 =
  * the runtime never gives them.
  */
 export function triggerRecordObjectType(
-	trigger: AutomationTrigger
+	trigger: AutomationTrigger,
 ): AutomationObjectType | undefined {
 	if (!("type" in trigger) || trigger.type === "scheduled") return undefined;
 	return "objectType" in trigger && trigger.objectType
@@ -689,7 +689,7 @@ export const formulaResourceValidator = v.object({
 		v.literal("currency"),
 		v.literal("text"),
 		v.literal("date"),
-		v.literal("boolean")
+		v.literal("boolean"),
 	),
 	/** Source text of the expression (see lib/formula). */
 	expression: v.string(),
@@ -718,7 +718,7 @@ export const automationStatusValidator = v.union(
 	v.literal("draft"),
 	v.literal("active"),
 	v.literal("paused"),
-	v.literal("paused_plan")
+	v.literal("paused_plan"),
 );
 
 // ---------------------------------------------------------------------------
@@ -731,7 +731,7 @@ export const executedNodeResultValidator = v.union(
 	v.literal("success"),
 	v.literal("skipped"),
 	v.literal("failed"),
-	v.literal("running")
+	v.literal("running"),
 );
 
 export type ExecutedNodeResult = Infer<typeof executedNodeResultValidator>;
@@ -789,7 +789,7 @@ export const loopSummaryValidator = v.object({
 			error: v.string(),
 			/** True when earlier steps for this item were already applied. */
 			partial: v.optional(v.boolean()),
-		})
+		}),
 	),
 });
 

@@ -1,7 +1,7 @@
+import { ChevronRight, FileText } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronRight, FileText } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
 	Breadcrumb,
@@ -11,7 +11,7 @@ import {
 	BreadcrumbPage,
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { HELP_CATEGORIES, getHelpCategory } from "@/lib/help";
+import { getHelpCategory, HELP_CATEGORIES } from "@/lib/help";
 
 export function generateStaticParams() {
 	return HELP_CATEGORIES.map((category) => ({ category: category.slug }));

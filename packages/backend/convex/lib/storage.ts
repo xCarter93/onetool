@@ -1,5 +1,5 @@
-import { QueryCtx, MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { MutationCtx, QueryCtx } from "../_generated/server";
 
 /**
  * Shared storage utilities for handling file uploads, downloads, and management
@@ -63,7 +63,7 @@ export class StorageHelpers {
 	static validateFileMetadata(
 		metadata: FileMetadata,
 		allowedTypes?: readonly string[],
-		maxSize?: number
+		maxSize?: number,
 	): { valid: boolean; error?: string } {
 		const types =
 			allowedTypes || StorageConfig.ALLOWED_MESSAGE_ATTACHMENT_TYPES;
@@ -125,7 +125,7 @@ export class StorageHelpers {
 	 * Get file type category from MIME type
 	 */
 	static getFileCategory(
-		mimeType: string
+		mimeType: string,
 	): "image" | "document" | "archive" | "other" {
 		if (mimeType.startsWith("image/")) return "image";
 		if (mimeType === "application/pdf") return "document";
@@ -145,7 +145,7 @@ export class StorageHelpers {
 	 */
 	static async getStorageUrl(
 		ctx: QueryCtx | MutationCtx,
-		storageId: Id<"_storage">
+		storageId: Id<"_storage">,
 	): Promise<string | null> {
 		try {
 			return await ctx.storage.getUrl(storageId);
@@ -160,7 +160,7 @@ export class StorageHelpers {
 	 */
 	static async deleteFromStorage(
 		ctx: MutationCtx,
-		storageId: Id<"_storage">
+		storageId: Id<"_storage">,
 	): Promise<{ success: boolean; error?: string }> {
 		try {
 			await ctx.storage.delete(storageId);

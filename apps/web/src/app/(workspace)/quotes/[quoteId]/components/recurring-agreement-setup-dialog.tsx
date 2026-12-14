@@ -1,21 +1,20 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useState } from "react";
-import { useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { ProjectRecurrenceRule } from "@onetool/backend/convex/lib/projectRecurrence";
 import { DEFAULT_RECURRING_PAYMENT_RULE } from "@onetool/backend/convex/lib/recurringPaymentRules";
 import { formatRecurringSchedule } from "@onetool/backend/pdf/recurringAgreementFormat";
+import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { ChevronDown, FileSignature, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import {
-	Collapsible,
-	CollapsibleContent,
-	CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+	RecurringPaymentRuleEditor,
+	type RecurringPaymentRuleValue,
+	recurringPaymentRuleError,
+} from "@/components/shared/recurring-payment-rule-editor";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -26,6 +25,12 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+	Collapsible,
+	CollapsibleContent,
+	CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
 	Dialog,
 	DialogContent,
@@ -41,7 +46,7 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
 	Select,
 	SelectContent,
@@ -49,14 +54,9 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-	RecurringPaymentRuleEditor,
-	recurringPaymentRuleError,
-	type RecurringPaymentRuleValue,
-} from "@/components/shared/recurring-payment-rule-editor";
 
 type BillingMode = "per_visit" | "monthly";
 type Frequency = ProjectRecurrenceRule["frequency"];
@@ -228,7 +228,9 @@ export function RecurringAgreementSetupDialog({
 										</p>
 									</div>
 									<CollapsibleTrigger
-										render={<Button type="button" variant="outline" size="sm" />}
+										render={
+											<Button type="button" variant="outline" size="sm" />
+										}
 									>
 										<ChevronDown
 											className={`size-4 transition-transform duration-200 motion-reduce:transition-none ${scheduleOpen ? "rotate-180" : ""}`}
@@ -262,7 +264,9 @@ export function RecurringAgreementSetupDialog({
 											</Select>
 										</Field>
 										<Field>
-											<FieldLabel htmlFor="agreement-interval">Every</FieldLabel>
+											<FieldLabel htmlFor="agreement-interval">
+												Every
+											</FieldLabel>
 											<Input
 												id="agreement-interval"
 												type="number"
@@ -353,11 +357,13 @@ export function RecurringAgreementSetupDialog({
 			<AlertDialog open={confirmReplace} onOpenChange={setConfirmReplace}>
 				<AlertDialogContent size="sm">
 					<AlertDialogHeader>
-						<AlertDialogTitle>Replace the unsent agreement PDF?</AlertDialogTitle>
+						<AlertDialogTitle>
+							Replace the unsent agreement PDF?
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							This series already has an agreement PDF that has not been sent
-							to your client. Setting up this agreement discards that PDF. You
-							will generate a new one from this quote.
+							This series already has an agreement PDF that has not been sent to
+							your client. Setting up this agreement discards that PDF. You will
+							generate a new one from this quote.
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>

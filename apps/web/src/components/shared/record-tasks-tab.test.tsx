@@ -14,7 +14,11 @@ vi.mock("@onetool/backend/convex/_generated/api", () => ({
 		clients: { listNamesForOrg: "clients.listNamesForOrg" },
 		projects: { list: "projects.list" },
 		users: { listByOrg: "users.listByOrg" },
-		tasks: { update: "tasks.update", complete: "tasks.complete", remove: "tasks.remove" },
+		tasks: {
+			update: "tasks.update",
+			complete: "tasks.complete",
+			remove: "tasks.remove",
+		},
 	},
 }));
 
@@ -31,7 +35,9 @@ vi.mock("@/hooks/use-permissions", () => ({
 	usePermissions: () => ({ can: () => true }),
 }));
 vi.mock("@/components/shared/task-sheet", () => ({ TaskSheet: () => null }));
-vi.mock("@/components/ui/delete-confirmation-modal", () => ({ default: () => null }));
+vi.mock("@/components/ui/delete-confirmation-modal", () => ({
+	default: () => null,
+}));
 
 import { RecordTasksTab } from "./record-tasks-tab";
 
@@ -46,8 +52,15 @@ describe("RecordTasksTab", () => {
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date("2026-09-06T12:00:00Z"));
 		const formatDate = Date.prototype.toLocaleDateString;
-		vi.spyOn(Date.prototype, "toLocaleDateString").mockImplementation(function (this: Date, locales, options) {
-			return formatDate.call(this, locales, { timeZone: "America/New_York", ...options });
+		vi.spyOn(Date.prototype, "toLocaleDateString").mockImplementation(function (
+			this: Date,
+			locales,
+			options,
+		) {
+			return formatDate.call(this, locales, {
+				timeZone: "America/New_York",
+				...options,
+			});
 		});
 		const task = {
 			_id: "task-date",
@@ -59,7 +72,11 @@ describe("RecordTasksTab", () => {
 		} as never;
 
 		render(
-			<RecordTasksTab tasks={[task]} onAddTask={vi.fn()} entityType="project" />
+			<RecordTasksTab
+				tasks={[task]}
+				onAddTask={vi.fn()}
+				entityType="project"
+			/>,
 		);
 
 		expect(screen.getByText("Sun, Sep 13")).toBeVisible();
@@ -77,19 +94,27 @@ describe("RecordTasksTab", () => {
 			projectId: "project-1",
 		} as never;
 		const onCopy = vi.fn();
-		const props = { tasks: [task], onAddTask: vi.fn(), entityType: "project" as const };
+		const props = {
+			tasks: [task],
+			onAddTask: vi.fn(),
+			entityType: "project" as const,
+		};
 		const { rerender } = render(<RecordTasksTab {...props} />);
 
 		expect(screen.getByText("—")).toBeVisible();
-		expect(screen.queryByRole("button", { name: /Copy Inspect service area/ })).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /Copy Inspect service area/ }),
+		).not.toBeInTheDocument();
 
 		mocks.clients = [{ _id: "client-1", companyName: "QA Client" }];
 		rerender(
-			<RecordTasksTab {...props} onCopyToFuture={onCopy} canCopyToFuture />
+			<RecordTasksTab {...props} onCopyToFuture={onCopy} canCopyToFuture />,
 		);
 
 		expect(screen.getByText("QA Client")).toBeVisible();
-		fireEvent.click(screen.getByRole("button", { name: /Copy Inspect service area/ }));
+		fireEvent.click(
+			screen.getByRole("button", { name: /Copy Inspect service area/ }),
+		);
 		expect(onCopy).toHaveBeenCalledWith(task);
 	});
 });

@@ -12,22 +12,35 @@ beforeEach(() => {
 	vi.useFakeTimers();
 	setMotionPaused(false);
 	reduce = false;
-	vi.stubGlobal("matchMedia", vi.fn(() => ({
-		matches: reduce,
-		addEventListener: () => {},
-		removeEventListener: () => {},
-	})));
-	vi.stubGlobal("IntersectionObserver", class {
-		constructor(callback: IntersectionObserverCallback) {
-			intersect = (visible) => callback([{ isIntersecting: visible } as IntersectionObserverEntry], this as never);
-		}
-		observe() {}
-		disconnect() {}
-	});
-	vi.stubGlobal("ResizeObserver", class {
-		observe() {}
-		disconnect() {}
-	});
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn(() => ({
+			matches: reduce,
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		})),
+	);
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			constructor(callback: IntersectionObserverCallback) {
+				intersect = (visible) =>
+					callback(
+						[{ isIntersecting: visible } as IntersectionObserverEntry],
+						this as never,
+					);
+			}
+			observe() {}
+			disconnect() {}
+		},
+	);
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			disconnect() {}
+		},
+	);
 });
 
 afterEach(() => {
@@ -40,16 +53,25 @@ function renderStage() {
 	const { container } = render(
 		<HeroStage>
 			<h1>
-				<span className="lp-beat" data-on="0">Quote it.</span>
-				<span className="lp-beat" data-on="1 2">Get it signed.</span>
-				<span className="lp-beat" data-on="3 4">Get paid.</span>
+				<span className="lp-beat" data-on="0">
+					Quote it.
+				</span>
+				<span className="lp-beat" data-on="1 2">
+					Get it signed.
+				</span>
+				<span className="lp-beat" data-on="3 4">
+					Get paid.
+				</span>
 			</h1>
-		</HeroStage>
+		</HeroStage>,
 	);
 	return container.firstElementChild as HTMLElement;
 }
 
-const past = (root: HTMLElement) => [...root.querySelectorAll(".lp-beat")].map((beat) => beat.hasAttribute("data-past"));
+const past = (root: HTMLElement) =>
+	[...root.querySelectorAll(".lp-beat")].map((beat) =>
+		beat.hasAttribute("data-past"),
+	);
 
 describe("HeroStage", () => {
 	it("shows the end of the day at once under reduced motion", () => {
@@ -77,7 +99,10 @@ describe("HeroStage", () => {
 				playhead.push(root.style.getPropertyValue("--p"));
 			}
 		}
-		expect(seen).toEqual([...Array.from({ length: RESET_STEP + 1 }, (_, i) => String(i)), "0"]);
+		expect(seen).toEqual([
+			...Array.from({ length: RESET_STEP + 1 }, (_, i) => String(i)),
+			"0",
+		]);
 		expect(playhead.at(PAID_STEP)).toBe(String(DAY[PAID_STEP].at));
 		expect(playhead.at(RESET_STEP)).toBe(playhead[0]);
 		expect(elapsed).toBeLessThanOrEqual(30000);
@@ -87,7 +112,11 @@ describe("HeroStage", () => {
 		const root = renderStage();
 		act(() => intersect(true));
 		expect(root.hasAttribute("data-replay")).toBe(false);
-		act(() => vi.advanceTimersByTime(DAY.reduce((sum, { hold }) => sum + hold, 0) + 100));
+		act(() =>
+			vi.advanceTimersByTime(
+				DAY.reduce((sum, { hold }) => sum + hold, 0) + 100,
+			),
+		);
 		expect(root.dataset.step).toBe(String(RESET_STEP));
 		expect(root.hasAttribute("data-replay")).toBe(false);
 		act(() => vi.advanceTimersByTime(1000));
@@ -99,7 +128,11 @@ describe("HeroStage", () => {
 		const root = renderStage();
 		act(() => intersect(true));
 		expect(past(root)).toEqual([false, false, false]);
-		act(() => vi.advanceTimersByTime(DAY.slice(0, PAID_STEP).reduce((sum, { hold }) => sum + hold, 0) + 100));
+		act(() =>
+			vi.advanceTimersByTime(
+				DAY.slice(0, PAID_STEP).reduce((sum, { hold }) => sum + hold, 0) + 100,
+			),
+		);
 		expect(root.dataset.step).toBe(String(PAID_STEP));
 		expect(past(root)).toEqual([true, true, false]);
 		act(() => vi.advanceTimersByTime(DAY[PAID_STEP].hold));

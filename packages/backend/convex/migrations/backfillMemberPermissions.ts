@@ -1,11 +1,11 @@
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
-import { isAdminRole } from "../lib/permissions";
 import {
 	DEFAULT_MEMBER_PERMISSIONS,
 	PERMISSIONS_VERSION,
 } from "../lib/permissionKeys";
+import { isAdminRole } from "../lib/permissions";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Granular RBAC Phase 1 (PRD §7) one-shot backfill: seeds
@@ -39,10 +39,7 @@ export const backfillMemberPermissions = internalMutation({
 		batchSize: v.optional(v.number()),
 		cursor: v.optional(v.union(v.string(), v.null())),
 	},
-	handler: async (
-		ctx,
-		{ dryRun = false, batchSize = 200, cursor = null }
-	) => {
+	handler: async (ctx, { dryRun = false, batchSize = 200, cursor = null }) => {
 		const page = await ctx.db.query("organizationMemberships").paginate({
 			cursor,
 			numItems: batchSize,

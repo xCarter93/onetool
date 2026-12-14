@@ -30,7 +30,7 @@ export function TrialCountdownPill() {
 		"inline-flex items-center whitespace-nowrap rounded-[4px] px-2 py-1 text-xs font-medium transition-colors duration-150",
 		urgent
 			? "bg-warning/10 text-warning-foreground"
-			: "bg-muted/60 text-muted-foreground"
+			: "bg-muted/60 text-muted-foreground",
 	);
 
 	if (!can("billing")) {
@@ -44,9 +44,7 @@ export function TrialCountdownPill() {
 			className={cn(
 				pillClass,
 				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-				urgent
-					? "hover:bg-warning/15"
-					: "hover:bg-muted hover:text-foreground"
+				urgent ? "hover:bg-warning/15" : "hover:bg-muted hover:text-foreground",
 			)}
 		>
 			{label}

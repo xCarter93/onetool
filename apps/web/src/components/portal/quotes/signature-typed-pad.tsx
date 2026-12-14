@@ -86,7 +86,11 @@ export function SignatureTypedPad({
 	// intentionally dropped (Approve is also gated on isUsable).
 	const isPending =
 		typed.trim().length >= 2 &&
-		!(value.mode === "typed" && value.isUsable && value.rawData.typedName === typed.trim());
+		!(
+			value.mode === "typed" &&
+			value.isUsable &&
+			value.rawData.typedName === typed.trim()
+		);
 
 	return (
 		<div className="space-y-4">
@@ -109,10 +113,7 @@ export function SignatureTypedPad({
 					style={{ height: 44, fontSize: 16 }}
 				/>
 				{isPending && (
-					<p
-						className="mt-1 text-xs text-muted-foreground"
-						aria-live="polite"
-					>
+					<p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
 						Preparing signature…
 					</p>
 				)}
@@ -127,8 +128,13 @@ export function SignatureTypedPad({
 					minHeight: 96,
 				}}
 			>
-				{typed.trim().length > 0 ? typed : (
-					<span className="text-muted-foreground" style={{ fontFamily: "inherit" }}>
+				{typed.trim().length > 0 ? (
+					typed
+				) : (
+					<span
+						className="text-muted-foreground"
+						style={{ fontFamily: "inherit" }}
+					>
 						Your signature will appear here
 					</span>
 				)}

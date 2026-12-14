@@ -1,9 +1,13 @@
-import { StyleSheet, Text, View } from "react-native";
-import Animated, { FadeInUp, FadeOutUp, useReducedMotion } from "react-native-reanimated";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { CircleCheck } from "lucide-react-native";
-import { useToast } from "@/lib/toast";
+import { StyleSheet, Text, View } from "react-native";
+import Animated, {
+	FadeInUp,
+	FadeOutUp,
+	useReducedMotion,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fontFamily, frame } from "@/lib/theme";
+import { useToast } from "@/lib/toast";
 
 const ENTER = FadeInUp.duration(180);
 const EXIT = FadeOutUp.duration(140);

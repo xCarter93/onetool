@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Download } from "lucide-react";
+import { useState } from "react";
 
 import { useToast } from "@/hooks/use-toast";
 
@@ -29,10 +29,7 @@ export function DownloadPdfButton({
 				credentials: "same-origin",
 			});
 			if (!res.ok) {
-				showError(
-					"Couldn't download PDF",
-					"Please try again in a moment.",
-				);
+				showError("Couldn't download PDF", "Please try again in a moment.");
 				return;
 			}
 			const body = (await res.json()) as unknown;
@@ -56,10 +53,7 @@ export function DownloadPdfButton({
 				"noopener,noreferrer",
 			);
 		} catch {
-			showError(
-				"Couldn't download PDF",
-				"Please try again in a moment.",
-			);
+			showError("Couldn't download PDF", "Please try again in a moment.");
 		} finally {
 			setBusy(false);
 		}

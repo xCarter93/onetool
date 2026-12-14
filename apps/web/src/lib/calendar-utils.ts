@@ -1,23 +1,23 @@
 import {
-	startOfMonth,
-	endOfMonth,
-	startOfWeek,
-	endOfWeek,
+	addDays,
+	differenceInDays,
 	eachDayOfInterval,
+	endOfDay,
+	endOfMonth,
+	endOfWeek,
 	format,
 	isSameMonth,
 	isToday,
-	addDays,
 	startOfDay,
-	endOfDay,
-	differenceInDays,
+	startOfMonth,
+	startOfWeek,
 } from "date-fns";
 import type {
+	CalendarDayCell,
 	CalendarEvent,
 	DateRange,
 	EventPosition,
 	GroupedEvents,
-	CalendarDayCell,
 } from "@/types/calendar";
 
 /**
@@ -55,7 +55,7 @@ export function getWeekDays(date: Date): Date[] {
  */
 export function getViewDateRange(
 	date: Date,
-	view: "month" | "week" | "day"
+	view: "month" | "week" | "day",
 ): DateRange {
 	switch (view) {
 		case "month": {
@@ -90,7 +90,7 @@ export function calculateEventPosition(
 	eventEnd: Date,
 	viewStart: Date,
 	viewEnd: Date,
-	totalDays: number
+	totalDays: number,
 ): EventPosition {
 	const eventStartDay = startOfDay(eventStart);
 	const eventEndDay = startOfDay(eventEnd);
@@ -154,7 +154,7 @@ export function groupEventsByDay(events: CalendarEvent[]): GroupedEvents {
 export function isEventInRange(
 	event: CalendarEvent,
 	rangeStart: Date,
-	rangeEnd: Date
+	rangeEnd: Date,
 ): boolean {
 	const eventStart = startOfDay(event.startDate);
 	const eventEnd = event.endDate
@@ -179,7 +179,7 @@ export function isEventInRange(
  */
 export function getEventColor(
 	type: "project" | "task",
-	status: string
+	status: string,
 ): {
 	bg: string;
 	border: string;
@@ -264,7 +264,7 @@ export interface TimedEventLayout {
  */
 export function layoutTimedDayEvents(
 	events: CalendarEvent[],
-	opts: { dayStartHour: number; dayEndHour: number; hourHeight: number }
+	opts: { dayStartHour: number; dayEndHour: number; hourHeight: number },
 ): TimedEventLayout[] {
 	const { dayStartHour, dayEndHour, hourHeight } = opts;
 	const gridStart = dayStartHour * 60;
@@ -276,14 +276,15 @@ export function layoutTimedDayEvents(
 		if (start === null) return [];
 		const parsedEnd = parseTimeToMinutes(event.endTime);
 		// Missing or inverted end time renders as a default one-hour block
-		const end = parsedEnd !== null && parsedEnd > start ? parsedEnd : start + 60;
+		const end =
+			parsedEnd !== null && parsedEnd > start ? parsedEnd : start + 60;
 		const clampedStart = Math.min(
 			Math.max(start, gridStart),
-			gridEnd - MIN_DURATION
+			gridEnd - MIN_DURATION,
 		);
 		const clampedEnd = Math.min(
 			Math.max(end, clampedStart + MIN_DURATION),
-			gridEnd
+			gridEnd,
 		);
 		return [{ event, start: clampedStart, end: clampedEnd }];
 	});
@@ -292,7 +293,12 @@ export function layoutTimedDayEvents(
 
 	// Greedy lane assignment within overlap clusters
 	const layouts: TimedEventLayout[] = [];
-	let cluster: { start: number; end: number; lane: number; event: CalendarEvent }[] = [];
+	let cluster: {
+		start: number;
+		end: number;
+		lane: number;
+		event: CalendarEvent;
+	}[] = [];
 	let clusterEnd = -1;
 
 	const flushCluster = () => {
@@ -357,7 +363,7 @@ export function isEventOnDate(event: CalendarEvent, date: Date): boolean {
 		const eventYear = event.startDate.getFullYear();
 		const eventMonth = event.startDate.getMonth();
 		const eventDay = event.startDate.getDate();
-		
+
 		return (
 			eventYear === checkYear &&
 			eventMonth === checkMonth &&
@@ -374,7 +380,7 @@ export function isEventOnDate(event: CalendarEvent, date: Date): boolean {
 		const startTimestamp = new Date(
 			eventStartYear,
 			eventStartMonth,
-			eventStartDay
+			eventStartDay,
 		).getTime();
 
 		let endTimestamp = startTimestamp;
@@ -385,7 +391,7 @@ export function isEventOnDate(event: CalendarEvent, date: Date): boolean {
 			endTimestamp = new Date(
 				eventEndYear,
 				eventEndMonth,
-				eventEndDay
+				eventEndDay,
 			).getTime();
 		}
 

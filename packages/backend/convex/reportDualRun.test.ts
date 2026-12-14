@@ -1,30 +1,30 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestIdentity,
-	createTestClient,
-	createTestInvoice,
-	createTestQuote,
-	createTestTask,
-} from "./test.helpers";
+import detailModeGolden from "./__goldens__/report-detail-mode.json";
+import legacyDispatchGolden from "./__goldens__/report-legacy-dispatch.json";
 import { api } from "./_generated/api";
 import { configForGroupByKey, type ReportConfigV2 } from "./lib/reportConfig";
 import {
-	DEFAULT_GROUP_BY,
 	DEFAULT_DETAIL_COLUMNS,
+	DEFAULT_GROUP_BY,
 	getReportField,
 	type ReportEntityType,
 	type ReportFieldDef,
 } from "./lib/reportFields";
 import {
+	createTestClient,
+	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestQuote,
+	createTestTask,
+} from "./test.helpers";
+import {
 	GOLDEN_T0,
 	LEGACY_MATRIX,
-	seedCanonicalOrg,
 	type MatrixArgs,
+	seedCanonicalOrg,
 } from "./test.reportGoldenSeed";
-import legacyDispatchGolden from "./__goldens__/report-legacy-dispatch.json";
-import detailModeGolden from "./__goldens__/report-detail-mode.json";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * The unified pipeline's regression pin (PRD-reports-redesign §3.3, §8 d11):
@@ -89,10 +89,13 @@ function optionLabel(def: ReportFieldDef, option: string): string {
 
 function monthLabel(key: string): string {
 	const [year, month] = key.split("-");
-	return new Date(parseInt(year), parseInt(month) - 1, 1).toLocaleDateString("en-US", {
-		month: "short",
-		year: "numeric",
-	});
+	return new Date(parseInt(year), parseInt(month) - 1, 1).toLocaleDateString(
+		"en-US",
+		{
+			month: "short",
+			year: "numeric",
+		},
+	);
 }
 
 /**
@@ -149,12 +152,16 @@ function toV2Request(args: MatrixArgs): {
 	seriesLimit?: number;
 } {
 	const groupBy = args.groupBy ?? DEFAULT_GROUP_BY[args.entityType];
-	const { config, visualization } = configForGroupByKey(args.entityType, groupBy, {
-		...(args.dateRange
-			? { range: { kind: "absolute" as const, ...args.dateRange } }
-			: {}),
-		visualization: { type: "bar" },
-	});
+	const { config, visualization } = configForGroupByKey(
+		args.entityType,
+		groupBy,
+		{
+			...(args.dateRange
+				? { range: { kind: "absolute" as const, ...args.dateRange } }
+				: {}),
+			visualization: { type: "bar" },
+		},
+	);
 	return { config, seriesLimit: visualization.options?.seriesLimit };
 }
 
@@ -174,7 +181,9 @@ describe("dual-run: composite-key v2 configs reproduce the legacy fixtures", () 
 		const { asOrg } = await seedCanonicalOrg(t);
 		const golden = legacyDispatchGolden as Record<string, unknown>;
 
-		expect(Object.keys(golden).sort()).toStrictEqual(Object.keys(LEGACY_MATRIX).sort());
+		expect(Object.keys(golden).sort()).toStrictEqual(
+			Object.keys(LEGACY_MATRIX).sort(),
+		);
 
 		for (const [key, args] of Object.entries(LEGACY_MATRIX)) {
 			const { config, seriesLimit } = toV2Request(args);
@@ -184,7 +193,7 @@ describe("dual-run: composite-key v2 configs reproduce the legacy fixtures", () 
 				...(seriesLimit !== undefined ? { seriesLimit } : {}),
 			});
 			expect(stripDrillDownFields(result), key).toStrictEqual(
-				transformExpected(args, golden[key])
+				transformExpected(args, golden[key]),
 			);
 		}
 	});
@@ -193,7 +202,9 @@ describe("dual-run: composite-key v2 configs reproduce the legacy fixtures", () 
 		const { asOrg } = await seedCanonicalOrg(t);
 		const golden = detailModeGolden as Record<string, unknown>;
 
-		for (const entityType of Object.keys(DEFAULT_DETAIL_COLUMNS) as ReportEntityType[]) {
+		for (const entityType of Object.keys(
+			DEFAULT_DETAIL_COLUMNS,
+		) as ReportEntityType[]) {
 			const config: ReportConfigV2 = {
 				version: 2,
 				entityType,
@@ -204,7 +215,9 @@ describe("dual-run: composite-key v2 configs reproduce the legacy fixtures", () 
 				config,
 				detail: { columns: DEFAULT_DETAIL_COLUMNS[entityType] },
 			});
-			expect(stripDrillDownFields(result), entityType).toStrictEqual(golden[entityType]);
+			expect(stripDrillDownFields(result), entityType).toStrictEqual(
+				golden[entityType],
+			);
 		}
 	});
 });
@@ -225,7 +238,9 @@ describe("v2 execution semantics beyond the fixtures", () => {
 			if (timezone) await ctx.db.patch(setup.orgId, { timezone });
 			return setup;
 		});
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		return { org, asOrg };
 	}
 
@@ -276,7 +291,10 @@ describe("v2 execution semantics beyond the fixtures", () => {
 			});
 		});
 
-		const { config } = toV2Request({ entityType: "invoices", groupBy: "month" });
+		const { config } = toV2Request({
+			entityType: "invoices",
+			groupBy: "month",
+		});
 		const result = await asOrg.query(api.reportData.executeReport, {
 			entityType: "invoices",
 			config,
@@ -290,8 +308,14 @@ describe("v2 execution semantics beyond the fixtures", () => {
 		const { org, asOrg } = await seedOrg("America/New_York");
 		const sixtyDaysAgo = Date.now() - 60 * 24 * 60 * 60 * 1000;
 		await t.run(async (ctx) => {
-			await createTestTask(ctx, org.orgId, { status: "pending", date: Date.now() });
-			await createTestTask(ctx, org.orgId, { status: "pending", date: sixtyDaysAgo });
+			await createTestTask(ctx, org.orgId, {
+				status: "pending",
+				date: Date.now(),
+			});
+			await createTestTask(ctx, org.orgId, {
+				status: "pending",
+				date: sixtyDaysAgo,
+			});
 		});
 
 		const config: ReportConfigV2 = {
@@ -325,7 +349,9 @@ describe("v2 execution semantics beyond the fixtures", () => {
 			config,
 		});
 
-		expect(result.data).toEqual([{ label: "Pending", value: 1, bucketKey: "pending" }]);
+		expect(result.data).toEqual([
+			{ label: "Pending", value: 1, bucketKey: "pending" },
+		]);
 	});
 
 	it("segmentBy stacks a second dimension with a shared ordered key set", async () => {
@@ -349,7 +375,11 @@ describe("v2 execution semantics beyond the fixtures", () => {
 			version: 2,
 			entityType: "tasks",
 			date: {
-				range: { kind: "absolute", start: Date.UTC(2026, 0, 1), end: Date.UTC(2026, 2, 1) },
+				range: {
+					kind: "absolute",
+					start: Date.UTC(2026, 0, 1),
+					end: Date.UTC(2026, 2, 1),
+				},
 			},
 			metric: { op: "count" },
 			groupBy: "date_month",
@@ -376,7 +406,7 @@ describe("v2 execution semantics beyond the fixtures", () => {
 			asOrg.query(api.reportData.executeReport, {
 				entityType: "clients",
 				config: { version: 2, entityType: "tasks", metric: { op: "count" } },
-			})
+			}),
 		).rejects.toThrow(/does not match/);
 	});
 
@@ -391,7 +421,7 @@ describe("v2 execution semantics beyond the fixtures", () => {
 					metric: { op: "count" },
 					groupBy: "totallyBogusGroupBy",
 				},
-			})
+			}),
 		).rejects.toThrow(/Unknown report groupBy/);
 	});
 
@@ -403,10 +433,13 @@ describe("v2 execution semantics beyond the fixtures", () => {
 				config: {
 					version: 2,
 					entityType: "invoices",
-					date: { field: "status", range: { kind: "preset", preset: "all_time" } },
+					date: {
+						field: "status",
+						range: { kind: "preset", preset: "all_time" },
+					},
 					metric: { op: "count" },
 				},
-			})
+			}),
 		).rejects.toThrow(/Unknown report date field/);
 	});
 
@@ -414,10 +447,22 @@ describe("v2 execution semantics beyond the fixtures", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestQuote(ctx, org.orgId, clientId, { status: "draft", total: 100 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 200 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "approved", total: 300 });
-			await createTestQuote(ctx, org.orgId, clientId, { status: "declined", total: 900 });
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "draft",
+				total: 100,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 200,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "approved",
+				total: 300,
+			});
+			await createTestQuote(ctx, org.orgId, clientId, {
+				status: "declined",
+				total: 900,
+			});
 		});
 
 		const config: ReportConfigV2 = {
@@ -458,7 +503,7 @@ describe("v2 execution semantics beyond the fixtures", () => {
 					entityType: "clients",
 					metric: { op: "ratio", ratioKey: "conversionRate" },
 				},
-			})
+			}),
 		).rejects.toThrow(/not available/);
 
 		await expect(
@@ -470,7 +515,7 @@ describe("v2 execution semantics beyond the fixtures", () => {
 					metric: { op: "ratio", ratioKey: "conversionRate" },
 					groupBy: "status",
 				},
-			})
+			}),
 		).rejects.toThrow(/does not support grouping/);
 	});
 
@@ -478,8 +523,14 @@ describe("v2 execution semantics beyond the fixtures", () => {
 		const { org, asOrg } = await seedOrg();
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		await t.run(async (ctx) => {
-			await createTestInvoice(ctx, org.orgId, clientId, { status: "sent", total: 200 });
-			await createTestInvoice(ctx, org.orgId, clientId, { status: "sent", total: 300 });
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 200,
+			});
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				status: "sent",
+				total: 300,
+			});
 		});
 
 		const config: ReportConfigV2 = {
@@ -494,7 +545,12 @@ describe("v2 execution semantics beyond the fixtures", () => {
 		});
 
 		expect(result.data).toEqual([
-			{ label: "Sent", value: 2, bucketKey: "sent", metadata: { totalValue: 500 } },
+			{
+				label: "Sent",
+				value: 2,
+				bucketKey: "sent",
+				metadata: { totalValue: 500 },
+			},
 		]);
 		expect(result.total).toBe(500);
 		expect(result.metadata?.totalIsCurrency).toBe(true);

@@ -1,20 +1,20 @@
-import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
 import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import type { Id } from "./_generated/dataModel";
+import { MAX_STOPS } from "./routes";
 import {
-	createTestOrg,
-	createTestOrgWithAddress,
+	addMemberToOrg,
+	createPremiumTestIdentity,
 	createTestClient,
-	createTestProject,
 	createTestClientProperty,
 	createTestIdentity,
-	createPremiumTestIdentity,
-	addMemberToOrg,
+	createTestOrg,
+	createTestOrgWithAddress,
+	createTestProject,
 } from "./test.helpers";
-import { MAX_STOPS } from "./routes";
-import type { Id } from "./_generated/dataModel";
+import { setupConvexTest } from "./test.setup";
 
 const START = {
 	kind: "org" as const,
@@ -49,7 +49,7 @@ describe("Routes", () => {
 				await createTestOrgWithAddress(ctx, {
 					latitude: 40.7,
 					longitude: -74.0,
-				})
+				}),
 		);
 	}
 
@@ -57,7 +57,7 @@ describe("Routes", () => {
 
 	async function insertTask(
 		orgId: Id<"organizations">,
-		overrides: Record<string, unknown> = {}
+		overrides: Record<string, unknown> = {},
 	): Promise<Id<"tasks">> {
 		return await t.run(
 			async (ctx) =>
@@ -67,14 +67,14 @@ describe("Routes", () => {
 					date: DATE,
 					status: "pending",
 					...overrides,
-				})
+				}),
 		);
 	}
 
 	async function insertProject(
 		orgId: Id<"organizations">,
 		clientId: Id<"clients">,
-		overrides: Record<string, unknown> = {}
+		overrides: Record<string, unknown> = {},
 	): Promise<Id<"projects">> {
 		return await t.run(
 			async (ctx) =>
@@ -85,7 +85,7 @@ describe("Routes", () => {
 					status: "planned",
 					projectType: "one-off",
 					...overrides,
-				})
+				}),
 		);
 	}
 
@@ -93,7 +93,7 @@ describe("Routes", () => {
 		it("creates a route for a premium org", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const routeId = await asUser.mutation(api.routes.create, {
@@ -115,7 +115,7 @@ describe("Routes", () => {
 		it("rejects non-premium users", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
@@ -124,14 +124,14 @@ describe("Routes", () => {
 					start: START,
 					roundTrip: false,
 					stops: [stop(0)],
-				})
+				}),
 			).rejects.toThrow(/Business plan/);
 		});
 
 		it("rejects blank names, bad coordinates, and too many stops", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
@@ -140,7 +140,7 @@ describe("Routes", () => {
 					start: START,
 					roundTrip: false,
 					stops: [stop(0)],
-				})
+				}),
 			).rejects.toThrow(/name/i);
 
 			await expect(
@@ -149,7 +149,7 @@ describe("Routes", () => {
 					start: START,
 					roundTrip: false,
 					stops: [stop(0, { latitude: 123 })],
-				})
+				}),
 			).rejects.toThrow(/coordinates/i);
 
 			await expect(
@@ -158,7 +158,7 @@ describe("Routes", () => {
 					start: START,
 					roundTrip: false,
 					stops: Array.from({ length: 25 }, (_, i) => stop(i)),
-				})
+				}),
 			).rejects.toThrow(/at most/);
 		});
 
@@ -174,7 +174,7 @@ describe("Routes", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			await expect(
 				asUser.mutation(api.routes.create, {
@@ -182,7 +182,7 @@ describe("Routes", () => {
 					start: START,
 					roundTrip: false,
 					stops: [stop(0, { propertyId: foreignPropertyId })],
-				})
+				}),
 			).rejects.toThrow(/organization/i);
 		});
 	});
@@ -195,14 +195,14 @@ describe("Routes", () => {
 					await createTestOrg(ctx, {
 						clerkUserId: "user_b",
 						clerkOrgId: "org_b",
-					})
+					}),
 			);
 
 			const asA = t.withIdentity(
-				createPremiumTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createPremiumTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const asB = t.withIdentity(
-				createPremiumTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createPremiumTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 
 			const routeId = await asA.mutation(api.routes.create, {
@@ -217,10 +217,10 @@ describe("Routes", () => {
 			expect(await asB.query(api.routes.get, { routeId })).toBeNull();
 
 			await expect(
-				asB.mutation(api.routes.update, { routeId, name: "stolen" })
+				asB.mutation(api.routes.update, { routeId, name: "stolen" }),
 			).rejects.toThrow(/organization/i);
 			await expect(
-				asB.mutation(api.routes.remove, { routeId })
+				asB.mutation(api.routes.remove, { routeId }),
 			).rejects.toThrow(/organization/i);
 		});
 
@@ -233,7 +233,7 @@ describe("Routes", () => {
 		it("clears computed results when inputs change, keeps them otherwise", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const routeId = await asUser.mutation(api.routes.create, {
@@ -280,7 +280,7 @@ describe("Routes", () => {
 		it("rejects empty update payloads", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "R",
@@ -290,7 +290,7 @@ describe("Routes", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.routes.update, { routeId })
+				asUser.mutation(api.routes.update, { routeId }),
 			).rejects.toThrow(/No updates/);
 		});
 	});
@@ -299,7 +299,7 @@ describe("Routes", () => {
 		it("deletes a route", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Gone",
@@ -318,7 +318,7 @@ describe("Routes", () => {
 		it("throws when kind daily is created without a date", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
@@ -328,14 +328,14 @@ describe("Routes", () => {
 					start: START,
 					roundTrip: false,
 					stops: [stop(0)],
-				})
+				}),
 			).rejects.toThrow(/Daily routes require a date/);
 		});
 
 		it("round-trips kind daily, date, and assigneeUserId", async () => {
 			const { clerkUserId, clerkOrgId, userId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const routeId = await asUser.mutation(api.routes.create, {
@@ -359,7 +359,7 @@ describe("Routes", () => {
 		it("defaults kind to saved when omitted", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const routeId = await asUser.mutation(api.routes.create, {
@@ -378,7 +378,7 @@ describe("Routes", () => {
 		it("orders stops by startTime with taskId provenance and pending status", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propA, propB } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -419,7 +419,7 @@ describe("Routes", () => {
 		it("falls back to the client's primary property when task has none", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const clientId = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -441,7 +441,7 @@ describe("Routes", () => {
 		it("counts an ungeocoded property as skippedNoAddress and omits its stop", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -451,7 +451,7 @@ describe("Routes", () => {
 			await insertTask(orgId, { clientId, propertyId });
 
 			await expect(
-				asUser.mutation(api.routes.seedFromSchedule, { date: DATE })
+				asUser.mutation(api.routes.seedFromSchedule, { date: DATE }),
 			).rejects.toThrow(/none of its properties have a mapped address/);
 		});
 
@@ -459,14 +459,14 @@ describe("Routes", () => {
 		it("throws empty-day outcomes as ConvexError so the message survives production", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const error = await asUser
 				.mutation(api.routes.seedFromSchedule, { date: DATE })
 				.catch((e: unknown) => e);
 			expect(error).toBeInstanceOf(ConvexError);
 			expect((error as Error).message).toContain(
-				"No scheduled work with mapped addresses on that day"
+				"No scheduled work with mapped addresses on that day",
 			);
 		});
 
@@ -474,7 +474,7 @@ describe("Routes", () => {
 			const { clerkUserId, clerkOrgId, orgId, userId } =
 				await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propA, propB } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -505,7 +505,7 @@ describe("Routes", () => {
 		it("includes an in-range one-off project with projectId provenance", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -513,7 +513,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -536,21 +536,8 @@ describe("Routes", () => {
 
 		it("does not turn a recurring type label into a scheduled series stop", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
-			const asUser = t.withIdentity(createPremiumTestIdentity(clerkUserId, clerkOrgId));
-			const { clientId, propertyId } = await t.run(async (ctx) => {
-				const clientId = await createTestClient(ctx, orgId);
-				const propertyId = await createTestClientProperty(ctx, orgId, clientId, { latitude: 40.71, longitude: -74.01 });
-				return { clientId, propertyId };
-			});
-			await asUser.mutation(api.projects.create, { clientId, propertyId, title: "Legacy recurring label", status: "planned", projectType: "recurring", startDate: DATE, endDate: DATE });
-			await expect(asUser.mutation(api.routes.seedFromSchedule, { date: DATE })).rejects.toThrow("No scheduled work with mapped addresses on that day");
-		});
-
-		it("includes a generated start-only recurring occurrence without tasks", async () => {
-			const { clerkUserId, clerkOrgId, orgId, userId } =
-				await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -558,7 +545,37 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
+				);
+				return { clientId, propertyId };
+			});
+			await asUser.mutation(api.projects.create, {
+				clientId,
+				propertyId,
+				title: "Legacy recurring label",
+				status: "planned",
+				projectType: "recurring",
+				startDate: DATE,
+				endDate: DATE,
+			});
+			await expect(
+				asUser.mutation(api.routes.seedFromSchedule, { date: DATE }),
+			).rejects.toThrow("No scheduled work with mapped addresses on that day");
+		});
+
+		it("includes a generated start-only recurring occurrence without tasks", async () => {
+			const { clerkUserId, clerkOrgId, orgId, userId } =
+				await setupOrgWithAddress();
+			const asUser = t.withIdentity(
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
+			);
+			const { clientId, propertyId } = await t.run(async (ctx) => {
+				const clientId = await createTestClient(ctx, orgId);
+				const propertyId = await createTestClientProperty(
+					ctx,
+					orgId,
+					clientId,
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -599,7 +616,7 @@ describe("Routes", () => {
 		it("excludes a one-off project outside its date range", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -607,7 +624,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -618,14 +635,14 @@ describe("Routes", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.routes.seedFromSchedule, { date: DATE })
+				asUser.mutation(api.routes.seedFromSchedule, { date: DATE }),
 			).rejects.toThrow(/No scheduled work/);
 		});
 
 		it("supersedes a project's stop with a same-day task referencing that project", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -633,7 +650,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -661,7 +678,7 @@ describe("Routes", () => {
 		it("dedupes a task and project resolving to the same property into one stop", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -669,7 +686,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -690,7 +707,7 @@ describe("Routes", () => {
 		it("marks a completed task's stop visited with visitedAt", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -698,7 +715,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -724,7 +741,7 @@ describe("Routes", () => {
 		it("re-seeds the same route id, replaces stops, and clears computed fields", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propA, propB } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -773,7 +790,7 @@ describe("Routes", () => {
 			const { clerkUserId, clerkOrgId, orgId, userId } =
 				await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -781,7 +798,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -800,18 +817,18 @@ describe("Routes", () => {
 		it("throws when nothing is schedulable on that day", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
-				asUser.mutation(api.routes.seedFromSchedule, { date: DATE })
+				asUser.mutation(api.routes.seedFromSchedule, { date: DATE }),
 			).rejects.toThrow(/No scheduled work/);
 		});
 
 		it("throws when the organization has no lat/lng", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -819,14 +836,14 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
 			await insertTask(orgId, { clientId, propertyId });
 
 			await expect(
-				asUser.mutation(api.routes.seedFromSchedule, { date: DATE })
+				asUser.mutation(api.routes.seedFromSchedule, { date: DATE }),
 			).rejects.toThrow(/organization's address/);
 		});
 	});
@@ -835,7 +852,7 @@ describe("Routes", () => {
 		it("creates a fresh daily route with pending stops, leaving the master untouched", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const propertyId = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -871,7 +888,7 @@ describe("Routes", () => {
 		it("merges onto an existing daily route without duplicating shared stops, reordering 0..n", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propShared, propNew } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -879,7 +896,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				const propNew = await createTestClientProperty(ctx, orgId, clientId, {
 					latitude: 40.72,
@@ -927,7 +944,7 @@ describe("Routes", () => {
 		it("rejects copying a daily route as the source", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const dailyId = await asUser.mutation(api.routes.create, {
 				name: "Already daily",
@@ -942,18 +959,18 @@ describe("Routes", () => {
 				asUser.mutation(api.routes.copyToDaily, {
 					routeId: dailyId,
 					date: DATE + 86400000,
-				})
+				}),
 			).rejects.toThrow(/Only saved routes/);
 		});
 
 		it("throws when merging would exceed the 23-stop cap", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const existingStops = Array.from({ length: MAX_STOPS - 3 }, (_, i) =>
-				stop(i)
+				stop(i),
 			);
 			await asUser.mutation(api.routes.create, {
 				name: "Full daily",
@@ -966,7 +983,7 @@ describe("Routes", () => {
 
 			// 5 new stops with coordinates distinct from the existing ones.
 			const newStops = Array.from({ length: 5 }, (_, i) =>
-				stop(100 + i, { order: i })
+				stop(100 + i, { order: i }),
 			);
 			const savedId = await asUser.mutation(api.routes.create, {
 				name: "Extra stops",
@@ -979,7 +996,7 @@ describe("Routes", () => {
 				asUser.mutation(api.routes.copyToDaily, {
 					routeId: savedId,
 					date: DATE,
-				})
+				}),
 			).rejects.toThrow(/at most 23/);
 		});
 	});
@@ -988,7 +1005,7 @@ describe("Routes", () => {
 		it("marks a stop visited with visitedAt, then reverting to pending clears it", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Daily",
@@ -1023,7 +1040,7 @@ describe("Routes", () => {
 		it("throws on a saved-kind route", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Saved",
@@ -1037,14 +1054,14 @@ describe("Routes", () => {
 					routeId,
 					order: 0,
 					status: "visited",
-				})
+				}),
 			).rejects.toThrow(/Only daily routes/);
 		});
 
 		it("throws when no stop matches the given order", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Daily",
@@ -1060,7 +1077,7 @@ describe("Routes", () => {
 					routeId,
 					order: 5,
 					status: "visited",
-				})
+				}),
 			).rejects.toThrow(/Stop not found/);
 		});
 
@@ -1071,13 +1088,13 @@ describe("Routes", () => {
 					await createTestOrg(ctx, {
 						clerkUserId: "user_b2",
 						clerkOrgId: "org_b2",
-					})
+					}),
 			);
 			const asA = t.withIdentity(
-				createPremiumTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createPremiumTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const asB = t.withIdentity(
-				createPremiumTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createPremiumTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 
 			const routeId = await asA.mutation(api.routes.create, {
@@ -1094,14 +1111,14 @@ describe("Routes", () => {
 					routeId,
 					order: 0,
 					status: "visited",
-				})
+				}),
 			).rejects.toThrow(/organization/i);
 		});
 
 		it("stopRef finds the right stop after a reorder shifts `order`", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Daily",
@@ -1140,7 +1157,7 @@ describe("Routes", () => {
 		it("stopRef with no match throws CONFLICT/STOP_NOT_FOUND", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Daily",
@@ -1161,14 +1178,14 @@ describe("Routes", () => {
 						latitude: 0,
 						longitude: 0,
 					},
-				})
+				}),
 			).rejects.toThrow(/STOP_NOT_FOUND/);
 		});
 
 		it("an ambiguous stopRef (duplicate stops) breaks the tie on order", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const dup = { label: "Same", latitude: 1, longitude: 1 };
 			const routeId = await asUser.mutation(api.routes.create, {
@@ -1198,7 +1215,7 @@ describe("Routes", () => {
 		it("idempotencyKey on a legacy order-only call surfaces a typed conflict", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Daily",
@@ -1215,7 +1232,7 @@ describe("Routes", () => {
 					order: 5,
 					status: "visited",
 					idempotencyKey: "stop-1",
-				})
+				}),
 			).rejects.toThrow(/STOP_NOT_FOUND/);
 		});
 	});
@@ -1224,7 +1241,7 @@ describe("Routes", () => {
 		async function setupDailyRouteWithTask() {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -1232,7 +1249,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01 }
+					{ latitude: 40.71, longitude: -74.01 },
 				);
 				return { clientId, propertyId };
 			});
@@ -1291,7 +1308,7 @@ describe("Routes", () => {
 			const stops = before!.stops.map((s) =>
 				s.taskId === taskId
 					? { ...s, status: "visited" as const, visitedAt: 1111111111 }
-					: s
+					: s,
 			);
 			await t.run(async (ctx) => {
 				await ctx.db.patch(routeId, { stops });
@@ -1306,7 +1323,7 @@ describe("Routes", () => {
 			// A second completion attempt throws (already completed) without
 			// touching the route again.
 			await expect(
-				asUser.mutation(api.tasks.complete, { id: taskId })
+				asUser.mutation(api.tasks.complete, { id: taskId }),
 			).rejects.toThrow(/already completed/);
 		});
 	});
@@ -1315,7 +1332,7 @@ describe("Routes", () => {
 		/** Geocoded property on its own client, in the caller's org. */
 		async function setupProperty(
 			orgId: Id<"organizations">,
-			overrides: Record<string, unknown> = {}
+			overrides: Record<string, unknown> = {},
 		) {
 			return await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -1323,7 +1340,7 @@ describe("Routes", () => {
 					ctx,
 					orgId,
 					clientId,
-					{ latitude: 40.71, longitude: -74.01, ...overrides }
+					{ latitude: 40.71, longitude: -74.01, ...overrides },
 				);
 				return { clientId, propertyId };
 			});
@@ -1332,7 +1349,7 @@ describe("Routes", () => {
 		it("creates the daily route when none exists", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId, {
 				propertyName: "North Yard",
@@ -1373,10 +1390,10 @@ describe("Routes", () => {
 			const { clerkUserId, clerkOrgId, orgId, userId } =
 				await setupOrgWithAddress();
 			await t.run(
-				async (ctx) => await addMemberToOrg(ctx, orgId, { role: "member" })
+				async (ctx) => await addMemberToOrg(ctx, orgId, { role: "member" }),
 			);
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 
@@ -1395,7 +1412,7 @@ describe("Routes", () => {
 		it("appends to an existing daily route and clears computed fields", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 
@@ -1437,7 +1454,7 @@ describe("Routes", () => {
 		it("dedupes a repeat add of the same property", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 
@@ -1466,7 +1483,7 @@ describe("Routes", () => {
 		it("resolves the client's primary property when only clientId is passed", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const clientId = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -1489,32 +1506,32 @@ describe("Routes", () => {
 		it("throws when the client has no primary property", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const clientId = await t.run(
-				async (ctx) => await createTestClient(ctx, orgId)
+				async (ctx) => await createTestClient(ctx, orgId),
 			);
 
 			await expect(
-				asUser.mutation(api.routes.addPropertyStop, { date: DATE, clientId })
+				asUser.mutation(api.routes.addPropertyStop, { date: DATE, clientId }),
 			).rejects.toThrow(/no property to add to a route/);
 		});
 
 		it("throws when neither a property nor a client is given", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
-				asUser.mutation(api.routes.addPropertyStop, { date: DATE })
+				asUser.mutation(api.routes.addPropertyStop, { date: DATE }),
 			).rejects.toThrow(/property or client is required/);
 		});
 
 		it("throws for an ungeocoded property", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId, {
 				latitude: undefined,
@@ -1522,26 +1539,26 @@ describe("Routes", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId })
+				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId }),
 			).rejects.toThrow(/mapped address/);
 		});
 
 		it("throws when the org has no address and no daily route exists yet", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 
 			await expect(
-				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId })
+				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId }),
 			).rejects.toThrow(/organization's address/);
 		});
 
 		it("throws when the daily route is already at the stop cap", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 
@@ -1555,14 +1572,14 @@ describe("Routes", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId })
+				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId }),
 			).rejects.toThrow(/at most 23/);
 		});
 
 		it("rejects a property belonging to another org", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const foreignPropertyId = await t.run(async (ctx) => {
 				const other = await createTestOrg(ctx, {
@@ -1580,14 +1597,14 @@ describe("Routes", () => {
 				asUser.mutation(api.routes.addPropertyStop, {
 					date: DATE,
 					propertyId: foreignPropertyId,
-				})
+				}),
 			).rejects.toThrow(/organization/i);
 		});
 
 		it("rejects an assignee who isn't a member of the org", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 			const foreignUserId = await t.run(async (ctx) => {
@@ -1603,14 +1620,14 @@ describe("Routes", () => {
 					date: DATE,
 					propertyId,
 					assigneeUserId: foreignUserId,
-				})
+				}),
 			).rejects.toThrow(/not a member/i);
 		});
 
 		it("rejects a project belonging to another org", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await setupProperty(orgId);
 			const foreignProjectId = await t.run(async (ctx) => {
@@ -1627,7 +1644,7 @@ describe("Routes", () => {
 					date: DATE,
 					propertyId,
 					projectId: foreignProjectId,
-				})
+				}),
 			).rejects.toThrow(/organization/i);
 		});
 
@@ -1635,18 +1652,18 @@ describe("Routes", () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const { propertyId } = await setupProperty(orgId);
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
-				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId })
+				asUser.mutation(api.routes.addPropertyStop, { date: DATE, propertyId }),
 			).rejects.toThrow(/Business plan/);
 		});
 
 		it("stores projectId provenance when passed", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { clientId, propertyId } = await setupProperty(orgId);
 			const projectId = await insertProject(orgId, clientId, { propertyId });
@@ -1668,7 +1685,7 @@ describe("Routes", () => {
 		async function setupDailyRoute() {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Daily",
@@ -1685,7 +1702,7 @@ describe("Routes", () => {
 			return await t.run(async (ctx) => {
 				const activities = await ctx.db.query("activities").collect();
 				return activities.filter(
-					(a) => a.orgId === orgId && a.activityType === "route_completed"
+					(a) => a.orgId === orgId && a.activityType === "route_completed",
 				);
 			});
 		}
@@ -1758,7 +1775,7 @@ describe("Routes", () => {
 		it("rejects saved-kind routes", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const routeId = await asUser.mutation(api.routes.create, {
 				name: "Saved",
@@ -1768,10 +1785,10 @@ describe("Routes", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.routes.startRoute, { routeId })
+				asUser.mutation(api.routes.startRoute, { routeId }),
 			).rejects.toThrow(/Only daily routes/);
 			await expect(
-				asUser.mutation(api.routes.completeRoute, { routeId })
+				asUser.mutation(api.routes.completeRoute, { routeId }),
 			).rejects.toThrow(/Only daily routes/);
 		});
 
@@ -1783,17 +1800,17 @@ describe("Routes", () => {
 					await createTestOrg(ctx, {
 						clerkUserId: "user_b3",
 						clerkOrgId: "org_b3",
-					})
+					}),
 			);
 			const asB = t.withIdentity(
-				createPremiumTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createPremiumTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 
 			await expect(
-				asB.mutation(api.routes.startRoute, { routeId })
+				asB.mutation(api.routes.startRoute, { routeId }),
 			).rejects.toThrow(/organization/i);
 			await expect(
-				asB.mutation(api.routes.completeRoute, { routeId })
+				asB.mutation(api.routes.completeRoute, { routeId }),
 			).rejects.toThrow(/organization/i);
 		});
 
@@ -1807,7 +1824,7 @@ describe("Routes", () => {
 				asUser.mutation(api.routes.startRoute, {
 					routeId,
 					ifNotCompleted: true,
-				})
+				}),
 			).rejects.toThrow(/ROUTE_ALREADY_COMPLETED/);
 			const route = await asUser.query(api.routes.get, { routeId });
 			expect(route!.completedAt).toBeTypeOf("number"); // never restarted
@@ -1829,20 +1846,20 @@ describe("Routes", () => {
 		it("returns true for a premium identity", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			expect(await asUser.query(api.permissions.hasPremiumAccess, {})).toBe(
-				true
+				true,
 			);
 		});
 
 		it("returns false for a non-premium identity", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			expect(await asUser.query(api.permissions.hasPremiumAccess, {})).toBe(
-				false
+				false,
 			);
 		});
 
@@ -1858,7 +1875,7 @@ describe("Routes", () => {
 		async function seedRoutingFixture() {
 			const { clerkUserId, clerkOrgId, orgId } = await setupOrgWithAddress();
 			const asPremium = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const { propertyId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -1877,7 +1894,7 @@ describe("Routes", () => {
 				stops: [stop(0)],
 			});
 			const asFree = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			return { asFree, asPremium, routeId, propertyId };
 		}
@@ -1966,7 +1983,7 @@ describe("Routes", () => {
 			const { asPremium, routeId } = await seedRoutingFixture();
 			const route = await asPremium.mutation(
 				internal.routingActions.authorizeRoute,
-				{ routeId, limiter: "routeCompute" }
+				{ routeId, limiter: "routeCompute" },
 			);
 			expect(route._id).toBe(routeId);
 		});
@@ -1976,7 +1993,7 @@ describe("Routes", () => {
 		it("returns routes newest-first", async () => {
 			const { clerkUserId, clerkOrgId } = await setupOrg();
 			const asUser = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			for (const name of ["first", "second", "third"]) {

@@ -1,3 +1,4 @@
+import { Check } from "lucide-react-native";
 import React, { useRef } from "react";
 import {
 	ActivityIndicator,
@@ -9,16 +10,9 @@ import {
 import Swipeable, {
 	type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
-import { Check } from "lucide-react-native";
-import {
-	fontFamily,
-	radii,
-	touch,
-	type,
-	useTokens,
-} from "@/lib/theme";
-import { formatClockLabel, type AgendaTask } from "@/lib/agenda";
+import { type AgendaTask, formatClockLabel } from "@/lib/agenda";
 import { useExclusiveSwipe } from "@/lib/swipe-registry";
+import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
 
 const BOX = 22;
 /** Left time rail. Fixed so every title starts on the same column, timed or not. */
@@ -82,7 +76,9 @@ export function AgendaRow({
 				{ backgroundColor: done ? t.checkbox : t.success },
 			]}
 			accessibilityRole="button"
-			accessibilityLabel={done ? `Mark ${task.title} not done` : `Mark ${task.title} done`}
+			accessibilityLabel={
+				done ? `Mark ${task.title} not done` : `Mark ${task.title} done`
+			}
 		>
 			<Text style={styles.swipeActionText}>{done ? "Not done" : "Done"}</Text>
 		</Pressable>
@@ -114,7 +110,12 @@ export function AgendaRow({
 				accessibilityActions={
 					cancelled
 						? undefined
-						: [{ name: "toggleDone", label: done ? "Mark not done" : "Mark done" }]
+						: [
+								{
+									name: "toggleDone",
+									label: done ? "Mark not done" : "Mark done",
+								},
+							]
 				}
 				onAccessibilityAction={(event) => {
 					if (event.nativeEvent.actionName === "toggleDone") onToggle();
@@ -151,10 +152,7 @@ export function AgendaRow({
 						{task.title}
 					</Text>
 					{task.context ? (
-						<Text
-							style={[styles.context, { color: t.sub }]}
-							numberOfLines={1}
-						>
+						<Text style={[styles.context, { color: t.sub }]} numberOfLines={1}>
 							{task.context}
 						</Text>
 					) : null}

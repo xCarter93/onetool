@@ -7,7 +7,9 @@ vi.mock("@react-pdf/renderer", () => ({
 	Document: ({ children }: React.PropsWithChildren) => <div>{children}</div>,
 	Page: ({ children }: React.PropsWithChildren) => <main>{children}</main>,
 	Text: ({ children }: React.PropsWithChildren) => <span>{children}</span>,
-	View: ({ children }: React.PropsWithChildren) => <section>{children}</section>,
+	View: ({ children }: React.PropsWithChildren) => (
+		<section>{children}</section>
+	),
 	Image: () => <div />,
 	StyleSheet: { create: <T,>(styles: T) => styles },
 }));
@@ -32,20 +34,22 @@ describe("InvoicePDF recurring visit attribution", () => {
 					total: 190,
 				}}
 				items={[]}
-				invoiceGroups={[{
-					sourceProjectId: "project-1" as Id<"projects">,
-					projectTitle: "Weekly grounds care",
-					sourceQuoteId: "quote-1" as Id<"quotes">,
-					quoteNumber: "Q-1042-3",
-					agreementReference: "Q-1042",
-					serviceDate: Date.UTC(2026, 8, 4),
-					property: { name: "North shop", address: "14 Oak Street" },
-					subtotal: 200,
-					discountAmount: 20,
-					taxAmount: 10,
-					total: 190,
-					sortOrder: 0,
-				}]}
+				invoiceGroups={[
+					{
+						sourceProjectId: "project-1" as Id<"projects">,
+						projectTitle: "Weekly grounds care",
+						sourceQuoteId: "quote-1" as Id<"quotes">,
+						quoteNumber: "Q-1042-3",
+						agreementReference: "Q-1042",
+						serviceDate: Date.UTC(2026, 8, 4),
+						property: { name: "North shop", address: "14 Oak Street" },
+						subtotal: 200,
+						discountAmount: 20,
+						taxAmount: 10,
+						total: 190,
+						sortOrder: 0,
+					},
+				]}
 			/>,
 		);
 

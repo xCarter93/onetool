@@ -1,3 +1,6 @@
+import { useClerk, useSignIn } from "@clerk/expo";
+import { useSignInWithApple } from "@clerk/expo/apple";
+import { useSignInWithGoogle } from "@clerk/expo/google";
 import React, { useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
@@ -8,9 +11,6 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-import { useClerk, useSignIn } from "@clerk/expo";
-import { useSignInWithApple } from "@clerk/expo/apple";
-import { useSignInWithGoogle } from "@clerk/expo/google";
 import Svg, { Path } from "react-native-svg";
 import { fontFamily, radii, useTokens } from "@/lib/theme";
 
@@ -138,14 +138,15 @@ export function SignInCard() {
 			// which iOS also reports as "canceled". Disambiguate by elapsed time: a
 			// near-instant null means the sheet never presented.
 			const startedAt = Date.now();
-			const { createdSessionId, setActive } = await ssoFlowsRef.current[provider]();
+			const { createdSessionId, setActive } =
+				await ssoFlowsRef.current[provider]();
 			if (createdSessionId && setActive) {
 				await setActive({ session: createdSessionId });
 			} else if (Date.now() - startedAt < 1500) {
 				// Copy must stay accurate for a fast human cancel too, which lands in
 				// this same window — "didn't finish" covers both, "couldn't start" lies.
 				setFormError(
-					`${provider === "apple" ? "Apple" : "Google"} sign-in didn't finish. Try again, or sign in with your email.`
+					`${provider === "apple" ? "Apple" : "Google"} sign-in didn't finish. Try again, or sign in with your email.`,
 				);
 			}
 		} catch (err) {
@@ -191,7 +192,9 @@ export function SignInCard() {
 					accessibilityRole="button"
 					style={({ pressed }) => [
 						styles.primary,
-						{ backgroundColor: pressed ? t.primarySolidPressed : t.primarySolid },
+						{
+							backgroundColor: pressed ? t.primarySolidPressed : t.primarySolid,
+						},
 						(locked || code.length !== 6) && styles.dimmed,
 					]}
 				>
@@ -202,7 +205,11 @@ export function SignInCard() {
 					)}
 				</Pressable>
 				<View style={styles.linkRow}>
-					<Pressable onPress={() => void resendCode()} disabled={locked} hitSlop={8}>
+					<Pressable
+						onPress={() => void resendCode()}
+						disabled={locked}
+						hitSlop={8}
+					>
 						<Text style={[styles.link, { color: t.frostedInk }]}>
 							{busy === "resend" ? "Sending…" : "Resend code"}
 						</Text>
@@ -232,7 +239,10 @@ export function SignInCard() {
 				Sign in to continue to OneTool
 			</Text>
 			<TextInput
-				style={[styles.input, { borderColor: t.input, backgroundColor: t.card, color: t.ink }]}
+				style={[
+					styles.input,
+					{ borderColor: t.input, backgroundColor: t.card, color: t.ink },
+				]}
 				value={email}
 				onChangeText={setEmail}
 				onSubmitEditing={() => void submitEmail()}
@@ -279,7 +289,10 @@ export function SignInCard() {
 				accessibilityLabel="Continue with Apple"
 				style={({ pressed }) => [
 					styles.provider,
-					{ borderColor: t.input, backgroundColor: pressed ? t.secondary : t.card },
+					{
+						borderColor: t.input,
+						backgroundColor: pressed ? t.secondary : t.card,
+					},
 					busy !== null && styles.dimmed,
 				]}
 			>
@@ -301,7 +314,10 @@ export function SignInCard() {
 				accessibilityLabel="Continue with Google"
 				style={({ pressed }) => [
 					styles.provider,
-					{ borderColor: t.input, backgroundColor: pressed ? t.secondary : t.card },
+					{
+						borderColor: t.input,
+						backgroundColor: pressed ? t.secondary : t.card,
+					},
 					busy !== null && styles.dimmed,
 				]}
 			>
@@ -325,7 +341,7 @@ export function SignInCard() {
 					accessibilityRole="link"
 					onPress={() =>
 						void Linking.openURL(
-							"https://www.onetool.biz/terms-of-service"
+							"https://www.onetool.biz/terms-of-service",
 						).catch(() => {})
 					}
 				>
@@ -337,7 +353,7 @@ export function SignInCard() {
 					accessibilityRole="link"
 					onPress={() =>
 						void Linking.openURL(
-							"https://www.onetool.biz/privacy-policy"
+							"https://www.onetool.biz/privacy-policy",
 						).catch(() => {})
 					}
 				>

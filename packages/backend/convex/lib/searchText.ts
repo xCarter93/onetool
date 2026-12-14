@@ -34,7 +34,7 @@ function joinDigest(parts: Array<string | undefined | null>): string {
  * tokenization. Returns undefined for empty input so joinDigest skips it.
  */
 export function numberVariants(
-	value: string | undefined | null
+	value: string | undefined | null,
 ): string | undefined {
 	if (value == null) return undefined;
 	const raw = value.trim();

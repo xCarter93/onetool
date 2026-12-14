@@ -1,10 +1,9 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { deriveInvoiceStatus } from "@onetool/backend/convex/lib/invoiceLateness";
+import { useMutation, useQuery } from "convex/react";
 import {
 	CheckCircle2,
 	ExternalLink,
@@ -13,17 +12,14 @@ import {
 	Mail,
 	Receipt,
 } from "lucide-react";
-
-import { deriveInvoiceStatus } from "@onetool/backend/convex/lib/invoiceLateness";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { useOrgToday } from "@/hooks/use-org-today";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
 } from "@/components/domain/action-button-group";
-import { Badge } from "@/components/ui/badge";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useClientSendMeter } from "@/hooks/use-client-send-meter";
+import { StatusBadge } from "@/components/domain/status-badge";
+import { QuickBooksSyncField } from "@/components/quickbooks/sync-status-row";
 import {
 	Timeline,
 	TimelineContent,
@@ -32,15 +28,6 @@ import {
 	TimelineSeparator,
 	TimelineTitle,
 } from "@/components/reui/timeline";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
 import {
 	DetailDrawer,
 	DrawerField,
@@ -50,11 +37,23 @@ import {
 	formatActivityTime,
 } from "@/components/shared/detail-drawer";
 import { EntityEmailModal } from "@/components/shared/email/entity-email-modal";
-import { QuickBooksSyncField } from "@/components/quickbooks/sync-status-row";
-import { formatCurrency } from "@/lib/money";
-import { formatCalendarDate } from "@/lib/dates";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { useClientSendMeter } from "@/hooks/use-client-send-meter";
+import { useOrgToday } from "@/hooks/use-org-today";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { formatCalendarDate } from "@/lib/dates";
+import { formatCurrency } from "@/lib/money";
 
 type InvoiceStatus = Doc<"invoices">["status"];
 type PaymentStatus = Doc<"payments">["status"];
@@ -108,7 +107,7 @@ export function InvoiceDetailDrawer({
 	const toast = useToast();
 	const preview = useQuery(
 		api.invoices.getPreview,
-		invoiceId ? { id: invoiceId } : "skip"
+		invoiceId ? { id: invoiceId } : "skip",
 	);
 	const markPaid = useMutation(api.invoices.markPaid);
 	const [pending, setPending] = React.useState(false);
@@ -162,7 +161,6 @@ export function InvoiceDetailDrawer({
 	const { exhausted: sendsExhausted, reason: sendsReason } =
 		useClientSendMeter();
 
-
 	const recordActions: RecordAction[] = [
 		{
 			key: "open-invoice",
@@ -199,8 +197,7 @@ export function InvoiceDetailDrawer({
 				(sendsExhausted && !invoice?.firstSentAt),
 			disabledReason:
 				sendsExhausted && !invoice?.firstSentAt ? sendsReason : undefined,
-			hidden:
-				effectiveStatus === "paid" || effectiveStatus === "cancelled",
+			hidden: effectiveStatus === "paid" || effectiveStatus === "cancelled",
 		},
 	];
 
@@ -212,192 +209,193 @@ export function InvoiceDetailDrawer({
 
 	return (
 		<>
-		<DetailDrawer
-			open={open}
-			onOpenChange={onOpenChange}
-			eyebrow={
-				invoice ? `Invoice #${invoice.invoiceNumber}` : "Invoice"
-			}
-			icon={
-				<span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-md">
-					<Receipt className="size-4" />
-				</span>
-			}
-			title={title}
-			badge={
-				<>
-					{invoice && effectiveStatus ? (
-						<StatusBadge status={effectiveStatus} size="lg">
-							{STATUS_LABEL[effectiveStatus]}
-						</StatusBadge>
-					) : null}
-					{showReadOnly ? (
-						<Badge variant="secondary" className="gap-1">
-							<Lock className="h-3 w-3" />
-							Read Only
-						</Badge>
-					) : null}
-				</>
-			}
-			description={data ? (client?.companyName ?? "No client") : undefined}
-			actions={<ActionButtonGroup actions={recordActions} />}
-		>
-			{loading ? (
-				<DrawerSkeleton />
-			) : notFound ? (
-				<p className="text-muted-foreground p-5 text-sm">Invoice not found</p>
-			) : !data || !invoice || !effectiveStatus ? (
-				<DrawerSkeleton />
-			) : (
-				<>
-					{/* Amount hero */}
-					<DrawerSection>
-						<div className="text-muted-foreground flex items-center gap-2 text-sm">
-							<Receipt className="size-4" />
-							<span>Amount due</span>
-						</div>
-						<div className="flex items-end justify-between gap-3">
-							<span className="text-foreground text-3xl font-semibold tabular-nums">
-								{formatCurrency(invoice.total)}
-							</span>
+			<DetailDrawer
+				open={open}
+				onOpenChange={onOpenChange}
+				eyebrow={invoice ? `Invoice #${invoice.invoiceNumber}` : "Invoice"}
+				icon={
+					<span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-md">
+						<Receipt className="size-4" />
+					</span>
+				}
+				title={title}
+				badge={
+					<>
+						{invoice && effectiveStatus ? (
 							<StatusBadge status={effectiveStatus} size="lg">
 								{STATUS_LABEL[effectiveStatus]}
 							</StatusBadge>
-						</div>
-						<div className="flex flex-col gap-1.5">
-							<Progress
-								value={data.paymentSummary.percentPaid}
-								className="h-1.5"
-							/>
-							<div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
-								<span>
-									{formatCurrency(data.paymentSummary.paidAmount)} paid ·{" "}
-									{formatCurrency(data.paymentSummary.remainingAmount)} remaining
+						) : null}
+						{showReadOnly ? (
+							<Badge variant="secondary" className="gap-1">
+								<Lock className="h-3 w-3" />
+								Read Only
+							</Badge>
+						) : null}
+					</>
+				}
+				description={data ? (client?.companyName ?? "No client") : undefined}
+				actions={<ActionButtonGroup actions={recordActions} />}
+			>
+				{loading ? (
+					<DrawerSkeleton />
+				) : notFound ? (
+					<p className="text-muted-foreground p-5 text-sm">Invoice not found</p>
+				) : !data || !invoice || !effectiveStatus ? (
+					<DrawerSkeleton />
+				) : (
+					<>
+						{/* Amount hero */}
+						<DrawerSection>
+							<div className="text-muted-foreground flex items-center gap-2 text-sm">
+								<Receipt className="size-4" />
+								<span>Amount due</span>
+							</div>
+							<div className="flex items-end justify-between gap-3">
+								<span className="text-foreground text-3xl font-semibold tabular-nums">
+									{formatCurrency(invoice.total)}
 								</span>
-								<span>{data.paymentSummary.percentPaid}% paid</span>
+								<StatusBadge status={effectiveStatus} size="lg">
+									{STATUS_LABEL[effectiveStatus]}
+								</StatusBadge>
 							</div>
-						</div>
-					</DrawerSection>
-
-					{/* Status control */}
-					<DrawerSection label="Status">
-						<StatusControl
-							key={effectiveStatus}
-							invoiceId={invoice._id}
-							currentStatus={effectiveStatus}
-							canModify={canModify}
-						/>
-					</DrawerSection>
-
-					{/* Payment schedule */}
-					<DrawerSection label="Payment schedule">
-						{data.payments.length ? (
-							<div className="flex flex-col gap-2.5">
-								{data.payments.map((payment) => (
-									<div
-										key={payment._id}
-										className="flex items-center justify-between gap-3"
-									>
-										<div className="flex min-w-0 flex-col">
-											<span className="text-foreground truncate text-sm font-medium">
-												{payment.description ?? "Payment"}
-											</span>
-											<span className="text-muted-foreground text-xs">
-												Due {formatCalendarDate(payment.dueDate)}
-												{payment.paidAt
-													? ` · Paid ${formatDate(payment.paidAt)}`
-													: ""}
-											</span>
-										</div>
-										<div className="flex shrink-0 items-center gap-2">
-											<StatusBadge status={payment.status} size="lg">
-												{PAYMENT_STATUS_LABEL[payment.status]}
-											</StatusBadge>
-											<span className="text-foreground text-sm font-medium tabular-nums">
-												{formatCurrency(payment.paymentAmount)}
-											</span>
-										</div>
-									</div>
-								))}
+							<div className="flex flex-col gap-1.5">
+								<Progress
+									value={data.paymentSummary.percentPaid}
+									className="h-1.5"
+								/>
+								<div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+									<span>
+										{formatCurrency(data.paymentSummary.paidAmount)} paid ·{" "}
+										{formatCurrency(data.paymentSummary.remainingAmount)}{" "}
+										remaining
+									</span>
+									<span>{data.paymentSummary.percentPaid}% paid</span>
+								</div>
 							</div>
-						) : (
-							<p className="text-muted-foreground text-sm">
-								No payment schedule
-							</p>
-						)}
-					</DrawerSection>
+						</DrawerSection>
 
-					{/* Details */}
-					<DrawerSection label="Details">
-						<DrawerFieldGrid>
-							<DrawerField label="Client">
-								{client?.companyName ?? "—"}
-							</DrawerField>
-							<DrawerField label="Project">{project?.title ?? "—"}</DrawerField>
-							<DrawerField label="Issued">
-								{formatCalendarDate(invoice.issuedDate)}
-							</DrawerField>
-							<DrawerField label="Due">
-								{formatCalendarDate(invoice.dueDate)}
-							</DrawerField>
-							<DrawerField label="From quote">
-								{data.sourceQuote?.quoteNumber
-									? `#${data.sourceQuote.quoteNumber}`
-									: "—"}
-							</DrawerField>
-							<QuickBooksSyncField
-								entityType="invoice"
-								localId={invoice._id}
+						{/* Status control */}
+						<DrawerSection label="Status">
+							<StatusControl
+								key={effectiveStatus}
+								invoiceId={invoice._id}
+								currentStatus={effectiveStatus}
+								canModify={canModify}
 							/>
-						</DrawerFieldGrid>
-					</DrawerSection>
+						</DrawerSection>
 
-					{/* Activity (last 7 days) */}
-					<DrawerSection label="Activity">
-						{data.activities.length ? (
-							<Timeline defaultValue={data.activities.length}>
-								{data.activities.map((activity, index) => (
-									<TimelineItem
-										key={activity._id}
-										step={index + 1}
-										className="pb-5! last:pb-0!"
-									>
-										<TimelineSeparator className="bg-border!" />
-										<TimelineIndicator className="bg-primary size-2.5! border-primary!" />
-										<TimelineTitle className="text-foreground text-sm font-normal leading-snug">
-											{activity.description}
-										</TimelineTitle>
-										<TimelineContent className="text-xs">
-											{formatActivityTime(activity.timestamp)} ·{" "}
-											{activity.userName}
-										</TimelineContent>
-									</TimelineItem>
-								))}
-							</Timeline>
-						) : (
-							<p className="text-muted-foreground text-sm">
-								No activity in the last 7 days
-							</p>
-						)}
-					</DrawerSection>
-				</>
-			)}
-		</DetailDrawer>
-		{invoice && client ? (
-			<EntityEmailModal
-				open={emailOpen}
-				onOpenChange={setEmailOpen}
-				entity={{
-					type: "invoice",
-					id: invoice._id,
-					number: invoice.invoiceNumber,
-					clientId: client._id,
-					total: invoice.total,
-					dateStamp: invoice.dueDate,
-					firstSentAt: invoice.firstSentAt ?? undefined,
-				}}
-			/>
-		) : null}
+						{/* Payment schedule */}
+						<DrawerSection label="Payment schedule">
+							{data.payments.length ? (
+								<div className="flex flex-col gap-2.5">
+									{data.payments.map((payment) => (
+										<div
+											key={payment._id}
+											className="flex items-center justify-between gap-3"
+										>
+											<div className="flex min-w-0 flex-col">
+												<span className="text-foreground truncate text-sm font-medium">
+													{payment.description ?? "Payment"}
+												</span>
+												<span className="text-muted-foreground text-xs">
+													Due {formatCalendarDate(payment.dueDate)}
+													{payment.paidAt
+														? ` · Paid ${formatDate(payment.paidAt)}`
+														: ""}
+												</span>
+											</div>
+											<div className="flex shrink-0 items-center gap-2">
+												<StatusBadge status={payment.status} size="lg">
+													{PAYMENT_STATUS_LABEL[payment.status]}
+												</StatusBadge>
+												<span className="text-foreground text-sm font-medium tabular-nums">
+													{formatCurrency(payment.paymentAmount)}
+												</span>
+											</div>
+										</div>
+									))}
+								</div>
+							) : (
+								<p className="text-muted-foreground text-sm">
+									No payment schedule
+								</p>
+							)}
+						</DrawerSection>
+
+						{/* Details */}
+						<DrawerSection label="Details">
+							<DrawerFieldGrid>
+								<DrawerField label="Client">
+									{client?.companyName ?? "—"}
+								</DrawerField>
+								<DrawerField label="Project">
+									{project?.title ?? "—"}
+								</DrawerField>
+								<DrawerField label="Issued">
+									{formatCalendarDate(invoice.issuedDate)}
+								</DrawerField>
+								<DrawerField label="Due">
+									{formatCalendarDate(invoice.dueDate)}
+								</DrawerField>
+								<DrawerField label="From quote">
+									{data.sourceQuote?.quoteNumber
+										? `#${data.sourceQuote.quoteNumber}`
+										: "—"}
+								</DrawerField>
+								<QuickBooksSyncField
+									entityType="invoice"
+									localId={invoice._id}
+								/>
+							</DrawerFieldGrid>
+						</DrawerSection>
+
+						{/* Activity (last 7 days) */}
+						<DrawerSection label="Activity">
+							{data.activities.length ? (
+								<Timeline defaultValue={data.activities.length}>
+									{data.activities.map((activity, index) => (
+										<TimelineItem
+											key={activity._id}
+											step={index + 1}
+											className="pb-5! last:pb-0!"
+										>
+											<TimelineSeparator className="bg-border!" />
+											<TimelineIndicator className="bg-primary size-2.5! border-primary!" />
+											<TimelineTitle className="text-foreground text-sm font-normal leading-snug">
+												{activity.description}
+											</TimelineTitle>
+											<TimelineContent className="text-xs">
+												{formatActivityTime(activity.timestamp)} ·{" "}
+												{activity.userName}
+											</TimelineContent>
+										</TimelineItem>
+									))}
+								</Timeline>
+							) : (
+								<p className="text-muted-foreground text-sm">
+									No activity in the last 7 days
+								</p>
+							)}
+						</DrawerSection>
+					</>
+				)}
+			</DetailDrawer>
+			{invoice && client ? (
+				<EntityEmailModal
+					open={emailOpen}
+					onOpenChange={setEmailOpen}
+					entity={{
+						type: "invoice",
+						id: invoice._id,
+						number: invoice.invoiceNumber,
+						clientId: client._id,
+						total: invoice.total,
+						dateStamp: invoice.dueDate,
+						firstSentAt: invoice.firstSentAt ?? undefined,
+					}}
+				/>
+			) : null}
 		</>
 	);
 }
@@ -440,7 +438,7 @@ function StatusControl({
 			setStatus(currentStatus);
 			toast.error(
 				"Couldn't update status",
-				convexErrorMessage(err, "Please try again.")
+				convexErrorMessage(err, "Please try again."),
 			);
 		} finally {
 			setSaving(false);

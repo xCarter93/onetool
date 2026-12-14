@@ -1,11 +1,11 @@
 import "@/app/globals.css";
 import "@/app/app-theme.css";
 import type { ReactNode } from "react";
-import { ClerkProviderWithTheme } from "@/providers/ClerkProviderWithTheme";
-import ConvexClientProvider from "@/providers/ConvexClientProvider";
+import { AnalyticsIdentity } from "@/components/analytics-identity";
 import { ConfirmDialogProvider } from "@/hooks/use-confirm-dialog";
 import { ToastProvider } from "@/hooks/use-toast";
-import { AnalyticsIdentity } from "@/components/analytics-identity";
+import { ClerkProviderWithTheme } from "@/providers/ClerkProviderWithTheme";
+import ConvexClientProvider from "@/providers/ConvexClientProvider";
 
 // Full-screen onboarding shell: same providers as the workspace, minus the
 // sidebar/header chrome. /organization/complete lives here so net-new users

@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
+import { DateUtils } from "./lib/shared";
 import {
-	type GeneratedReport,
 	describeCurrentConfig,
+	type GeneratedReport,
 	generateConfigForBuilder,
 	generatedReportSchema,
 	parseCurrentConfig,
@@ -14,7 +15,6 @@ import {
 	toSavedReport,
 	validateGeneratedReport,
 } from "./reportConfigGeneration";
-import { DateUtils } from "./lib/shared";
 import { createTestIdentity, createTestOrg } from "./test.helpers";
 import { setupConvexTest } from "./test.setup";
 
@@ -41,7 +41,7 @@ function gen(overrides: Partial<GeneratedReport> = {}): GeneratedReport {
 function measure(
 	partial: Partial<NonNullable<GeneratedReport["measure"]>> & {
 		op: NonNullable<GeneratedReport["measure"]>["op"];
-	}
+	},
 ): GeneratedReport["measure"] {
 	return { field: null, ratioKey: null, ...partial };
 }
@@ -87,7 +87,7 @@ describe("sanitizeGeneratedFilters", () => {
 						rules: [{ field: "status", operator: "equals", value: null }],
 					},
 				],
-			})
+			}),
 		).toBeNull();
 		expect(sanitizeGeneratedFilters(null)).toBeNull();
 	});
@@ -114,45 +114,59 @@ describe("validateGeneratedReport", () => {
 					},
 					startDate: "2026-01-01",
 					endDate: "2026-06-30",
-				})
-			)
+				}),
+			),
 		).toEqual([]);
 	});
 
 	it("accepts the widened visualization enum ('column', 'radar', 'radial')", () => {
-		expect(validateGeneratedReport(gen({ visualization: "column" }))).toEqual([]);
-		expect(validateGeneratedReport(gen({ visualization: "radar" }))).toEqual([]);
-		expect(validateGeneratedReport(gen({ visualization: "radial" }))).toEqual([]);
+		expect(validateGeneratedReport(gen({ visualization: "column" }))).toEqual(
+			[],
+		);
+		expect(validateGeneratedReport(gen({ visualization: "radar" }))).toEqual(
+			[],
+		);
+		expect(validateGeneratedReport(gen({ visualization: "radial" }))).toEqual(
+			[],
+		);
 	});
 
 	it("rejects a groupBy the entity does not offer", () => {
 		expect(validateGeneratedReport(gen({ groupBy: "leadSource" }))[0]).toMatch(
-			/groupBy "leadSource" is not valid for invoices/
+			/groupBy "leadSource" is not valid for invoices/,
 		);
 	});
 
 	it("rejects non-count measures without a numeric field", () => {
 		expect(
-			validateGeneratedReport(gen({ measure: measure({ op: "sum", field: null }) }))[0]
+			validateGeneratedReport(
+				gen({ measure: measure({ op: "sum", field: null }) }),
+			)[0],
 		).toMatch(/requires a field/);
 		expect(
 			validateGeneratedReport(
-				gen({ measure: measure({ op: "avg", field: "invoiceNumber" }) })
-			)[0]
+				gen({ measure: measure({ op: "avg", field: "invoiceNumber" }) }),
+			)[0],
 		).toMatch(/must be a number or currency field/);
 	});
 
 	it("rejects non-count measures on legacy-only groupBys", () => {
 		expect(
 			validateGeneratedReport(
-				gen({ groupBy: "month", measure: measure({ op: "sum", field: "total" }) })
-			)[0]
+				gen({
+					groupBy: "month",
+					measure: measure({ op: "sum", field: "total" }),
+				}),
+			)[0],
 		).toMatch(/cannot combine with groupBy "month"/);
 		// Same measure with a registry groupBy is fine.
 		expect(
 			validateGeneratedReport(
-				gen({ groupBy: "status", measure: measure({ op: "sum", field: "total" }) })
-			)
+				gen({
+					groupBy: "status",
+					measure: measure({ op: "sum", field: "total" }),
+				}),
+			),
 		).toEqual([]);
 	});
 
@@ -178,7 +192,7 @@ describe("validateGeneratedReport", () => {
 						},
 					],
 				},
-			})
+			}),
 		);
 		expect(errors).toHaveLength(5);
 		expect(errors.join("\n")).toMatch(/is a date/);
@@ -191,27 +205,27 @@ describe("validateGeneratedReport", () => {
 	it("rejects unknown table columns and bad dates", () => {
 		expect(
 			validateGeneratedReport(
-				gen({ visualization: "table", groupBy: null, columns: ["nope"] })
-			)[0]
+				gen({ visualization: "table", groupBy: null, columns: ["nope"] }),
+			)[0],
 		).toMatch(/column "nope" does not exist/);
-		expect(
-			validateGeneratedReport(gen({ startDate: "June 1st" }))[0]
-		).toMatch(/must be YYYY-MM-DD/);
+		expect(validateGeneratedReport(gen({ startDate: "June 1st" }))[0]).toMatch(
+			/must be YYYY-MM-DD/,
+		);
 		// Shape-valid but impossible dates: Date.parse would roll 2026-02-31
 		// into March and NaN the month-13 one (an unbounded filter).
 		expect(
-			validateGeneratedReport(gen({ startDate: "2026-02-31" }))[0]
+			validateGeneratedReport(gen({ startDate: "2026-02-31" }))[0],
 		).toMatch(/real calendar date/);
-		expect(
-			validateGeneratedReport(gen({ endDate: "2026-13-45" }))[0]
-		).toMatch(/real calendar date/);
+		expect(validateGeneratedReport(gen({ endDate: "2026-13-45" }))[0]).toMatch(
+			/real calendar date/,
+		);
 		expect(
 			validateGeneratedReport(
-				gen({ startDate: "2026-06-30", endDate: "2026-01-01" })
-			)[0]
+				gen({ startDate: "2026-06-30", endDate: "2026-01-01" }),
+			)[0],
 		).toMatch(/startDate is after endDate/);
 		expect(validateGeneratedReport(gen({ name: "  " }))[0]).toMatch(
-			/name must not be empty/
+			/name must not be empty/,
 		);
 	});
 
@@ -228,15 +242,21 @@ describe("validateGeneratedReport", () => {
 				},
 				{
 					logic: "and" as const,
-					rules: [{ field: "total", operator: "greater_than" as const, value: 100 }],
+					rules: [
+						{ field: "total", operator: "greater_than" as const, value: 100 },
+					],
 				},
 			],
 		};
 		expect(
-			validateGeneratedReport(gen({ groupBy: "month", filters: orOverMultiRuleOr }))[0]
+			validateGeneratedReport(
+				gen({ groupBy: "month", filters: orOverMultiRuleOr }),
+			)[0],
 		).toMatch(/cannot combine with a top-level OR/);
 		expect(
-			validateGeneratedReport(gen({ groupBy: "client", filters: orOverMultiRuleOr }))[0]
+			validateGeneratedReport(
+				gen({ groupBy: "client", filters: orOverMultiRuleOr }),
+			)[0],
 		).toMatch(/cannot combine with a top-level OR/);
 		// Single-rule OR groups distribute fine — no error.
 		expect(
@@ -252,8 +272,8 @@ describe("validateGeneratedReport", () => {
 							},
 						],
 					},
-				})
-			)
+				}),
+			),
 		).toEqual([]);
 	});
 });
@@ -269,7 +289,9 @@ describe("toSavedReport", () => {
 	});
 
 	it("Slice 3-D3: a chart visualization WITH a groupBy is left as the chosen chart", () => {
-		const saved = toSavedReport(gen({ groupBy: "status", visualization: "pie" }));
+		const saved = toSavedReport(
+			gen({ groupBy: "status", visualization: "pie" }),
+		);
 		expect(saved.visualization).toEqual({ type: "pie" });
 	});
 
@@ -280,7 +302,9 @@ describe("toSavedReport", () => {
 	});
 
 	it("maps a count measure to a count metric and a plain-string groupBy", () => {
-		const saved = toSavedReport(gen({ measure: measure({ op: "count", field: null }) }));
+		const saved = toSavedReport(
+			gen({ measure: measure({ op: "count", field: null }) }),
+		);
 		expect(saved.config.groupBy).toBe("status");
 		expect(saved.config.metric).toEqual({ op: "count" });
 		expect(saved.config.columns).toBeUndefined();
@@ -289,7 +313,7 @@ describe("toSavedReport", () => {
 
 	it("maps a sum measure to the v2 metric shape", () => {
 		const saved = toSavedReport(
-			gen({ measure: measure({ op: "sum", field: "total" }) })
+			gen({ measure: measure({ op: "sum", field: "total" }) }),
 		);
 		expect(saved.config.metric).toEqual({ op: "sum", field: "total" });
 	});
@@ -308,7 +332,7 @@ describe("toSavedReport", () => {
 				columns: ["invoiceNumber", "total"],
 				startDate: "2026-01-01",
 				endDate: "2026-01-31",
-			})
+			}),
 		);
 		expect(saved.config.columns).toEqual(["invoiceNumber", "total"]);
 		expect(saved.config.date).toEqual({
@@ -327,7 +351,7 @@ describe("toSavedReport", () => {
 describe("toExecuteReportArgs", () => {
 	it("uses detail mode with default columns for table + no groupBy", () => {
 		const args = toExecuteReportArgs(
-			gen({ visualization: "table", groupBy: null, columns: null })
+			gen({ visualization: "table", groupBy: null, columns: null }),
 		);
 		expect(args.detail).toEqual({
 			columns: ["invoiceNumber", "status", "total", "issuedDate"],
@@ -337,7 +361,7 @@ describe("toExecuteReportArgs", () => {
 
 	it("prefers explicit columns in detail mode", () => {
 		const args = toExecuteReportArgs(
-			gen({ visualization: "table", groupBy: null, columns: ["total"] })
+			gen({ visualization: "table", groupBy: null, columns: ["total"] }),
 		);
 		expect(args.detail).toEqual({ columns: ["total"] });
 	});
@@ -351,7 +375,7 @@ describe("toExecuteReportArgs", () => {
 
 	it("expands the 'month' magic key to the paid-revenue v2 config", () => {
 		const args = toExecuteReportArgs(
-			gen({ groupBy: "month", measure: measure({ op: "count", field: null }) })
+			gen({ groupBy: "month", measure: measure({ op: "count", field: null }) }),
 		);
 		expect(args.config.groupBy).toBe("paidAt_month");
 		expect(args.config.metric).toEqual({ op: "sum", field: "total" });
@@ -359,14 +383,20 @@ describe("toExecuteReportArgs", () => {
 
 	it("carries non-count measures into the config metric", () => {
 		const args = toExecuteReportArgs(
-			gen({ groupBy: "status", measure: measure({ op: "sum", field: "total" }) })
+			gen({
+				groupBy: "status",
+				measure: measure({ op: "sum", field: "total" }),
+			}),
 		);
 		expect(args.config.metric).toEqual({ op: "sum", field: "total" });
 	});
 
 	it("registry groupBy keys become grouped count configs", () => {
 		const args = toExecuteReportArgs(
-			gen({ groupBy: "issuedDate_month", measure: measure({ op: "count", field: null }) })
+			gen({
+				groupBy: "issuedDate_month",
+				measure: measure({ op: "count", field: null }),
+			}),
 		);
 		expect(args.config.groupBy).toBe("issuedDate_month");
 		expect(args.config.metric).toEqual({ op: "count" });
@@ -376,7 +406,7 @@ describe("toExecuteReportArgs", () => {
 				entityType: "clients",
 				groupBy: "leadSource",
 				measure: measure({ op: "count", field: null }),
-			})
+			}),
 		);
 		expect(clients.config.groupBy).toBe("leadSource");
 		expect(clients.config.metric).toEqual({ op: "count" });
@@ -387,7 +417,7 @@ describe("parseCurrentConfig", () => {
 	/** The builder publishes its live draft as a saved (config, visualization) pair. */
 	function relay(
 		config: Record<string, unknown> = {},
-		visualization: unknown = { type: "bar" }
+		visualization: unknown = { type: "bar" },
 	): string {
 		return JSON.stringify({
 			config: {
@@ -414,7 +444,9 @@ describe("parseCurrentConfig", () => {
 
 	it("keeps the config when the visualization is missing or unusable", () => {
 		expect(parseCurrentConfig(relay({}, null))?.visualization).toBeNull();
-		expect(parseCurrentConfig(relay({}, { nope: 1 }))?.visualization).toBeNull();
+		expect(
+			parseCurrentConfig(relay({}, { nope: 1 }))?.visualization,
+		).toBeNull();
 	});
 
 	it("rejects malformed, oversized, and non-v2 relays", () => {
@@ -436,7 +468,10 @@ describe("parseCurrentConfig", () => {
 			relay({
 				groupBy: "clientId",
 				metric: { op: "sum", field: "total" },
-				date: { field: "paidAt", range: { kind: "preset", preset: "this_year" } },
+				date: {
+					field: "paidAt",
+					range: { kind: "preset", preset: "this_year" },
+				},
 				filters: {
 					logic: "and",
 					groups: [
@@ -446,7 +481,7 @@ describe("parseCurrentConfig", () => {
 						},
 					],
 				},
-			})
+			}),
 		);
 		expect(describeCurrentConfig(current!)).toBe(
 			[
@@ -456,7 +491,7 @@ describe("parseCurrentConfig", () => {
 				"date range: this_year on paidAt",
 				"filters: 1 rule",
 				"visualization: bar",
-			].join("\n")
+			].join("\n"),
 		);
 	});
 
@@ -471,13 +506,13 @@ describe("parseCurrentConfig", () => {
 						start: Date.parse("2026-01-01T00:00:00.000Z"),
 					},
 				},
-			})
+			}),
 		);
 		expect(describeCurrentConfig(current!)).toContain(
-			"metric: ratio (conversionRate)"
+			"metric: ratio (conversionRate)",
 		);
 		expect(describeCurrentConfig(current!)).toContain(
-			"date range: 2026-01-01 to now"
+			"date range: 2026-01-01 to now",
 		);
 		expect(describeCurrentConfig(current!)).toContain("group by: none");
 	});
@@ -506,7 +541,7 @@ describe("toBuilderConfig", () => {
 				startDate: "2026-01-01",
 				endDate: null,
 				name: "  Paid invoices  ",
-			})
+			}),
 		);
 		expect(config).toEqual({
 			name: "Paid invoices",
@@ -559,7 +594,9 @@ describe("toBuilderConfig", () => {
 	});
 
 	it("Slice 3-D3: a chart visualization with null groupBy is coerced to table (keeps the builder's chart-requires-groupBy invariant)", () => {
-		const config = toBuilderConfig(gen({ groupBy: null, visualization: "column" }));
+		const config = toBuilderConfig(
+			gen({ groupBy: null, visualization: "column" }),
+		);
 		expect(config.visualization).toEqual({ type: "table" });
 		expect(config.config.groupBy).toBeUndefined();
 	});
@@ -568,7 +605,7 @@ describe("toBuilderConfig", () => {
 describe('"number" visualization', () => {
 	it("the schema accepts it, so an edit of a saved KPI can round-trip", () => {
 		const parsed = generatedReportSchema.parse(
-			gen({ visualization: "number", groupBy: null })
+			gen({ visualization: "number", groupBy: null }),
 		);
 		expect(parsed.visualization).toBe("number");
 	});
@@ -579,7 +616,7 @@ describe('"number" visualization', () => {
 				visualization: "number",
 				groupBy: null,
 				measure: measure({ op: "sum", field: "total" }),
-			})
+			}),
 		);
 		expect(saved.visualization).toEqual({ type: "number" });
 		expect(saved.config.groupBy).toBeUndefined();
@@ -587,7 +624,9 @@ describe('"number" visualization', () => {
 	});
 
 	it("drops a groupBy the model sent alongside it, matching the builder", () => {
-		const saved = toSavedReport(gen({ visualization: "number", groupBy: "status" }));
+		const saved = toSavedReport(
+			gen({ visualization: "number", groupBy: "status" }),
+		);
 		expect(saved.visualization).toEqual({ type: "number" });
 		expect(saved.config.groupBy).toBeUndefined();
 	});
@@ -595,7 +634,9 @@ describe('"number" visualization', () => {
 	it("applies and saves identically, and summarizes without the dropped grouping", () => {
 		const generated = gen({ visualization: "number", groupBy: "status" });
 		expect(toBuilderConfig(generated)).toEqual(toSavedReport(generated));
-		expect(summarizeGeneratedReport(generated)).toBe("single metric of invoices");
+		expect(summarizeGeneratedReport(generated)).toBe(
+			"single metric of invoices",
+		);
 	});
 });
 
@@ -609,7 +650,7 @@ describe("generated configs execute end-to-end", () => {
 	it("detail and generic-aggregation args from generated configs run through executeReport", async () => {
 		const org = await t.run(async (ctx) => await createTestOrg(ctx));
 		const asUser = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 
 		const detail = await asUser.query(
@@ -624,14 +665,12 @@ describe("generated configs execute end-to-end", () => {
 						groups: [
 							{
 								logic: "and",
-								rules: [
-									{ field: "status", operator: "equals", value: "paid" },
-								],
+								rules: [{ field: "status", operator: "equals", value: "paid" }],
 							},
 						],
 					},
-				})
-			)
+				}),
+			),
 		);
 		expect(detail.detail?.columns.map((c) => c.field)).toEqual([
 			"invoiceNumber",
@@ -643,8 +682,11 @@ describe("generated configs execute end-to-end", () => {
 		const grouped = await asUser.query(
 			api.reportData.executeReport,
 			toExecuteReportArgs(
-				gen({ groupBy: "status", measure: measure({ op: "sum", field: "total" }) })
-			)
+				gen({
+					groupBy: "status",
+					measure: measure({ op: "sum", field: "total" }),
+				}),
+			),
 		);
 		expect(grouped.data).toEqual([]);
 		expect(grouped.total).toBe(0);
@@ -661,7 +703,7 @@ describe("new-vocabulary configs execute end-to-end", () => {
 	it("ratio, preset, dotted groupBy and date filters all run through executeReport", async () => {
 		const org = await t.run(async (ctx) => await createTestOrg(ctx));
 		const asUser = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 
 		for (const generated of [
@@ -693,7 +735,10 @@ describe("new-vocabulary configs execute end-to-end", () => {
 		]) {
 			expect(validateGeneratedReport(generated)).toEqual([]);
 			await expect(
-				asUser.query(api.reportData.executeReport, toExecuteReportArgs(generated))
+				asUser.query(
+					api.reportData.executeReport,
+					toExecuteReportArgs(generated),
+				),
 			).resolves.toBeDefined();
 		}
 	});
@@ -702,7 +747,7 @@ describe("new-vocabulary configs execute end-to-end", () => {
 describe("comparison", () => {
 	it("maps a generated comparison onto the date range", () => {
 		const saved = toSavedReport(
-			gen({ datePreset: "this_month", comparison: "previous_period" })
+			gen({ datePreset: "this_month", comparison: "previous_period" }),
 		);
 		expect(saved.config.date).toEqual({
 			range: { kind: "preset", preset: "this_month" },
@@ -712,8 +757,8 @@ describe("comparison", () => {
 
 	it("drops a comparison the gating would strip rather than saving it", () => {
 		const dropped = (overrides: Partial<GeneratedReport>) =>
-			toSavedReport(gen({ comparison: "previous_year", ...overrides })).config.date
-				?.comparison;
+			toSavedReport(gen({ comparison: "previous_year", ...overrides })).config
+				.date?.comparison;
 
 		// No date range at all, and an explicitly unbounded one.
 		expect(dropped({})).toBeUndefined();
@@ -721,13 +766,17 @@ describe("comparison", () => {
 		expect(dropped({ startDate: "2026-01-01" })).toBeUndefined();
 		// Share-of-total charts and raw-row tables have no second series.
 		expect(
-			dropped({ datePreset: "this_month", visualization: "pie" })
+			dropped({ datePreset: "this_month", visualization: "pie" }),
 		).toBeUndefined();
 		expect(
-			dropped({ datePreset: "this_month", visualization: "radial" })
+			dropped({ datePreset: "this_month", visualization: "radial" }),
 		).toBeUndefined();
 		expect(
-			dropped({ datePreset: "this_month", visualization: "table", groupBy: null })
+			dropped({
+				datePreset: "this_month",
+				visualization: "table",
+				groupBy: null,
+			}),
 		).toBeUndefined();
 		expect(dropped({ datePreset: "this_month" })).toEqual({
 			kind: "previous_year",
@@ -748,9 +797,11 @@ describe("comparison", () => {
 					},
 				},
 				visualization: { type: "column" },
-			})
+			}),
 		);
-		expect(describeCurrentConfig(current!)).toContain("comparison: previous_period");
+		expect(describeCurrentConfig(current!)).toContain(
+			"comparison: previous_period",
+		);
 	});
 });
 
@@ -776,7 +827,7 @@ describe("recordUsage explicit attribution", () => {
 		});
 
 		const rows = await t.run(
-			async (ctx) => await ctx.db.query("agentUsage").collect()
+			async (ctx) => await ctx.db.query("agentUsage").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0]).toMatchObject({
@@ -797,7 +848,7 @@ describe("recordUsage explicit attribution", () => {
 			totalTokens: 2,
 		});
 		const rows = await t.run(
-			async (ctx) => await ctx.db.query("agentUsage").collect()
+			async (ctx) => await ctx.db.query("agentUsage").collect(),
 		);
 		expect(rows).toHaveLength(0);
 	});
@@ -830,7 +881,7 @@ describe("NL generation plan gate (nlReportGeneration)", () => {
 		return {
 			org,
 			asUser: t.withIdentity(
-				createTestIdentity(org.clerkUserId, org.clerkOrgId)
+				createTestIdentity(org.clerkUserId, org.clerkOrgId),
 			),
 		};
 	}
@@ -841,7 +892,7 @@ describe("NL generation plan gate (nlReportGeneration)", () => {
 		try {
 			const result = await generateConfigForBuilder(
 				toolCtx(asUser),
-				"invoices by status"
+				"invoices by status",
 			);
 			// Denial is data the assistant relays, never a throw.
 			expect(result.ok).toBe(false);
@@ -856,7 +907,7 @@ describe("NL generation plan gate (nlReportGeneration)", () => {
 		const { asUser } = await seed(false);
 		const { threadId } = await asUser.mutation(
 			api.assistantChat.createThread,
-			{}
+			{},
 		);
 		await asUser.mutation(api.assistantChat.sendMessage, {
 			threadId,
@@ -865,13 +916,13 @@ describe("NL generation plan gate (nlReportGeneration)", () => {
 
 		const result = await generateConfigForBuilder(
 			toolCtx(asUser),
-			"invoices by status"
+			"invoices by status",
 		);
 		expect(result.ok).toBe(false);
 
 		const mine = await asUser.query(api.entitlements.getMine, {});
 		expect(
-			mine.meters.find((meter) => meter.key === "assistantMessages")
+			mine.meters.find((meter) => meter.key === "assistantMessages"),
 		).toMatchObject({ used: 1 });
 	});
 
@@ -883,12 +934,12 @@ describe("NL generation plan gate (nlReportGeneration)", () => {
 		try {
 			const result = await generateConfigForBuilder(
 				toolCtx(asUser),
-				"invoices by status"
+				"invoices by status",
 			);
 			expect(spy).toHaveBeenCalled();
 			expect(result.ok).toBe(true);
 			expect(result.ok === true && result.config.config.entityType).toBe(
-				"invoices"
+				"invoices",
 			);
 		} finally {
 			spy.mockRestore();
@@ -905,16 +956,18 @@ const DAY = (iso: string, time: string) => Date.parse(`${iso}T${time}Z`);
 
 describe("datePreset", () => {
 	it("accepts a preset and rejects it alongside explicit days", () => {
-		expect(validateGeneratedReport(gen({ datePreset: "this_month" }))).toEqual([]);
+		expect(validateGeneratedReport(gen({ datePreset: "this_month" }))).toEqual(
+			[],
+		);
 		expect(
 			validateGeneratedReport(
-				gen({ datePreset: "this_month", startDate: "2026-01-01" })
-			)[0]
+				gen({ datePreset: "this_month", startDate: "2026-01-01" }),
+			)[0],
 		).toMatch(/datePreset/);
 		expect(
 			validateGeneratedReport(
-				gen({ datePreset: "last_year", endDate: "2026-01-01" })
-			)[0]
+				gen({ datePreset: "last_year", endDate: "2026-01-01" }),
+			)[0],
 		).toMatch(/datePreset/);
 	});
 
@@ -926,7 +979,9 @@ describe("datePreset", () => {
 	});
 
 	it("keeps the legacy revenue date-field scope when combined with a magic groupBy", () => {
-		const saved = toSavedReport(gen({ groupBy: "month", datePreset: "this_year" }));
+		const saved = toSavedReport(
+			gen({ groupBy: "month", datePreset: "this_year" }),
+		);
 		expect(saved.config.date).toEqual({
 			field: "paidAt",
 			range: { kind: "preset", preset: "this_year" },
@@ -950,13 +1005,21 @@ describe("ratio measures", () => {
 
 	it("rejects a ratio on the wrong entity, with a groupBy, or without a key", () => {
 		expect(
-			validateGeneratedReport(gen({ measure: measure({ op: "ratio", ratioKey: "conversionRate" }), groupBy: null }))[0]
+			validateGeneratedReport(
+				gen({
+					measure: measure({ op: "ratio", ratioKey: "conversionRate" }),
+					groupBy: null,
+				}),
+			)[0],
 		).toMatch(/conversionRate/);
+		expect(validateGeneratedReport({ ...ratio, groupBy: "status" })[0]).toMatch(
+			/cannot combine with a groupBy/,
+		);
 		expect(
-			validateGeneratedReport({ ...ratio, groupBy: "status" })[0]
-		).toMatch(/cannot combine with a groupBy/);
-		expect(
-			validateGeneratedReport({ ...ratio, measure: measure({ op: "ratio" }) })[0]
+			validateGeneratedReport({
+				...ratio,
+				measure: measure({ op: "ratio" }),
+			})[0],
 		).toMatch(/requires a ratioKey/);
 	});
 
@@ -975,7 +1038,7 @@ describe("ratio measures", () => {
 });
 
 describe("related rollup measures are not generatable", () => {
-	it("the schema rejects a measure with op \"related\"", () => {
+	it('the schema rejects a measure with op "related"', () => {
 		const parsed = generatedReportSchema.safeParse(
 			gen({
 				entityType: "clients",
@@ -986,23 +1049,25 @@ describe("related rollup measures are not generatable", () => {
 					ratioKey: null,
 					related: { entity: "invoices", field: "total", op: "sum" },
 				},
-			} as unknown as GeneratedReport)
+			} as unknown as GeneratedReport),
 		);
 		expect(parsed.success).toBe(false);
 	});
 });
 
 describe("timestamp filter operators", () => {
-	function dateRule(field: string, operator: "before" | "after" | "on", value: unknown) {
+	function dateRule(
+		field: string,
+		operator: "before" | "after" | "on",
+		value: unknown,
+	) {
 		return gen({
 			filters: {
 				logic: "and",
 				groups: [
 					{
 						logic: "and",
-						rules: [
-							{ field, operator, value: value as string },
-						],
+						rules: [{ field, operator, value: value as string }],
 					},
 				],
 			},
@@ -1012,24 +1077,24 @@ describe("timestamp filter operators", () => {
 	it("accepts before/after/on with a YYYY-MM-DD value on a timestamp field", () => {
 		for (const op of ["before", "after", "on"] as const) {
 			expect(
-				validateGeneratedReport(dateRule("issuedDate", op, "2026-09-01"))
+				validateGeneratedReport(dateRule("issuedDate", op, "2026-09-01")),
 			).toEqual([]);
 		}
 	});
 
 	it("rejects date operators on non-timestamp fields and bad values", () => {
-		expect(validateGeneratedReport(dateRule("status", "before", "2026-09-01"))[0]).toMatch(
-			/only applies to date fields/
-		);
-		expect(validateGeneratedReport(dateRule("issuedDate", "on", "Sept 1"))[0]).toMatch(
-			/YYYY-MM-DD/
-		);
 		expect(
-			validateGeneratedReport(dateRule("issuedDate", "on", "2026-02-31"))[0]
+			validateGeneratedReport(dateRule("status", "before", "2026-09-01"))[0],
+		).toMatch(/only applies to date fields/);
+		expect(
+			validateGeneratedReport(dateRule("issuedDate", "on", "Sept 1"))[0],
+		).toMatch(/YYYY-MM-DD/);
+		expect(
+			validateGeneratedReport(dateRule("issuedDate", "on", "2026-02-31"))[0],
 		).toMatch(/real calendar date/);
-		expect(validateGeneratedReport(dateRule("issuedDate", "after", 1234))[0]).toMatch(
-			/YYYY-MM-DD/
-		);
+		expect(
+			validateGeneratedReport(dateRule("issuedDate", "after", 1234))[0],
+		).toMatch(/YYYY-MM-DD/);
 	});
 
 	it("still rejects the other operators on a timestamp field", () => {
@@ -1041,12 +1106,18 @@ describe("timestamp filter operators", () => {
 						groups: [
 							{
 								logic: "and",
-								rules: [{ field: "issuedDate", operator: "equals", value: "2026-09-01" }],
+								rules: [
+									{
+										field: "issuedDate",
+										operator: "equals",
+										value: "2026-09-01",
+									},
+								],
 							},
 						],
 					},
-				})
-			)[0]
+				}),
+			)[0],
 		).toMatch(/is a date/);
 	});
 
@@ -1059,19 +1130,35 @@ describe("timestamp filter operators", () => {
 						{
 							logic: "and",
 							rules: [
-								{ field: "issuedDate", operator: "before", value: "2026-09-01" },
+								{
+									field: "issuedDate",
+									operator: "before",
+									value: "2026-09-01",
+								},
 								{ field: "dueDate", operator: "after", value: "2026-09-01" },
 								{ field: "paidAt", operator: "on", value: "2026-09-01" },
 							],
 						},
 					],
 				},
-			})
+			}),
 		);
 		expect(saved.config.filters?.groups[0].rules).toEqual([
-			{ field: "issuedDate", operator: "before", value: DAY("2026-09-01", "00:00:00.000") },
-			{ field: "dueDate", operator: "after", value: DAY("2026-09-01", "23:59:59.999") },
-			{ field: "paidAt", operator: "on", value: DAY("2026-09-01", "12:00:00.000") },
+			{
+				field: "issuedDate",
+				operator: "before",
+				value: DAY("2026-09-01", "00:00:00.000"),
+			},
+			{
+				field: "dueDate",
+				operator: "after",
+				value: DAY("2026-09-01", "23:59:59.999"),
+			},
+			{
+				field: "paidAt",
+				operator: "on",
+				value: DAY("2026-09-01", "12:00:00.000"),
+			},
 		]);
 	});
 });
@@ -1086,30 +1173,33 @@ describe("dotted traversal paths", () => {
 	it("accepts a multi-hop path and an fk terminal", () => {
 		expect(
 			validateGeneratedReport(
-				gen({ entityType: "invoiceLineItems", groupBy: "invoiceId.clientId.leadSource" })
-			)
+				gen({
+					entityType: "invoiceLineItems",
+					groupBy: "invoiceId.clientId.leadSource",
+				}),
+			),
 		).toEqual([]);
 		expect(
 			validateGeneratedReport(
-				gen({ entityType: "invoiceLineItems", groupBy: "invoiceId.clientId" })
-			)
+				gen({ entityType: "invoiceLineItems", groupBy: "invoiceId.clientId" }),
+			),
 		).toEqual([]);
 		expect(
-			validateGeneratedReport(
-				gen({ groupBy: "clientId._creationTime_month" })
-			)
+			validateGeneratedReport(gen({ groupBy: "clientId._creationTime_month" })),
 		).toEqual([]);
 	});
 
 	it("rejects unresolvable paths", () => {
-		expect(validateGeneratedReport(gen({ groupBy: "clientId.nope" }))[0]).toMatch(
-			/Unknown report field "nope"/
-		);
+		expect(
+			validateGeneratedReport(gen({ groupBy: "clientId.nope" }))[0],
+		).toMatch(/Unknown report field "nope"/);
 		expect(validateGeneratedReport(gen({ groupBy: "nope.status" }))[0]).toMatch(
-			/Unknown relation "nope"/
+			/Unknown relation "nope"/,
 		);
 		expect(
-			validateGeneratedReport(gen({ entityType: "tasks", groupBy: "assigneeUserId.status" }))[0]
+			validateGeneratedReport(
+				gen({ entityType: "tasks", groupBy: "assigneeUserId.status" }),
+			)[0],
 		).toMatch(/not drillable/);
 	});
 
@@ -1121,8 +1211,16 @@ describe("dotted traversal paths", () => {
 					{
 						logic: "and",
 						rules: [
-							{ field: "clientId.leadSource", operator: "equals", value: "referral" },
-							{ field: "clientId._creationTime", operator: "after", value: "2026-01-01" },
+							{
+								field: "clientId.leadSource",
+								operator: "equals",
+								value: "referral",
+							},
+							{
+								field: "clientId._creationTime",
+								operator: "after",
+								value: "2026-01-01",
+							},
 						],
 					},
 				],
@@ -1140,7 +1238,11 @@ describe("dotted traversal paths", () => {
 	});
 
 	it("rejects fk terminals, time buckets, and option mismatches in dotted filters", () => {
-		function rule(field: string, value: string, overrides: Partial<GeneratedReport> = {}) {
+		function rule(
+			field: string,
+			value: string,
+			overrides: Partial<GeneratedReport> = {},
+		) {
 			return gen({
 				filters: {
 					logic: "and",
@@ -1153,22 +1255,22 @@ describe("dotted traversal paths", () => {
 		}
 		// A bare fk isn't in the registry at all; a dotted one resolves to a record.
 		expect(validateGeneratedReport(rule("clientId", "x"))[0]).toMatch(
-			/does not exist on invoices/
+			/does not exist on invoices/,
 		);
 		expect(
 			validateGeneratedReport(
 				rule("invoiceId.clientId", "x", {
 					entityType: "invoiceLineItems",
 					groupBy: "unit",
-				})
-			)[0]
+				}),
+			)[0],
 		).toMatch(/related record, not a filterable value/);
 		expect(
-			validateGeneratedReport(rule("clientId._creationTime_month", "x"))[0]
+			validateGeneratedReport(rule("clientId._creationTime_month", "x"))[0],
 		).toMatch(/time bucket/);
-		expect(validateGeneratedReport(rule("clientId.leadSource", "nope"))[0]).toMatch(
-			/not a valid clientId.leadSource value/
-		);
+		expect(
+			validateGeneratedReport(rule("clientId.leadSource", "nope"))[0],
+		).toMatch(/not a valid clientId.leadSource value/);
 	});
 });
 
@@ -1177,7 +1279,10 @@ describe("describeCurrentConfig round-trips", () => {
 	 * well-behaved model would answer — the config must survive the round trip. */
 	function render(config: Record<string, unknown>): string {
 		const current = parseCurrentConfig(
-			JSON.stringify({ config: { version: 2, ...config }, visualization: { type: "bar" } })
+			JSON.stringify({
+				config: { version: 2, ...config },
+				visualization: { type: "bar" },
+			}),
 		);
 		return describeCurrentConfig(current!);
 	}
@@ -1193,7 +1298,7 @@ describe("describeCurrentConfig round-trips", () => {
 				entityType: "quotes",
 				groupBy: null,
 				measure: measure({ op: "ratio", ratioKey: "conversionRate" }),
-			})
+			}),
 		);
 		expect(saved.config.metric).toEqual(config.metric);
 	});
@@ -1202,10 +1307,14 @@ describe("describeCurrentConfig round-trips", () => {
 		const config = {
 			entityType: "invoices" as const,
 			metric: { op: "count" as const },
-			date: { range: { kind: "preset" as const, preset: "this_quarter" as const } },
+			date: {
+				range: { kind: "preset" as const, preset: "this_quarter" as const },
+			},
 		};
 		expect(render(config)).toContain("date range: this_quarter");
-		const saved = toSavedReport(gen({ groupBy: null, datePreset: "this_quarter" }));
+		const saved = toSavedReport(
+			gen({ groupBy: null, datePreset: "this_quarter" }),
+		);
 		expect(saved.config.date).toEqual(config.date);
 	});
 
@@ -1230,7 +1339,7 @@ describe("org-timezone date anchors", () => {
 		return gen({ filters: rules });
 	}
 
-	it("anchors an \"on\" value to org-local noon so the day key matches", () => {
+	it('anchors an "on" value to org-local noon so the day key matches', () => {
 		const saved = toSavedReport(
 			dateRules({
 				logic: "and",
@@ -1241,7 +1350,7 @@ describe("org-timezone date anchors", () => {
 					},
 				],
 			}),
-			TZ
+			TZ,
 		);
 		const value = saved.config.filters?.groups[0].rules[0].value as number;
 		expect(DateUtils.toLocalDateString(value, TZ)).toBe("2026-01-15");
@@ -1262,7 +1371,7 @@ describe("org-timezone date anchors", () => {
 					},
 				],
 			}),
-			TZ
+			TZ,
 		);
 		expect(saved.config.filters?.groups[0].rules).toEqual([
 			{
@@ -1281,7 +1390,7 @@ describe("org-timezone date anchors", () => {
 	it("anchors an explicit startDate/endDate range to org-local day bounds", () => {
 		const saved = toSavedReport(
 			gen({ startDate: "2026-01-01", endDate: "2026-01-31" }),
-			TZ
+			TZ,
 		);
 		expect(saved.config.date?.range).toEqual({
 			kind: "absolute",
@@ -1297,12 +1406,16 @@ describe("org-timezone date anchors", () => {
 			start: Date.parse("2025-12-31T11:00:00.000Z"),
 			end: Date.parse("2026-01-31T10:59:59.999Z"),
 		});
-		expect(toBuilderConfig(generated, TZ)).toEqual(toSavedReport(generated, TZ));
+		expect(toBuilderConfig(generated, TZ)).toEqual(
+			toSavedReport(generated, TZ),
+		);
 	});
 
 	it("falls back to UTC when the org has no timezone", () => {
 		const generated = gen({ startDate: "2026-01-01", endDate: "2026-01-31" });
-		expect(toSavedReport(generated, undefined)).toEqual(toSavedReport(generated));
+		expect(toSavedReport(generated, undefined)).toEqual(
+			toSavedReport(generated),
+		);
 		expect(toSavedReport(generated).config.date?.range).toEqual({
 			kind: "absolute",
 			start: Date.parse("2026-01-01T00:00:00.000Z"),

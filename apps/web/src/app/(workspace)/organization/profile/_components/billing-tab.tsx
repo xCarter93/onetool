@@ -1,14 +1,13 @@
 "use client";
 
-import * as React from "react";
-import { useSyncExternalStore } from "react";
 import { Show } from "@clerk/nextjs";
 import {
 	CheckoutButton,
 	SubscriptionDetailsButton,
 	usePlans,
 } from "@clerk/nextjs/experimental";
-import { useTheme } from "next-themes";
+import type { MeterUsage } from "@onetool/backend";
+import { PLAN_MATRIX } from "@onetool/backend/convex/lib/planMatrix";
 import {
 	BadgeCheck,
 	BarChart3,
@@ -35,19 +34,19 @@ import {
 	X,
 	Zap,
 } from "lucide-react";
-
+import { useTheme } from "next-themes";
+import * as React from "react";
+import { useSyncExternalStore } from "react";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { LearnMoreLink } from "@/components/help/learn-more";
+import { Badge } from "@/components/reui/badge";
+import { PromoCodeChip } from "@/components/shared/launch-promo";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/reui/badge";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { PromoCodeChip } from "@/components/shared/launch-promo";
-import { LearnMoreLink } from "@/components/help/learn-more";
-import { LAUNCH_PROMO, useLaunchPromoActive } from "@/lib/promo";
-import { PLAN_MATRIX } from "@onetool/backend/convex/lib/planMatrix";
-import type { MeterUsage } from "@onetool/backend";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { usePermissions } from "@/hooks/use-permissions";
+import { LAUNCH_PROMO, useLaunchPromoActive } from "@/lib/promo";
 import {
 	SectionHeading,
 	SettingsCard,
@@ -80,9 +79,7 @@ function useBillingDrawerAppearance() {
 						? "oklch(0.21 0.006 285.885)"
 						: "oklch(1 0 0)",
 					border: `1px solid ${
-						isDark
-							? "oklch(0.27 0.013 285.805)"
-							: "oklch(0.911 0.006 286.286)"
+						isDark ? "oklch(0.27 0.013 285.805)" : "oklch(0.911 0.006 286.286)"
 					}`,
 					borderRadius: "var(--radius-lg)",
 					opacity: "1",
@@ -91,12 +88,8 @@ function useBillingDrawerAppearance() {
 			},
 			variables: {
 				colorPrimary: "rgb(0, 166, 244)",
-				colorText: isDark
-					? "oklch(0.985 0 0)"
-					: "oklch(0.141 0.005 285.823)",
-				colorBackground: isDark
-					? "oklch(0.21 0.006 285.885)"
-					: "oklch(1 0 0)",
+				colorText: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
+				colorBackground: isDark ? "oklch(0.21 0.006 285.885)" : "oklch(1 0 0)",
 				borderRadius: "0.5rem",
 				fontFamily: "var(--font-geist-sans)",
 			},
@@ -175,7 +168,13 @@ function getUsagePercentage(usage: number, limit: number | null): number {
 	return Math.min(100, (usage / limit) * 100);
 }
 
-function FeatureCell({ value, paid }: { value: string | boolean; paid: boolean }) {
+function FeatureCell({
+	value,
+	paid,
+}: {
+	value: string | boolean;
+	paid: boolean;
+}) {
 	if (typeof value === "boolean") {
 		return value ? (
 			<Check
@@ -230,8 +229,12 @@ function UsageMeter({
 }
 
 export function BillingTab() {
-	const { isBusiness, meter, source, isLoading: accessLoading } =
-		useEntitlements();
+	const {
+		isBusiness,
+		meter,
+		source,
+		isLoading: accessLoading,
+	} = useEntitlements();
 	// Only these two sources have a Clerk subscription to manage; trial and the
 	// override sources grant Business access with nothing behind it in Clerk.
 	const hasClerkSubscription = source === "subscription" || source === "grace";
@@ -300,12 +303,20 @@ export function BillingTab() {
 				description="Manage your subscription and see everything included in each plan."
 				aside={
 					isActivating ? (
-						<Badge variant="warning-light" radius="full" className="gap-1.5 px-3">
+						<Badge
+							variant="warning-light"
+							radius="full"
+							className="gap-1.5 px-3"
+						>
 							<Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
 							Activating
 						</Badge>
 					) : isBusiness ? (
-						<Badge variant="warning-light" radius="full" className="gap-1.5 px-3">
+						<Badge
+							variant="warning-light"
+							radius="full"
+							className="gap-1.5 px-3"
+						>
 							<Crown className="size-3.5" aria-hidden="true" />
 							{planLabel}
 						</Badge>
@@ -494,7 +505,8 @@ export function BillingTab() {
 												)}
 												{!canManageBilling ? (
 													<span className="mt-1 text-xs text-muted-foreground">
-														Ask an admin to {isBusiness ? "subscribe" : "upgrade"}
+														Ask an admin to{" "}
+														{isBusiness ? "subscribe" : "upgrade"}
 													</span>
 												) : isActivating ? (
 													<Button size="sm" className="mt-1" disabled>
@@ -507,7 +519,7 @@ export function BillingTab() {
 															planId={businessPlan.id}
 															for="organization"
 															planPeriod={period}
-																	onSubscriptionComplete={() => {
+															onSubscriptionComplete={() => {
 																setCheckoutDone(true);
 															}}
 															checkoutProps={{ appearance: drawerAppearance }}

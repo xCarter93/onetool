@@ -1,4 +1,4 @@
-import { ShieldCheck, Clock, Award, MapPin } from "lucide-react";
+import { Award, Clock, MapPin, ShieldCheck } from "lucide-react";
 import { OpenToday } from "./open-today";
 
 interface CredentialStripProps {
@@ -51,7 +51,8 @@ export function CredentialStrip({
 		? new Date().getFullYear() - credentials.yearEstablished
 		: 0;
 
-	const certifications = credentials?.certifications?.filter((c) => c.trim()) ?? [];
+	const certifications =
+		credentials?.certifications?.filter((c) => c.trim()) ?? [];
 
 	const hasAnything =
 		licenseLabel ||

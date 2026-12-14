@@ -1,13 +1,7 @@
 "use client";
 
-import {
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-	useSyncExternalStore,
-} from "react";
-import { useRouter } from "next/navigation";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import {
 	addDays,
@@ -22,8 +16,15 @@ import {
 	subMinutes,
 } from "date-fns";
 import { CheckIcon, ListFilterIcon, PlusIcon } from "lucide-react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useRouter } from "next/navigation";
+import {
+	useCallback,
+	useMemo,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { usePublishScreenContext } from "@/components/assistant/use-screen-context";
 import {
 	EventCalendar,
 	type EventCalendarRenderEventProps,
@@ -41,7 +42,7 @@ import type {
 	EventCalendarSlotDraft,
 	EventCalendarSlotInfo,
 } from "@/components/reui/event-calendar/event-calendar-types";
-import { usePublishScreenContext } from "@/components/assistant/use-screen-context";
+import { TaskSheet } from "@/components/shared/task-sheet";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -49,17 +50,16 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
 import { localDateToUtcMidnightMs } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { TaskSheet } from "@/components/shared/task-sheet";
 import { AssigneeStack, type OrgUser } from "./assignee-stack";
 import {
 	AGENDA_DAYS,
 	EVENT_KINDS,
-	mapCalendarEvents,
 	type HomeEventData,
+	mapCalendarEvents,
 } from "./calendar-events";
 import { CalendarRail } from "./calendar-rail";
 import { CalendarEventSheet, type HomeOccurrence } from "./event-sheet";
@@ -136,7 +136,7 @@ export function HomeCalendar() {
 	const hydrated = useSyncExternalStore(
 		emptySubscribe,
 		() => true,
-		() => false
+		() => false,
 	);
 	const [storageLoaded, setStorageLoaded] = useState(false);
 	if (hydrated && !storageLoaded) {
@@ -147,7 +147,7 @@ export function HomeCalendar() {
 		}
 		try {
 			const savedHidden = JSON.parse(
-				localStorage.getItem(HIDDEN_STORAGE_KEY) ?? "[]"
+				localStorage.getItem(HIDDEN_STORAGE_KEY) ?? "[]",
 			);
 			if (Array.isArray(savedHidden)) {
 				setHidden(new Set(savedHidden.filter((id) => typeof id === "string")));
@@ -193,12 +193,12 @@ export function HomeCalendar() {
 			startMs: Math.min(
 				range.startMs,
 				localDateToUtcMidnightMs(today),
-				localDateToUtcMidnightMs(railStart)
+				localDateToUtcMidnightMs(railStart),
 			),
 			endMs: Math.max(
 				range.endMs,
 				localDateToUtcMidnightMs(addDays(today, AGENDA_DAYS)) - 1,
-				localDateToUtcMidnightMs(addDays(railStart, 42)) - 1
+				localDateToUtcMidnightMs(addDays(railStart, 42)) - 1,
 			),
 		};
 	}, [range, railMonth]);
@@ -207,15 +207,15 @@ export function HomeCalendar() {
 		api.calendar.getCalendarEvents,
 		queryRange
 			? { startDate: queryRange.startMs, endDate: queryRange.endMs }
-			: "skip"
+			: "skip",
 	);
 	const orgUsers = useQuery(api.users.listByOrg, {});
 	const usersById = useMemo(
 		() =>
 			new Map<Id<"users">, OrgUser>(
-				(orgUsers ?? []).map((user) => [user._id, user])
+				(orgUsers ?? []).map((user) => [user._id, user]),
 			),
-		[orgUsers]
+		[orgUsers],
 	);
 
 	const updateTask = useMutation(api.tasks.update);
@@ -235,7 +235,7 @@ export function HomeCalendar() {
 
 	const mapped = useMemo(
 		() => (calendarData ? mapCalendarEvents(calendarData) : []),
-		[calendarData]
+		[calendarData],
 	);
 
 	// Drop an optimistic override once the server row reflects it (or the row
@@ -283,7 +283,7 @@ export function HomeCalendar() {
 			};
 		});
 		return withOverrides.filter(
-			(event) => !event.resourceId || !hidden.has(event.resourceId)
+			(event) => !event.resourceId || !hidden.has(event.resourceId),
 		);
 	}, [mapped, overrides, hidden, canEditTasks, canEditProjects]);
 
@@ -291,11 +291,11 @@ export function HomeCalendar() {
 		(id: string, start: Date, end: Date, allDay: boolean): number => {
 			const commit = ++commitSeq.current;
 			setOverrides((prev) =>
-				new Map(prev).set(id, { start, end, allDay, commit })
+				new Map(prev).set(id, { start, end, allDay, commit }),
 			);
 			return commit;
 		},
-		[]
+		[],
 	);
 
 	/** Clears only the override the failed commit painted — a newer reschedule
@@ -322,7 +322,7 @@ export function HomeCalendar() {
 			}
 			return canEditProjects && update.allDay;
 		},
-		[canEditTasks, canEditProjects]
+		[canEditTasks, canEditProjects],
 	);
 
 	/** Commit gate: validate, paint optimistically, persist via mutation. */
@@ -336,7 +336,7 @@ export function HomeCalendar() {
 				// Times can be added (all-day → timed) but never cleared.
 				if (allDay && !(event.allDay ?? false)) {
 					toast.info(
-						"Tasks with times stay in the time grid — drop it on a time slot."
+						"Tasks with times stay in the time grid — drop it on a time slot.",
 					);
 					return false;
 				}
@@ -354,14 +354,12 @@ export function HomeCalendar() {
 					updateTask({ id, date: dateMs })
 						.then(() => {
 							toast.success(
-								`"${event.title}" moved to ${format(start, "EEE, MMM d")}.`
+								`"${event.title}" moved to ${format(start, "EEE, MMM d")}.`,
 							);
 						})
 						.catch((error) => {
 							clearOverride(event.id, commit);
-							toast.error(
-								errorMessage(error, "Couldn't reschedule the task.")
-							);
+							toast.error(errorMessage(error, "Couldn't reschedule the task."));
 						});
 					return true;
 				}
@@ -397,7 +395,7 @@ export function HomeCalendar() {
 						toast.success(
 							isResize
 								? `"${event.title}" now runs ${times}.`
-								: `"${event.title}" moved to ${format(start, "EEE, MMM d")}, ${times}.`
+								: `"${event.title}" moved to ${format(start, "EEE, MMM d")}, ${times}.`,
 						);
 					})
 					.catch((error) => {
@@ -433,7 +431,7 @@ export function HomeCalendar() {
 							? `"${event.title}" now ends ${format(lastDay, "EEE, MMM d")}.`
 							: update.source === "resize-start"
 								? `"${event.title}" now starts ${format(start, "EEE, MMM d")}.`
-								: `"${event.title}" moved to ${span}.`
+								: `"${event.title}" moved to ${span}.`,
 					);
 				})
 				.catch((error) => {
@@ -450,7 +448,7 @@ export function HomeCalendar() {
 			updateTask,
 			updateProject,
 			toast,
-		]
+		],
 	);
 
 	// ---- Sheets -------------------------------------------------------------
@@ -475,7 +473,7 @@ export function HomeCalendar() {
 						: format(end, "HH:mm"),
 			});
 		},
-		[canEditTasks]
+		[canEditTasks],
 	);
 
 	const openEditTask = useCallback((taskId: Id<"tasks">) => {
@@ -487,17 +485,21 @@ export function HomeCalendar() {
 		(projectId: Id<"projects">) => {
 			router.push(`/projects/${projectId}`);
 		},
-		[router]
+		[router],
 	);
 
 	const editingTask = useQuery(
 		api.tasks.get,
-		taskSheet?.mode === "edit" ? { id: taskSheet.taskId } : "skip"
+		taskSheet?.mode === "edit" ? { id: taskSheet.taskId } : "skip",
 	);
 
 	// ---- Chip content (the headless render contract) ------------------------
 	const renderEvent = useCallback(
-		({ occurrence, segment, view }: EventCalendarRenderEventProps<HomeEventData>) => {
+		({
+			occurrence,
+			segment,
+			view,
+		}: EventCalendarRenderEventProps<HomeEventData>) => {
 			const event = occurrence.event;
 			const assignees = event.data?.assigneeIds ?? [];
 			// strictly > 24h => a cross-day bar (matches the primitive)
@@ -520,7 +522,7 @@ export function HomeCalendar() {
 					<span
 						className={cn(
 							"font-medium",
-							stacked ? EVENT_CALENDAR_FADE_TRUNCATE : "truncate"
+							stacked ? EVENT_CALENDAR_FADE_TRUNCATE : "truncate",
 						)}
 					>
 						{event.title}
@@ -535,7 +537,7 @@ export function HomeCalendar() {
 							<span
 								className={cn(
 									"text-muted-foreground hidden @[8rem]:inline",
-									stacked ? EVENT_CALENDAR_FADE_TRUNCATE : "truncate"
+									stacked ? EVENT_CALENDAR_FADE_TRUNCATE : "truncate",
 								)}
 							>
 								{format(occurrence.start, "h:mm a")} –{" "}
@@ -550,7 +552,7 @@ export function HomeCalendar() {
 									? "mt-0.5"
 									: stacked
 										? "absolute end-1 top-1"
-										: "ms-auto"
+										: "ms-auto",
 							)}
 						>
 							<AssigneeStack
@@ -564,7 +566,7 @@ export function HomeCalendar() {
 				</>
 			);
 		},
-		[usersById]
+		[usersById],
 	);
 
 	// Agenda rows replace the whole row, so the time column is ours to draw.
@@ -603,7 +605,7 @@ export function HomeCalendar() {
 				</>
 			);
 		},
-		[usersById]
+		[usersById],
 	);
 
 	// The nav's view-switcher menu advertises these keys; honor them here with
@@ -621,7 +623,7 @@ export function HomeCalendar() {
 				handleViewChange(next);
 			}
 		},
-		[handleViewChange]
+		[handleViewChange],
 	);
 
 	return (
@@ -706,10 +708,7 @@ export function HomeCalendar() {
 												/>
 												<span className="flex-1">{kind.name}</span>
 												{on && (
-													<CheckIcon
-														className="size-4"
-														aria-hidden="true"
-													/>
+													<CheckIcon className="size-4" aria-hidden="true" />
 												)}
 											</DropdownMenuItem>
 										);

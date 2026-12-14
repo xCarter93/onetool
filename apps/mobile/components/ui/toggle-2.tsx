@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fontFamily, shadow, type, useTokens } from "@/lib/theme";
 
 interface Toggle2Props<T extends string> {
@@ -37,9 +37,7 @@ export function Toggle2<T extends string>({
 								styles.label,
 								{
 									color: active ? t.ink : t.sub,
-									fontFamily: active
-										? fontFamily.semibold
-										: fontFamily.medium,
+									fontFamily: active ? fontFamily.semibold : fontFamily.medium,
 								},
 							]}
 						>

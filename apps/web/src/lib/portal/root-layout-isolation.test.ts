@@ -10,9 +10,10 @@
  *
  * The static checks run in every CI run. The build-output check is best-effort.
  */
-import { describe, it, expect } from "vitest";
-import { readFileSync, existsSync, readdirSync, lstatSync } from "fs";
-import { resolve, join } from "path";
+
+import { existsSync, lstatSync, readdirSync, readFileSync } from "fs";
+import { join, resolve } from "path";
+import { describe, expect, it } from "vitest";
 
 const REPO = resolve(__dirname, "../../../../..");
 const ROOT_LAYOUT = join(REPO, "apps/web/src/app/layout.tsx");

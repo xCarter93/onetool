@@ -1,18 +1,18 @@
 "use client";
 
 import React, {
+	type Context,
 	createContext,
-	useContext,
-	useReducer,
+	type Dispatch,
+	type ReactNode,
 	useCallback,
+	useContext,
 	useEffect,
+	useMemo,
+	useReducer,
 	useRef,
 	useState,
 	useSyncExternalStore,
-	useMemo,
-	type ReactNode,
-	type Dispatch,
-	type Context,
 } from "react";
 import { createPortal } from "react-dom";
 
@@ -61,7 +61,7 @@ export interface TourContextProviderProps<T extends string> {
 function createTourReducer<T extends string>(orderedStepIds: T[]) {
 	return function tourReducer(
 		state: TourState<T>,
-		action: TourAction<T>
+		action: TourAction<T>,
 	): TourState<T> {
 		switch (action.type) {
 			case "START_TOUR": {
@@ -158,7 +158,7 @@ export function TourContextProvider<T extends string>({
 	const tourReducer = useCallback(
 		(state: TourState<T>, action: TourAction<T>) =>
 			createTourReducer(orderedStepIds)(state, action),
-		[orderedStepIds]
+		[orderedStepIds],
 	);
 
 	const [state, dispatch] = useReducer(tourReducer, {
@@ -176,7 +176,7 @@ export function TourContextProvider<T extends string>({
 	const mounted = useSyncExternalStore(
 		emptySubscribe,
 		() => true,
-		() => false
+		() => false,
 	);
 
 	// Handle step registration
@@ -186,7 +186,7 @@ export function TourContextProvider<T extends string>({
 
 			// Check if all steps are registered
 			const isCompletelyRegistered = orderedStepIds.every((id) =>
-				registry.current.has(id)
+				registry.current.has(id),
 			);
 
 			if (isCompletelyRegistered) {
@@ -199,7 +199,7 @@ export function TourContextProvider<T extends string>({
 				setIsRegistered(false);
 			};
 		},
-		[orderedStepIds]
+		[orderedStepIds],
 	);
 
 	// Handle tour completion/dismissal callbacks
@@ -208,7 +208,7 @@ export function TourContextProvider<T extends string>({
 		if (prevIsActive.current && !state.isActive) {
 			// Check if all steps were completed
 			const allCompleted = orderedStepIds.every((id) =>
-				state.completedSteps.has(id)
+				state.completedSteps.has(id),
 			);
 			if (allCompleted) {
 				onComplete?.();
@@ -294,7 +294,7 @@ export function TourContextProvider<T extends string>({
 			isRegistered,
 			orderedStepIds,
 			currentStepIndex,
-		]
+		],
 	);
 
 	return (
@@ -308,7 +308,7 @@ export function TourContextProvider<T extends string>({
 						aria-hidden="true"
 						onClick={() => dispatch({ type: "DISMISS" })}
 					/>,
-					document.body
+					document.body,
 				)}
 			{children}
 		</TourContext.Provider>
@@ -320,7 +320,7 @@ export function TourContextProvider<T extends string>({
 // ============================================================================
 
 export function useTourContext<T extends string>(
-	TourContext: Context<TourContextType<T> | null>
+	TourContext: Context<TourContextType<T> | null>,
 ): TourContextType<T> | null {
 	return useContext(TourContext);
 }

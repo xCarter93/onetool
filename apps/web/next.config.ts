@@ -1,5 +1,5 @@
-import type { NextConfig } from "next";
 import { withPostHogConfig } from "@posthog/nextjs-config";
+import type { NextConfig } from "next";
 
 // Extract hostname from Convex URL for image optimization
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -92,9 +92,7 @@ const nextConfig: NextConfig = {
 			},
 			{
 				source: "/portal/:path*",
-				headers: [
-					{ key: "X-Robots-Tag", value: "noindex, nofollow" },
-				],
+				headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
 			},
 		];
 	},

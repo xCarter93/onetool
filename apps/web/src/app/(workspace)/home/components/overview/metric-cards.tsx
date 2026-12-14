@@ -1,14 +1,16 @@
 "use client";
 
+import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { type CSSProperties } from "react";
 import { Line, LineChart, XAxis, YAxis } from "recharts";
-import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
-
-import { cn } from "@/lib/utils";
-import { ChartContainer, type ChartConfig } from "@/components/ui/chart";
-import { FramePanel } from "@/components/reui/frame";
+import type {
+	MetricDatum,
+	MetricDefinition,
+} from "@/app/(workspace)/home/components/overview/metric-types";
 import { AnimatedNumber } from "@/components/animated-number";
-import type { MetricDatum, MetricDefinition } from "@/app/(workspace)/home/components/overview/metric-types";
+import { FramePanel } from "@/components/reui/frame";
+import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
+import { cn } from "@/lib/utils";
 import { ACCENT_COLOR, metricVisual } from "./metric-visuals";
 
 function MetricSparkline({
@@ -90,7 +92,7 @@ function MetricCard({
 			className={cn(
 				"group min-h-[148px] cursor-pointer rounded-lg p-0! ring-2 ring-inset transition-colors outline-none",
 				"focus-visible:ring-2 focus-visible:ring-primary",
-				isSelected ? "bg-primary/[0.04]" : "hover:bg-muted/20"
+				isSelected ? "bg-primary/[0.04]" : "hover:bg-muted/20",
 			)}
 		>
 			<div className="relative h-full min-h-[148px]">
@@ -106,7 +108,10 @@ function MetricCard({
 							{metric.isLoading ? (
 								"—"
 							) : (
-								<AnimatedNumber value={metric.value ?? 0} format={metric.format} />
+								<AnimatedNumber
+									value={metric.value ?? 0}
+									format={metric.format}
+								/>
 							)}
 						</div>
 						<div className="mt-1.5 min-h-4">
@@ -114,7 +119,7 @@ function MetricCard({
 								<span
 									className={cn(
 										"inline-flex items-center gap-0.5 text-xs font-medium",
-										trendClass
+										trendClass,
 									)}
 								>
 									<TrendIcon className="size-3" aria-hidden />

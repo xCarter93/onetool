@@ -1,30 +1,30 @@
 import { describe, expect, it } from "vitest";
+import type { ProjectEvent, TaskEvent } from "@/components/calendar/dateUtils";
 import {
+	type AgendaProject,
+	type AgendaTask,
 	buildDayPlan,
 	buildUpcomingAgenda,
+	type CalendarEvents,
 	countScheduleByDay,
 	countTasksByDay,
 	dayLabel,
 	formatClockLabel,
 	isWeekend,
 	minutesFromHHMM,
+	nextDayPeek,
+	type OverlayOp,
 	projectInScope,
 	projectsForDay,
+	type ScopedSchedule,
 	scopeCalendarEvents,
 	selectNextUp,
 	selectNextUpProject,
 	taskDoneOverlay,
 	taskInScope,
-	nextDayPeek,
 	weekDaysFor,
 	workloadBar,
-	type AgendaProject,
-	type OverlayOp,
-	type AgendaTask,
-	type CalendarEvents,
-	type ScopedSchedule,
 } from "./agenda";
-import type { ProjectEvent, TaskEvent } from "@/components/calendar/dateUtils";
 
 const DAY = 86_400_000;
 const utc = (y: number, m: number, d: number) => Date.UTC(y, m - 1, d);
@@ -175,9 +175,9 @@ describe("selectNextUp", () => {
 			task({ _id: "did", date: WED, startTime: "13:00", status: "completed" }),
 			task({ _id: "next", date: WED, startTime: "15:00" }),
 		];
-		expect(selectNextUp(buildDayPlan(withDone, WED, WED, NOON), none).next?._id).toBe(
-			"next",
-		);
+		expect(
+			selectNextUp(buildDayPlan(withDone, WED, WED, NOON), none).next?._id,
+		).toBe("next");
 	});
 
 	it("keeps the now separator's position on the shortened timeline", () => {
@@ -203,7 +203,10 @@ describe("selectNextUp", () => {
 	});
 
 	it("yields no card when browsing another day, or when the day is done", () => {
-		const elsewhere = selectNextUp(buildDayPlan(day, WED + DAY, WED, NOON), none);
+		const elsewhere = selectNextUp(
+			buildDayPlan(day, WED + DAY, WED, NOON),
+			none,
+		);
 		expect(elsewhere.next).toBeNull();
 		expect(elsewhere.nowIndex).toBe(-1);
 
@@ -235,7 +238,9 @@ describe("scope filters", () => {
 		expect(projectInScope({ assignedUserIds: ["u2"] }, "u1", "me")).toBe(false);
 		expect(projectInScope({}, "u1", "me")).toBe(true);
 		expect(projectInScope({ assignedUserIds: [] }, "u1", "me")).toBe(true);
-		expect(projectInScope({ assignedUserIds: ["u2"] }, "u1", "team")).toBe(true);
+		expect(projectInScope({ assignedUserIds: ["u2"] }, "u1", "team")).toBe(
+			true,
+		);
 	});
 });
 
@@ -272,12 +277,31 @@ describe("nextDayPeek", () => {
 
 	it("counts projects on the next day, like the List and week strip do", () => {
 		const projects: AgendaProject[] = [
-			{ _id: "spans", title: "Spans", status: "planned", startDate: WED, endDate: WED + 3 * DAY },
-			{ _id: "starts", title: "Starts", status: "planned", startDate: WED + DAY },
+			{
+				_id: "spans",
+				title: "Spans",
+				status: "planned",
+				startDate: WED,
+				endDate: WED + 3 * DAY,
+			},
+			{
+				_id: "starts",
+				title: "Starts",
+				status: "planned",
+				startDate: WED + DAY,
+			},
 			{ _id: "done", title: "Done", status: "completed", startDate: WED + DAY },
-			{ _id: "later", title: "Later", status: "planned", startDate: WED + 2 * DAY },
+			{
+				_id: "later",
+				title: "Later",
+				status: "planned",
+				startDate: WED + 2 * DAY,
+			},
 		];
-		expect(nextDayPeek([], projects, WED)).toEqual({ count: 2, firstStart: undefined });
+		expect(nextDayPeek([], projects, WED)).toEqual({
+			count: 2,
+			firstStart: undefined,
+		});
 	});
 
 	it("reports an empty next day without a start time", () => {
@@ -778,22 +802,35 @@ describe("taskDoneOverlay", () => {
 
 	it("returns undefined when nothing is queued for the task", () => {
 		expect(taskDoneOverlay([], "t1")).toBeUndefined();
-		expect(taskDoneOverlay([op(1, "other", "tasks.complete", { id: "other" })], "t1")).toBeUndefined();
+		expect(
+			taskDoneOverlay(
+				[op(1, "other", "tasks.complete", { id: "other" })],
+				"t1",
+			),
+		).toBeUndefined();
 	});
 
 	it("tasks.complete overlays done", () => {
-		expect(taskDoneOverlay([op(1, "t1", "tasks.complete", { id: "t1" })], "t1")).toBe(true);
+		expect(
+			taskDoneOverlay([op(1, "t1", "tasks.complete", { id: "t1" })], "t1"),
+		).toBe(true);
 	});
 
 	it("tasks.update with a done status overlays done", () => {
 		expect(
-			taskDoneOverlay([op(1, "t1", "tasks.update", { id: "t1", status: "completed" })], "t1"),
+			taskDoneOverlay(
+				[op(1, "t1", "tasks.update", { id: "t1", status: "completed" })],
+				"t1",
+			),
 		).toBe(true);
 	});
 
 	it("tasks.update with a not-done status overlays not done", () => {
 		expect(
-			taskDoneOverlay([op(1, "t1", "tasks.update", { id: "t1", status: "pending" })], "t1"),
+			taskDoneOverlay(
+				[op(1, "t1", "tasks.update", { id: "t1", status: "pending" })],
+				"t1",
+			),
 		).toBe(false);
 	});
 

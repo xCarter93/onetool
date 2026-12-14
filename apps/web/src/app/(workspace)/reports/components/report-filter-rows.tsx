@@ -1,12 +1,12 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
-import { ListFilter, Plus, X } from "lucide-react";
 import type { ReportEntityType } from "@onetool/backend/convex/lib/reportFields";
 import type {
 	ReportFilterRule,
 	ReportFilters,
 } from "@onetool/backend/convex/lib/reportFilters";
+import { ListFilter, Plus, X } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Popover,
@@ -25,8 +25,8 @@ import { useMediaQuery } from "@/hooks/use-media-query";
 import { reportFilterAdapter } from "./report-filter-adapter";
 import {
 	countFilterRules,
-	sanitizeReportFilters,
 	MAX_RULES_PER_GROUP,
+	sanitizeReportFilters,
 } from "./report-filter-model";
 import { FilterRuleControls } from "./report-filter-rule-controls";
 import { ReportFiltersEditor } from "./report-filters-editor";
@@ -69,7 +69,7 @@ export function ReportFilterRows({
 		onChange(
 			nextRules.length === 0
 				? undefined
-				: { logic: "and", groups: [{ logic: nextLogic, rules: nextRules }] }
+				: { logic: "and", groups: [{ logic: nextLogic, rules: nextRules }] },
 		);
 	};
 
@@ -129,7 +129,7 @@ export function ReportFilterRows({
 						}
 						trailing={removeButton(
 							rule.field ? adapter.fieldLabel(rule.field) : "filter",
-							() => commit(rules.filter((_, i) => i !== index))
+							() => commit(rules.filter((_, i) => i !== index)),
 						)}
 					/>
 				</Fragment>
@@ -191,7 +191,12 @@ function AdvancedFilterHost({
 	const isDesktop = useMediaQuery("(min-width: 1024px)") ?? true;
 
 	const trigger = collapsed ? (
-		<Button type="button" variant="outline" size="sm" className="w-full justify-start">
+		<Button
+			type="button"
+			variant="outline"
+			size="sm"
+			className="w-full justify-start"
+		>
 			<ListFilter className="h-3.5 w-3.5" />
 			Advanced filter ({count})
 		</Button>

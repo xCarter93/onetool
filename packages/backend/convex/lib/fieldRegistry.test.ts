@@ -1,24 +1,24 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	FIELD_REGISTRY,
-	OPERATORS_BY_TYPE,
-	RELATED_OBJECTS,
-	RELATION_FIELD,
+	getCreatableFields,
 	getFieldDefinition,
 	getFieldDefinitionForKey,
-	parseRelationKey,
-	getWritableFields,
-	getCreatableFields,
 	getFilterableFields,
-	isCreatableObjectType,
-	operatorsForField,
 	getStatusOptions,
+	getWritableFields,
+	isCreatableObjectType,
+	OPERATORS_BY_TYPE,
+	operatorsForField,
+	parseRelationKey,
+	RELATED_OBJECTS,
+	RELATION_FIELD,
 } from "./fieldRegistry";
 import {
 	AUTOMATION_OBJECT_TYPES,
 	FETCH_ONLY_OBJECT_TYPES,
-	TRIGGERABLE_OBJECT_TYPES,
 	isFetchOnlyObjectType,
+	TRIGGERABLE_OBJECT_TYPES,
 } from "./workflowTypes";
 
 /**
@@ -161,11 +161,12 @@ describe("FIELD_REGISTRY", () => {
 		(objectType) => {
 			const schemaKeys = new Set<string>(SCHEMA_KEYS[objectType]);
 			for (const field of FIELD_REGISTRY[objectType]) {
-				expect(schemaKeys, `${objectType}.${field.key} not in schema`).toContain(
-					field.key
-				);
+				expect(
+					schemaKeys,
+					`${objectType}.${field.key} not in schema`,
+				).toContain(field.key);
 			}
-		}
+		},
 	);
 
 	it.each(AUTOMATION_OBJECT_TYPES)("%s field keys are unique", (objectType) => {
@@ -179,12 +180,12 @@ describe("FIELD_REGISTRY", () => {
 				if (field.type === "select") {
 					expect(
 						field.options?.length,
-						`${objectType}.${field.key} missing options`
+						`${objectType}.${field.key} missing options`,
 					).toBeGreaterThan(0);
 				} else {
 					expect(
 						field.options,
-						`${objectType}.${field.key} has options but is not a select`
+						`${objectType}.${field.key} has options but is not a select`,
 					).toBeUndefined();
 				}
 			}
@@ -197,7 +198,7 @@ describe("FIELD_REGISTRY", () => {
 				if (!field.writable) {
 					expect(
 						field.writeExclusionReason,
-						`${objectType}.${field.key} missing writeExclusionReason`
+						`${objectType}.${field.key} missing writeExclusionReason`,
 					).toBeTruthy();
 				}
 			}
@@ -212,7 +213,7 @@ describe("status options", () => {
 			expect(getStatusOptions(objectType).map((o) => o.value)).toEqual([
 				...SCHEMA_STATUS_VALUES[objectType],
 			]);
-		}
+		},
 	);
 });
 
@@ -243,7 +244,7 @@ describe("operatorsForField", () => {
 
 	it("returns numeric operators for number fields", () => {
 		expect(operatorsForField("quote", "taxRate")).toEqual(
-			OPERATORS_BY_TYPE.number
+			OPERATORS_BY_TYPE.number,
 		);
 	});
 
@@ -331,12 +332,12 @@ describe("relations", () => {
 	it("relation FK fields are real schema fields", () => {
 		for (const objectType of AUTOMATION_OBJECT_TYPES) {
 			for (const [target, fkField] of Object.entries(
-				RELATION_FIELD[objectType]
+				RELATION_FIELD[objectType],
 			)) {
 				const schemaKeys: readonly string[] = SCHEMA_KEYS[objectType];
 				expect(
 					schemaKeys,
-					`${objectType} -> ${target} FK "${fkField}" not in schema`
+					`${objectType} -> ${target} FK "${fkField}" not in schema`,
 				).toContain(fkField);
 			}
 		}
@@ -350,7 +351,7 @@ describe("line items are fetch+aggregate only (B7)", () => {
 			expect(getWritableFields(objectType)).toEqual([]);
 			expect(getCreatableFields(objectType)).toEqual([]);
 			expect(isCreatableObjectType(objectType)).toBe(false);
-		}
+		},
 	);
 
 	it("TRIGGERABLE_OBJECT_TYPES excludes both line-item types", () => {
@@ -368,7 +369,7 @@ describe("line items are fetch+aggregate only (B7)", () => {
 	it("isFetchOnlyObjectType is true only for line-item types", () => {
 		for (const objectType of AUTOMATION_OBJECT_TYPES) {
 			const expected = (FETCH_ONLY_OBJECT_TYPES as readonly string[]).includes(
-				objectType
+				objectType,
 			);
 			expect(isFetchOnlyObjectType(objectType)).toBe(expected);
 		}
@@ -397,7 +398,7 @@ describe("date/datetime split (C2-1)", () => {
 		for (const [objectType, key] of instants) {
 			expect(
 				getFieldDefinition(objectType as never, key)?.type,
-				`${objectType}.${key}`
+				`${objectType}.${key}`,
 			).toBe("datetime");
 		}
 	});
@@ -413,7 +414,7 @@ describe("date/datetime split (C2-1)", () => {
 		] as [string, string][]) {
 			expect(
 				getFieldDefinition(objectType as never, key)?.type,
-				`${objectType}.${key}`
+				`${objectType}.${key}`,
 			).toBe("date");
 		}
 	});
@@ -452,21 +453,21 @@ describe("relation-qualified field keys (C6)", () => {
 	it("line items reach only their direct parent", () => {
 		expect(parseRelationKey("quote_line_item", "quote.status")).toBeDefined();
 		expect(
-			parseRelationKey("quote_line_item", "client.companyName")
+			parseRelationKey("quote_line_item", "client.companyName"),
 		).toBeUndefined();
 	});
 
 	it("getFieldDefinitionForKey covers flat and relation forms", () => {
 		expect(getFieldDefinitionForKey("task", "title")?.key).toBe("title");
 		expect(getFieldDefinitionForKey("task", "client.companyName")?.type).toBe(
-			"text"
+			"text",
 		);
 		expect(getFieldDefinitionForKey("task", "client.nope")).toBeUndefined();
 	});
 
 	it("operatorsForField returns the related field's operators for dotted keys", () => {
 		expect(operatorsForField("project", "client.companyName")).toContain(
-			"contains"
+			"contains",
 		);
 		expect(operatorsForField("project", "client.nope")).toEqual([]);
 	});

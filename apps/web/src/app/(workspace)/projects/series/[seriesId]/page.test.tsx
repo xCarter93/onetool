@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import * as React from "react";
+
 import {
 	cleanup,
 	fireEvent,
@@ -7,9 +7,10 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import * as React from "react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getFunctionName } from "convex/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const lifecycle = vi.fn(async () => null);
 const cancelPending = vi.fn(async () => null);
@@ -462,7 +463,9 @@ describe("agreement lifecycle", () => {
 
 		expect(screen.getByText("Not activated")).toBeVisible();
 		expect(
-			screen.getByText(/marked approved by hand, so your client has not approved/),
+			screen.getByText(
+				/marked approved by hand, so your client has not approved/,
+			),
 		).toBeVisible();
 		expect(
 			screen.getByText(
@@ -470,7 +473,9 @@ describe("agreement lifecycle", () => {
 			),
 		).toBeVisible();
 		expect(
-			screen.getByText(/A proposed agreement is awaiting approval\. Withdraw it/),
+			screen.getByText(
+				/A proposed agreement is awaiting approval\. Withdraw it/,
+			),
 		).toBeVisible();
 		expect(
 			screen.queryByText(/Approve a revised recurring agreement/),

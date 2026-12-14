@@ -1,9 +1,9 @@
 "use client";
 
 import React from "react";
-import { cn } from "@/lib/utils";
-import { browserTimezone } from "@/lib/timezones";
-import { TRIGGER_NODE_ID } from "../../../lib/flow-adapter";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
+import { TimezoneCombobox } from "@/components/shared/timezone-combobox";
+import { Input } from "@/components/ui/input";
 import {
 	Select,
 	SelectContent,
@@ -11,27 +11,27 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { TimezoneCombobox } from "@/components/shared/timezone-combobox";
+import { browserTimezone } from "@/lib/timezones";
+import { cn } from "@/lib/utils";
+import { TRIGGER_NODE_ID } from "../../../lib/flow-adapter";
+import type { WorkflowNode } from "../../../lib/node-types";
 import {
+	type AutomationSchedule,
 	DEFAULT_SCHEDULE_TIME,
-	TRIGGERABLE_OBJECT_TYPE_OPTIONS,
-	TRIGGER_TYPE_OPTIONS,
 	describeSchedule,
 	getFilterableFields,
 	getStatusOptions,
-	triggerScopeObjectType,
-	validateSchedule,
+	TRIGGER_TYPE_OPTIONS,
+	TRIGGERABLE_OBJECT_TYPE_OPTIONS,
 	type TriggerableObjectType,
-	type AutomationSchedule,
 	type TriggerConfig,
 	type TriggerType,
+	triggerScopeObjectType,
+	validateSchedule,
 } from "../../../lib/node-types";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import type { WorkflowNode } from "../../../lib/node-types";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
-import { FilterGroupsEditor } from "./filter-groups-editor";
 import { ConditionSentenceSummary } from "./condition-sentence-summary";
+import { FilterGroupsEditor } from "./filter-groups-editor";
 
 const WEEKDAY_OPTIONS = [
 	{ value: "0", label: "Sunday" },
@@ -157,7 +157,6 @@ export function TriggerConfigPanel({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
 					<PanelField label="Trigger event">
@@ -193,7 +192,9 @@ export function TriggerConfigPanel({
 						<PanelField label="Object type">
 							<Select
 								value={objectType}
-								onValueChange={(value) => value && handleObjectTypeChange(value)}
+								onValueChange={(value) =>
+									value && handleObjectTypeChange(value)
+								}
 							>
 								<SelectTrigger>
 									<SelectValue />
@@ -217,8 +218,7 @@ export function TriggerConfigPanel({
 									onValueChange={(value) =>
 										onTriggerChange({
 											...currentTrigger,
-											fromStatus:
-												!value || value === "any" ? undefined : value,
+											fromStatus: !value || value === "any" ? undefined : value,
 										})
 									}
 								>
@@ -264,7 +264,9 @@ export function TriggerConfigPanel({
 							<PanelField label="Repeats">
 								<Select
 									value={schedule?.frequency ?? "daily"}
-									onValueChange={(value) => value && handleFrequencyChange(value)}
+									onValueChange={(value) =>
+										value && handleFrequencyChange(value)
+									}
 								>
 									<SelectTrigger>
 										<SelectValue />
@@ -365,7 +367,7 @@ export function TriggerConfigPanel({
 							<div className="flex flex-wrap gap-1.5">
 								{filterableFields.map((field) => {
 									const active = (currentTrigger.fields ?? []).includes(
-										field.key
+										field.key,
 									);
 									return (
 										<button
@@ -378,7 +380,7 @@ export function TriggerConfigPanel({
 												"focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none",
 												active
 													? "bg-primary/10 border-primary text-primary"
-													: "bg-muted text-muted-foreground border-border hover:bg-accent hover:text-foreground"
+													: "bg-muted text-muted-foreground border-border hover:bg-accent hover:text-foreground",
 											)}
 										>
 											{field.label}
@@ -406,8 +408,7 @@ export function TriggerConfigPanel({
 									entryCriteria:
 										groups.length > 0
 											? {
-													logic:
-														currentTrigger.entryCriteria?.logic ?? "and",
+													logic: currentTrigger.entryCriteria?.logic ?? "and",
 													groups,
 												}
 											: undefined,
@@ -425,7 +426,7 @@ export function TriggerConfigPanel({
 									}),
 							}}
 							nodes={nodes.filter(
-								(n): n is WorkflowNode => n.type !== "placeholder"
+								(n): n is WorkflowNode => n.type !== "placeholder",
 							)}
 							trigger={currentTrigger}
 							targetNodeId={TRIGGER_NODE_ID}
@@ -446,7 +447,6 @@ export function TriggerConfigPanel({
 					Changes are saved automatically
 				</div>
 			</div>
-
 		</div>
 	);
 }

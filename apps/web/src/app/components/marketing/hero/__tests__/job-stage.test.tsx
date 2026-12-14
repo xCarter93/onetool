@@ -33,7 +33,10 @@ describe("JobStage", () => {
 
 	it("turns the quote into the invoice at the invoice step", () => {
 		const { container } = render(<JobStage />);
-		const title = (step: number) => on(container, ".lp-sheet-doc [data-on]", step).map((el) => el.textContent);
+		const title = (step: number) =>
+			on(container, ".lp-sheet-doc [data-on]", step).map(
+				(el) => el.textContent,
+			);
 		expect(title(INVOICE_STEP - 1).join(" ")).toContain("Quote");
 		expect(title(INVOICE_STEP).join(" ")).toContain("Invoice");
 	});

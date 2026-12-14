@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { type Href, useRouter } from "expo-router";
 import { ChevronRight } from "lucide-react-native";
-import { fontFamily, frame } from "@/lib/theme";
+import { useEffect, useMemo, useState } from "react";
+import {
+	Pressable,
+	type StyleProp,
+	StyleSheet,
+	Text,
+	View,
+	type ViewStyle,
+} from "react-native";
 import { useOffline } from "@/lib/offline/OfflineProvider";
+import { type SyncLineTone, syncStatusLine } from "@/lib/offline/sync-copy";
 import { useOldestCachedRead } from "@/lib/offline/useCachedQuery";
-import { syncStatusLine, type SyncLineTone } from "@/lib/offline/sync-copy";
+import { fontFamily, frame } from "@/lib/theme";
 
 const DOT: Record<SyncLineTone, string> = {
 	faint: frame.railMuted,
@@ -44,13 +51,18 @@ export function SyncStatusRow({ style }: { style?: StyleProp<ViewStyle> }) {
 		<>
 			<View style={[styles.dot, { backgroundColor: DOT[line.tone] }]} />
 			<Text
-				style={[styles.text, { color: line.tappable ? frame.railText : frame.railMuted }]}
+				style={[
+					styles.text,
+					{ color: line.tappable ? frame.railText : frame.railMuted },
+				]}
 				accessibilityLiveRegion="polite"
 				numberOfLines={1}
 			>
 				{line.text}
 			</Text>
-			{line.tappable ? <ChevronRight size={14} color={frame.railMuted} strokeWidth={2} /> : null}
+			{line.tappable ? (
+				<ChevronRight size={14} color={frame.railMuted} strokeWidth={2} />
+			) : null}
 		</>
 	);
 

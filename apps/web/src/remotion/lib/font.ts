@@ -1,5 +1,5 @@
-import { getRemotionEnvironment } from "remotion";
 import { loadFont } from "@remotion/google-fonts/Outfit";
+import { getRemotionEnvironment } from "remotion";
 
 // Studio and headless renders have no next/font, so they load Outfit from
 // Google. The app must NOT: next/font self-hosts Outfit on our own origin, and

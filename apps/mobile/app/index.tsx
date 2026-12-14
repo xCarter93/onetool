@@ -1,9 +1,9 @@
-import { Redirect } from "expo-router";
 import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { View, ActivityIndicator } from "react-native";
+import { useQuery } from "convex/react";
 import type { Href } from "expo-router";
+import { Redirect } from "expo-router";
+import { ActivityIndicator, View } from "react-native";
 import { resolveAuthDestination } from "@/lib/postAuthRouting";
 
 export default function Index() {

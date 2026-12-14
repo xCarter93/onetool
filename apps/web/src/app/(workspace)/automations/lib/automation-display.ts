@@ -2,18 +2,14 @@ import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import type { StatusBadgeProps } from "@/components/domain/status-badge";
 
 type BadgeVariant =
-	| "default"
-	| "secondary"
-	| "destructive"
-	| "success"
-	| "warning"
-	| "outline";
+	"default" | "secondary" | "destructive" | "success" | "warning" | "outline";
 
 /** `paused_plan`: was published, parked by the entitlement layer; resumable on upgrade. */
 export type LifecycleStatus = "draft" | "active" | "paused" | "paused_plan";
 
-export const effectiveStatus = (a: Doc<"workflowAutomations">): LifecycleStatus =>
-	a.status ?? "draft";
+export const effectiveStatus = (
+	a: Doc<"workflowAutomations">,
+): LifecycleStatus => a.status ?? "draft";
 
 /** Display label for each lifecycle status (automations-domain concern). */
 export const STATUS_LABEL: Record<LifecycleStatus, string> = {
@@ -40,7 +36,7 @@ export const STATUS_BADGE_PROPS: Record<
 type ObjectType = "client" | "project" | "quote" | "invoice" | "task";
 
 export const triggerObjectType = (
-	a: Doc<"workflowAutomations">
+	a: Doc<"workflowAutomations">,
 ): ObjectType | undefined => {
 	const trigger = a.publishedSnapshot?.trigger ?? a.trigger;
 	return "objectType" in trigger
@@ -49,7 +45,7 @@ export const triggerObjectType = (
 };
 
 export const triggerTypeOf = (
-	a: Doc<"workflowAutomations">
+	a: Doc<"workflowAutomations">,
 ): string | undefined => {
 	const trigger = a.publishedSnapshot?.trigger ?? a.trigger;
 	return "type" in trigger ? (trigger.type as string) : undefined;

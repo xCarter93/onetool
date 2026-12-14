@@ -1,17 +1,17 @@
-import { internal } from "../_generated/api";
 import { ConvexError } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import { dateKeyFromTimestamp } from "./projectRecurrence";
 import {
-	recurringPaymentRuleKey,
+	applyApprovedAgreementRevision,
+	createAgreementRevisionDraft,
+} from "./projectSeriesAgreements";
+import {
 	type RecurringPaymentRule,
+	recurringPaymentRuleKey,
 	validateRecurringPaymentRule,
 } from "./recurringPaymentRules";
-import {
-	createAgreementRevisionDraft,
-	applyApprovedAgreementRevision,
-} from "./projectSeriesAgreements";
 
 async function monthlyPointer(
 	ctx: MutationCtx,

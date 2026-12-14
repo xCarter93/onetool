@@ -1,5 +1,5 @@
-import * as Art from "./art";
 import type { ArtFn } from "./art";
+import * as Art from "./art";
 
 // Mobile port of the web registry, scoped to the names mobile actually uses
 // (PRD-mobile-redesign §12). Same shape: name → art fn per size tier; a missing

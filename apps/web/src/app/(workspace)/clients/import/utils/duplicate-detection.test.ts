@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { detectDuplicates } from "./duplicate-detection";
+import { describe, expect, it } from "vitest";
 import type { ImportRecord } from "@/types/csv-import";
+import { detectDuplicates } from "./duplicate-detection";
 
 function makeRecord(companyName: string): ImportRecord {
 	return { companyName, status: "active" };

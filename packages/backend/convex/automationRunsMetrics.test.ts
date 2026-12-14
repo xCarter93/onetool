@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Slice 5 (Part 1) coverage:
@@ -62,7 +62,7 @@ function delayNode(
 	id: string,
 	amount: number,
 	unit: "minutes" | "hours" | "days",
-	nextNodeId?: string
+	nextNodeId?: string,
 ) {
 	return {
 		id,
@@ -95,14 +95,14 @@ describe("automation runs & latency (Slice 5)", () => {
 			await ctx.db.patch(setup.orgId, { hasPremiumFeatureAccess: true });
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		return { ...setup, asUser };
 	}
 
 	async function makeClient(
 		asUser: ReturnType<typeof t.withIdentity>,
-		companyName = "Acme Co"
+		companyName = "Acme Co",
 	): Promise<Id<"clients">> {
 		return await asUser.mutation(api.clients.create, {
 			portalAccessId: crypto.randomUUID(),
@@ -112,20 +112,18 @@ describe("automation runs & latency (Slice 5)", () => {
 	}
 
 	/** Insert a workflowExecutions row directly (query tests don't need the engine). */
-	async function seedRun(
-		fields: {
-			orgId: Id<"organizations">;
-			automationId: Id<"workflowAutomations">;
-			triggeredAt: number;
-			status: Doc<"workflowExecutions">["status"];
-			completedAt?: number;
-			pausedMs?: number;
-			mode?: "production" | "test";
-			nodesExecuted?: Doc<"workflowExecutions">["nodesExecuted"];
-			error?: string;
-			loopSummary?: Doc<"workflowExecutions">["loopSummary"];
-		}
-	): Promise<Id<"workflowExecutions">> {
+	async function seedRun(fields: {
+		orgId: Id<"organizations">;
+		automationId: Id<"workflowAutomations">;
+		triggeredAt: number;
+		status: Doc<"workflowExecutions">["status"];
+		completedAt?: number;
+		pausedMs?: number;
+		mode?: "production" | "test";
+		nodesExecuted?: Doc<"workflowExecutions">["nodesExecuted"];
+		error?: string;
+		loopSummary?: Doc<"workflowExecutions">["loopSummary"];
+	}): Promise<Id<"workflowExecutions">> {
 		return await t.run(async (ctx) =>
 			ctx.db.insert("workflowExecutions", {
 				orgId: fields.orgId,
@@ -139,7 +137,7 @@ describe("automation runs & latency (Slice 5)", () => {
 				error: fields.error,
 				nodesExecuted: fields.nodesExecuted ?? [],
 				loopSummary: fields.loopSummary,
-			})
+			}),
 		);
 	}
 
@@ -177,7 +175,7 @@ describe("automation runs & latency (Slice 5)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 
 			// Runs act-1, parks at delay-1 (checkpointAt = t0).
@@ -261,7 +259,7 @@ describe("automation runs & latency (Slice 5)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 
 			await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -296,7 +294,7 @@ describe("automation runs & latency (Slice 5)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 
@@ -342,7 +340,7 @@ describe("automation runs & latency (Slice 5)", () => {
 			expect(first.isDone).toBe(false);
 			// Newest first.
 			expect(first.page[0].triggeredAt).toBeGreaterThan(
-				first.page[1].triggeredAt
+				first.page[1].triggeredAt,
 			);
 			// Joined name + derived durations.
 			expect(first.page[0].automationName).toBe("Runner");
@@ -354,7 +352,7 @@ describe("automation runs & latency (Slice 5)", () => {
 			});
 			expect(second.page).toHaveLength(2);
 			expect(second.page[0].triggeredAt).toBeLessThan(
-				first.page[1].triggeredAt
+				first.page[1].triggeredAt,
 			);
 		});
 
@@ -366,10 +364,34 @@ describe("automation runs & latency (Slice 5)", () => {
 				nodes: [notesActionNode("act-1", "x")],
 			});
 			const base = 1_700_000_000_000;
-			await seedRun({ orgId, automationId, triggeredAt: base, status: "completed", completedAt: base });
-			await seedRun({ orgId, automationId, triggeredAt: base + 1, status: "failed", completedAt: base + 1 });
-			await seedRun({ orgId, automationId, triggeredAt: base + 2, status: "failed", completedAt: base + 2 });
-			await seedRun({ orgId, automationId, triggeredAt: base + 3, status: "skipped", completedAt: base + 3 });
+			await seedRun({
+				orgId,
+				automationId,
+				triggeredAt: base,
+				status: "completed",
+				completedAt: base,
+			});
+			await seedRun({
+				orgId,
+				automationId,
+				triggeredAt: base + 1,
+				status: "failed",
+				completedAt: base + 1,
+			});
+			await seedRun({
+				orgId,
+				automationId,
+				triggeredAt: base + 2,
+				status: "failed",
+				completedAt: base + 2,
+			});
+			await seedRun({
+				orgId,
+				automationId,
+				triggeredAt: base + 3,
+				status: "skipped",
+				completedAt: base + 3,
+			});
 
 			const failed = await asUser.query(api.automations.listRuns, {
 				status: "failed",
@@ -392,9 +414,27 @@ describe("automation runs & latency (Slice 5)", () => {
 				nodes: [notesActionNode("act-1", "x")],
 			});
 			const base = 1_700_000_000_000;
-			await seedRun({ orgId, automationId: autoA, triggeredAt: base, status: "completed", completedAt: base });
-			await seedRun({ orgId, automationId: autoB, triggeredAt: base + 1, status: "completed", completedAt: base + 1 });
-			await seedRun({ orgId, automationId: autoB, triggeredAt: base + 2, status: "completed", completedAt: base + 2 });
+			await seedRun({
+				orgId,
+				automationId: autoA,
+				triggeredAt: base,
+				status: "completed",
+				completedAt: base,
+			});
+			await seedRun({
+				orgId,
+				automationId: autoB,
+				triggeredAt: base + 1,
+				status: "completed",
+				completedAt: base + 1,
+			});
+			await seedRun({
+				orgId,
+				automationId: autoB,
+				triggeredAt: base + 2,
+				status: "completed",
+				completedAt: base + 2,
+			});
 
 			const onlyA = await asUser.query(api.automations.listRuns, {
 				automationId: autoA,
@@ -421,7 +461,13 @@ describe("automation runs & latency (Slice 5)", () => {
 				nodes: [notesActionNode("act-1", "x")],
 			});
 			const base = 1_700_000_000_000;
-			await seedRun({ orgId: orgB.orgId, automationId: autoB, triggeredAt: base, status: "completed", completedAt: base });
+			await seedRun({
+				orgId: orgB.orgId,
+				automationId: autoB,
+				triggeredAt: base,
+				status: "completed",
+				completedAt: base,
+			});
 
 			const asA = await orgA.asUser.query(api.automations.listRuns, {
 				paginationOpts: { numItems: 10, cursor: null },
@@ -457,19 +503,64 @@ describe("automation runs & latency (Slice 5)", () => {
 			});
 			// Make one automation active for activeAutomationCount.
 			await t.run(async (ctx) =>
-				ctx.db.patch(activeAuto, { status: "active" })
+				ctx.db.patch(activeAuto, { status: "active" }),
 			);
 
 			const b = now - 60_000;
 			// Three completed with activeMs 100 / 200 / 300.
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "completed", completedAt: b + 100, pausedMs: 0 });
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "completed", completedAt: b + 250, pausedMs: 50 });
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "completed", completedAt: b + 300, pausedMs: 0 });
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "failed", completedAt: b + 10 });
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "skipped", completedAt: b });
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "running" });
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "completed",
+				completedAt: b + 100,
+				pausedMs: 0,
+			});
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "completed",
+				completedAt: b + 250,
+				pausedMs: 50,
+			});
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "completed",
+				completedAt: b + 300,
+				pausedMs: 0,
+			});
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "failed",
+				completedAt: b + 10,
+			});
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "skipped",
+				completedAt: b,
+			});
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "running",
+			});
 			// Test-mode run must be excluded from every metric.
-			await seedRun({ orgId, automationId: activeAuto, triggeredAt: b, status: "completed", completedAt: b + 99999, mode: "test" });
+			await seedRun({
+				orgId,
+				automationId: activeAuto,
+				triggeredAt: b,
+				status: "completed",
+				completedAt: b + 99999,
+				mode: "test",
+			});
 
 			const m = await asUser.query(api.automations.getRunMetrics, {});
 			expect(m.totalRuns).toBe(6); // 3 completed + 1 failed + 1 skipped + 1 running
@@ -492,7 +583,13 @@ describe("automation runs & latency (Slice 5)", () => {
 				trigger: clientCreatedTrigger,
 				nodes: [notesActionNode("act-1", "x")],
 			});
-			await seedRun({ orgId, automationId: auto, triggeredAt: now - 1000, status: "skipped", completedAt: now - 1000 });
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: now - 1000,
+				status: "skipped",
+				completedAt: now - 1000,
+			});
 
 			const m = await asUser.query(api.automations.getRunMetrics, {});
 			expect(m.successRate).toBe(0);
@@ -511,7 +608,13 @@ describe("automation runs & latency (Slice 5)", () => {
 			});
 
 			const b = now - 60_000;
-			await seedRun({ orgId, automationId: auto, triggeredAt: b, status: "completed", completedAt: b + 100 });
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: b,
+				status: "completed",
+				completedAt: b + 100,
+			});
 			await seedRun({
 				orgId,
 				automationId: auto,
@@ -519,7 +622,14 @@ describe("automation runs & latency (Slice 5)", () => {
 				status: "completed_with_errors",
 				completedAt: b + 200,
 				loopSummary: [
-					{ nodeId: "loop-1", total: 5, succeeded: 3, failed: 2, skipped: 0, errors: [] },
+					{
+						nodeId: "loop-1",
+						total: 5,
+						succeeded: 3,
+						failed: 2,
+						skipped: 0,
+						errors: [],
+					},
 				],
 			});
 
@@ -549,11 +659,36 @@ describe("automation runs & latency (Slice 5)", () => {
 			});
 
 			// Window = 3 days → buckets [07-02, 07-03, 07-04].
-			await seedRun({ orgId, automationId: auto, triggeredAt: todayMidnight - 2 * DAY_MS + 3600_000, status: "failed", completedAt: todayMidnight });
-			await seedRun({ orgId, automationId: auto, triggeredAt: todayMidnight + 3600_000, status: "completed", completedAt: todayMidnight });
-			await seedRun({ orgId, automationId: auto, triggeredAt: todayMidnight + 7200_000, status: "skipped", completedAt: todayMidnight });
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: todayMidnight - 2 * DAY_MS + 3600_000,
+				status: "failed",
+				completedAt: todayMidnight,
+			});
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: todayMidnight + 3600_000,
+				status: "completed",
+				completedAt: todayMidnight,
+			});
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: todayMidnight + 7200_000,
+				status: "skipped",
+				completedAt: todayMidnight,
+			});
 			// Test run on today — excluded.
-			await seedRun({ orgId, automationId: auto, triggeredAt: todayMidnight + 3600_000, status: "completed", completedAt: todayMidnight, mode: "test" });
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: todayMidnight + 3600_000,
+				status: "completed",
+				completedAt: todayMidnight,
+				mode: "test",
+			});
 
 			const buckets = await asUser.query(api.automations.getRunThroughput, {
 				windowDays: 3,
@@ -590,7 +725,14 @@ describe("automation runs & latency (Slice 5)", () => {
 				status: "completed_with_errors",
 				completedAt: todayMidnight + 3700_000,
 				loopSummary: [
-					{ nodeId: "loop-1", total: 3, succeeded: 2, failed: 1, skipped: 0, errors: [] },
+					{
+						nodeId: "loop-1",
+						total: 3,
+						succeeded: 2,
+						failed: 1,
+						skipped: 0,
+						errors: [],
+					},
 				],
 			});
 
@@ -642,10 +784,26 @@ describe("automation runs & latency (Slice 5)", () => {
 				nodesExecuted: [{ nodeId: "only", result: "failed", error: "x" }],
 			});
 			// Excluded: a test-mode failure and a completed run.
-			await seedRun({ orgId, automationId: auto, triggeredAt: base + 20, status: "failed", completedAt: base + 21, mode: "test" });
-			await seedRun({ orgId, automationId: auto, triggeredAt: base + 30, status: "completed", completedAt: base + 31 });
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: base + 20,
+				status: "failed",
+				completedAt: base + 21,
+				mode: "test",
+			});
+			await seedRun({
+				orgId,
+				automationId: auto,
+				triggeredAt: base + 30,
+				status: "completed",
+				completedAt: base + 31,
+			});
 
-			const failures = await asUser.query(api.automations.getRecentFailures, {});
+			const failures = await asUser.query(
+				api.automations.getRecentFailures,
+				{},
+			);
 			expect(failures).toHaveLength(2);
 			// Newest first.
 			expect(failures[0].triggeredAt).toBe(base + 10);
@@ -663,9 +821,19 @@ describe("automation runs & latency (Slice 5)", () => {
 				trigger: clientCreatedTrigger,
 				nodes: [notesActionNode("act-1", "x")],
 			});
-			await seedRun({ orgId: orgB.orgId, automationId: autoB, triggeredAt: 1_700_000_000_000, status: "failed", completedAt: 1_700_000_000_001, error: "b" });
+			await seedRun({
+				orgId: orgB.orgId,
+				automationId: autoB,
+				triggeredAt: 1_700_000_000_000,
+				status: "failed",
+				completedAt: 1_700_000_000_001,
+				error: "b",
+			});
 
-			const asA = await orgA.asUser.query(api.automations.getRecentFailures, {});
+			const asA = await orgA.asUser.query(
+				api.automations.getRecentFailures,
+				{},
+			);
 			expect(asA).toHaveLength(0);
 		});
 
@@ -694,11 +862,21 @@ describe("automation runs & latency (Slice 5)", () => {
 				status: "completed_with_errors",
 				completedAt: base + 15,
 				loopSummary: [
-					{ nodeId: "loop-1", total: 4, succeeded: 2, failed: 2, skipped: 0, errors: [] },
+					{
+						nodeId: "loop-1",
+						total: 4,
+						succeeded: 2,
+						failed: 2,
+						skipped: 0,
+						errors: [],
+					},
 				],
 			});
 
-			const failures = await asUser.query(api.automations.getRecentFailures, {});
+			const failures = await asUser.query(
+				api.automations.getRecentFailures,
+				{},
+			);
 			expect(failures).toHaveLength(2);
 			// Newest first.
 			expect(failures[0].status).toBe("completed_with_errors");
@@ -714,7 +892,7 @@ describe("automation runs & latency (Slice 5)", () => {
 
 	describe("automation_failed notifications", () => {
 		async function failingAutomation(
-			asUser: ReturnType<typeof t.withIdentity>
+			asUser: ReturnType<typeof t.withIdentity>,
 		): Promise<Id<"workflowAutomations">> {
 			return await asUser.mutation(api.automations.create, {
 				name: "Will fail",
@@ -726,7 +904,7 @@ describe("automation runs & latency (Slice 5)", () => {
 		async function runProdFailure(
 			orgId: Id<"organizations">,
 			automationId: Id<"workflowAutomations">,
-			clientId: Id<"clients">
+			clientId: Id<"clients">,
 		) {
 			const executionId = await t.run(async (ctx) =>
 				ctx.db.insert("workflowExecutions", {
@@ -738,7 +916,7 @@ describe("automation runs & latency (Slice 5)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 			await t.mutation(internal.automationExecutor.executeAutomation, {
 				orgId,
@@ -754,16 +932,14 @@ describe("automation runs & latency (Slice 5)", () => {
 
 		async function failureNotifications(
 			orgId: Id<"organizations">,
-			userId: Id<"users">
+			userId: Id<"users">,
 		) {
 			return await t.run(async (ctx) =>
 				ctx.db
 					.query("notifications")
 					.withIndex("by_user_read", (q) => q.eq("userId", userId))
-					.filter((q) =>
-						q.eq(q.field("notificationType"), "automation_failed")
-					)
-					.collect()
+					.filter((q) => q.eq(q.field("notificationType"), "automation_failed"))
+					.collect(),
 			);
 		}
 
@@ -793,7 +969,7 @@ describe("automation runs & latency (Slice 5)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 

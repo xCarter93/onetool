@@ -1,3 +1,16 @@
+import { getFieldDefinitionForKey } from "./fieldRegistry";
+import {
+	calendarDayEpoch,
+	evaluateFormula,
+	type FormulaAst,
+	type FormulaContext,
+	FormulaError,
+	isCalendarDateEpoch,
+	parseFormula,
+	toEpochMs,
+	type Val,
+} from "./formula";
+import { roundCents } from "./money";
 import type {
 	AutomationObjectType,
 	ConditionGroup,
@@ -6,19 +19,6 @@ import type {
 	FormulaReturnType,
 	ValueRef,
 } from "./workflowTypes";
-import { getFieldDefinitionForKey } from "./fieldRegistry";
-import {
-	calendarDayEpoch,
-	evaluateFormula,
-	isCalendarDateEpoch,
-	parseFormula,
-	toEpochMs,
-	FormulaError,
-	type FormulaAst,
-	type FormulaContext,
-	type Val,
-} from "./formula";
-import { roundCents } from "./money";
 
 /**
  * Pure condition/filter evaluation engine for workflow automations v2.
@@ -120,7 +120,7 @@ export function resolveValueRef(ref: ValueRef, scope: VariableScope): unknown {
 function resolveRecordField(
 	field: string,
 	record: Record<string, unknown> | undefined,
-	related: RelatedRecords | undefined
+	related: RelatedRecords | undefined,
 ): unknown {
 	if (record && field in record) return record[field];
 	if (!related) return undefined;
@@ -133,13 +133,17 @@ function resolvePath(
 	path: string,
 	scope: VariableScope,
 	// Formula ids currently being resolved — guards against reference cycles.
-	resolving: Set<string> = new Set()
+	resolving: Set<string> = new Set(),
 ): unknown {
 	const TRIGGER_RECORD = "trigger.record.";
 	if (path.startsWith(TRIGGER_RECORD)) {
 		const field = path.slice(TRIGGER_RECORD.length);
 		if (field === "") return undefined;
-		return resolveRecordField(field, scope.trigger?.record, scope.trigger?.related);
+		return resolveRecordField(
+			field,
+			scope.trigger?.record,
+			scope.trigger?.related,
+		);
 	}
 	if (path === "trigger.event.oldValue") return scope.trigger?.event?.oldValue;
 	if (path === "trigger.event.newValue") return scope.trigger?.event?.newValue;
@@ -214,7 +218,7 @@ function resolvePath(
 function resolveFormula(
 	id: string,
 	scope: VariableScope,
-	resolving: Set<string>
+	resolving: Set<string>,
 ): unknown {
 	if (id === "") return undefined;
 	const def = scope.formulas?.find((f) => f.id === id);
@@ -222,7 +226,7 @@ function resolveFormula(
 	if (resolving.has(id)) {
 		throw new FormulaError(
 			"SYNTAX",
-			`Formula "${def.name}" is part of a reference cycle`
+			`Formula "${def.name}" is part of a reference cycle`,
 		);
 	}
 	resolving.add(id);
@@ -264,7 +268,7 @@ function toFormulaVal(value: unknown): Val {
 /** Normalize a formula result to the resource's declared return type. */
 function applyFormulaReturnType(
 	value: Val,
-	returnType: FormulaReturnType
+	returnType: FormulaReturnType,
 ): unknown {
 	if (value === null) return null;
 	switch (returnType) {
@@ -303,7 +307,9 @@ function formatTimestampForDisplay(ms: number, tz: string): string {
 			year: "numeric",
 			month: "short",
 			day: "numeric",
-			...(calendar ? {} : { hour: "numeric" as const, minute: "2-digit" as const }),
+			...(calendar
+				? {}
+				: { hour: "numeric" as const, minute: "2-digit" as const }),
 		}).format(new Date(ms));
 	} catch {
 		// Invalid tz or ms — fall back to a stable ISO string rather than throw.
@@ -327,7 +333,7 @@ const TEMPLATE_TOKEN = /\{\{([^{}]*?)\}\}/g;
  */
 export function interpolateTemplate(
 	template: string,
-	scope: VariableScope
+	scope: VariableScope,
 ): string {
 	const tz = scope.workflow?.tz ?? "UTC";
 	return template.replace(TEMPLATE_TOKEN, (_match, raw: string) => {
@@ -335,7 +341,8 @@ export function interpolateTemplate(
 		if (!path) return "";
 		const value = resolvePath(path, scope);
 		if (value === undefined || value === null) return "";
-		if (value instanceof Date) return formatTimestampForDisplay(value.getTime(), tz);
+		if (value instanceof Date)
+			return formatTimestampForDisplay(value.getTime(), tz);
 		if (typeof value === "number" && DATE_GLOBAL_PATHS.has(path)) {
 			return formatTimestampForDisplay(value, tz);
 		}
@@ -407,7 +414,7 @@ function isEmpty(value: unknown): boolean {
 function compareNumeric(
 	fieldValue: unknown,
 	compareValue: unknown,
-	cmp: (a: number, b: number) => boolean
+	cmp: (a: number, b: number) => boolean,
 ): boolean {
 	const a = Number(fieldValue);
 	const b = Number(compareValue);
@@ -423,7 +430,7 @@ function compareNumeric(
 function onSameDay(
 	fieldValue: unknown,
 	compareValue: unknown,
-	tz: string
+	tz: string,
 ): boolean {
 	const a = toEpochMs(fieldValue);
 	const b = toEpochMs(compareValue);
@@ -442,7 +449,7 @@ function zonedDateCmp(
 	fieldValue: unknown,
 	compareValue: unknown,
 	tz: string,
-	cmp: (a: number, b: number) => boolean
+	cmp: (a: number, b: number) => boolean,
 ): boolean {
 	const a = toEpochMs(fieldValue);
 	const b = toEpochMs(compareValue);
@@ -461,7 +468,7 @@ export function evaluateRule(
 	record: Record<string, unknown>,
 	scope: VariableScope,
 	objectType?: AutomationObjectType,
-	related?: RelatedRecords
+	related?: RelatedRecords,
 ): boolean {
 	// A rule with an explicit `left` compares a scope value (aggregate result,
 	// fetch count) and never touches the record — that is how a record-less run
@@ -532,15 +539,15 @@ export function evaluateGroup(
 	record: Record<string, unknown>,
 	scope: VariableScope,
 	objectType?: AutomationObjectType,
-	related?: RelatedRecords
+	related?: RelatedRecords,
 ): boolean {
 	if (group.rules.length === 0) return true;
 	return group.logic === "and"
 		? group.rules.every((rule) =>
-				evaluateRule(rule, record, scope, objectType, related)
+				evaluateRule(rule, record, scope, objectType, related),
 			)
 		: group.rules.some((rule) =>
-				evaluateRule(rule, record, scope, objectType, related)
+				evaluateRule(rule, record, scope, objectType, related),
 			);
 }
 
@@ -551,14 +558,14 @@ export function evaluateConditionGroups(
 	record: Record<string, unknown>,
 	scope: VariableScope,
 	objectType?: AutomationObjectType,
-	related?: RelatedRecords
+	related?: RelatedRecords,
 ): boolean {
 	if (groups.length === 0) return true;
 	return logic === "and"
 		? groups.every((group) =>
-				evaluateGroup(group, record, scope, objectType, related)
+				evaluateGroup(group, record, scope, objectType, related),
 			)
 		: groups.some((group) =>
-				evaluateGroup(group, record, scope, objectType, related)
+				evaluateGroup(group, record, scope, objectType, related),
 			);
 }

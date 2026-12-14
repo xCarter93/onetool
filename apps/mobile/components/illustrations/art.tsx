@@ -23,7 +23,15 @@ export type ArtFn = (ctx: ArtCtx) => React.JSX.Element;
 
 export const ClientsNone: ArtFn = ({ p }) => (
 	<>
-		<Rect x={44} y={18} width={112} height={20} rx={5} {...p("illo-surface")} opacity={0.5} />
+		<Rect
+			x={44}
+			y={18}
+			width={112}
+			height={20}
+			rx={5}
+			{...p("illo-surface")}
+			opacity={0.5}
+		/>
 		<Circle cx={56} cy={28} r={5} {...p("illo-mote")} />
 		<Line x1={68} y1={28} x2={104} y2={28} {...p("illo-bar-quiet")} />
 		<Rect x={44} y={42} width={112} height={20} rx={5} {...p("illo-surface")} />
@@ -39,7 +47,15 @@ export const ClientsNone: ArtFn = ({ p }) => (
 
 export const ProjectsNone: ArtFn = ({ p }) => (
 	<>
-		<Rect x={36} y={20} width={38} height={82} rx={6} {...p("illo-surface")} opacity={0.55} />
+		<Rect
+			x={36}
+			y={20}
+			width={38}
+			height={82}
+			rx={6}
+			{...p("illo-surface")}
+			opacity={0.55}
+		/>
 		<Line x1={45} y1={32} x2={65} y2={32} {...p("illo-bar-quiet")} />
 		<Rect x={43} y={42} width={24} height={14} rx={3} {...p("illo-knock")} />
 		<Rect x={43} y={42} width={24} height={14} rx={3} {...p("illo-hair")} />
@@ -47,8 +63,22 @@ export const ProjectsNone: ArtFn = ({ p }) => (
 		<Line x1={90} y1={32} x2={110} y2={32} {...p("illo-bar")} />
 		<Rect x={88} y={42} width={24} height={14} rx={3} {...p("illo-knock")} />
 		<Rect x={88} y={42} width={24} height={14} rx={3} {...p("illo-outline")} />
-		<Rect x={88} y={61} width={24} height={14} rx={3} {...p("illo-accent-soft")} />
-		<Rect x={88} y={61} width={24} height={14} rx={3} {...p("illo-accent-line")} />
+		<Rect
+			x={88}
+			y={61}
+			width={24}
+			height={14}
+			rx={3}
+			{...p("illo-accent-soft")}
+		/>
+		<Rect
+			x={88}
+			y={61}
+			width={24}
+			height={14}
+			rx={3}
+			{...p("illo-accent-line")}
+		/>
 		<Rect x={126} y={20} width={38} height={82} rx={6} {...p("illo-dash")} />
 	</>
 );
@@ -56,10 +86,26 @@ export const ProjectsNone: ArtFn = ({ p }) => (
 /** Also serves quotes — both are amount-bearing record grids. */
 export const InvoicesNone: ArtFn = ({ p }) => (
 	<>
-		<Rect x={40} y={16} width={120} height={16} rx={4} {...p("illo-surface")} opacity={0.7} />
+		<Rect
+			x={40}
+			y={16}
+			width={120}
+			height={16}
+			rx={4}
+			{...p("illo-surface")}
+			opacity={0.7}
+		/>
 		<Line x1={50} y1={24} x2={74} y2={24} {...p("illo-bar-quiet")} />
 		<Line x1={120} y1={24} x2={150} y2={24} {...p("illo-bar-quiet")} />
-		<Rect x={40} y={38} width={120} height={18} rx={4} {...p("illo-surface")} opacity={0.45} />
+		<Rect
+			x={40}
+			y={38}
+			width={120}
+			height={18}
+			rx={4}
+			{...p("illo-surface")}
+			opacity={0.45}
+		/>
 		<Line x1={50} y1={47} x2={90} y2={47} {...p("illo-bar-quiet")} />
 		<Line x1={128} y1={47} x2={150} y2={47} {...p("illo-bar-quiet")} />
 		<Rect x={40} y={60} width={120} height={18} rx={4} {...p("illo-knock")} />
@@ -73,15 +119,67 @@ export const InvoicesNone: ArtFn = ({ p }) => (
 /** Filter chips above rows that fade out — reads as "your filter excluded these". */
 export const NoFilterMatch: ArtFn = ({ p }) => (
 	<>
-		<Rect x={34} y={14} width={30} height={13} rx={6.5} {...p("illo-surface")} />
+		<Rect
+			x={34}
+			y={14}
+			width={30}
+			height={13}
+			rx={6.5}
+			{...p("illo-surface")}
+		/>
 		<Rect x={34} y={14} width={30} height={13} rx={6.5} {...p("illo-hair")} />
-		<Rect x={70} y={14} width={38} height={13} rx={6.5} {...p("illo-accent-soft")} />
-		<Rect x={70} y={14} width={38} height={13} rx={6.5} {...p("illo-accent-line")} />
-		<Rect x={114} y={14} width={26} height={13} rx={6.5} {...p("illo-surface")} />
+		<Rect
+			x={70}
+			y={14}
+			width={38}
+			height={13}
+			rx={6.5}
+			{...p("illo-accent-soft")}
+		/>
+		<Rect
+			x={70}
+			y={14}
+			width={38}
+			height={13}
+			rx={6.5}
+			{...p("illo-accent-line")}
+		/>
+		<Rect
+			x={114}
+			y={14}
+			width={26}
+			height={13}
+			rx={6.5}
+			{...p("illo-surface")}
+		/>
 		<Rect x={114} y={14} width={26} height={13} rx={6.5} {...p("illo-hair")} />
-		<Rect x={40} y={40} width={120} height={18} rx={4} {...p("illo-surface")} opacity={0.35} />
-		<Rect x={40} y={64} width={120} height={18} rx={4} {...p("illo-surface")} opacity={0.22} />
-		<Rect x={40} y={88} width={120} height={18} rx={4} {...p("illo-surface")} opacity={0.12} />
+		<Rect
+			x={40}
+			y={40}
+			width={120}
+			height={18}
+			rx={4}
+			{...p("illo-surface")}
+			opacity={0.35}
+		/>
+		<Rect
+			x={40}
+			y={64}
+			width={120}
+			height={18}
+			rx={4}
+			{...p("illo-surface")}
+			opacity={0.22}
+		/>
+		<Rect
+			x={40}
+			y={88}
+			width={120}
+			height={18}
+			rx={4}
+			{...p("illo-surface")}
+			opacity={0.12}
+		/>
 		<Path d="M64 46 l16 16 m0 -16 l-16 16" {...p("illo-hair")} opacity={0.8} />
 		<Path d="M64 70 l16 16 m0 -16 l-16 16" {...p("illo-hair")} opacity={0.5} />
 	</>
@@ -113,12 +211,30 @@ export const SelectConversation: ArtFn = ({ p }) => (
 		<Rect x={30} y={20} width={52} height={80} rx={7} {...p("illo-surface")} />
 		<Rect x={30} y={20} width={52} height={80} rx={7} {...p("illo-outline")} />
 		<Line x1={40} y1={34} x2={70} y2={34} {...p("illo-bar-quiet")} />
-		<Rect x={36} y={44} width={40} height={14} rx={4} {...p("illo-accent-soft")} />
-		<Line x1={42} y1={51} x2={66} y2={51} {...p("illo-bar-accent")} opacity={0.5} />
+		<Rect
+			x={36}
+			y={44}
+			width={40}
+			height={14}
+			rx={4}
+			{...p("illo-accent-soft")}
+		/>
+		<Line
+			x1={42}
+			y1={51}
+			x2={66}
+			y2={51}
+			{...p("illo-bar-accent")}
+			opacity={0.5}
+		/>
 		<Line x1={40} y1={70} x2={70} y2={70} {...p("illo-bar-quiet")} />
 		<Line x1={40} y1={84} x2={62} y2={84} {...p("illo-bar-quiet")} />
 		<Rect x={94} y={20} width={76} height={80} rx={7} {...p("illo-dash")} />
-		<Path d="M118 60 h28 m-9 -9 l9 9 l-9 9" {...p("illo-accent-line")} strokeWidth={2} />
+		<Path
+			d="M118 60 h28 m-9 -9 l9 9 l-9 9"
+			{...p("illo-accent-line")}
+			strokeWidth={2}
+		/>
 	</>
 );
 
@@ -134,9 +250,27 @@ export const AccessRestricted: ArtFn = ({ p }) => (
 		<Line x1={56} y1={40} x2={144} y2={40} {...p("illo-outline")} />
 		<Circle cx={66} cy={31} r={2.2} {...p("illo-hair")} />
 		<Circle cx={74} cy={31} r={2.2} {...p("illo-hair")} />
-		<Path d="M88 62 V54 a12 12 0 0 1 24 0 V62" {...p("illo-accent-line")} strokeWidth={2} />
-		<Rect x={82} y={62} width={36} height={26} rx={5} {...p("illo-accent-soft")} />
-		<Rect x={82} y={62} width={36} height={26} rx={5} {...p("illo-accent-line")} />
+		<Path
+			d="M88 62 V54 a12 12 0 0 1 24 0 V62"
+			{...p("illo-accent-line")}
+			strokeWidth={2}
+		/>
+		<Rect
+			x={82}
+			y={62}
+			width={36}
+			height={26}
+			rx={5}
+			{...p("illo-accent-soft")}
+		/>
+		<Rect
+			x={82}
+			y={62}
+			width={36}
+			height={26}
+			rx={5}
+			{...p("illo-accent-line")}
+		/>
 		<Circle cx={100} cy={72} r={3} {...p("illo-accent")} />
 		<Line x1={100} y1={74} x2={100} y2={80} {...p("illo-bar-accent")} />
 	</>
@@ -209,7 +343,14 @@ export const AppErrorHero: ArtFn = ({ p, c }) => (
 
 export const AllCaughtUp: ArtFn = ({ p }) => (
 	<>
-		<Ellipse cx={100} cy={102} rx={44} ry={7} {...p("illo-mote")} opacity={0.13} />
+		<Ellipse
+			cx={100}
+			cy={102}
+			rx={44}
+			ry={7}
+			{...p("illo-mote")}
+			opacity={0.13}
+		/>
 		<Path d="M56 70 L100 46 L144 70 L100 94 Z" {...p("illo-surface")} />
 		<Path d="M56 70 L100 46 L144 70 L100 94 Z" {...p("illo-outline")} />
 		<Path d="M56 70 L56 80 L100 104 L100 94 Z" {...p("illo-face-left")} />
@@ -218,7 +359,11 @@ export const AllCaughtUp: ArtFn = ({ p }) => (
 		<Path d="M144 70 L144 80 L100 104 L100 94 Z" {...p("illo-outline")} />
 		<Circle cx={100} cy={34} r={17} {...p("illo-celebrate-soft")} />
 		<Circle cx={100} cy={34} r={17} {...p("illo-celebrate-line")} />
-		<Path d="M92 34 l6 6 l11 -13" {...p("illo-celebrate-line")} strokeWidth={3} />
+		<Path
+			d="M92 34 l6 6 l11 -13"
+			{...p("illo-celebrate-line")}
+			strokeWidth={3}
+		/>
 		<Circle cx={56} cy={28} r={3} {...p("illo-mote")} />
 		<Circle cx={150} cy={40} r={4} {...p("illo-mote")} />
 		<Circle cx={140} cy={16} r={2.5} {...p("illo-mote")} />
@@ -243,12 +388,47 @@ export const ClientsNoneSm: ArtFn = ({ p }) => (
 export const ProjectsNoneSm: ArtFn = ({ p }) => (
 	<>
 		<Line x1={14} y1={41} x2={66} y2={41} {...p("illo-ground")} />
-		<Rect x={14} y={26} width={14} height={15} rx={2.5} {...p("illo-surface")} />
-		<Rect x={14} y={26} width={14} height={15} rx={2.5} {...p("illo-outline")} />
-		<Rect x={33} y={18} width={14} height={23} rx={2.5} {...p("illo-surface")} />
-		<Rect x={33} y={18} width={14} height={23} rx={2.5} {...p("illo-outline")} />
+		<Rect
+			x={14}
+			y={26}
+			width={14}
+			height={15}
+			rx={2.5}
+			{...p("illo-surface")}
+		/>
+		<Rect
+			x={14}
+			y={26}
+			width={14}
+			height={15}
+			rx={2.5}
+			{...p("illo-outline")}
+		/>
+		<Rect
+			x={33}
+			y={18}
+			width={14}
+			height={23}
+			rx={2.5}
+			{...p("illo-surface")}
+		/>
+		<Rect
+			x={33}
+			y={18}
+			width={14}
+			height={23}
+			rx={2.5}
+			{...p("illo-outline")}
+		/>
 		<Rect x={52} y={10} width={14} height={31} rx={2.5} {...p("illo-knock")} />
-		<Rect x={52} y={10} width={14} height={31} rx={2.5} {...p("illo-outline")} />
+		<Rect
+			x={52}
+			y={10}
+			width={14}
+			height={31}
+			rx={2.5}
+			{...p("illo-outline")}
+		/>
 		<Circle cx={59} cy={5} r={3.4} {...p("illo-accent")} />
 	</>
 );
@@ -266,8 +446,14 @@ export const QuotesNoneSm: ArtFn = ({ p }) => (
 
 export const InvoicesNoneSm: ArtFn = ({ p }) => (
 	<>
-		<Path d="M22 4 H52 V42 L47 39 L42 42 L37 39 L32 42 L27 39 L22 42 Z" {...p("illo-surface")} />
-		<Path d="M22 4 H52 V42 L47 39 L42 42 L37 39 L32 42 L27 39 L22 42 Z" {...p("illo-outline")} />
+		<Path
+			d="M22 4 H52 V42 L47 39 L42 42 L37 39 L32 42 L27 39 L22 42 Z"
+			{...p("illo-surface")}
+		/>
+		<Path
+			d="M22 4 H52 V42 L47 39 L42 42 L37 39 L32 42 L27 39 L22 42 Z"
+			{...p("illo-outline")}
+		/>
 		<Line x1={28} y1={15} x2={46} y2={15} {...p("illo-bar")} />
 		<Line x1={28} y1={25} x2={40} y2={25} {...p("illo-bar-quiet")} />
 		<Line x1={58} y1={23} x2={70} y2={23} {...p("illo-bar-accent")} />
@@ -281,7 +467,14 @@ export const NoFilterMatchSm: ArtFn = ({ p }) => (
 		<Line x1={10} y1={38} x2={32} y2={38} {...p("illo-bar-quiet")} />
 		<Circle cx={50} cy={22} r={13} {...p("illo-knock")} />
 		<Circle cx={50} cy={22} r={13} {...p("illo-outline")} />
-		<Line x1={59} y1={31} x2={69} y2={41} {...p("illo-accent-line")} strokeWidth={4} />
+		<Line
+			x1={59}
+			y1={31}
+			x2={69}
+			y2={41}
+			{...p("illo-accent-line")}
+			strokeWidth={4}
+		/>
 	</>
 );
 
@@ -304,7 +497,14 @@ export const ClientPropertiesNoneSm: ArtFn = ({ p }) => (
 		<Path d="M26 24 L40 13 L54 24 V42 H26 Z" {...p("illo-surface")} />
 		<Path d="M26 24 L40 13 L54 24 V42 H26 Z" {...p("illo-outline")} />
 		<Rect x={35} y={31} width={10} height={11} rx={1.5} {...p("illo-knock")} />
-		<Rect x={35} y={31} width={10} height={11} rx={1.5} {...p("illo-outline")} />
+		<Rect
+			x={35}
+			y={31}
+			width={10}
+			height={11}
+			rx={1.5}
+			{...p("illo-outline")}
+		/>
 		<Circle cx={40} cy={6} r={4.5} {...p("illo-accent")} />
 		<Circle cx={40} cy={6} r={1.6} {...p("illo-knock")} />
 	</>
@@ -314,6 +514,10 @@ export const AllCaughtUpSm: ArtFn = ({ p }) => (
 	<>
 		<Circle cx={40} cy={23} r={16} {...p("illo-celebrate-soft")} />
 		<Circle cx={40} cy={23} r={16} {...p("illo-celebrate-line")} />
-		<Path d="M33 23 l5 5 l9 -11" {...p("illo-celebrate-line")} strokeWidth={3} />
+		<Path
+			d="M33 23 l5 5 l9 -11"
+			{...p("illo-celebrate-line")}
+			strokeWidth={3}
+		/>
 	</>
 );

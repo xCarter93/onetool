@@ -1,10 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import {
 	Archive,
 	Building2,
@@ -18,14 +16,14 @@ import {
 	Receipt,
 	RotateCcw,
 } from "lucide-react";
-
-import { StatusBadge } from "@/components/domain/status-badge";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
 } from "@/components/domain/action-button-group";
-import { Badge } from "@/components/ui/badge";
-import { usePermissions } from "@/hooks/use-permissions";
+import { StatusBadge } from "@/components/domain/status-badge";
+import { QuickBooksSyncField } from "@/components/quickbooks/sync-status-row";
 import {
 	Timeline,
 	TimelineContent,
@@ -34,6 +32,17 @@ import {
 	TimelineSeparator,
 	TimelineTitle,
 } from "@/components/reui/timeline";
+import {
+	DetailDrawer,
+	DrawerField,
+	DrawerFieldGrid,
+	DrawerSection,
+	DrawerSkeleton,
+	formatActivityTime,
+	RelatedRow,
+} from "@/components/shared/detail-drawer";
+import { TaskSheet } from "@/components/shared/task-sheet";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Select,
@@ -42,19 +51,9 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { TaskSheet } from "@/components/shared/task-sheet";
-import {
-	DetailDrawer,
-	DrawerField,
-	DrawerFieldGrid,
-	DrawerSection,
-	DrawerSkeleton,
-	RelatedRow,
-	formatActivityTime,
-} from "@/components/shared/detail-drawer";
-import { QuickBooksSyncField } from "@/components/quickbooks/sync-status-row";
-import { formatCurrency } from "@/lib/money";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/money";
 import { EmailThreadSheet } from "./email-thread-sheet";
 
 type ClientStatus = Doc<"clients">["status"];
@@ -102,7 +101,7 @@ export function ClientDetailDrawer({
 	const toast = useToast();
 	const preview = useQuery(
 		api.clients.getPreview,
-		clientId ? { id: clientId } : "skip"
+		clientId ? { id: clientId } : "skip",
 	);
 	const archiveClient = useMutation(api.clients.archive);
 	const restoreClient = useMutation(api.clients.restore);
@@ -128,14 +127,14 @@ export function ClientDetailDrawer({
 			await archiveClient({ id: clientId });
 			toast.success(
 				"Client Archived",
-				`${client?.companyName ?? "Client"} has been archived. It will be permanently deleted in 7 days.`
+				`${client?.companyName ?? "Client"} has been archived. It will be permanently deleted in 7 days.`,
 			);
 			onOpenChange(false);
 		} catch (error) {
 			console.error("Failed to archive client:", error);
 			toast.error(
 				"Archive Failed",
-				"Failed to archive the client. Please try again."
+				"Failed to archive the client. Please try again.",
 			);
 		} finally {
 			setArchiving(false);
@@ -149,13 +148,13 @@ export function ClientDetailDrawer({
 			await restoreClient({ id: clientId });
 			toast.success(
 				"Client Restored",
-				`${client?.companyName ?? "Client"} has been restored and is now active.`
+				`${client?.companyName ?? "Client"} has been restored and is now active.`,
 			);
 		} catch (error) {
 			console.error("Failed to restore client:", error);
 			toast.error(
 				"Restore Failed",
-				"Failed to restore the client. Please try again."
+				"Failed to restore the client. Please try again.",
 			);
 		} finally {
 			setRestoring(false);
@@ -354,7 +353,9 @@ export function ClientDetailDrawer({
 								) : null}
 							</div>
 						) : (
-							<p className="text-muted-foreground text-sm">No primary contact</p>
+							<p className="text-muted-foreground text-sm">
+								No primary contact
+							</p>
 						)}
 					</DrawerSection>
 

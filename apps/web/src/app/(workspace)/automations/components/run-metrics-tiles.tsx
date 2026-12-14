@@ -1,8 +1,8 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { Activity, Timer, CheckCircle2, Power } from "lucide-react";
+import { useQuery } from "convex/react";
+import { Activity, CheckCircle2, Power, Timer } from "lucide-react";
 import { MetricFrame } from "@/components/metric-frame";
 import { formatDuration, formatPercent } from "../lib/run-format";
 
@@ -43,8 +43,8 @@ export function RunMetricsTiles() {
 									: ""
 							} of ${(
 								metrics.successCount +
-								metrics.failedCount +
-								metrics.withErrorsCount
+									metrics.failedCount +
+									metrics.withErrorsCount
 							).toLocaleString()}`
 						: undefined,
 				},

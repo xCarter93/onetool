@@ -50,10 +50,12 @@ export function Trades() {
 	return (
 		<Section id="trades" scheme="sheet">
 			<div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-				<SectionHeading className="mt-0">Built for the crews that keep homes running.</SectionHeading>
+				<SectionHeading className="mt-0">
+					Built for the crews that keep homes running.
+				</SectionHeading>
 				<Lede className="mt-0 max-w-[30rem]">
-					Run OneTool from the job, not the desk. From one truck to a crew of twenty, the same
-					quote, schedule and payment on every phone.
+					Run OneTool from the job, not the desk. From one truck to a crew of
+					twenty, the same quote, schedule and payment on every phone.
 				</Lede>
 			</div>
 
@@ -84,7 +86,8 @@ export function Trades() {
 
 			<div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 text-sm">
 				<p className="text-(--ink-2)">
-					Also electrical, pest control, pool service, window cleaning, pressure washing and handymen.
+					Also electrical, pest control, pool service, window cleaning, pressure
+					washing and handymen.
 				</p>
 				<p className="text-xs text-(--ink-3)">Sample jobs</p>
 			</div>

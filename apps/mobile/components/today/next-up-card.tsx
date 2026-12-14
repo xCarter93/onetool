@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react-native";
 import React from "react";
 import {
 	ActivityIndicator,
@@ -7,6 +8,12 @@ import {
 	View,
 } from "react-native";
 import {
+	type AgendaProject,
+	type AgendaTask,
+	formatClockLabel,
+	minutesFromHHMM,
+} from "@/lib/agenda";
+import {
 	fontFamily,
 	radii,
 	STATUS,
@@ -15,13 +22,6 @@ import {
 	type,
 	useTokens,
 } from "@/lib/theme";
-import { ChevronRight } from "lucide-react-native";
-import {
-	formatClockLabel,
-	minutesFromHHMM,
-	type AgendaProject,
-	type AgendaTask,
-} from "@/lib/agenda";
 
 interface NextUpCardProps {
 	task: AgendaTask;
@@ -35,7 +35,10 @@ interface NextUpCardProps {
 }
 
 /** "In 18 min" / "In 2h 5m" / "Now" — undefined for an untimed job. */
-function countdownLabel(startTime: string | undefined, nowMinutes: number): string | undefined {
+function countdownLabel(
+	startTime: string | undefined,
+	nowMinutes: number,
+): string | undefined {
 	const start = minutesFromHHMM(startTime);
 	if (start === null) return undefined;
 	const diff = start - nowMinutes;
@@ -114,7 +117,10 @@ export function NextUpCard({
 							]}
 						>
 							<Text
-								style={[styles.chipText, { color: now ? t.warning : t.frostedInk }]}
+								style={[
+									styles.chipText,
+									{ color: now ? t.warning : t.frostedInk },
+								]}
 							>
 								{countdown}
 							</Text>
@@ -131,14 +137,13 @@ export function NextUpCard({
 						{timeLabel ?? "Anytime"}
 					</Text>
 					{endLabel ? (
-						<Text style={[styles.until, { color: t.sub }]}>till {endLabel}</Text>
+						<Text style={[styles.until, { color: t.sub }]}>
+							till {endLabel}
+						</Text>
 					) : null}
 				</View>
 
-				<Text
-					style={[styles.title, { color: t.ink }]}
-					numberOfLines={2}
-				>
+				<Text style={[styles.title, { color: t.ink }]} numberOfLines={2}>
 					{task.title}
 				</Text>
 				{task.context ? (

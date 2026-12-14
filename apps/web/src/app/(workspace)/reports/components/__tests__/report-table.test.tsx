@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -31,11 +40,11 @@ describe("ReportTable", () => {
 				total={7}
 				entityType="clients"
 				groupBy="status"
-			/>
+			/>,
 		);
 
 		expect(
-			screen.getByRole("columnheader", { name: "Status" })
+			screen.getByRole("columnheader", { name: "Status" }),
 		).toBeInTheDocument();
 	});
 
@@ -50,7 +59,7 @@ describe("ReportTable", () => {
 				entityType="clients"
 				groupBy="status"
 				totalIsCurrency={false}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("Total: 10")).toBeInTheDocument();
@@ -67,7 +76,7 @@ describe("ReportTable", () => {
 				entityType="invoices"
 				groupBy="status"
 				totalIsCurrency={true}
-			/>
+			/>,
 		);
 
 		// Regression: 12 invoices (8 + 4) worth $40,000 must render "Total:
@@ -87,7 +96,7 @@ describe("ReportTable", () => {
 				entityType="invoices"
 				groupBy="status"
 				totalIsCurrency={true}
-			/>
+			/>,
 		);
 
 		// $50 is under the old ">100" heuristic threshold and would have
@@ -104,11 +113,11 @@ describe("ReportTable", () => {
 				groupBy="status"
 				totalIsCurrency
 				valueHeader="Sum of Total"
-			/>
+			/>,
 		);
 
 		expect(
-			screen.getByRole("columnheader", { name: "Sum of Total" })
+			screen.getByRole("columnheader", { name: "Sum of Total" }),
 		).toBeInTheDocument();
 		expect(screen.queryByRole("columnheader", { name: "Count" })).toBeNull();
 	});
@@ -120,11 +129,11 @@ describe("ReportTable", () => {
 				total={7}
 				entityType="clients"
 				groupBy="status"
-			/>
+			/>,
 		);
 
 		expect(
-			screen.getByRole("columnheader", { name: "Count" })
+			screen.getByRole("columnheader", { name: "Count" }),
 		).toBeInTheDocument();
 	});
 
@@ -142,12 +151,14 @@ describe("ReportTable", () => {
 					totalIsCurrency
 					itemValueIsCurrency
 					valueHeader="Sum of Total"
-				/>
+				/>,
 			);
 
 			expect(screen.getByText("$1,000")).toBeInTheDocument();
 			expect(screen.getByText("$500")).toBeInTheDocument();
-			expect(screen.getByText("Average: $750 per category")).toBeInTheDocument();
+			expect(
+				screen.getByText("Average: $750 per category"),
+			).toBeInTheDocument();
 		});
 
 		it("no flag: value cells stay counts and the average keeps its decimal", () => {
@@ -160,12 +171,14 @@ describe("ReportTable", () => {
 					total={1500}
 					entityType="clients"
 					groupBy="status"
-				/>
+				/>,
 			);
 
 			expect(screen.getByText("1,000")).toBeInTheDocument();
 			expect(screen.getByText("500")).toBeInTheDocument();
-			expect(screen.getByText("Average: 750.0 per category")).toBeInTheDocument();
+			expect(
+				screen.getByText("Average: 750.0 per category"),
+			).toBeInTheDocument();
 		});
 	});
 
@@ -178,7 +191,11 @@ describe("ReportTable", () => {
 					entityType="invoices"
 					detail={{
 						columns: [
-							{ field: "invoiceNumber", label: "Invoice Number", type: "string" },
+							{
+								field: "invoiceNumber",
+								label: "Invoice Number",
+								type: "string",
+							},
 							{ field: "total", label: "Total", type: "currency" },
 							{ field: "issuedDate", label: "Issued Date", type: "timestamp" },
 							{ field: "isActive", label: "Active", type: "boolean" },
@@ -200,7 +217,7 @@ describe("ReportTable", () => {
 						totalMatched: 2,
 						rowsTruncated: false,
 					}}
-				/>
+				/>,
 			);
 
 			expect(screen.getByText("Invoice Number")).toBeInTheDocument();
@@ -226,16 +243,18 @@ describe("ReportTable", () => {
 					total={500}
 					entityType="clients"
 					detail={{
-						columns: [{ field: "companyName", label: "Company Name", type: "string" }],
+						columns: [
+							{ field: "companyName", label: "Company Name", type: "string" },
+						],
 						rows: [{ companyName: "Acme" }],
 						totalMatched: 500,
 						rowsTruncated: true,
 					}}
-				/>
+				/>,
 			);
 
 			expect(
-				screen.getByText("Showing first 1 of 500 records.")
+				screen.getByText("Showing first 1 of 500 records."),
 			).toBeInTheDocument();
 		});
 	});
@@ -256,17 +275,26 @@ describe("ReportTable — bucket drill-down", () => {
 				entityType="clients"
 				groupBy="status"
 				onBucketClick={onBucketClick}
-			/>
+			/>,
 		);
 
 		fireEvent.click(screen.getByRole("button", { name: "Active" }));
 		expect(onBucketClick).toHaveBeenCalledWith("active", "Active");
 		// No bucketKey means no drillable scope, so the label stays plain text.
-		expect(screen.queryByRole("button", { name: "Lead" })).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Lead" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("without a handler the labels stay plain text", () => {
-		render(<ReportTable data={rows} total={8} entityType="clients" groupBy="status" />);
+		render(
+			<ReportTable
+				data={rows}
+				total={8}
+				entityType="clients"
+				groupBy="status"
+			/>,
+		);
 
 		expect(screen.queryByRole("button")).not.toBeInTheDocument();
 	});
@@ -284,14 +312,14 @@ describe("ReportTable — comparison columns (R11)", () => {
 				entityType="clients"
 				groupBy="status"
 				compareLabel="Previous period"
-			/>
+			/>,
 		);
 
 		expect(
-			screen.getByRole("columnheader", { name: "Previous" })
+			screen.getByRole("columnheader", { name: "Previous" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("columnheader", { name: "Change" })
+			screen.getByRole("columnheader", { name: "Change" }),
 		).toBeInTheDocument();
 		expect(screen.getByText("+20.0%")).toBeInTheDocument();
 		expect(screen.getByText("-37.5%")).toBeInTheDocument();
@@ -304,7 +332,7 @@ describe("ReportTable — comparison columns (R11)", () => {
 				total={12}
 				entityType="clients"
 				groupBy="status"
-			/>
+			/>,
 		);
 
 		expect(screen.queryByRole("columnheader", { name: "Previous" })).toBeNull();
@@ -319,7 +347,7 @@ describe("ReportTable — comparison columns (R11)", () => {
 				entityType="clients"
 				groupBy="status"
 				compareLabel="Previous period"
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("—")).toBeInTheDocument();

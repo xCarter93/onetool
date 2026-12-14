@@ -44,7 +44,7 @@ export function HelpFooter() {
 							>
 								{link.label}
 							</a>
-						)
+						),
 					)}
 				</nav>
 			</div>

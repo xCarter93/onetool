@@ -1,8 +1,9 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import Link from "next/link";
-import type { Route } from "next";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import type { ProjectRecurrenceRule } from "@onetool/backend/convex/lib/projectRecurrence";
+import { useQuery } from "convex/react";
 import {
 	CalendarClock,
 	Check,
@@ -15,18 +16,10 @@ import {
 	Pencil,
 	Receipt,
 } from "lucide-react";
-import { useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import type { ProjectRecurrenceRule } from "@onetool/backend/convex/lib/projectRecurrence";
-import { Button } from "@/components/ui/button";
+import type { Route } from "next";
+import Link from "next/link";
+import { type ReactNode, useId, useState } from "react";
 import { Badge } from "@/components/reui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
 	Frame,
 	FrameHeader,
@@ -40,6 +33,13 @@ import {
 	StepperNav,
 	StepperSeparator,
 } from "@/components/reui/stepper";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { formatCalendarDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -66,11 +66,12 @@ const STEP_ICON: Record<string, typeof Circle> = {
 	Billing: Receipt,
 };
 
-const ROW_ICON: Record<RowStatus, { Icon: typeof Circle; className: string }> = {
-	complete: { Icon: CircleCheck, className: "text-success-foreground" },
-	warning: { Icon: CircleAlert, className: "text-warning-foreground" },
-	todo: { Icon: Circle, className: "text-muted-foreground" },
-};
+const ROW_ICON: Record<RowStatus, { Icon: typeof Circle; className: string }> =
+	{
+		complete: { Icon: CircleCheck, className: "text-success-foreground" },
+		warning: { Icon: CircleAlert, className: "text-warning-foreground" },
+		todo: { Icon: Circle, className: "text-muted-foreground" },
+	};
 
 const PENDING_DETAIL: Record<string, { detail: string; status: RowStatus }> = {
 	draft: { detail: "Generate the PDF", status: "todo" },
@@ -155,7 +156,7 @@ export function SeriesSetupChecklist({
 		try {
 			localStorage.setItem(
 				storageKey(seriesId),
-				next ? "expanded" : "collapsed"
+				next ? "expanded" : "collapsed",
 			);
 		} catch {
 			// Storage may be blocked; the choice simply does not persist.
@@ -213,7 +214,12 @@ export function SeriesSetupChecklist({
 	);
 
 	const quoteDetail = quote
-		? [quote.quoteNumber, quote.total !== undefined ? `${formatCurrency(quote.total)} per visit` : null]
+		? [
+				quote.quoteNumber,
+				quote.total !== undefined
+					? `${formatCurrency(quote.total)} per visit`
+					: null,
+			]
 				.filter(Boolean)
 				.join(", ") || "Quote added"
 		: "Add a quote to a visit";
@@ -308,10 +314,7 @@ export function SeriesSetupChecklist({
 						key={row.label}
 						className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
 					>
-						<Icon
-							aria-hidden
-							className={cn("size-5 shrink-0", className)}
-						/>
+						<Icon aria-hidden className={cn("size-5 shrink-0", className)} />
 						<span className="sr-only">
 							{row.status === "complete"
 								? "Complete"
@@ -352,7 +355,7 @@ export function SeriesSetupChecklist({
 									className={cn(
 										"size-7 border-2 data-[state=inactive]:border-border data-[state=inactive]:bg-transparent data-[state=inactive]:text-muted-foreground data-[state=completed]:bg-success data-[state=completed]:text-white",
 										warning &&
-											"border-warning bg-warning/20 text-warning-foreground data-[state=active]:bg-warning/20 data-[state=active]:text-warning-foreground"
+											"border-warning bg-warning/20 text-warning-foreground data-[state=active]:bg-warning/20 data-[state=active]:text-warning-foreground",
 									)}
 								>
 									{warning ? (
@@ -381,7 +384,11 @@ export function SeriesSetupChecklist({
 											Next
 										</Badge>
 									) : (
-										<Badge size="xs" variant="secondary" className="text-muted-foreground">
+										<Badge
+											size="xs"
+											variant="secondary"
+											className="text-muted-foreground"
+										>
 											Not started
 										</Badge>
 									)}
@@ -422,7 +429,10 @@ export function SeriesSetupChecklist({
 					<FrameHeader className="flex grow flex-row flex-wrap items-center gap-x-6 gap-y-3">
 						<span className="flex min-w-0 shrink-0 items-center gap-2 md:w-40">
 							{complete && (
-								<CircleCheck aria-hidden className="size-5 shrink-0 text-success-foreground" />
+								<CircleCheck
+									aria-hidden
+									className="size-5 shrink-0 text-success-foreground"
+								/>
 							)}
 							<span className="flex min-w-0 flex-col">
 								<FrameTitle>{complete ? "Setup complete" : "Setup"}</FrameTitle>
@@ -441,7 +451,7 @@ export function SeriesSetupChecklist({
 					inert={!open}
 					className={cn(
 						"overflow-hidden transition-[max-height] duration-500 ease-in-out motion-reduce:transition-none",
-						open ? "max-h-[32rem]" : "max-h-0"
+						open ? "max-h-[32rem]" : "max-h-0",
 					)}
 				>
 					<FramePanel>{list}</FramePanel>
@@ -459,7 +469,7 @@ export function SeriesSetupChecklist({
 							aria-hidden
 							className={cn(
 								"transition-transform duration-300 motion-reduce:transition-none",
-								open && "rotate-180"
+								open && "rotate-180",
 							)}
 						/>
 						<span className="sr-only">

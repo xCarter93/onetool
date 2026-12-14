@@ -1,10 +1,5 @@
 import React from "react";
-import {
-	type DimensionValue,
-	Pressable,
-	StyleSheet,
-	View,
-} from "react-native";
+import { type DimensionValue, Pressable, StyleSheet, View } from "react-native";
 import { radii, shadow, tokens, useTokens } from "@/lib/theme";
 
 // Reusable iPad scrim + centered card wrapper for overlays (Notifications,

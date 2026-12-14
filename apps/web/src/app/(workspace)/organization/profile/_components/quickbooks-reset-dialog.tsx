@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
 import { AlertTriangle } from "lucide-react";
-
-import { api } from "@onetool/backend/convex/_generated/api";
+import { useCallback, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -77,7 +76,9 @@ export function QuickBooksResetDialog({
 				</div>
 
 				<DialogFooter>
-					<DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+					<DialogClose render={<Button variant="outline" />}>
+						Cancel
+					</DialogClose>
 					<Button
 						variant="destructive"
 						onClick={() => void handleReset()}

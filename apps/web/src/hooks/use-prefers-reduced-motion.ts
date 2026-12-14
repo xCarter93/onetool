@@ -22,6 +22,6 @@ export function usePrefersReducedMotion(): boolean {
 	return useSyncExternalStore(
 		subscribe,
 		() => window.matchMedia(QUERY).matches,
-		() => true
+		() => true,
 	);
 }

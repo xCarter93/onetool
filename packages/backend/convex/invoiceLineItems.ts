@@ -1,28 +1,25 @@
-import { query, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, query } from "./_generated/server";
 import { getCurrentUserOrgId } from "./lib/auth";
 import { filterUndefined, requireUpdates } from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
-import {
-	validateInvoiceAccess,
-	validateInvoiceLineItemFields,
-	calculateInvoiceLineItemTotal,
-	sortLineItems,
-	getNextLineItemSortOrder,
-	validateLineItemSku,
-} from "./lib/lineItems";
-import {
-	optionalUserQuery,
-	userMutation,
-} from "./lib/factories";
-import { syncInvoiceTotals } from "./lib/invoiceTotals";
 import {
 	assertInvoiceContentEditable,
 	touchInvoiceContent,
 } from "./lib/editLocks";
+import { optionalUserQuery, userMutation } from "./lib/factories";
 import { isInvoiceInActorScope } from "./lib/invoiceGroups";
+import { syncInvoiceTotals } from "./lib/invoiceTotals";
+import {
+	calculateInvoiceLineItemTotal,
+	getNextLineItemSortOrder,
+	sortLineItems,
+	validateInvoiceAccess,
+	validateInvoiceLineItemFields,
+	validateLineItemSku,
+} from "./lib/lineItems";
+import { emptyListResult } from "./lib/queries";
+import { mutation } from "./lib/triggers";
 
 /**
  * Invoice Line Item operations
@@ -38,7 +35,7 @@ import { isInvoiceInActorScope } from "./lib/invoiceGroups";
  */
 async function createLineItemWithOrg(
 	ctx: MutationCtx,
-	data: Omit<Doc<"invoiceLineItems">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"invoiceLineItems">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"invoiceLineItems">> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 
@@ -70,7 +67,11 @@ export const listByInvoice = optionalUserQuery({
 		if (!orgId) return emptyListResult();
 		await ctx.requireLevel("invoices", "view");
 
-		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId, orgId);
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			args.invoiceId,
+			orgId,
+		);
 
 		const lineItems = await ctx.db
 			.query("invoiceLineItems")
@@ -108,13 +109,17 @@ export const get = optionalUserQuery({
 				error instanceof Error &&
 				error.message.includes("does not belong to your organization")
 			) {
-				throw new Error("Invoice line item does not belong to your organization");
+				throw new Error(
+					"Invoice line item does not belong to your organization",
+				);
 			}
 			throw error;
 		}
 
 		const parentInvoice = await validateInvoiceAccess(ctx, lineItem.invoiceId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		return lineItem;
 	},
@@ -141,7 +146,9 @@ export const create = userMutation({
 	handler: async (ctx, args): Promise<InvoiceLineItemId> => {
 		await ctx.requireLevel("invoices", "modify");
 		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		await assertInvoiceContentEditable(ctx, parentInvoice);
 
@@ -198,17 +205,24 @@ export const update = userMutation({
 		const parentInvoice = await validateInvoiceAccess(
 			ctx,
 			currentLineItem.invoiceId,
-			ctx.orgId
+			ctx.orgId,
 		);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		await assertInvoiceContentEditable(ctx, parentInvoice);
 
 		// Validate new invoiceId if changing
 		if (filteredUpdates.invoiceId) {
-			const newParent = await validateInvoiceAccess(ctx, filteredUpdates.invoiceId);
+			const newParent = await validateInvoiceAccess(
+				ctx,
+				filteredUpdates.invoiceId,
+			);
 			// Reassignment: target invoice must also be in the actor's scope
-			await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, newParent));
+			await ctx.requireRecordScope("invoices", () =>
+				isInvoiceInActorScope(ctx, newParent),
+			);
 			// …and must itself accept content edits.
 			await assertInvoiceContentEditable(ctx, newParent);
 		}
@@ -259,9 +273,11 @@ export const remove = userMutation({
 		const parentInvoice = await validateInvoiceAccess(
 			ctx,
 			lineItem.invoiceId,
-			ctx.orgId
+			ctx.orgId,
 		);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 		await assertInvoiceContentEditable(ctx, parentInvoice);
 
 		await ctx.db.delete(args.id);
@@ -285,14 +301,16 @@ export const bulkCreate = userMutation({
 				cost: v.optional(v.number()),
 				sortOrder: v.number(),
 				skuId: v.optional(v.id("skus")),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<InvoiceLineItemId[]> => {
 		await ctx.requireLevel("invoices", "modify");
 		// Validate invoice access once
 		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		await assertInvoiceContentEditable(ctx, parentInvoice);
 
@@ -312,7 +330,7 @@ export const bulkCreate = userMutation({
 			// Calculate total and create item
 			const total = calculateInvoiceLineItemTotal(
 				itemData.quantity,
-				itemData.unitPrice
+				itemData.unitPrice,
 			);
 
 			const lineItemId = await ctx.db.insert("invoiceLineItems", {
@@ -342,7 +360,9 @@ export const reorder = userMutation({
 	handler: async (ctx, args): Promise<void> => {
 		await ctx.requireLevel("invoices", "modify");
 		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		await assertInvoiceContentEditable(ctx, parentInvoice);
 
@@ -377,9 +397,11 @@ export const duplicate = userMutation({
 		const parentInvoice = await validateInvoiceAccess(
 			ctx,
 			originalItem.invoiceId,
-			ctx.orgId
+			ctx.orgId,
 		);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		await assertInvoiceContentEditable(ctx, parentInvoice);
 
@@ -433,7 +455,11 @@ export const getStats = optionalUserQuery({
 		}
 
 		await ctx.requireLevel("invoices", "view");
-		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId, orgId);
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			args.invoiceId,
+			orgId,
+		);
 
 		const allLineItems = await ctx.db
 			.query("invoiceLineItems")
@@ -446,7 +472,7 @@ export const getStats = optionalUserQuery({
 			(_row, s) =>
 				parentInvoice.projectId
 					? s.projectIds.has(parentInvoice.projectId)
-					: s.clientIds.has(parentInvoice.clientId)
+					: s.clientIds.has(parentInvoice.clientId),
 		);
 
 		const stats = {

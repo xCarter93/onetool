@@ -10,16 +10,22 @@ export type RecurringGroupRow = {
 	} | null;
 };
 
-export type GroupedQuoteRow<T> = T & { coveredVisits?: T[]; synthetic?: boolean };
+export type GroupedQuoteRow<T> = T & {
+	coveredVisits?: T[];
+	synthetic?: boolean;
+};
 
 export function groupRecurringAgreementQuotes<T extends RecurringGroupRow>(
-	quotes: T[]
+	quotes: T[],
 ): GroupedQuoteRow<T>[] {
 	const inheritedBySource = new Map<string, T[]>();
 	for (const quote of quotes) {
 		if (!quote.recurringAgreement?.inherited) continue;
 		const sourceId = quote.recurringAgreement.sourceQuoteId;
-		inheritedBySource.set(sourceId, [...(inheritedBySource.get(sourceId) ?? []), quote]);
+		inheritedBySource.set(sourceId, [
+			...(inheritedBySource.get(sourceId) ?? []),
+			quote,
+		]);
 	}
 
 	const rows: GroupedQuoteRow<T>[] = quotes
@@ -47,7 +53,10 @@ export function groupRecurringAgreementQuotes<T extends RecurringGroupRow>(
 
 export function rowMatchesStatus<T extends RecurringGroupRow>(
 	row: GroupedQuoteRow<T>,
-	status: string
+	status: string,
 ): boolean {
-	return row.status === status || (row.coveredVisits ?? []).some((visit) => visit.status === status);
+	return (
+		row.status === status ||
+		(row.coveredVisits ?? []).some((visit) => visit.status === status)
+	);
 }

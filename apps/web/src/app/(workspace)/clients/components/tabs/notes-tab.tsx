@@ -1,6 +1,5 @@
 "use client";
 
-
 interface NotesTabProps {
 	isEditing: boolean;
 	notes: string;
@@ -26,9 +25,7 @@ export function NotesTab({ isEditing, notes, onNotesChange }: NotesTabProps) {
 				/>
 			) : notes ? (
 				<div className="bg-muted/30 rounded-lg p-4">
-					<p className="text-sm text-foreground whitespace-pre-wrap">
-						{notes}
-					</p>
+					<p className="text-sm text-foreground whitespace-pre-wrap">{notes}</p>
 				</div>
 			) : (
 				<div className="py-8 text-center">

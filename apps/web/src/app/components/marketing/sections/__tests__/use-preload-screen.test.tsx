@@ -9,13 +9,20 @@ let decode: () => Promise<void>;
 
 beforeEach(() => {
 	decode = () => Promise.resolve();
-	vi.stubGlobal("IntersectionObserver", class {
-		constructor(callback: IntersectionObserverCallback) {
-			intersect = () => callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
-		}
-		observe() {}
-		disconnect() {}
-	});
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			constructor(callback: IntersectionObserverCallback) {
+				intersect = () =>
+					callback(
+						[{ isIntersecting: true } as IntersectionObserverEntry],
+						this as never,
+					);
+			}
+			observe() {}
+			disconnect() {}
+		},
+	);
 	HTMLImageElement.prototype.decode = () => decode();
 });
 
@@ -34,7 +41,8 @@ function Frame() {
 	);
 }
 
-const renderFrame = () => render(<Frame />).container.firstElementChild as HTMLElement;
+const renderFrame = () =>
+	render(<Frame />).container.firstElementChild as HTMLElement;
 
 describe("usePreloadScreen", () => {
 	it("starts the lazy screenshot early and marks the frame ready once it decodes", async () => {

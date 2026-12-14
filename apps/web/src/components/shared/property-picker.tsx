@@ -1,22 +1,23 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import {
-	Popover,
-	PopoverTrigger,
-	PopoverContent,
-} from "@/components/ui/popover";
+import { Check, ChevronDown, MapPin } from "lucide-react";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Check, ChevronDown, MapPin } from "lucide-react";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 type ClientProperty = Doc<"clientProperties">;
 
 function displayAddress(p: ClientProperty): string {
 	return (
-		p.formattedAddress ?? `${p.streetAddress}, ${p.city}, ${p.state} ${p.zipCode}`
+		p.formattedAddress ??
+		`${p.streetAddress}, ${p.city}, ${p.state} ${p.zipCode}`
 	);
 }
 
@@ -52,7 +53,7 @@ export function PropertyPicker({
 		return properties.filter((p) =>
 			[p.propertyName, displayAddress(p)]
 				.filter(Boolean)
-				.some((s) => s!.toLowerCase().includes(q))
+				.some((s) => s!.toLowerCase().includes(q)),
 		);
 	}, [properties, search]);
 
@@ -67,11 +68,14 @@ export function PropertyPicker({
 						className={cn(
 							"w-full justify-between gap-2 font-normal",
 							!selected && "text-muted-foreground",
-							className
+							className,
 						)}
 					>
 						<span className="flex min-w-0 items-center gap-2">
-							<MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+							<MapPin
+								className="size-4 shrink-0 text-muted-foreground"
+								aria-hidden
+							/>
 							<span className="truncate">
 								{selected
 									? (selected.propertyName ?? displayAddress(selected))
@@ -104,7 +108,7 @@ export function PropertyPicker({
 								type="button"
 								className={cn(
 									"flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left hover:bg-muted",
-									p._id === value && "bg-muted/60"
+									p._id === value && "bg-muted/60",
 								)}
 								onClick={() => {
 									onChange(p._id);
@@ -128,7 +132,10 @@ export function PropertyPicker({
 									)}
 								</span>
 								{p._id === value && (
-									<Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+									<Check
+										className="mt-0.5 size-4 shrink-0 text-primary"
+										aria-hidden
+									/>
 								)}
 							</button>
 						))

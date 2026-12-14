@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
 
 /**
  * Guards the trigger migration: every mutation builder in the backend must come
@@ -15,8 +16,8 @@ const CONVEX_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 const ALLOWLIST = new Set(
 	[path.join("lib", "triggers.ts"), path.join("lib", "factories.ts")].map((p) =>
-		path.join(CONVEX_DIR, p)
-	)
+		path.join(CONVEX_DIR, p),
+	),
 );
 
 function collectSourceFiles(dir: string): string[] {
@@ -24,7 +25,8 @@ function collectSourceFiles(dir: string): string[] {
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 		const full = path.join(dir, entry.name);
 		if (entry.isDirectory()) {
-			if (entry.name === "_generated" || entry.name === "node_modules") continue;
+			if (entry.name === "_generated" || entry.name === "node_modules")
+				continue;
 			out.push(...collectSourceFiles(full));
 			continue;
 		}
@@ -74,12 +76,12 @@ describe("mutation builder enforcement", () => {
 			.filter(({ names }) => names.length > 0)
 			.map(
 				({ file, names }) =>
-					`${path.relative(CONVEX_DIR, file)} imports { ${names.join(", ")} }`
+					`${path.relative(CONVEX_DIR, file)} imports { ${names.join(", ")} }`,
 			);
 
 		expect(
 			offenders,
-			`import { mutation, internalMutation } from lib/triggers instead — writes must go through the trigger registry:\n${offenders.join("\n")}`
+			`import { mutation, internalMutation } from lib/triggers instead — writes must go through the trigger registry:\n${offenders.join("\n")}`,
 		).toEqual([]);
 	});
 });

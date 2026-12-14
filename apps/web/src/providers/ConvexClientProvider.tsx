@@ -1,10 +1,10 @@
 "use client";
 
-import { ReactNode } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ConvexQueryCacheProvider } from "convex-helpers/react/cache/provider";
-import { useAuth } from "@clerk/nextjs";
+import { ReactNode } from "react";
 import { env } from "@/env";
 
 const convex = new ConvexReactClient(env.NEXT_PUBLIC_CONVEX_URL);

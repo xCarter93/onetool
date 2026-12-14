@@ -1,8 +1,8 @@
-import { internalMutation } from "./lib/triggers";
-import { v } from "convex/values";
 import { vOnEmailEventArgs } from "@convex-dev/resend";
-import { logWebhookError, logWebhookSuccess } from "./lib/webhooks";
+import { v } from "convex/values";
 import { recordSuppression } from "./email/suppressions";
+import { internalMutation } from "./lib/triggers";
+import { logWebhookError, logWebhookSuccess } from "./lib/webhooks";
 
 const WEBHOOK_SERVICE = "Resend";
 
@@ -42,7 +42,7 @@ export const handleEmailEvent = internalMutation({
 				WEBHOOK_SERVICE,
 				eventType,
 				new Error("Email message not found"),
-				args.id
+				args.id,
 			);
 			return { success: false, message: "Email message not found" };
 		}

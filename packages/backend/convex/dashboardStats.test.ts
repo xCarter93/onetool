@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { setupConvexTest } from "./test.setup";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestInvoice,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -38,7 +38,7 @@ async function insertPayment(
 	ctx: { db: MutationCtx["db"] },
 	orgId: Id<"organizations">,
 	invoiceId: Id<"invoices">,
-	overrides: PaymentOverrides
+	overrides: PaymentOverrides,
 ): Promise<Id<"payments">> {
 	return await ctx.db.insert("payments", {
 		orgId,
@@ -143,7 +143,9 @@ describe("dashboardStats.getCollectionPace", () => {
 	});
 
 	it("rejects non-finite, inverted, and oversized ranges", async () => {
-		const { clerkUserId, clerkOrgId } = await t.run((ctx) => createTestOrg(ctx));
+		const { clerkUserId, clerkOrgId } = await t.run((ctx) =>
+			createTestOrg(ctx),
+		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
 		await expect(
@@ -151,33 +153,33 @@ describe("dashboardStats.getCollectionPace", () => {
 				startDate: Number.NaN,
 				endDate: JAN_5,
 				granularity: "day",
-			})
+			}),
 		).rejects.toThrow("Invalid date range");
 		await expect(
 			asUser.query(api.dashboardStats.getCollectionPace, {
 				startDate: JAN_6,
 				endDate: JAN_5,
 				granularity: "day",
-			})
+			}),
 		).rejects.toThrow("Invalid date range");
 		await expect(
 			asUser.query(api.dashboardStats.getCollectionPace, {
 				startDate: JAN_5,
 				endDate: JAN_5 + 401 * DAY_MS,
 				granularity: "day",
-			})
+			}),
 		).rejects.toThrow("Date range too large");
 		await expect(
 			asUser.query(api.dashboardStats.getAvgJobValue, {
 				startDate: JAN_5,
 				endDate: JAN_5 + 401 * DAY_MS,
-			})
+			}),
 		).rejects.toThrow("Date range too large");
 		await expect(
 			asUser.query(api.dashboardStats.getTopClientsByRevenue, {
 				startDate: JAN_5,
 				endDate: JAN_5 + 401 * DAY_MS,
-			})
+			}),
 		).rejects.toThrow("Date range too large");
 	});
 
@@ -286,7 +288,10 @@ describe("dashboardStats.getCollectionPace", () => {
 			granularity: "month" as const,
 		};
 
-		const unset = await asUser.query(api.dashboardStats.getCollectionPace, args);
+		const unset = await asUser.query(
+			api.dashboardStats.getCollectionPace,
+			args,
+		);
 		expect(unset.invoiced.map((b) => b.date)).toEqual([
 			"2025-12",
 			"2026-01",
@@ -301,14 +306,14 @@ describe("dashboardStats.getCollectionPace", () => {
 			monthlyRevenueTarget: 0,
 		});
 		expect(
-			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal
+			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal,
 		).toBe(0);
 
 		await asUser.mutation(api.organizations.update, {
 			monthlyRevenueTarget: 12000,
 		});
 		expect(
-			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal
+			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal,
 		).toBe(12000);
 
 		// setMonthlyRevenueTarget can clear (update can't — it drops undefined args).
@@ -316,14 +321,14 @@ describe("dashboardStats.getCollectionPace", () => {
 			target: null,
 		});
 		expect(
-			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal
+			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal,
 		).toBeNull();
 
 		await asUser.mutation(api.organizations.setMonthlyRevenueTarget, {
 			target: 8000,
 		});
 		expect(
-			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal
+			(await asUser.query(api.dashboardStats.getCollectionPace, args)).goal,
 		).toBe(8000);
 	});
 });
@@ -417,12 +422,14 @@ describe("dashboardStats.getAvgDaysToPay", () => {
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		expect(
-			(await asUser.query(api.dashboardStats.getAvgDaysToPay, {})).days
+			(await asUser.query(api.dashboardStats.getAvgDaysToPay, {})).days,
 		).toBe(0);
 	});
 
 	it("returns null in both windows with no settled payments", async () => {
-		const { clerkUserId, clerkOrgId } = await t.run((ctx) => createTestOrg(ctx));
+		const { clerkUserId, clerkOrgId } = await t.run((ctx) =>
+			createTestOrg(ctx),
+		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
 		expect(await asUser.query(api.dashboardStats.getAvgDaysToPay, {})).toEqual({
@@ -490,7 +497,9 @@ describe("dashboardStats.getAvgJobValue", () => {
 	});
 
 	it("returns a null value when nothing was paid in range", async () => {
-		const { clerkUserId, clerkOrgId } = await t.run((ctx) => createTestOrg(ctx));
+		const { clerkUserId, clerkOrgId } = await t.run((ctx) =>
+			createTestOrg(ctx),
+		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
 		const result = await asUser.query(api.dashboardStats.getAvgJobValue, {
@@ -540,7 +549,7 @@ describe("dashboardStats.getTopClientsByRevenue", () => {
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const result = await asUser.query(
 			api.dashboardStats.getTopClientsByRevenue,
-			{ startDate: JAN_5, endDate: JAN_5, limit: 2 }
+			{ startDate: JAN_5, endDate: JAN_5, limit: 2 },
 		);
 
 		expect(result.grandTotal).toBe(1000);
@@ -587,7 +596,7 @@ describe("dashboardStats.getTopClientsByRevenue", () => {
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const result = await asUser.query(
 			api.dashboardStats.getTopClientsByRevenue,
-			{ startDate: JAN_5, endDate: JAN_5 }
+			{ startDate: JAN_5, endDate: JAN_5 },
 		);
 
 		expect(result.grandTotal).toBe(250);
@@ -631,7 +640,7 @@ describe("dashboardStats.getTopClientsByRevenue", () => {
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const result = await asUser.query(
 			api.dashboardStats.getTopClientsByRevenue,
-			{ startDate: JAN_5, endDate: JAN_6, limit: 2, granularity: "week" }
+			{ startDate: JAN_5, endDate: JAN_6, limit: 2, granularity: "week" },
 		);
 
 		// Jan 5 2026 is a Monday, so both days fall into one week bucket.
@@ -670,15 +679,13 @@ describe("dashboardStats.getTopClientsByRevenue", () => {
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const result = await asUser.query(
 			api.dashboardStats.getTopClientsByRevenue,
-			{ startDate: JAN_5, endDate: JAN_5, limit: 2, granularity: "day" }
+			{ startDate: JAN_5, endDate: JAN_5, limit: 2, granularity: "day" },
 		);
 
 		// otherTotal is 0, so no "other" slot exists and Charlie must not leak
 		// into Bravo's stack.
 		expect(result.otherTotal).toBe(0);
-		expect(result.series).toEqual([
-			{ date: "2026-01-05", totals: [400, 300] },
-		]);
+		expect(result.series).toEqual([{ date: "2026-01-05", totals: [400, 300] }]);
 	});
 });
 
@@ -697,9 +704,8 @@ describe("dashboardStats.getActiveJobCount", () => {
 		});
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
-		const clientId = (
-			await asUser.query(api.clients.list, {})
-		)[0]._id as Id<"clients">;
+		const clientId = (await asUser.query(api.clients.list, {}))[0]
+			._id as Id<"clients">;
 
 		// Created through the public API so the projectCounts aggregate is written.
 		const active = await asUser.mutation(api.projects.create, {
@@ -716,7 +722,7 @@ describe("dashboardStats.getActiveJobCount", () => {
 		});
 
 		expect(
-			await asUser.query(api.dashboardStats.getActiveJobCount, {})
+			await asUser.query(api.dashboardStats.getActiveJobCount, {}),
 		).toEqual({ inProgress: 1, planned: 1 });
 
 		await asUser.mutation(api.projects.update, {
@@ -725,7 +731,7 @@ describe("dashboardStats.getActiveJobCount", () => {
 		});
 
 		expect(
-			await asUser.query(api.dashboardStats.getActiveJobCount, {})
+			await asUser.query(api.dashboardStats.getActiveJobCount, {}),
 		).toEqual({ inProgress: 0, planned: 1 });
 	});
 });

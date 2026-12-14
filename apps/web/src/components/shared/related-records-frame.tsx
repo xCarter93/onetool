@@ -1,10 +1,11 @@
 "use client";
 
-import * as React from "react";
+import type { LucideIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
-
+import * as React from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { StatusBadge } from "@/components/domain/status-badge";
 import {
 	Item,
 	ItemActions,
@@ -13,8 +14,6 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { EmptyState } from "@/components/domain/empty-state";
-import { StatusBadge } from "@/components/domain/status-badge";
 import { cn } from "@/lib/utils";
 
 export interface RelatedRecordItem {
@@ -65,9 +64,7 @@ export function RelatedRecordsFrame({
 	return (
 		<section className={cn("workspace-related-records", className)}>
 			<div className="workspace-section-heading">
-				<h3 className="text-sm font-semibold">
-					Related
-				</h3>
+				<h3 className="text-sm font-semibold">Related</h3>
 			</div>
 
 			<div className={cn("grid grid-cols-1 gap-6", COLS[cols])}>

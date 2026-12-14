@@ -1,16 +1,16 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import type { ReactNode } from "react";
+import { useState } from "react";
 import { usePermissions } from "@/hooks/use-permissions";
-import { RecurringQuoteCopyDialog } from "./recurring-quote-copy-dialog";
-import { RecurringAgreementSetupDialog } from "./recurring-agreement-setup-dialog";
-import { RecurringSeriesChooserDialog } from "./recurring-series-chooser-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { RecurringAgreementSetupDialog } from "./recurring-agreement-setup-dialog";
+import { RecurringQuoteCopyDialog } from "./recurring-quote-copy-dialog";
+import { RecurringSeriesChooserDialog } from "./recurring-series-chooser-dialog";
 
 export type AgreementDeliveryState =
 	| "draft"
@@ -89,7 +89,10 @@ export function RecurringQuoteCopyGate({
 								: "This visit now matches the current approved agreement.",
 						);
 					} catch (error) {
-						toast.error("Update failed", convexErrorMessage(error, "Review the quote and try again."));
+						toast.error(
+							"Update failed",
+							convexErrorMessage(error, "Review the quote and try again."),
+						);
 					}
 				},
 			}

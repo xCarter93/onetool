@@ -16,7 +16,13 @@ import { join } from "path";
 import { pathToFileURL } from "url";
 
 const PREFIX = "OneTool/help";
-const ARTICLES_DIR = join(__dirname, "..", "packages", "help-content", "articles");
+const ARTICLES_DIR = join(
+	__dirname,
+	"..",
+	"packages",
+	"help-content",
+	"articles",
+);
 
 interface MediaSlot {
 	asset: string;
@@ -30,7 +36,9 @@ interface Article {
 async function folderPaths(): Promise<string[]> {
 	const paths = new Set<string>();
 
-	for (const file of readdirSync(ARTICLES_DIR).filter((f) => f.endsWith(".ts"))) {
+	for (const file of readdirSync(ARTICLES_DIR).filter((f) =>
+		f.endsWith(".ts"),
+	)) {
 		const mod = await import(pathToFileURL(join(ARTICLES_DIR, file)).href);
 		for (const exported of Object.values(mod)) {
 			if (!Array.isArray(exported)) continue;
@@ -38,7 +46,7 @@ async function folderPaths(): Promise<string[]> {
 				const assets = [
 					...(article.heroMedia ? [article.heroMedia.asset] : []),
 					...article.sections.flatMap((s) =>
-						s.blocks.filter((b) => b.type === "media").map((b) => b.asset)
+						s.blocks.filter((b) => b.type === "media").map((b) => b.asset),
 					),
 				].filter((a): a is string => Boolean(a));
 				// Folder is everything up to the descriptor; a descriptor with no
@@ -75,7 +83,7 @@ async function main() {
 
 	const cloud = requireEnv("CLOUDINARY_CLOUD_NAME");
 	const auth = Buffer.from(
-		`${requireEnv("CLOUDINARY_API_KEY")}:${requireEnv("CLOUDINARY_API_SECRET")}`
+		`${requireEnv("CLOUDINARY_API_KEY")}:${requireEnv("CLOUDINARY_API_SECRET")}`,
 	).toString("base64");
 
 	let created = 0;
@@ -85,7 +93,7 @@ async function main() {
 	for (const path of paths) {
 		const res = await fetch(
 			`https://api.cloudinary.com/v1_1/${cloud}/folders/${path}`,
-			{ method: "POST", headers: { Authorization: `Basic ${auth}` } }
+			{ method: "POST", headers: { Authorization: `Basic ${auth}` } },
 		);
 
 		if (res.ok) {
@@ -107,7 +115,9 @@ async function main() {
 		failed++;
 	}
 
-	console.log(`\n${created} created, ${existed} already there, ${failed} failed.`);
+	console.log(
+		`\n${created} created, ${existed} already there, ${failed} failed.`,
+	);
 	if (failed) process.exit(1);
 }
 

@@ -78,7 +78,12 @@ describe("record rows", () => {
 	});
 
 	it("falls back to the quote number when a quote has no title", () => {
-		const row = quoteRow({ id: "q1", quoteNumber: "Q-7", status: "draft", total: 10 });
+		const row = quoteRow({
+			id: "q1",
+			quoteNumber: "Q-7",
+			status: "draft",
+			total: 10,
+		});
 		expect(row.primary).toBe("Quote Q-7");
 		expect(row.href).toBe("/quotes/q1");
 	});
@@ -96,8 +101,21 @@ describe("buildScheduleRows", () => {
 			projects: [],
 			tasks: [
 				{ id: "a", title: "Undated", status: "pending", clientName: "A" },
-				{ id: "b", title: "Later", date: "2026-10-02", status: "pending", clientName: "B" },
-				{ id: "c", title: "Sooner", date: "2026-09-28", startTime: "9:00 AM", status: "pending", clientName: "C" },
+				{
+					id: "b",
+					title: "Later",
+					date: "2026-10-02",
+					status: "pending",
+					clientName: "B",
+				},
+				{
+					id: "c",
+					title: "Sooner",
+					date: "2026-09-28",
+					startTime: "9:00 AM",
+					status: "pending",
+					clientName: "C",
+				},
 			],
 		});
 		expect(tasks.map((t) => t.id)).toEqual(["c", "b", "a"]);
@@ -132,9 +150,13 @@ describe("isRenderableOutput", () => {
 	it("rejects malformed or missing output for tools with a renderer", () => {
 		expect(isRenderableOutput("runReport", {})).toBe(false);
 		expect(isRenderableOutput("runReport", undefined)).toBe(false);
-		expect(isRenderableOutput("getBusinessStats", { totalClients: { current: 1 } })).toBe(false);
+		expect(
+			isRenderableOutput("getBusinessStats", { totalClients: { current: 1 } }),
+		).toBe(false);
 		expect(isRenderableOutput("listClients", { items: [] })).toBe(true);
-		expect(isRenderableOutput("getSchedule", { tasks: [], projects: [] })).toBe(true);
+		expect(isRenderableOutput("getSchedule", { tasks: [], projects: [] })).toBe(
+			true,
+		);
 	});
 
 	it("never claims a tool without a renderer", () => {

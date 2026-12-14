@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import type { SignaturePayload } from "../signature-card";
 import { SignatureDrawnPad } from "../signature-drawn-pad";
@@ -151,9 +157,7 @@ describe("SignatureDrawnPad", () => {
 
 		const payload = lastPayload(onChange);
 		expect(payload.isUsable).toBe(true);
-		expect(
-			(payload.rawData as { strokes: unknown[] }).strokes,
-		).toHaveLength(1);
+		expect((payload.rawData as { strokes: unknown[] }).strokes).toHaveLength(1);
 	});
 
 	it("clears the ink when the parent resets to a fresh non-usable value", () => {
@@ -190,7 +194,11 @@ describe("SignatureDrawnPad", () => {
 	it("ignores input and disables its controls when disabled", () => {
 		const onChange = vi.fn();
 		render(
-			<SignatureDrawnPad value={NON_USABLE_DRAWN} onChange={onChange} disabled />,
+			<SignatureDrawnPad
+				value={NON_USABLE_DRAWN}
+				onChange={onChange}
+				disabled
+			/>,
 		);
 
 		drawStroke(8);
@@ -198,11 +206,15 @@ describe("SignatureDrawnPad", () => {
 		expect(onChange).not.toHaveBeenCalled();
 		expect(getArea().hasAttribute("data-disabled")).toBe(true);
 		expect(
-			(screen.getByRole("button", { name: "Clear signature" }) as HTMLButtonElement)
-				.disabled,
+			(
+				screen.getByRole("button", {
+					name: "Clear signature",
+				}) as HTMLButtonElement
+			).disabled,
 		).toBe(true);
 		expect(
-			(screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement).disabled,
+			(screen.getByRole("button", { name: "Undo" }) as HTMLButtonElement)
+				.disabled,
 		).toBe(true);
 	});
 });

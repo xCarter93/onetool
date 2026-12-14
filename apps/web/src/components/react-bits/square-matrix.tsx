@@ -1,134 +1,134 @@
 "use client";
 
 import {
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useRef,
-  useSyncExternalStore,
-  type CSSProperties,
-  type ReactNode,
+	type CSSProperties,
+	forwardRef,
+	type ReactNode,
+	useEffect,
+	useImperativeHandle,
+	useRef,
+	useSyncExternalStore,
 } from "react";
 import * as THREE from "three";
 import { cn } from "@/lib/utils";
 
 export type SquareMatrixPattern =
-  | "ripple"
-  | "diagonal"
-  | "horizontal"
-  | "vertical"
-  | "spiral"
-  | "checker"
-  | "noise"
-  | "scan";
+	| "ripple"
+	| "diagonal"
+	| "horizontal"
+	| "vertical"
+	| "spiral"
+	| "checker"
+	| "noise"
+	| "scan";
 
 export interface SquareMatrixHandle {
-  ripple: (x?: number, y?: number, strength?: number) => void;
-  replay: () => void;
+	ripple: (x?: number, y?: number, strength?: number) => void;
+	replay: () => void;
 }
 
 export interface SquareMatrixProps {
-  colors?: [string, string];
-  backgroundColor?: string;
-  pattern?: SquareMatrixPattern;
-  gridSize?: number;
-  cellSize?: number;
-  gap?: number;
-  roundness?: number;
-  glow?: number;
-  speed?: number;
-  waveScale?: number;
-  amplitude?: number;
-  contrast?: number;
-  angle?: number;
-  originX?: number;
-  originY?: number;
-  wake?: number;
-  rippleStrength?: number;
-  interactive?: boolean;
-  intro?: boolean;
-  paused?: boolean;
-  dpr?: number;
-  opacity?: number;
-  width?: string | number;
-  height?: string | number;
-  children?: ReactNode;
-  className?: string;
-  style?: CSSProperties;
-  waveFrequency?: number;
-  waveAmplitude?: number;
-  cornerRadius?: number;
-  edgeSoftness?: number;
-  cellGap?: number;
-  peakBrightness?: number;
-  baseBrightness?: number;
-  centerDrift?: number;
-  preset?: number;
-  color?: string;
-  cursorInteraction?: boolean;
-  cursorIntensity?: number;
+	colors?: [string, string];
+	backgroundColor?: string;
+	pattern?: SquareMatrixPattern;
+	gridSize?: number;
+	cellSize?: number;
+	gap?: number;
+	roundness?: number;
+	glow?: number;
+	speed?: number;
+	waveScale?: number;
+	amplitude?: number;
+	contrast?: number;
+	angle?: number;
+	originX?: number;
+	originY?: number;
+	wake?: number;
+	rippleStrength?: number;
+	interactive?: boolean;
+	intro?: boolean;
+	paused?: boolean;
+	dpr?: number;
+	opacity?: number;
+	width?: string | number;
+	height?: string | number;
+	children?: ReactNode;
+	className?: string;
+	style?: CSSProperties;
+	waveFrequency?: number;
+	waveAmplitude?: number;
+	cornerRadius?: number;
+	edgeSoftness?: number;
+	cellGap?: number;
+	peakBrightness?: number;
+	baseBrightness?: number;
+	centerDrift?: number;
+	preset?: number;
+	color?: string;
+	cursorInteraction?: boolean;
+	cursorIntensity?: number;
 }
 
 interface Settings {
-  colors: [string, string];
-  backgroundColor: string;
-  pattern: number;
-  gridSize: number;
-  cellSize: number | undefined;
-  size: number;
-  roundness: number;
-  glow: number;
-  speed: number;
-  frequency: number;
-  amplitude: number;
-  contrast: number;
-  base: number;
-  peak: number;
-  angle: number;
-  originX: number;
-  originY: number;
-  drift: number;
-  wake: number;
-  rippleStrength: number;
-  interactive: boolean;
-  intro: boolean;
-  paused: boolean;
-  dpr: number;
-  opacity: number;
-  reduced: boolean;
+	colors: [string, string];
+	backgroundColor: string;
+	pattern: number;
+	gridSize: number;
+	cellSize: number | undefined;
+	size: number;
+	roundness: number;
+	glow: number;
+	speed: number;
+	frequency: number;
+	amplitude: number;
+	contrast: number;
+	base: number;
+	peak: number;
+	angle: number;
+	originX: number;
+	originY: number;
+	drift: number;
+	wake: number;
+	rippleStrength: number;
+	interactive: boolean;
+	intro: boolean;
+	paused: boolean;
+	dpr: number;
+	opacity: number;
+	reduced: boolean;
 }
 
 interface Controller {
-  sync: () => void;
-  ripple: (x?: number, y?: number, strength?: number) => void;
-  replay: () => void;
-  destroy: () => void;
+	sync: () => void;
+	ripple: (x?: number, y?: number, strength?: number) => void;
+	replay: () => void;
+	destroy: () => void;
 }
 
 interface Ripple {
-  x: number;
-  y: number;
-  born: number;
-  strength: number;
+	x: number;
+	y: number;
+	born: number;
+	strength: number;
 }
 
 interface Point {
-  x: number;
-  y: number;
+	x: number;
+	y: number;
 }
 
 type Rgba = [number, number, number, number];
 type Triple = [number, number, number];
 
 const PATTERNS: Record<SquareMatrixPattern, number> = {
-  ripple: 0,
-  diagonal: 1,
-  horizontal: 2,
-  vertical: 3,
-  spiral: 4,
-  checker: 5,
-  noise: 6,
-  scan: 7,
+	ripple: 0,
+	diagonal: 1,
+	horizontal: 2,
+	vertical: 3,
+	spiral: 4,
+	checker: 5,
+	noise: 6,
+	scan: 7,
 };
 const DIRECTIONS = [0, 45, 0, 90, 0, 0, 0, 0];
 const DEFAULT_COLORS: [string, string] = ["#FF00FF", "#9A2BFF"];
@@ -140,66 +140,72 @@ const REST_PHASE = 1.2;
 const WAVE_RATE = 0.8;
 
 const clamp = (value: number, min: number, max: number) =>
-  Math.min(max, Math.max(min, value));
+	Math.min(max, Math.max(min, value));
 const finite = (value: number | undefined, fallback: number) =>
-  value !== undefined && Number.isFinite(value) ? value : fallback;
+	value !== undefined && Number.isFinite(value) ? value : fallback;
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 const smooth = (from: number, to: number, value: number) => {
-  const k = clamp((value - from) / (to - from), 0, 1);
-  return k * k * (3 - 2 * k);
+	const k = clamp((value - from) / (to - from), 0, 1);
+	return k * k * (3 - 2 * k);
 };
 
 const toLinear = (c: number) =>
-  c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+	c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
 
 const toLch = ([r, g, b]: Triple): Triple => {
-  const lr = toLinear(r);
-  const lg = toLinear(g);
-  const lb = toLinear(b);
-  const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
-  const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
-  const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
-  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
-  const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
-  return [L, Math.hypot(A, B), Math.atan2(B, A)];
+	const lr = toLinear(r);
+	const lg = toLinear(g);
+	const lb = toLinear(b);
+	const l = Math.cbrt(
+		0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb,
+	);
+	const m = Math.cbrt(
+		0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb,
+	);
+	const s = Math.cbrt(
+		0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb,
+	);
+	const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+	const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+	const B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+	return [L, Math.hypot(A, B), Math.atan2(B, A)];
 };
 
 const fromLch = (L: number, C: number, h: number): Triple => {
-  const A = C * Math.cos(h);
-  const B = C * Math.sin(h);
-  const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
-  const m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
-  const s = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
-  return [
-    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
-    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
-    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
-  ];
+	const A = C * Math.cos(h);
+	const B = C * Math.sin(h);
+	const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
+	const m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
+	const s = Math.pow(L - 0.0894841775 * A - 1.291485548 * B, 3);
+	return [
+		4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+		-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+		-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+	];
 };
 
 const inGamut = (rgb: Triple) => rgb.every((v) => v >= -0.0005 && v <= 1.0005);
 
 const fitChroma = (L: number, C: number, h: number) => {
-  if (inGamut(fromLch(L, C, h))) return C;
-  let low = 0;
-  let high = C;
-  for (let i = 0; i < 16; i++) {
-    const mid = (low + high) / 2;
-    if (inGamut(fromLch(L, mid, h))) low = mid;
-    else high = mid;
-  }
-  return low;
+	if (inGamut(fromLch(L, C, h))) return C;
+	let low = 0;
+	let high = C;
+	for (let i = 0; i < 16; i++) {
+		const mid = (low + high) / 2;
+		if (inGamut(fromLch(L, mid, h))) low = mid;
+		else high = mid;
+	}
+	return low;
 };
 
 const subscribeToMotion = (notify: () => void) => {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-  query.addEventListener("change", notify);
-  return () => query.removeEventListener("change", notify);
+	const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+	query.addEventListener("change", notify);
+	return () => query.removeEventListener("change", notify);
 };
 
 const readMotion = () =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+	window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const passVertex = `
 in vec3 position;
@@ -438,810 +444,905 @@ void main() {
 `;
 
 function createMatrix(
-  root: HTMLDivElement,
-  stage: HTMLDivElement,
-  settingsRef: { current: Settings },
+	root: HTMLDivElement,
+	stage: HTMLDivElement,
+	settingsRef: { current: Settings },
 ): Controller | null {
-  const doc = root.ownerDocument;
-  const view = doc.defaultView ?? window;
-  const canvas = doc.createElement("canvas");
-  canvas.setAttribute("aria-hidden", "true");
-  canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block";
-  let renderer: THREE.WebGLRenderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas,
-      alpha: true,
-      premultipliedAlpha: false,
-      antialias: false,
-      powerPreference: "high-performance",
-    });
-  } catch {
-    return null;
-  }
-  renderer.setClearColor(0x000000, 0);
-  stage.appendChild(canvas);
+	const doc = root.ownerDocument;
+	const view = doc.defaultView ?? window;
+	const canvas = doc.createElement("canvas");
+	canvas.setAttribute("aria-hidden", "true");
+	canvas.style.cssText =
+		"position:absolute;inset:0;width:100%;height:100%;display:block";
+	let renderer: THREE.WebGLRenderer;
+	try {
+		renderer = new THREE.WebGLRenderer({
+			canvas,
+			alpha: true,
+			premultipliedAlpha: false,
+			antialias: false,
+			powerPreference: "high-performance",
+		});
+	} catch {
+		return null;
+	}
+	renderer.setClearColor(0x000000, 0);
+	stage.appendChild(canvas);
 
-  const settings = () => settingsRef.current;
-  const floatTargets =
-    renderer.extensions.has("EXT_color_buffer_float") ||
-    renderer.extensions.has("EXT_color_buffer_half_float");
+	const settings = () => settingsRef.current;
+	const floatTargets =
+		renderer.extensions.has("EXT_color_buffer_float") ||
+		renderer.extensions.has("EXT_color_buffer_half_float");
 
-  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
-  );
-  const scene = new THREE.Scene();
-  const pass = new THREE.Mesh(geometry);
-  pass.frustumCulled = false;
-  scene.add(pass);
+	const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1);
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute(
+		"position",
+		new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3),
+	);
+	const scene = new THREE.Scene();
+	const pass = new THREE.Mesh(geometry);
+	pass.frustumCulled = false;
+	scene.add(pass);
 
-  let cols = 1;
-  let rows = 1;
-  let halfCols = 0;
-  let halfRows = 0;
-  let depth = new Float32Array(1);
-  let velocity = new Float32Array(1);
-  let hold = new Float32Array(1);
-  let stamp = new Uint32Array(1);
-  const active = new Set<number>();
+	let cols = 1;
+	let rows = 1;
+	let halfCols = 0;
+	let halfRows = 0;
+	let depth = new Float32Array(1);
+	let velocity = new Float32Array(1);
+	let hold = new Float32Array(1);
+	let stamp = new Uint32Array(1);
+	const active = new Set<number>();
 
-  const makePress = () => {
-    const texture = new THREE.DataTexture(depth, cols, rows, THREE.RedFormat, THREE.FloatType);
-    texture.minFilter = THREE.NearestFilter;
-    texture.magFilter = THREE.NearestFilter;
-    texture.generateMipmaps = false;
-    texture.needsUpdate = true;
-    return texture;
-  };
-  let pressTexture = makePress();
-  const cellTarget = new THREE.WebGLRenderTarget(1, 1, {
-    type: floatTargets ? THREE.HalfFloatType : THREE.UnsignedByteType,
-    format: THREE.RGBAFormat,
-    depthBuffer: false,
-    stencilBuffer: false,
-    minFilter: THREE.NearestFilter,
-    magFilter: THREE.NearestFilter,
-    generateMipmaps: false,
-  });
-  const bloomTarget = new THREE.WebGLRenderTarget(1, 1, {
-    type: floatTargets ? THREE.HalfFloatType : THREE.UnsignedByteType,
-    format: THREE.RGBAFormat,
-    depthBuffer: false,
-    stencilBuffer: false,
-    minFilter: THREE.LinearFilter,
-    magFilter: THREE.LinearFilter,
-    generateMipmaps: false,
-  });
+	const makePress = () => {
+		const texture = new THREE.DataTexture(
+			depth,
+			cols,
+			rows,
+			THREE.RedFormat,
+			THREE.FloatType,
+		);
+		texture.minFilter = THREE.NearestFilter;
+		texture.magFilter = THREE.NearestFilter;
+		texture.generateMipmaps = false;
+		texture.needsUpdate = true;
+		return texture;
+	};
+	let pressTexture = makePress();
+	const cellTarget = new THREE.WebGLRenderTarget(1, 1, {
+		type: floatTargets ? THREE.HalfFloatType : THREE.UnsignedByteType,
+		format: THREE.RGBAFormat,
+		depthBuffer: false,
+		stencilBuffer: false,
+		minFilter: THREE.NearestFilter,
+		magFilter: THREE.NearestFilter,
+		generateMipmaps: false,
+	});
+	const bloomTarget = new THREE.WebGLRenderTarget(1, 1, {
+		type: floatTargets ? THREE.HalfFloatType : THREE.UnsignedByteType,
+		format: THREE.RGBAFormat,
+		depthBuffer: false,
+		stencilBuffer: false,
+		minFilter: THREE.LinearFilter,
+		magFilter: THREE.LinearFilter,
+		generateMipmaps: false,
+	});
 
-  const rippleSlots = Array.from({ length: MAX_RIPPLES }, () => new THREE.Vector4());
-  const cellUniforms = {
-    uPress: { value: pressTexture as THREE.Texture },
-    uHalf: { value: new THREE.Vector2() },
-    uTime: { value: 0 },
-    uPattern: { value: 0 },
-    uFreq: { value: 1 },
-    uDir: { value: new THREE.Vector2(1, 0) },
-    uOrigin: { value: new THREE.Vector2() },
-    uSpan: { value: 10 },
-    uRows: { value: 20 },
-    uBase: { value: 0 },
-    uPeak: { value: 2 },
-    uContrast: { value: 0.97 },
-    uSharp: { value: 1.6 },
-    uAmplitude: { value: 0.18 },
-    uSize: { value: 0.37 },
-    uIntro: { value: 100 },
-    uReach: { value: 10 },
-    uRingSpeed: { value: 12 },
-    uRingWidth: { value: 1.25 },
-    uRipples: { value: rippleSlots },
-  };
-  const matrixUniforms = {
-    uCells: { value: cellTarget.texture as THREE.Texture },
-    uBloom: { value: bloomTarget.texture as THREE.Texture },
-    uGrid: { value: new THREE.Vector2(1, 1) },
-    uHalf: { value: new THREE.Vector2() },
-    uRes: { value: new THREE.Vector2(1, 1) },
-    uPitch: { value: 38 },
-    uRound: { value: 0.35 },
-    uGlow: { value: 0.7 },
-    uHaloReach: { value: 0.13 },
-    uBloomGain: { value: 0.22 },
-    uPanel: { value: 0.028 },
-    uDrift: { value: 0 },
-    uInk: { value: 0 },
-    uOpacity: { value: 1 },
-    uLchA: { value: new THREE.Vector3() },
-    uLchB: { value: new THREE.Vector3() },
-    uHueDelta: { value: 0 },
-    uOrigin: { value: new THREE.Vector2() },
-    uReach: { value: 10 },
-  };
-  const bloomUniforms = {
-    uCells: { value: cellTarget.texture as THREE.Texture },
-    uGrid: { value: new THREE.Vector2(1, 1) },
-    uKnee: { value: 1.1 },
-  };
-  const material = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) =>
-    new THREE.RawShaderMaterial({
-      glslVersion: THREE.GLSL3,
-      vertexShader: passVertex,
-      fragmentShader,
-      uniforms,
-      blending: THREE.NoBlending,
-      transparent: false,
-      depthTest: false,
-      depthWrite: false,
-    });
-  const cellMaterial = material(cellFragment, cellUniforms);
-  const bloomMaterial = material(bloomFragment, bloomUniforms);
-  const matrixMaterial = material(matrixFragment, matrixUniforms);
+	const rippleSlots = Array.from(
+		{ length: MAX_RIPPLES },
+		() => new THREE.Vector4(),
+	);
+	const cellUniforms = {
+		uPress: { value: pressTexture as THREE.Texture },
+		uHalf: { value: new THREE.Vector2() },
+		uTime: { value: 0 },
+		uPattern: { value: 0 },
+		uFreq: { value: 1 },
+		uDir: { value: new THREE.Vector2(1, 0) },
+		uOrigin: { value: new THREE.Vector2() },
+		uSpan: { value: 10 },
+		uRows: { value: 20 },
+		uBase: { value: 0 },
+		uPeak: { value: 2 },
+		uContrast: { value: 0.97 },
+		uSharp: { value: 1.6 },
+		uAmplitude: { value: 0.18 },
+		uSize: { value: 0.37 },
+		uIntro: { value: 100 },
+		uReach: { value: 10 },
+		uRingSpeed: { value: 12 },
+		uRingWidth: { value: 1.25 },
+		uRipples: { value: rippleSlots },
+	};
+	const matrixUniforms = {
+		uCells: { value: cellTarget.texture as THREE.Texture },
+		uBloom: { value: bloomTarget.texture as THREE.Texture },
+		uGrid: { value: new THREE.Vector2(1, 1) },
+		uHalf: { value: new THREE.Vector2() },
+		uRes: { value: new THREE.Vector2(1, 1) },
+		uPitch: { value: 38 },
+		uRound: { value: 0.35 },
+		uGlow: { value: 0.7 },
+		uHaloReach: { value: 0.13 },
+		uBloomGain: { value: 0.22 },
+		uPanel: { value: 0.028 },
+		uDrift: { value: 0 },
+		uInk: { value: 0 },
+		uOpacity: { value: 1 },
+		uLchA: { value: new THREE.Vector3() },
+		uLchB: { value: new THREE.Vector3() },
+		uHueDelta: { value: 0 },
+		uOrigin: { value: new THREE.Vector2() },
+		uReach: { value: 10 },
+	};
+	const bloomUniforms = {
+		uCells: { value: cellTarget.texture as THREE.Texture },
+		uGrid: { value: new THREE.Vector2(1, 1) },
+		uKnee: { value: 1.1 },
+	};
+	const material = (
+		fragmentShader: string,
+		uniforms: Record<string, THREE.IUniform>,
+	) =>
+		new THREE.RawShaderMaterial({
+			glslVersion: THREE.GLSL3,
+			vertexShader: passVertex,
+			fragmentShader,
+			uniforms,
+			blending: THREE.NoBlending,
+			transparent: false,
+			depthTest: false,
+			depthWrite: false,
+		});
+	const cellMaterial = material(cellFragment, cellUniforms);
+	const bloomMaterial = material(bloomFragment, bloomUniforms);
+	const matrixMaterial = material(matrixFragment, matrixUniforms);
 
-  const probe = doc.createElement("canvas");
-  probe.width = 1;
-  probe.height = 1;
-  const probeContext = probe.getContext("2d", { willReadFrequently: true });
-  const colorCache = new Map<string, Rgba | null>();
+	const probe = doc.createElement("canvas");
+	probe.width = 1;
+	probe.height = 1;
+	const probeContext = probe.getContext("2d", { willReadFrequently: true });
+	const colorCache = new Map<string, Rgba | null>();
 
-  const readColor = (value: string): Rgba | null => {
-    const text = value.trim().toLowerCase();
-    if (!text || text === "transparent" || text === "none" || text === "auto") return null;
-    if (colorCache.has(text)) return colorCache.get(text) ?? null;
-    if (!probeContext) return null;
-    if (colorCache.size > 96) colorCache.clear();
-    probeContext.fillStyle = "#010203";
-    const sentinel = probeContext.fillStyle;
-    probeContext.fillStyle = text;
-    let result: Rgba | null = null;
-    if (probeContext.fillStyle !== sentinel || text === "#010203") {
-      probeContext.clearRect(0, 0, 1, 1);
-      probeContext.fillRect(0, 0, 1, 1);
-      const data = probeContext.getImageData(0, 0, 1, 1).data;
-      result = data[3] < 13 ? null : [data[0] / 255, data[1] / 255, data[2] / 255, data[3] / 255];
-    }
-    colorCache.set(text, result);
-    return result;
-  };
+	const readColor = (value: string): Rgba | null => {
+		const text = value.trim().toLowerCase();
+		if (!text || text === "transparent" || text === "none" || text === "auto")
+			return null;
+		if (colorCache.has(text)) return colorCache.get(text) ?? null;
+		if (!probeContext) return null;
+		if (colorCache.size > 96) colorCache.clear();
+		probeContext.fillStyle = "#010203";
+		const sentinel = probeContext.fillStyle;
+		probeContext.fillStyle = text;
+		let result: Rgba | null = null;
+		if (probeContext.fillStyle !== sentinel || text === "#010203") {
+			probeContext.clearRect(0, 0, 1, 1);
+			probeContext.fillRect(0, 0, 1, 1);
+			const data = probeContext.getImageData(0, 0, 1, 1).data;
+			result =
+				data[3] < 13
+					? null
+					: [data[0] / 255, data[1] / 255, data[2] / 255, data[3] / 255];
+		}
+		colorCache.set(text, result);
+		return result;
+	};
 
-  const readPage = (): Triple => {
-    let node: HTMLElement | null = root.parentElement;
-    while (node) {
-      const fill = readColor(view.getComputedStyle(node).backgroundColor);
-      if (fill) return [fill[0], fill[1], fill[2]];
-      node = node.parentElement;
-    }
-    const text = readColor(view.getComputedStyle(root).color);
-    if (text) return text[0] + text[1] + text[2] > 1.5 ? [0.04, 0.04, 0.04] : [1, 1, 1];
-    return view.matchMedia("(prefers-color-scheme: dark)").matches ? [0.04, 0.04, 0.04] : [1, 1, 1];
-  };
+	const readPage = (): Triple => {
+		let node: HTMLElement | null = root.parentElement;
+		while (node) {
+			const fill = readColor(view.getComputedStyle(node).backgroundColor);
+			if (fill) return [fill[0], fill[1], fill[2]];
+			node = node.parentElement;
+		}
+		const text = readColor(view.getComputedStyle(root).color);
+		if (text)
+			return text[0] + text[1] + text[2] > 1.5 ? [0.04, 0.04, 0.04] : [1, 1, 1];
+		return view.matchMedia("(prefers-color-scheme: dark)").matches
+			? [0.04, 0.04, 0.04]
+			: [1, 1, 1];
+	};
 
-  let width = 0;
-  let height = 0;
-  let ratio = 1;
-  let sized = false;
-  let pitch = 38;
-  let colorKey = "";
-  let ink = false;
-  let backgroundAt = Number.NEGATIVE_INFINITY;
-  let clock = 0;
-  let elapsed = 0;
-  let frameId = 1;
-  let introActive = false;
-  let introStart = -1;
-  let raf = 0;
-  let last = 0;
-  let visible = false;
-  let destroyed = false;
-  let lost = false;
-  let pointer: Point | null = null;
-  let trailFrom: Point | null = null;
-  let down = false;
-  let tap: { id: number; x: number; y: number; time: number } | null = null;
-  const ripples: Ripple[] = [];
+	let width = 0;
+	let height = 0;
+	let ratio = 1;
+	let sized = false;
+	let pitch = 38;
+	let colorKey = "";
+	let ink = false;
+	let backgroundAt = Number.NEGATIVE_INFINITY;
+	let clock = 0;
+	let elapsed = 0;
+	let frameId = 1;
+	let introActive = false;
+	let introStart = -1;
+	let raf = 0;
+	let last = 0;
+	let visible = false;
+	let destroyed = false;
+	let lost = false;
+	let pointer: Point | null = null;
+	let trailFrom: Point | null = null;
+	let down = false;
+	let tap: { id: number; x: number; y: number; time: number } | null = null;
+	const ripples: Ripple[] = [];
 
-  const shade = (rgb: Triple, light: boolean): Triple => {
-    const [L, C, h] = toLch(rgb);
-    if (!light) return [L, fitChroma(L, C, h), h];
-    const deep = Math.min(L, 0.64) - 0.03;
-    return [deep, fitChroma(deep, C * 1.2, h), h];
-  };
+	const shade = (rgb: Triple, light: boolean): Triple => {
+		const [L, C, h] = toLch(rgb);
+		if (!light) return [L, fitChroma(L, C, h), h];
+		const deep = Math.min(L, 0.64) - 0.03;
+		return [deep, fitChroma(deep, C * 1.2, h), h];
+	};
 
-  const syncColors = () => {
-    const s = settings();
-    const own = readColor(s.backgroundColor);
-    const page: Triple = own ? [own[0], own[1], own[2]] : readPage();
-    const key = [page.join(","), s.colors[0], s.colors[1]].join("|");
-    if (key === colorKey) return;
-    colorKey = key;
-    ink = 0.2126 * page[0] + 0.7152 * page[1] + 0.0722 * page[2] > 0.55;
-    const firstColor = readColor(s.colors[0]);
-    const secondColor = readColor(s.colors[1]);
-    const first = shade(firstColor ? [firstColor[0], firstColor[1], firstColor[2]] : [1, 0, 1], ink);
-    const second = shade(secondColor ? [secondColor[0], secondColor[1], secondColor[2]] : [1, 0, 1], ink);
-    if (first[1] < 0.03) first[2] = second[2];
-    if (second[1] < 0.03) second[2] = first[2];
-    const turn = second[2] - first[2];
-    matrixUniforms.uLchA.value.set(first[0], first[1], first[2]);
-    matrixUniforms.uLchB.value.set(second[0], second[1], second[2]);
-    matrixUniforms.uHueDelta.value = Math.atan2(Math.sin(turn), Math.cos(turn));
-    matrixUniforms.uInk.value = ink ? 1 : 0;
-  };
+	const syncColors = () => {
+		const s = settings();
+		const own = readColor(s.backgroundColor);
+		const page: Triple = own ? [own[0], own[1], own[2]] : readPage();
+		const key = [page.join(","), s.colors[0], s.colors[1]].join("|");
+		if (key === colorKey) return;
+		colorKey = key;
+		ink = 0.2126 * page[0] + 0.7152 * page[1] + 0.0722 * page[2] > 0.55;
+		const firstColor = readColor(s.colors[0]);
+		const secondColor = readColor(s.colors[1]);
+		const first = shade(
+			firstColor ? [firstColor[0], firstColor[1], firstColor[2]] : [1, 0, 1],
+			ink,
+		);
+		const second = shade(
+			secondColor
+				? [secondColor[0], secondColor[1], secondColor[2]]
+				: [1, 0, 1],
+			ink,
+		);
+		if (first[1] < 0.03) first[2] = second[2];
+		if (second[1] < 0.03) second[2] = first[2];
+		const turn = second[2] - first[2];
+		matrixUniforms.uLchA.value.set(first[0], first[1], first[2]);
+		matrixUniforms.uLchB.value.set(second[0], second[1], second[2]);
+		matrixUniforms.uHueDelta.value = Math.atan2(Math.sin(turn), Math.cos(turn));
+		matrixUniforms.uInk.value = ink ? 1 : 0;
+	};
 
-  const layout = () => {
-    const s = settings();
-    const grid = clamp(finite(s.gridSize, 10), 1, 120);
-    pitch = clamp(finite(s.cellSize, height / (2 * grid)), 4, 600);
-    const nextHalfCols = Math.ceil(width / (2 * pitch)) + 3;
-    const nextHalfRows = Math.ceil(height / (2 * pitch)) + 3;
-    if (nextHalfCols === halfCols && nextHalfRows === halfRows) return;
-    halfCols = nextHalfCols;
-    halfRows = nextHalfRows;
-    cols = halfCols * 2;
-    rows = halfRows * 2;
-    depth = new Float32Array(cols * rows);
-    velocity = new Float32Array(cols * rows);
-    hold = new Float32Array(cols * rows);
-    stamp = new Uint32Array(cols * rows);
-    active.clear();
-    pressTexture.dispose();
-    pressTexture = makePress();
-    cellUniforms.uPress.value = pressTexture;
-    cellTarget.setSize(cols, rows);
-    bloomTarget.setSize(cols, rows);
-  };
+	const layout = () => {
+		const s = settings();
+		const grid = clamp(finite(s.gridSize, 10), 1, 120);
+		pitch = clamp(finite(s.cellSize, height / (2 * grid)), 4, 600);
+		const nextHalfCols = Math.ceil(width / (2 * pitch)) + 3;
+		const nextHalfRows = Math.ceil(height / (2 * pitch)) + 3;
+		if (nextHalfCols === halfCols && nextHalfRows === halfRows) return;
+		halfCols = nextHalfCols;
+		halfRows = nextHalfRows;
+		cols = halfCols * 2;
+		rows = halfRows * 2;
+		depth = new Float32Array(cols * rows);
+		velocity = new Float32Array(cols * rows);
+		hold = new Float32Array(cols * rows);
+		stamp = new Uint32Array(cols * rows);
+		active.clear();
+		pressTexture.dispose();
+		pressTexture = makePress();
+		cellUniforms.uPress.value = pressTexture;
+		cellTarget.setSize(cols, rows);
+		bloomTarget.setSize(cols, rows);
+	};
 
-  const readSize = () => {
-    const s = settings();
-    const nextWidth = Math.round(root.clientWidth);
-    const nextHeight = Math.round(root.clientHeight);
-    if (nextWidth < 2 || nextHeight < 2) {
-      sized = false;
-      return false;
-    }
-    const nextRatio = Math.min(view.devicePixelRatio || 1, clamp(finite(s.dpr, 2), 0.5, 3));
-    if (sized && nextWidth === width && nextHeight === height && nextRatio === ratio) return false;
-    sized = true;
-    width = nextWidth;
-    height = nextHeight;
-    ratio = nextRatio;
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(width, height, false);
-    return true;
-  };
+	const readSize = () => {
+		const s = settings();
+		const nextWidth = Math.round(root.clientWidth);
+		const nextHeight = Math.round(root.clientHeight);
+		if (nextWidth < 2 || nextHeight < 2) {
+			sized = false;
+			return false;
+		}
+		const nextRatio = Math.min(
+			view.devicePixelRatio || 1,
+			clamp(finite(s.dpr, 2), 0.5, 3),
+		);
+		if (
+			sized &&
+			nextWidth === width &&
+			nextHeight === height &&
+			nextRatio === ratio
+		)
+			return false;
+		sized = true;
+		width = nextWidth;
+		height = nextHeight;
+		ratio = nextRatio;
+		renderer.setPixelRatio(ratio);
+		renderer.setSize(width, height, false);
+		return true;
+	};
 
-  const origin = (): Point => {
-    const s = settings();
-    return {
-      x: ((clamp(finite(s.originX, 0.5), -0.5, 1.5) - 0.5) * width) / pitch,
-      y: ((0.5 - clamp(finite(s.originY, 0.5), -0.5, 1.5)) * height) / pitch,
-    };
-  };
+	const origin = (): Point => {
+		const s = settings();
+		return {
+			x: ((clamp(finite(s.originX, 0.5), -0.5, 1.5) - 0.5) * width) / pitch,
+			y: ((0.5 - clamp(finite(s.originY, 0.5), -0.5, 1.5)) * height) / pitch,
+		};
+	};
 
-  const render = () => {
-    if (!sized) return;
-    const s = settings();
-    if (performance.now() - backgroundAt > 1000) {
-      backgroundAt = performance.now();
-      syncColors();
-    }
-    layout();
-    const scaleX = canvas.width / width;
-    const pattern = clamp(Math.round(finite(s.pattern, 0)), 0, 7);
-    const direction = radians(DIRECTIONS[pattern] + finite(s.angle, 0));
-    const dirX = Math.cos(direction);
-    const dirY = Math.sin(direction);
-    const center = origin();
-    const spanX = width / (2 * pitch);
-    const spanY = height / (2 * pitch);
-    const reach = Math.max(
-      Math.hypot(spanX - center.x, spanY - center.y),
-      Math.hypot(spanX + center.x, spanY - center.y),
-      Math.hypot(spanX - center.x, spanY + center.y),
-      Math.hypot(spanX + center.x, spanY + center.y),
-    );
-    const rowsInFrame = height / pitch;
-    const glow = clamp(finite(s.glow, 0.7), 0, 2);
+	const render = () => {
+		if (!sized) return;
+		const s = settings();
+		if (performance.now() - backgroundAt > 1000) {
+			backgroundAt = performance.now();
+			syncColors();
+		}
+		layout();
+		const scaleX = canvas.width / width;
+		const pattern = clamp(Math.round(finite(s.pattern, 0)), 0, 7);
+		const direction = radians(DIRECTIONS[pattern] + finite(s.angle, 0));
+		const dirX = Math.cos(direction);
+		const dirY = Math.sin(direction);
+		const center = origin();
+		const spanX = width / (2 * pitch);
+		const spanY = height / (2 * pitch);
+		const reach = Math.max(
+			Math.hypot(spanX - center.x, spanY - center.y),
+			Math.hypot(spanX + center.x, spanY - center.y),
+			Math.hypot(spanX - center.x, spanY + center.y),
+			Math.hypot(spanX + center.x, spanY + center.y),
+		);
+		const rowsInFrame = height / pitch;
+		const glow = clamp(finite(s.glow, 0.7), 0, 2);
 
-    const c = cellUniforms;
-    c.uHalf.value.set(halfCols, halfRows);
-    c.uTime.value = clock;
-    c.uPattern.value = pattern;
-    c.uFreq.value = clamp(finite(s.frequency, 1), 0.05, 10);
-    c.uDir.value.set(dirX, dirY);
-    c.uOrigin.value.set(center.x, center.y);
-    c.uSpan.value = Math.abs(dirX) * spanX + Math.abs(dirY) * spanY;
-    c.uRows.value = rowsInFrame;
-    c.uBase.value = clamp(finite(s.base, 0), 0, 5);
-    c.uPeak.value = clamp(finite(s.peak, 2), 0, 5);
-    c.uContrast.value = clamp(finite(s.contrast, 1), 0, 1);
-    c.uSharp.value = pattern === 7 ? 1 : pattern === 6 ? 1.3 : 1.6;
-    c.uAmplitude.value = clamp(finite(s.amplitude, 0.18), 0, 1);
-    c.uSize.value = clamp(finite(s.size, 0.37), 0.02, 0.5);
-    c.uIntro.value = introActive ? (introStart < 0 ? 0 : elapsed - introStart) : 100;
-    c.uReach.value = Math.max(reach, 0.01);
-    c.uRingSpeed.value = 0.6 * rowsInFrame;
-    c.uRingWidth.value = Math.max(1.25, 0.045 * rowsInFrame);
-    for (let i = 0; i < MAX_RIPPLES; i++) {
-      const ripple = ripples[i];
-      if (ripple) rippleSlots[i].set(ripple.x, ripple.y, elapsed - ripple.born, ripple.strength);
-      else rippleSlots[i].set(0, 0, 0, 0);
-    }
+		const c = cellUniforms;
+		c.uHalf.value.set(halfCols, halfRows);
+		c.uTime.value = clock;
+		c.uPattern.value = pattern;
+		c.uFreq.value = clamp(finite(s.frequency, 1), 0.05, 10);
+		c.uDir.value.set(dirX, dirY);
+		c.uOrigin.value.set(center.x, center.y);
+		c.uSpan.value = Math.abs(dirX) * spanX + Math.abs(dirY) * spanY;
+		c.uRows.value = rowsInFrame;
+		c.uBase.value = clamp(finite(s.base, 0), 0, 5);
+		c.uPeak.value = clamp(finite(s.peak, 2), 0, 5);
+		c.uContrast.value = clamp(finite(s.contrast, 1), 0, 1);
+		c.uSharp.value = pattern === 7 ? 1 : pattern === 6 ? 1.3 : 1.6;
+		c.uAmplitude.value = clamp(finite(s.amplitude, 0.18), 0, 1);
+		c.uSize.value = clamp(finite(s.size, 0.37), 0.02, 0.5);
+		c.uIntro.value = introActive
+			? introStart < 0
+				? 0
+				: elapsed - introStart
+			: 100;
+		c.uReach.value = Math.max(reach, 0.01);
+		c.uRingSpeed.value = 0.6 * rowsInFrame;
+		c.uRingWidth.value = Math.max(1.25, 0.045 * rowsInFrame);
+		for (let i = 0; i < MAX_RIPPLES; i++) {
+			const ripple = ripples[i];
+			if (ripple)
+				rippleSlots[i].set(
+					ripple.x,
+					ripple.y,
+					elapsed - ripple.born,
+					ripple.strength,
+				);
+			else rippleSlots[i].set(0, 0, 0, 0);
+		}
 
-    const m = matrixUniforms;
-    m.uGrid.value.set(cols, rows);
-    m.uHalf.value.set(halfCols, halfRows);
-    m.uRes.value.set(canvas.width, canvas.height);
-    m.uPitch.value = pitch * scaleX;
-    m.uRound.value = clamp(finite(s.roundness, 0.35), 0, 1);
-    m.uGlow.value = glow;
-    m.uHaloReach.value = 0.05 + 0.12 * glow;
-    m.uBloomGain.value = ink ? 0 : glow * 0.1;
-    m.uDrift.value = clamp(finite(s.drift, 0), -0.5, 0.5);
-    m.uOpacity.value = clamp(finite(s.opacity, 1), 0, 1);
-    m.uOrigin.value.set(center.x, center.y);
-    m.uReach.value = Math.max(reach, 0.01);
+		const m = matrixUniforms;
+		m.uGrid.value.set(cols, rows);
+		m.uHalf.value.set(halfCols, halfRows);
+		m.uRes.value.set(canvas.width, canvas.height);
+		m.uPitch.value = pitch * scaleX;
+		m.uRound.value = clamp(finite(s.roundness, 0.35), 0, 1);
+		m.uGlow.value = glow;
+		m.uHaloReach.value = 0.05 + 0.12 * glow;
+		m.uBloomGain.value = ink ? 0 : glow * 0.1;
+		m.uDrift.value = clamp(finite(s.drift, 0), -0.5, 0.5);
+		m.uOpacity.value = clamp(finite(s.opacity, 1), 0, 1);
+		m.uOrigin.value.set(center.x, center.y);
+		m.uReach.value = Math.max(reach, 0.01);
 
-    pass.material = cellMaterial;
-    renderer.setRenderTarget(cellTarget);
-    renderer.render(scene, camera);
-    if (!ink && glow > 0.001) {
-      bloomUniforms.uGrid.value.set(cols, rows);
-      pass.material = bloomMaterial;
-      renderer.setRenderTarget(bloomTarget);
-      renderer.render(scene, camera);
-    }
-    pass.material = matrixMaterial;
-    renderer.setRenderTarget(null);
-    renderer.render(scene, camera);
-  };
+		pass.material = cellMaterial;
+		renderer.setRenderTarget(cellTarget);
+		renderer.render(scene, camera);
+		if (!ink && glow > 0.001) {
+			bloomUniforms.uGrid.value.set(cols, rows);
+			pass.material = bloomMaterial;
+			renderer.setRenderTarget(bloomTarget);
+			renderer.render(scene, camera);
+		}
+		pass.material = matrixMaterial;
+		renderer.setRenderTarget(null);
+		renderer.render(scene, camera);
+	};
 
-  const applyPointer = () => {
-    const s = settings();
-    const at = pointer;
-    if (!at || !s.interactive || s.reduced) {
-      trailFrom = null;
-      return;
-    }
-    const from = trailFrom ?? at;
-    trailFrom = { x: at.x, y: at.y };
-    const strength = Math.min(1, (down ? 1 : 0.75) * clamp(finite(s.wake, 1), 0, 2));
-    const dx = at.x - from.x;
-    const dy = at.y - from.y;
-    const span = dx * dx + dy * dy;
-    if (strength <= 0 || (!down && span < 0.000001)) return;
-    const reachCells = 0.95;
-    const ax = span > 3600 ? at.x : from.x;
-    const ay = span > 3600 ? at.y : from.y;
-    const bx = at.x - ax;
-    const by = at.y - ay;
-    const length = bx * bx + by * by;
-    const minX = Math.max(-halfCols, Math.floor(Math.min(ax, at.x) - reachCells - 0.5));
-    const maxX = Math.min(halfCols - 1, Math.ceil(Math.max(ax, at.x) + reachCells - 0.5));
-    const minY = Math.max(-halfRows, Math.floor(Math.min(ay, at.y) - reachCells - 0.5));
-    const maxY = Math.min(halfRows - 1, Math.ceil(Math.max(ay, at.y) + reachCells - 0.5));
-    for (let j = minY; j <= maxY; j++) {
-      for (let i = minX; i <= maxX; i++) {
-        const cx = i + 0.5;
-        const cy = j + 0.5;
-        const k = length > 0 ? clamp(((cx - ax) * bx + (cy - ay) * by) / length, 0, 1) : 0;
-        const distance = Math.hypot(cx - ax - bx * k, cy - ay - by * k);
-        if (distance >= reachCells) continue;
-        const index = (j + halfRows) * cols + (i + halfCols);
-        const goal = (1 - smooth(0.3, reachCells, distance)) * strength;
-        if (goal > hold[index]) hold[index] = goal;
-        stamp[index] = frameId;
-        active.add(index);
-      }
-    }
-  };
+	const applyPointer = () => {
+		const s = settings();
+		const at = pointer;
+		if (!at || !s.interactive || s.reduced) {
+			trailFrom = null;
+			return;
+		}
+		const from = trailFrom ?? at;
+		trailFrom = { x: at.x, y: at.y };
+		const strength = Math.min(
+			1,
+			(down ? 1 : 0.75) * clamp(finite(s.wake, 1), 0, 2),
+		);
+		const dx = at.x - from.x;
+		const dy = at.y - from.y;
+		const span = dx * dx + dy * dy;
+		if (strength <= 0 || (!down && span < 0.000001)) return;
+		const reachCells = 0.95;
+		const ax = span > 3600 ? at.x : from.x;
+		const ay = span > 3600 ? at.y : from.y;
+		const bx = at.x - ax;
+		const by = at.y - ay;
+		const length = bx * bx + by * by;
+		const minX = Math.max(
+			-halfCols,
+			Math.floor(Math.min(ax, at.x) - reachCells - 0.5),
+		);
+		const maxX = Math.min(
+			halfCols - 1,
+			Math.ceil(Math.max(ax, at.x) + reachCells - 0.5),
+		);
+		const minY = Math.max(
+			-halfRows,
+			Math.floor(Math.min(ay, at.y) - reachCells - 0.5),
+		);
+		const maxY = Math.min(
+			halfRows - 1,
+			Math.ceil(Math.max(ay, at.y) + reachCells - 0.5),
+		);
+		for (let j = minY; j <= maxY; j++) {
+			for (let i = minX; i <= maxX; i++) {
+				const cx = i + 0.5;
+				const cy = j + 0.5;
+				const k =
+					length > 0
+						? clamp(((cx - ax) * bx + (cy - ay) * by) / length, 0, 1)
+						: 0;
+				const distance = Math.hypot(cx - ax - bx * k, cy - ay - by * k);
+				if (distance >= reachCells) continue;
+				const index = (j + halfRows) * cols + (i + halfCols);
+				const goal = (1 - smooth(0.3, reachCells, distance)) * strength;
+				if (goal > hold[index]) hold[index] = goal;
+				stamp[index] = frameId;
+				active.add(index);
+			}
+		}
+	};
 
-  const stepSprings = (dt: number) => {
-    if (!active.size) return false;
-    const s = settings();
-    const release = 4.7 / (0.38 + 0.3 * clamp(finite(s.wake, 1), 0, 2));
-    const decay = Math.exp(-dt / 0.06);
-    let moving = false;
-    for (const index of active) {
-      const goal = hold[index];
-      const omega = goal > depth[index] ? 34 : release;
-      const c1 = depth[index] - goal;
-      const c2 = velocity[index] + omega * c1;
-      const e = Math.exp(-omega * dt);
-      const x = goal + (c1 + c2 * dt) * e;
-      const v = (c2 - omega * (c1 + c2 * dt)) * e;
-      const held = stamp[index] === frameId;
-      hold[index] = held ? goal : goal * decay;
-      if (!held && hold[index] < 0.001 && Math.abs(x) < 0.0005 && Math.abs(v) < 0.005) {
-        depth[index] = 0;
-        velocity[index] = 0;
-        hold[index] = 0;
-        active.delete(index);
-        continue;
-      }
-      depth[index] = x;
-      velocity[index] = v;
-      if (!held || Math.abs(x - goal) > 0.0005 || Math.abs(v) > 0.005) moving = true;
-    }
-    pressTexture.needsUpdate = true;
-    return moving;
-  };
+	const stepSprings = (dt: number) => {
+		if (!active.size) return false;
+		const s = settings();
+		const release = 4.7 / (0.38 + 0.3 * clamp(finite(s.wake, 1), 0, 2));
+		const decay = Math.exp(-dt / 0.06);
+		let moving = false;
+		for (const index of active) {
+			const goal = hold[index];
+			const omega = goal > depth[index] ? 34 : release;
+			const c1 = depth[index] - goal;
+			const c2 = velocity[index] + omega * c1;
+			const e = Math.exp(-omega * dt);
+			const x = goal + (c1 + c2 * dt) * e;
+			const v = (c2 - omega * (c1 + c2 * dt)) * e;
+			const held = stamp[index] === frameId;
+			hold[index] = held ? goal : goal * decay;
+			if (
+				!held &&
+				hold[index] < 0.001 &&
+				Math.abs(x) < 0.0005 &&
+				Math.abs(v) < 0.005
+			) {
+				depth[index] = 0;
+				velocity[index] = 0;
+				hold[index] = 0;
+				active.delete(index);
+				continue;
+			}
+			depth[index] = x;
+			velocity[index] = v;
+			if (!held || Math.abs(x - goal) > 0.0005 || Math.abs(v) > 0.005)
+				moving = true;
+		}
+		pressTexture.needsUpdate = true;
+		return moving;
+	};
 
-  const schedule = () => {
-    if (destroyed || lost || !visible || raf) return;
-    raf = requestAnimationFrame(frame);
-  };
+	const schedule = () => {
+		if (destroyed || lost || !visible || raf) return;
+		raf = requestAnimationFrame(frame);
+	};
 
-  const frame = (now: number) => {
-    raf = 0;
-    if (destroyed || lost) return;
-    const s = settings();
-    const dt =
-      last && now - last < 100 ? Math.min(Math.max((now - last) / 1000, 0), 0.05) : 1 / 60;
-    last = now;
-    const moving = !s.reduced && !s.paused;
-    if (moving) clock += dt * WAVE_RATE * clamp(finite(s.speed, 1), 0, 10);
-    elapsed += dt;
-    frameId += 1;
-    if (introActive) {
-      if (introStart < 0) introStart = elapsed;
-      if (elapsed - introStart > INTRO_SPREAD + INTRO_RISE + 0.2) introActive = false;
-    }
-    applyPointer();
-    const springing = stepSprings(dt);
-    for (let i = ripples.length - 1; i >= 0; i--)
-      if (elapsed - ripples[i].born > RIPPLE_LIFE) ripples.splice(i, 1);
-    render();
-    const animating = moving || springing || ripples.length > 0 || introActive;
-    if (animating && visible && !doc.hidden) raf = requestAnimationFrame(frame);
-    else last = 0;
-  };
+	const frame = (now: number) => {
+		raf = 0;
+		if (destroyed || lost) return;
+		const s = settings();
+		const dt =
+			last && now - last < 100
+				? Math.min(Math.max((now - last) / 1000, 0), 0.05)
+				: 1 / 60;
+		last = now;
+		const moving = !s.reduced && !s.paused;
+		if (moving) clock += dt * WAVE_RATE * clamp(finite(s.speed, 1), 0, 10);
+		elapsed += dt;
+		frameId += 1;
+		if (introActive) {
+			if (introStart < 0) introStart = elapsed;
+			if (elapsed - introStart > INTRO_SPREAD + INTRO_RISE + 0.2)
+				introActive = false;
+		}
+		applyPointer();
+		const springing = stepSprings(dt);
+		for (let i = ripples.length - 1; i >= 0; i--)
+			if (elapsed - ripples[i].born > RIPPLE_LIFE) ripples.splice(i, 1);
+		render();
+		const animating = moving || springing || ripples.length > 0 || introActive;
+		if (animating && visible && !doc.hidden) raf = requestAnimationFrame(frame);
+		else last = 0;
+	};
 
-  const fire = (x: number, y: number, strength: number) => {
-    const i = clamp(Math.floor(x), -halfCols, halfCols - 1);
-    const j = clamp(Math.floor(y), -halfRows, halfRows - 1);
-    if (strength > 0) {
-      ripples.push({ x: i + 0.5, y: j + 0.5, born: elapsed, strength });
-      if (ripples.length > MAX_RIPPLES) ripples.shift();
-    }
-    const index = (j + halfRows) * cols + (i + halfCols);
-    if (index >= 0 && index < hold.length) {
-      hold[index] = Math.max(hold[index], 1);
-      active.add(index);
-    }
-    schedule();
-  };
+	const fire = (x: number, y: number, strength: number) => {
+		const i = clamp(Math.floor(x), -halfCols, halfCols - 1);
+		const j = clamp(Math.floor(y), -halfRows, halfRows - 1);
+		if (strength > 0) {
+			ripples.push({ x: i + 0.5, y: j + 0.5, born: elapsed, strength });
+			if (ripples.length > MAX_RIPPLES) ripples.shift();
+		}
+		const index = (j + halfRows) * cols + (i + halfCols);
+		if (index >= 0 && index < hold.length) {
+			hold[index] = Math.max(hold[index], 1);
+			active.add(index);
+		}
+		schedule();
+	};
 
-  const toCell = (clientX: number, clientY: number): Point | null => {
-    const box = root.getBoundingClientRect();
-    if (box.width <= 0 || box.height <= 0 || width <= 0) return null;
-    const unit = pitch * (box.width / width);
-    return {
-      x: (clientX - box.left - box.width / 2) / unit,
-      y: (box.top + box.height / 2 - clientY) / unit,
-    };
-  };
+	const toCell = (clientX: number, clientY: number): Point | null => {
+		const box = root.getBoundingClientRect();
+		if (box.width <= 0 || box.height <= 0 || width <= 0) return null;
+		const unit = pitch * (box.width / width);
+		return {
+			x: (clientX - box.left - box.width / 2) / unit,
+			y: (box.top + box.height / 2 - clientY) / unit,
+		};
+	};
 
-  const isControl = (target: EventTarget | null) => {
-    const element = target as Element | null;
-    return (
-      !!element &&
-      typeof element.closest === "function" &&
-      !!element.closest(
-        "a,button,input,textarea,select,label,summary,[role=button],[contenteditable=true]",
-      )
-    );
-  };
+	const isControl = (target: EventTarget | null) => {
+		const element = target as Element | null;
+		return (
+			!!element &&
+			typeof element.closest === "function" &&
+			!!element.closest(
+				"a,button,input,textarea,select,label,summary,[role=button],[contenteditable=true]",
+			)
+		);
+	};
 
-  const onPointerDown = (event: PointerEvent) => {
-    const s = settings();
-    if (!s.interactive || s.reduced || !event.isPrimary || isControl(event.target)) return;
-    if (event.pointerType === "mouse" && event.button !== 0) return;
-    const at = toCell(event.clientX, event.clientY);
-    if (!at) return;
-    down = true;
-    pointer = at;
-    tap = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now() };
-    if (event.pointerType === "mouse")
-      fire(at.x, at.y, clamp(finite(s.rippleStrength, 1), 0, 2));
-    schedule();
-  };
+	const onPointerDown = (event: PointerEvent) => {
+		const s = settings();
+		if (
+			!s.interactive ||
+			s.reduced ||
+			!event.isPrimary ||
+			isControl(event.target)
+		)
+			return;
+		if (event.pointerType === "mouse" && event.button !== 0) return;
+		const at = toCell(event.clientX, event.clientY);
+		if (!at) return;
+		down = true;
+		pointer = at;
+		tap = {
+			id: event.pointerId,
+			x: event.clientX,
+			y: event.clientY,
+			time: performance.now(),
+		};
+		if (event.pointerType === "mouse")
+			fire(at.x, at.y, clamp(finite(s.rippleStrength, 1), 0, 2));
+		schedule();
+	};
 
-  const onPointerMove = (event: PointerEvent) => {
-    const s = settings();
-    if (!s.interactive || s.reduced) return;
-    if (event.pointerType === "touch" && !down) return;
-    const at = toCell(event.clientX, event.clientY);
-    if (!at) return;
-    pointer = at;
-    schedule();
-  };
+	const onPointerMove = (event: PointerEvent) => {
+		const s = settings();
+		if (!s.interactive || s.reduced) return;
+		if (event.pointerType === "touch" && !down) return;
+		const at = toCell(event.clientX, event.clientY);
+		if (!at) return;
+		pointer = at;
+		schedule();
+	};
 
-  const onPointerUp = (event: PointerEvent) => {
-    const current = tap;
-    tap = null;
-    down = false;
-    if (event.pointerType !== "mouse") pointer = null;
-    const s = settings();
-    if (
-      current &&
-      current.id === event.pointerId &&
-      event.pointerType !== "mouse" &&
-      s.interactive &&
-      !s.reduced &&
-      Math.hypot(event.clientX - current.x, event.clientY - current.y) <= 10 &&
-      performance.now() - current.time <= 600
-    ) {
-      const at = toCell(event.clientX, event.clientY);
-      if (at) fire(at.x, at.y, clamp(finite(s.rippleStrength, 1), 0, 2));
-    }
-    schedule();
-  };
+	const onPointerUp = (event: PointerEvent) => {
+		const current = tap;
+		tap = null;
+		down = false;
+		if (event.pointerType !== "mouse") pointer = null;
+		const s = settings();
+		if (
+			current &&
+			current.id === event.pointerId &&
+			event.pointerType !== "mouse" &&
+			s.interactive &&
+			!s.reduced &&
+			Math.hypot(event.clientX - current.x, event.clientY - current.y) <= 10 &&
+			performance.now() - current.time <= 600
+		) {
+			const at = toCell(event.clientX, event.clientY);
+			if (at) fire(at.x, at.y, clamp(finite(s.rippleStrength, 1), 0, 2));
+		}
+		schedule();
+	};
 
-  const onPointerLeave = () => {
-    pointer = null;
-    down = false;
-    schedule();
-  };
+	const onPointerLeave = () => {
+		pointer = null;
+		down = false;
+		schedule();
+	};
 
-  const onPointerCancel = () => {
-    tap = null;
-    pointer = null;
-    down = false;
-    schedule();
-  };
+	const onPointerCancel = () => {
+		tap = null;
+		pointer = null;
+		down = false;
+		schedule();
+	};
 
-  const onVisibility = () => {
-    last = 0;
-    schedule();
-  };
+	const onVisibility = () => {
+		last = 0;
+		schedule();
+	};
 
-  const onLost = (event: Event) => {
-    event.preventDefault();
-    lost = true;
-    cancelAnimationFrame(raf);
-    raf = 0;
-  };
+	const onLost = (event: Event) => {
+		event.preventDefault();
+		lost = true;
+		cancelAnimationFrame(raf);
+		raf = 0;
+	};
 
-  const onRestored = () => {
-    lost = false;
-    colorKey = "";
-    pressTexture.needsUpdate = true;
-    schedule();
-  };
+	const onRestored = () => {
+		lost = false;
+		colorKey = "";
+		pressTexture.needsUpdate = true;
+		schedule();
+	};
 
-  const resizeObserver = new ResizeObserver(() => {
-    if (readSize()) {
-      render();
-      schedule();
-    }
-  });
+	const resizeObserver = new ResizeObserver(() => {
+		if (readSize()) {
+			render();
+			schedule();
+		}
+	});
 
-  const intersection = new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.isIntersecting;
-      last = 0;
-      schedule();
-    },
-    { rootMargin: "120px" },
-  );
+	const intersection = new IntersectionObserver(
+		([entry]) => {
+			visible = entry.isIntersecting;
+			last = 0;
+			schedule();
+		},
+		{ rootMargin: "120px" },
+	);
 
-  root.addEventListener("pointerdown", onPointerDown);
-  root.addEventListener("pointermove", onPointerMove);
-  root.addEventListener("pointerup", onPointerUp);
-  root.addEventListener("pointerleave", onPointerLeave);
-  root.addEventListener("pointercancel", onPointerCancel);
-  doc.addEventListener("visibilitychange", onVisibility);
-  canvas.addEventListener("webglcontextlost", onLost);
-  canvas.addEventListener("webglcontextrestored", onRestored);
-  resizeObserver.observe(root);
-  intersection.observe(root);
-  introActive = settings().intro && !settings().reduced;
-  clock = settings().reduced ? REST_PHASE : 0;
-  readSize();
+	root.addEventListener("pointerdown", onPointerDown);
+	root.addEventListener("pointermove", onPointerMove);
+	root.addEventListener("pointerup", onPointerUp);
+	root.addEventListener("pointerleave", onPointerLeave);
+	root.addEventListener("pointercancel", onPointerCancel);
+	doc.addEventListener("visibilitychange", onVisibility);
+	canvas.addEventListener("webglcontextlost", onLost);
+	canvas.addEventListener("webglcontextrestored", onRestored);
+	resizeObserver.observe(root);
+	intersection.observe(root);
+	introActive = settings().intro && !settings().reduced;
+	clock = settings().reduced ? REST_PHASE : 0;
+	readSize();
 
-  return {
-    sync: () => {
-      backgroundAt = Number.NEGATIVE_INFINITY;
-      readSize();
-      last = 0;
-      if (settings().reduced) {
-        introActive = false;
-        clock = REST_PHASE;
-      }
-      if (!raf && visible) {
-        render();
-        schedule();
-      }
-    },
-    ripple: (x, y, strength) => {
-      const s = settings();
-      if (s.reduced || !sized) return;
-      const fx = clamp(finite(x, finite(s.originX, 0.5)), 0, 1);
-      const fy = clamp(finite(y, finite(s.originY, 0.5)), 0, 1);
-      fire(
-        ((fx - 0.5) * width) / pitch,
-        ((0.5 - fy) * height) / pitch,
-        clamp(finite(strength, finite(s.rippleStrength, 1)), 0, 2),
-      );
-    },
-    replay: () => {
-      if (settings().reduced) return;
-      introActive = true;
-      introStart = -1;
-      last = 0;
-      schedule();
-    },
-    destroy: () => {
-      destroyed = true;
-      cancelAnimationFrame(raf);
-      resizeObserver.disconnect();
-      intersection.disconnect();
-      root.removeEventListener("pointerdown", onPointerDown);
-      root.removeEventListener("pointermove", onPointerMove);
-      root.removeEventListener("pointerup", onPointerUp);
-      root.removeEventListener("pointerleave", onPointerLeave);
-      root.removeEventListener("pointercancel", onPointerCancel);
-      doc.removeEventListener("visibilitychange", onVisibility);
-      canvas.removeEventListener("webglcontextlost", onLost);
-      canvas.removeEventListener("webglcontextrestored", onRestored);
-      scene.remove(pass);
-      geometry.dispose();
-      cellMaterial.dispose();
-      bloomMaterial.dispose();
-      matrixMaterial.dispose();
-      pressTexture.dispose();
-      cellTarget.dispose();
-      bloomTarget.dispose();
-      renderer.dispose();
-      canvas.remove();
-    },
-  };
+	return {
+		sync: () => {
+			backgroundAt = Number.NEGATIVE_INFINITY;
+			readSize();
+			last = 0;
+			if (settings().reduced) {
+				introActive = false;
+				clock = REST_PHASE;
+			}
+			if (!raf && visible) {
+				render();
+				schedule();
+			}
+		},
+		ripple: (x, y, strength) => {
+			const s = settings();
+			if (s.reduced || !sized) return;
+			const fx = clamp(finite(x, finite(s.originX, 0.5)), 0, 1);
+			const fy = clamp(finite(y, finite(s.originY, 0.5)), 0, 1);
+			fire(
+				((fx - 0.5) * width) / pitch,
+				((0.5 - fy) * height) / pitch,
+				clamp(finite(strength, finite(s.rippleStrength, 1)), 0, 2),
+			);
+		},
+		replay: () => {
+			if (settings().reduced) return;
+			introActive = true;
+			introStart = -1;
+			last = 0;
+			schedule();
+		},
+		destroy: () => {
+			destroyed = true;
+			cancelAnimationFrame(raf);
+			resizeObserver.disconnect();
+			intersection.disconnect();
+			root.removeEventListener("pointerdown", onPointerDown);
+			root.removeEventListener("pointermove", onPointerMove);
+			root.removeEventListener("pointerup", onPointerUp);
+			root.removeEventListener("pointerleave", onPointerLeave);
+			root.removeEventListener("pointercancel", onPointerCancel);
+			doc.removeEventListener("visibilitychange", onVisibility);
+			canvas.removeEventListener("webglcontextlost", onLost);
+			canvas.removeEventListener("webglcontextrestored", onRestored);
+			scene.remove(pass);
+			geometry.dispose();
+			cellMaterial.dispose();
+			bloomMaterial.dispose();
+			matrixMaterial.dispose();
+			pressTexture.dispose();
+			cellTarget.dispose();
+			bloomTarget.dispose();
+			renderer.dispose();
+			canvas.remove();
+		},
+	};
 }
 
 export const SquareMatrix = forwardRef<SquareMatrixHandle, SquareMatrixProps>(
-  function SquareMatrix(
-    {
-      colors,
-      backgroundColor = "transparent",
-      pattern,
-      gridSize = 10,
-      cellSize,
-      gap = 0.26,
-      roundness,
-      glow,
-      speed = 1,
-      waveScale,
-      amplitude = 0.18,
-      contrast,
-      angle = 0,
-      originX = 0.5,
-      originY = 0.5,
-      wake,
-      rippleStrength = 1,
-      interactive,
-      intro = true,
-      paused = false,
-      dpr = 2,
-      opacity = 1,
-      width = "100%",
-      height = "100%",
-      children,
-      className,
-      style,
-      waveFrequency,
-      waveAmplitude,
-      cornerRadius,
-      edgeSoftness,
-      cellGap,
-      peakBrightness,
-      baseBrightness,
-      centerDrift = 0,
-      preset,
-      color,
-      cursorInteraction,
-      cursorIntensity,
-    },
-    ref,
-  ) {
-    const rootRef = useRef<HTMLDivElement>(null);
-    const stageRef = useRef<HTMLDivElement>(null);
-    const controllerRef = useRef<Controller | null>(null);
-    const reduced = useSyncExternalStore(subscribeToMotion, readMotion, () => false);
+	function SquareMatrix(
+		{
+			colors,
+			backgroundColor = "transparent",
+			pattern,
+			gridSize = 10,
+			cellSize,
+			gap = 0.26,
+			roundness,
+			glow,
+			speed = 1,
+			waveScale,
+			amplitude = 0.18,
+			contrast,
+			angle = 0,
+			originX = 0.5,
+			originY = 0.5,
+			wake,
+			rippleStrength = 1,
+			interactive,
+			intro = true,
+			paused = false,
+			dpr = 2,
+			opacity = 1,
+			width = "100%",
+			height = "100%",
+			children,
+			className,
+			style,
+			waveFrequency,
+			waveAmplitude,
+			cornerRadius,
+			edgeSoftness,
+			cellGap,
+			peakBrightness,
+			baseBrightness,
+			centerDrift = 0,
+			preset,
+			color,
+			cursorInteraction,
+			cursorIntensity,
+		},
+		ref,
+	) {
+		const rootRef = useRef<HTMLDivElement>(null);
+		const stageRef = useRef<HTMLDivElement>(null);
+		const controllerRef = useRef<Controller | null>(null);
+		const reduced = useSyncExternalStore(
+			subscribeToMotion,
+			readMotion,
+			() => false,
+		);
 
-    const named = pattern === undefined ? undefined : PATTERNS[pattern];
-    const settings: Settings = {
-      colors: colors ?? (color ? [color, color] : DEFAULT_COLORS),
-      backgroundColor,
-      pattern: named ?? clamp(Math.floor(finite(preset, 0)), 0, 5),
-      gridSize,
-      cellSize,
-      size:
-        waveAmplitude !== undefined
-          ? clamp(waveAmplitude * 1.9, 0.05, 0.5)
-          : 0.5 * (1 - clamp(finite(gap, 0.26), 0, 0.95)) +
-            clamp(finite(cellGap, 0), 0, 1) * 0.5 * clamp(finite(gap, 0.26), 0, 0.95),
-      roundness: roundness ?? cornerRadius ?? 0.35,
-      glow: glow ?? edgeSoftness ?? 0.7,
-      speed,
-      frequency:
-        waveScale !== undefined ? 1 / Math.max(waveScale, 0.05) : (waveFrequency ?? 1),
-      amplitude,
-      contrast: contrast ?? 1,
-      base: baseBrightness ?? 0,
-      peak: peakBrightness ?? 2,
-      angle,
-      originX,
-      originY,
-      drift: centerDrift,
-      wake: wake ?? cursorIntensity ?? 1,
-      rippleStrength,
-      interactive: interactive ?? cursorInteraction ?? true,
-      intro,
-      paused,
-      dpr,
-      opacity,
-      reduced,
-    };
-    const settingsRef = useRef(settings);
+		const named = pattern === undefined ? undefined : PATTERNS[pattern];
+		const settings: Settings = {
+			colors: colors ?? (color ? [color, color] : DEFAULT_COLORS),
+			backgroundColor,
+			pattern: named ?? clamp(Math.floor(finite(preset, 0)), 0, 5),
+			gridSize,
+			cellSize,
+			size:
+				waveAmplitude !== undefined
+					? clamp(waveAmplitude * 1.9, 0.05, 0.5)
+					: 0.5 * (1 - clamp(finite(gap, 0.26), 0, 0.95)) +
+						clamp(finite(cellGap, 0), 0, 1) *
+							0.5 *
+							clamp(finite(gap, 0.26), 0, 0.95),
+			roundness: roundness ?? cornerRadius ?? 0.35,
+			glow: glow ?? edgeSoftness ?? 0.7,
+			speed,
+			frequency:
+				waveScale !== undefined
+					? 1 / Math.max(waveScale, 0.05)
+					: (waveFrequency ?? 1),
+			amplitude,
+			contrast: contrast ?? 1,
+			base: baseBrightness ?? 0,
+			peak: peakBrightness ?? 2,
+			angle,
+			originX,
+			originY,
+			drift: centerDrift,
+			wake: wake ?? cursorIntensity ?? 1,
+			rippleStrength,
+			interactive: interactive ?? cursorInteraction ?? true,
+			intro,
+			paused,
+			dpr,
+			opacity,
+			reduced,
+		};
+		const settingsRef = useRef(settings);
 
-    useEffect(() => {
-      settingsRef.current = settings;
-      controllerRef.current?.sync();
-    });
+		useEffect(() => {
+			settingsRef.current = settings;
+			controllerRef.current?.sync();
+		});
 
-    useEffect(() => {
-      const root = rootRef.current;
-      const stage = stageRef.current;
-      if (!root || !stage) return;
-      const controller = createMatrix(root, stage, settingsRef);
-      controllerRef.current = controller;
-      return () => {
-        controller?.destroy();
-        controllerRef.current = null;
-      };
-    }, []);
+		useEffect(() => {
+			const root = rootRef.current;
+			const stage = stageRef.current;
+			if (!root || !stage) return;
+			const controller = createMatrix(root, stage, settingsRef);
+			controllerRef.current = controller;
+			return () => {
+				controller?.destroy();
+				controllerRef.current = null;
+			};
+		}, []);
 
-    useImperativeHandle(
-      ref,
-      () => ({
-        ripple: (x?: number, y?: number, strength?: number) =>
-          controllerRef.current?.ripple(x, y, strength),
-        replay: () => controllerRef.current?.replay(),
-      }),
-      [],
-    );
+		useImperativeHandle(
+			ref,
+			() => ({
+				ripple: (x?: number, y?: number, strength?: number) =>
+					controllerRef.current?.ripple(x, y, strength),
+				replay: () => controllerRef.current?.replay(),
+			}),
+			[],
+		);
 
-    const backgroundValue = backgroundColor.trim().toLowerCase();
-    const transparent =
-      backgroundValue === "" ||
-      backgroundValue === "transparent" ||
-      backgroundValue === "auto" ||
-      backgroundValue === "none";
+		const backgroundValue = backgroundColor.trim().toLowerCase();
+		const transparent =
+			backgroundValue === "" ||
+			backgroundValue === "transparent" ||
+			backgroundValue === "auto" ||
+			backgroundValue === "none";
 
-    return (
-      <div
-        ref={rootRef}
-        className={cn("relative isolate overflow-hidden", className)}
-        style={{
-          width,
-          height,
-          backgroundColor: transparent ? undefined : backgroundColor,
-          touchAction: "pan-y",
-          ...style,
-        }}
-      >
-        <div
-          ref={stageRef}
-          aria-hidden="true"
-          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-        />
-        {children ? <div className="relative z-10 h-full w-full">{children}</div> : null}
-      </div>
-    );
-  },
+		return (
+			<div
+				ref={rootRef}
+				className={cn("relative isolate overflow-hidden", className)}
+				style={{
+					width,
+					height,
+					backgroundColor: transparent ? undefined : backgroundColor,
+					touchAction: "pan-y",
+					...style,
+				}}
+			>
+				<div
+					ref={stageRef}
+					aria-hidden="true"
+					style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+				/>
+				{children ? (
+					<div className="relative z-10 h-full w-full">{children}</div>
+				) : null}
+			</div>
+		);
+	},
 );
 
 SquareMatrix.displayName = "SquareMatrix";

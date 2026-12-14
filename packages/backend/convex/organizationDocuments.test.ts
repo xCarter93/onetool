@@ -1,9 +1,9 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Organization documents + folders (drive explorer).
@@ -17,7 +17,7 @@ type T = ReturnType<typeof convexTest>;
 
 async function storeBlob(
 	t: T,
-	opts: { contentType?: string; bytes?: number } = {}
+	opts: { contentType?: string; bytes?: number } = {},
 ): Promise<Id<"_storage">> {
 	const size = opts.bytes ?? 12;
 	const storageId = await t.run(async (ctx) => {
@@ -25,9 +25,12 @@ async function storeBlob(
 	});
 	if (opts.contentType !== undefined) {
 		await t.run(async (ctx) => {
-			await ctx.db.patch(storageId as unknown as Id<"organizationDocuments">, {
-				contentType: opts.contentType,
-			} as never);
+			await ctx.db.patch(
+				storageId as unknown as Id<"organizationDocuments">,
+				{
+					contentType: opts.contentType,
+				} as never,
+			);
 		});
 	}
 	return storageId;
@@ -43,7 +46,7 @@ describe("Organization documents", () => {
 	async function setup() {
 		const org = await t.run(async (ctx) => await createTestOrg(ctx));
 		const asUser = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { org, asUser };
 	}
@@ -55,7 +58,7 @@ describe("Organization documents", () => {
 			folderId?: Id<"organizationDocumentFolders">;
 			contentType?: string;
 			bytes?: number;
-		} = {}
+		} = {},
 	) {
 		const storageId = await storeBlob(t, {
 			contentType: opts.contentType ?? "application/pdf",
@@ -95,12 +98,12 @@ describe("Organization documents", () => {
 				asUser.mutation(api.organizationDocuments.create, {
 					name: "Huge.pdf",
 					storageId,
-				})
+				}),
 			).rejects.toThrow(/too large/i);
 
-			expect(await asUser.query(api.organizationDocuments.list, {})).toHaveLength(
-				0
-			);
+			expect(
+				await asUser.query(api.organizationDocuments.list, {}),
+			).toHaveLength(0);
 		});
 
 		it("rejects a disallowed content type", async () => {
@@ -113,12 +116,12 @@ describe("Organization documents", () => {
 				asUser.mutation(api.organizationDocuments.create, {
 					name: "virus.exe",
 					storageId,
-				})
+				}),
 			).rejects.toThrow(/Unsupported file type/i);
 
-			expect(await asUser.query(api.organizationDocuments.list, {})).toHaveLength(
-				0
-			);
+			expect(
+				await asUser.query(api.organizationDocuments.list, {}),
+			).toHaveLength(0);
 		});
 
 		it("rejects an upload with no content type at all", async () => {
@@ -129,7 +132,7 @@ describe("Organization documents", () => {
 				asUser.mutation(api.organizationDocuments.create, {
 					name: "mystery",
 					storageId,
-				})
+				}),
 			).rejects.toThrow(/Unsupported file type/i);
 		});
 
@@ -153,14 +156,14 @@ describe("Organization documents", () => {
 						clerkUserId: "user_b",
 						clerkOrgId: "org_b",
 						userEmail: "b@example.com",
-					})
+					}),
 			);
 			const asUserB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 			const folderB = await asUserB.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "B folder" }
+				{ name: "B folder" },
 			);
 
 			const storageId = await storeBlob(t, { contentType: "application/pdf" });
@@ -169,7 +172,7 @@ describe("Organization documents", () => {
 					name: "Sneaky.pdf",
 					storageId,
 					folderId: folderB,
-				})
+				}),
 			).rejects.toThrow(/does not belong to your organization/i);
 		});
 	});
@@ -213,7 +216,7 @@ describe("Organization documents", () => {
 
 			const results = await asUser.query(
 				api.organizationDocuments.getDocumentUrls,
-				{ ids: [...Array<typeof keptId>(100).fill(keptId), droppedId] }
+				{ ids: [...Array<typeof keptId>(100).fill(keptId), droppedId] },
 			);
 
 			expect(results).toHaveLength(100);
@@ -231,7 +234,7 @@ describe("Organization documents", () => {
 
 			const result = await asUser.mutation(
 				api.organizationDocuments.bulkRemove,
-				{ ids: [a, b] }
+				{ ids: [a, b] },
 			);
 			expect(result.deleted).toBe(2);
 
@@ -249,17 +252,17 @@ describe("Organization documents", () => {
 						clerkUserId: "user_b2",
 						clerkOrgId: "org_b2",
 						userEmail: "b2@example.com",
-					})
+					}),
 			);
 			const asUserB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 			const theirs = await createDoc(asUserB, "Theirs.pdf");
 
 			await expect(
 				asUser.mutation(api.organizationDocuments.bulkRemove, {
 					ids: [mine, theirs],
-				})
+				}),
 			).rejects.toThrow(/does not belong to your organization/i);
 
 			const docs = await asUser.query(api.organizationDocuments.list, {});
@@ -273,14 +276,16 @@ describe("Organization documents", () => {
 			const docId = await createDoc(asUser, "A.pdf");
 			const folderId = await asUser.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "Contracts" }
+				{ name: "Contracts" },
 			);
 
 			await asUser.mutation(api.organizationDocuments.move, {
 				ids: [docId],
 				folderId,
 			});
-			let doc = await asUser.query(api.organizationDocuments.get, { id: docId });
+			let doc = await asUser.query(api.organizationDocuments.get, {
+				id: docId,
+			});
 			expect(doc?.folderId).toBe(folderId);
 
 			await asUser.mutation(api.organizationDocuments.move, { ids: [docId] });
@@ -298,21 +303,21 @@ describe("Organization documents", () => {
 						clerkUserId: "user_b3",
 						clerkOrgId: "org_b3",
 						userEmail: "b3@example.com",
-					})
+					}),
 			);
 			const asUserB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 			const folderB = await asUserB.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "B" }
+				{ name: "B" },
 			);
 
 			await expect(
 				asUser.mutation(api.organizationDocuments.move, {
 					ids: [docId],
 					folderId: folderB,
-				})
+				}),
 			).rejects.toThrow(/does not belong to your organization/i);
 		});
 	});
@@ -328,7 +333,7 @@ describe("Organization document folders", () => {
 	async function setup() {
 		const org = await t.run(async (ctx) => await createTestOrg(ctx));
 		const asUser = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { org, asUser };
 	}
@@ -337,7 +342,7 @@ describe("Organization document folders", () => {
 		const { asUser } = await setup();
 		const rootId = await asUser.mutation(
 			api.organizationDocumentFolders.create,
-			{ name: "  Root  " }
+			{ name: "  Root  " },
 		);
 		await asUser.mutation(api.organizationDocumentFolders.create, {
 			name: "Child",
@@ -359,7 +364,7 @@ describe("Organization document folders", () => {
 	it("rejects blank names", async () => {
 		const { asUser } = await setup();
 		await expect(
-			asUser.mutation(api.organizationDocumentFolders.create, { name: "   " })
+			asUser.mutation(api.organizationDocumentFolders.create, { name: "   " }),
 		).rejects.toThrow(/name is required/i);
 	});
 
@@ -371,21 +376,21 @@ describe("Organization document folders", () => {
 					clerkUserId: "user_bf",
 					clerkOrgId: "org_bf",
 					userEmail: "bf@example.com",
-				})
+				}),
 		);
 		const asUserB = t.withIdentity(
-			createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+			createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 		);
 		const folderB = await asUserB.mutation(
 			api.organizationDocumentFolders.create,
-			{ name: "B" }
+			{ name: "B" },
 		);
 
 		await expect(
 			asUser.mutation(api.organizationDocumentFolders.create, {
 				name: "Mine",
 				parentId: folderB,
-			})
+			}),
 		).rejects.toThrow(/does not belong to your organization/i);
 	});
 
@@ -403,7 +408,10 @@ describe("Organization document folders", () => {
 				id: b,
 				parentId: a,
 			});
-			let folders = await asUser.query(api.organizationDocumentFolders.list, {});
+			let folders = await asUser.query(
+				api.organizationDocumentFolders.list,
+				{},
+			);
 			expect(folders.find((f) => f._id === b)?.parentId).toBe(a);
 
 			await asUser.mutation(api.organizationDocumentFolders.move, { id: b });
@@ -420,7 +428,7 @@ describe("Organization document folders", () => {
 				asUser.mutation(api.organizationDocumentFolders.move, {
 					id: a,
 					parentId: a,
-				})
+				}),
 			).rejects.toThrow(/into itself/i);
 		});
 
@@ -442,7 +450,7 @@ describe("Organization document folders", () => {
 				asUser.mutation(api.organizationDocumentFolders.move, {
 					id: a,
 					parentId: c,
-				})
+				}),
 			).rejects.toThrow(/own subtree/i);
 		});
 
@@ -457,21 +465,21 @@ describe("Organization document folders", () => {
 						clerkUserId: "user_bm",
 						clerkOrgId: "org_bm",
 						userEmail: "bm@example.com",
-					})
+					}),
 			);
 			const asUserB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 			const folderB = await asUserB.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "B" }
+				{ name: "B" },
 			);
 
 			await expect(
 				asUser.mutation(api.organizationDocumentFolders.move, {
 					id: a,
 					parentId: folderB,
-				})
+				}),
 			).rejects.toThrow(/does not belong to your organization/i);
 		});
 	});
@@ -488,12 +496,12 @@ describe("Organization document folders", () => {
 			});
 			const other = await asUser.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "Untouched" }
+				{ name: "Untouched" },
 			);
 
 			const mkDoc = async (
 				name: string,
-				folderId?: Id<"organizationDocumentFolders">
+				folderId?: Id<"organizationDocumentFolders">,
 			) => {
 				const storageId = await storeBlob(t, {
 					contentType: "application/pdf",
@@ -512,19 +520,19 @@ describe("Organization document folders", () => {
 
 			const impact = await asUser.query(
 				api.organizationDocumentFolders.getDeleteImpact,
-				{ id: a }
+				{ id: a },
 			);
 			expect(impact).toEqual({ folderCount: 2, documentCount: 2 });
 
 			const result = await asUser.mutation(
 				api.organizationDocumentFolders.remove,
-				{ id: a }
+				{ id: a },
 			);
 			expect(result).toEqual({ folderCount: 2, documentCount: 2 });
 
 			const folders = await asUser.query(
 				api.organizationDocumentFolders.list,
-				{}
+				{},
 			);
 			expect(folders.map((f) => f._id)).toEqual([other]);
 
@@ -536,11 +544,11 @@ describe("Organization document folders", () => {
 			const { org, asUser } = await setup();
 			const parent = await asUser.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "Big" }
+				{ name: "Big" },
 			);
 			const child = await asUser.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "Child", parentId: parent }
+				{ name: "Child", parentId: parent },
 			);
 
 			// 150 documents, past the 100-per-transaction delete batch.
@@ -564,7 +572,7 @@ describe("Organization document folders", () => {
 			try {
 				const result = await asUser.mutation(
 					api.organizationDocumentFolders.remove,
-					{ id: parent }
+					{ id: parent },
 				);
 				expect(result).toEqual({ folderCount: 2, documentCount: 100 });
 
@@ -572,7 +580,7 @@ describe("Organization document folders", () => {
 				// early would strand the remaining files at the drive root.
 				const midway = await asUser.query(
 					api.organizationDocumentFolders.list,
-					{}
+					{},
 				);
 				expect(midway).toHaveLength(2);
 
@@ -582,9 +590,11 @@ describe("Organization document folders", () => {
 			}
 
 			expect(
-				await asUser.query(api.organizationDocumentFolders.list, {})
+				await asUser.query(api.organizationDocumentFolders.list, {}),
 			).toEqual([]);
-			expect(await asUser.query(api.organizationDocuments.list, {})).toEqual([]);
+			expect(await asUser.query(api.organizationDocuments.list, {})).toEqual(
+				[],
+			);
 		});
 
 		it("rejects deleting a folder from another organization", async () => {
@@ -595,20 +605,20 @@ describe("Organization document folders", () => {
 						clerkUserId: "user_bd",
 						clerkOrgId: "org_bd",
 						userEmail: "bd@example.com",
-					})
+					}),
 			);
 			const asUserB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 			const folderB = await asUserB.mutation(
 				api.organizationDocumentFolders.create,
-				{ name: "B" }
+				{ name: "B" },
 			);
 
 			await expect(
 				asUser.mutation(api.organizationDocumentFolders.remove, {
 					id: folderB,
-				})
+				}),
 			).rejects.toThrow(/does not belong to your organization/i);
 		});
 	});

@@ -1,7 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { CalendarCheck } from "lucide-react";
+import { useSyncExternalStore } from "react";
 
 interface ScheduleDay {
 	day: string;
@@ -75,7 +75,7 @@ export function OpenToday({
 	const weekdayIndex = useSyncExternalStore(
 		noopSubscribe,
 		() => weekdayIndexIn(timezone),
-		getServerWeekdayIndex
+		getServerWeekdayIndex,
 	);
 
 	if (byAppointmentOnly) {
@@ -91,7 +91,7 @@ export function OpenToday({
 
 	const todayName = DAY_NAMES[weekdayIndex];
 	const today = schedule.find(
-		(entry) => entry.day.trim().toLowerCase() === todayName
+		(entry) => entry.day.trim().toLowerCase() === todayName,
 	);
 	if (!today) return null;
 

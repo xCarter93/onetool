@@ -73,8 +73,23 @@ const opt = (value: string, label: string) => ({ value, label });
 
 export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 	client: [
-		{ key: "companyName", label: "Company Name", type: "text", writable: true, filterable: true, creatable: true, requiredOnCreate: true },
-		{ key: "companyDescription", label: "Company Description", type: "text", writable: true, filterable: true, creatable: true },
+		{
+			key: "companyName",
+			label: "Company Name",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+			requiredOnCreate: true,
+		},
+		{
+			key: "companyDescription",
+			label: "Company Description",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
 		{
 			key: "status",
 			label: "Status",
@@ -108,17 +123,35 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			filterable: true,
 			creatable: true,
 		},
-		{ key: "isActive", label: "Is Active", type: "boolean", writable: true, filterable: true, creatable: true },
 		{
-			key: "communicationPreference",
-			label: "Communication Preference",
-			type: "select",
-			options: [opt("email", "Email"), opt("phone", "Phone"), opt("both", "Both")],
+			key: "isActive",
+			label: "Is Active",
+			type: "boolean",
 			writable: true,
 			filterable: true,
 			creatable: true,
 		},
-		{ key: "notes", label: "Notes", type: "text", writable: true, filterable: true, creatable: true },
+		{
+			key: "communicationPreference",
+			label: "Communication Preference",
+			type: "select",
+			options: [
+				opt("email", "Email"),
+				opt("phone", "Phone"),
+				opt("both", "Both"),
+			],
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
+		{
+			key: "notes",
+			label: "Notes",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
 		{
 			key: "archivedAt",
 			label: "Archived At",
@@ -130,8 +163,23 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 	],
 
 	project: [
-		{ key: "title", label: "Title", type: "text", writable: true, filterable: true, creatable: true, requiredOnCreate: true },
-		{ key: "description", label: "Description", type: "text", writable: true, filterable: true, creatable: true },
+		{
+			key: "title",
+			label: "Title",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+			requiredOnCreate: true,
+		},
+		{
+			key: "description",
+			label: "Description",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
 		{
 			key: "projectNumber",
 			label: "Project Number",
@@ -163,14 +211,29 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			filterable: true,
 			creatable: true,
 		},
-		{ key: "startDate", label: "Start Date", type: "date", writable: true, filterable: true, creatable: true },
-		{ key: "endDate", label: "End Date", type: "date", writable: true, filterable: true, creatable: true },
+		{
+			key: "startDate",
+			label: "Start Date",
+			type: "date",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
+		{
+			key: "endDate",
+			label: "End Date",
+			type: "date",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
 		{
 			key: "completedAt",
 			label: "Completed At",
 			type: "datetime",
 			writable: false,
-			writeExclusionReason: "Set automatically when status changes to completed",
+			writeExclusionReason:
+				"Set automatically when status changes to completed",
 			filterable: true,
 		},
 		{
@@ -197,7 +260,13 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 	],
 
 	quote: [
-		{ key: "title", label: "Title", type: "text", writable: true, filterable: true },
+		{
+			key: "title",
+			label: "Title",
+			type: "text",
+			writable: true,
+			filterable: true,
+		},
 		{
 			key: "quoteNumber",
 			label: "Quote Number",
@@ -233,7 +302,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Discount Amount",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Totals are recomputed from line items; edit via the quote editor",
+			writeExclusionReason:
+				"Totals are recomputed from line items; edit via the quote editor",
 			filterable: true,
 		},
 		{
@@ -241,7 +311,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Tax Rate",
 			type: "number",
 			writable: false,
-			writeExclusionReason: "Totals are recomputed from line items; edit via the quote editor",
+			writeExclusionReason:
+				"Totals are recomputed from line items; edit via the quote editor",
 			filterable: true,
 		},
 		{
@@ -260,9 +331,27 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			writeExclusionReason: "Computed from line items",
 			filterable: true,
 		},
-		{ key: "validUntil", label: "Valid Until", type: "date", writable: true, filterable: true },
-		{ key: "clientMessage", label: "Client Message", type: "text", writable: true, filterable: true },
-		{ key: "terms", label: "Terms", type: "text", writable: true, filterable: true },
+		{
+			key: "validUntil",
+			label: "Valid Until",
+			type: "date",
+			writable: true,
+			filterable: true,
+		},
+		{
+			key: "clientMessage",
+			label: "Client Message",
+			type: "text",
+			writable: true,
+			filterable: true,
+		},
+		{
+			key: "terms",
+			label: "Terms",
+			type: "text",
+			writable: true,
+			filterable: true,
+		},
 		{
 			key: "sentAt",
 			label: "Sent At",
@@ -359,11 +448,24 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Total",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Computed from line items; payments must sum to it exactly",
+			writeExclusionReason:
+				"Computed from line items; payments must sum to it exactly",
 			filterable: true,
 		},
-		{ key: "issuedDate", label: "Issued Date", type: "date", writable: true, filterable: true },
-		{ key: "dueDate", label: "Due Date", type: "date", writable: true, filterable: true },
+		{
+			key: "issuedDate",
+			label: "Issued Date",
+			type: "date",
+			writable: true,
+			filterable: true,
+		},
+		{
+			key: "dueDate",
+			label: "Due Date",
+			type: "date",
+			writable: true,
+			filterable: true,
+		},
 		{
 			key: "paidAt",
 			label: "Paid At",
@@ -430,7 +532,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Description",
 			type: "text",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -438,7 +541,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Quantity",
 			type: "number",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -446,7 +550,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Unit",
 			type: "text",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -454,7 +559,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Rate",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -462,7 +568,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Amount",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -470,7 +577,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Cost",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -479,7 +587,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			type: "id",
 			refType: "quote",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 	],
@@ -490,7 +599,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Description",
 			type: "text",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -498,7 +608,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Quantity",
 			type: "number",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -506,7 +617,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Unit Price",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -514,7 +626,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Total",
 			type: "currency",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 		{
@@ -523,14 +636,30 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			type: "id",
 			refType: "invoice",
 			writable: false,
-			writeExclusionReason: "Line items can be read and aggregated; editing them from automations isn't supported yet",
+			writeExclusionReason:
+				"Line items can be read and aggregated; editing them from automations isn't supported yet",
 			filterable: true,
 		},
 	],
 
 	task: [
-		{ key: "title", label: "Title", type: "text", writable: true, filterable: true, creatable: true, requiredOnCreate: true },
-		{ key: "description", label: "Description", type: "text", writable: true, filterable: true, creatable: true },
+		{
+			key: "title",
+			label: "Title",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+			requiredOnCreate: true,
+		},
+		{
+			key: "description",
+			label: "Description",
+			type: "text",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
 		{
 			key: "type",
 			label: "Type",
@@ -554,15 +683,35 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			filterable: true,
 			creatable: true,
 		},
-		{ key: "date", label: "Date", type: "date", writable: true, filterable: true, creatable: true },
-		{ key: "startTime", label: "Start Time", type: "text", writable: true, filterable: true },
-		{ key: "endTime", label: "End Time", type: "text", writable: true, filterable: true },
+		{
+			key: "date",
+			label: "Date",
+			type: "date",
+			writable: true,
+			filterable: true,
+			creatable: true,
+		},
+		{
+			key: "startTime",
+			label: "Start Time",
+			type: "text",
+			writable: true,
+			filterable: true,
+		},
+		{
+			key: "endTime",
+			label: "End Time",
+			type: "text",
+			writable: true,
+			filterable: true,
+		},
 		{
 			key: "completedAt",
 			label: "Completed At",
 			type: "datetime",
 			writable: false,
-			writeExclusionReason: "Set automatically when status changes to completed",
+			writeExclusionReason:
+				"Set automatically when status changes to completed",
 			filterable: true,
 		},
 		{
@@ -577,7 +726,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 				opt("yearly", "Yearly"),
 			],
 			writable: false,
-			writeExclusionReason: "Recurrence is managed by the recurring-task scheduler",
+			writeExclusionReason:
+				"Recurrence is managed by the recurring-task scheduler",
 			filterable: true,
 		},
 		{
@@ -585,7 +735,8 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 			label: "Assignee",
 			type: "id",
 			writable: false,
-			writeExclusionReason: "References a user record; assign via dedicated actions",
+			writeExclusionReason:
+				"References a user record; assign via dedicated actions",
 			filterable: true,
 			creatable: true,
 			refType: "user",
@@ -614,7 +765,14 @@ export const FIELD_REGISTRY: Record<AutomationObjectType, FieldDefinition[]> = {
 };
 
 export const OPERATORS_BY_TYPE: Record<FieldType, ConditionOperator[]> = {
-	text: ["equals", "not_equals", "contains", "not_contains", "is_empty", "is_not_empty"],
+	text: [
+		"equals",
+		"not_equals",
+		"contains",
+		"not_contains",
+		"is_empty",
+		"is_not_empty",
+	],
 	number: [
 		"equals",
 		"not_equals",
@@ -644,13 +802,13 @@ export const OPERATORS_BY_TYPE: Record<FieldType, ConditionOperator[]> = {
 
 export function getFieldDefinition(
 	objectType: AutomationObjectType,
-	key: string
+	key: string,
 ): FieldDefinition | undefined {
 	return FIELD_REGISTRY[objectType]?.find((f) => f.key === key);
 }
 
 export function getWritableFields(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): FieldDefinition[] {
 	return FIELD_REGISTRY[objectType].filter((f) => f.writable);
 }
@@ -666,34 +824,34 @@ export const CREATABLE_OBJECT_TYPES: AutomationObjectType[] = (
 ).filter((t) => FIELD_REGISTRY[t].some((f) => f.creatable));
 
 export function isCreatableObjectType(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): boolean {
 	return CREATABLE_OBJECT_TYPES.includes(objectType);
 }
 
 export function getCreatableFields(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): FieldDefinition[] {
 	return FIELD_REGISTRY[objectType].filter((f) => f.creatable);
 }
 
 export function getRequiredCreateFields(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): FieldDefinition[] {
 	return FIELD_REGISTRY[objectType].filter(
-		(f) => f.creatable && f.requiredOnCreate
+		(f) => f.creatable && f.requiredOnCreate,
 	);
 }
 
 export function getFilterableFields(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): FieldDefinition[] {
 	return FIELD_REGISTRY[objectType].filter((f) => f.filterable);
 }
 
 export function operatorsForField(
 	objectType: AutomationObjectType,
-	key: string
+	key: string,
 ): ConditionOperator[] {
 	const field = getFieldDefinitionForKey(objectType, key);
 	if (!field) return [];
@@ -709,9 +867,13 @@ export function operatorsForField(
  */
 export function parseRelationKey(
 	objectType: AutomationObjectType,
-	key: string
+	key: string,
 ):
-	| { relation: TriggerableObjectType; fieldKey: string; field: FieldDefinition }
+	| {
+			relation: TriggerableObjectType;
+			fieldKey: string;
+			field: FieldDefinition;
+	  }
 	| undefined {
 	if (getFieldDefinition(objectType, key)) return undefined;
 	const dot = key.indexOf(".");
@@ -727,15 +889,16 @@ export function parseRelationKey(
 /** Field definition for a flat OR one-hop relation-qualified key. */
 export function getFieldDefinitionForKey(
 	objectType: AutomationObjectType,
-	key: string
+	key: string,
 ): FieldDefinition | undefined {
 	return (
-		getFieldDefinition(objectType, key) ?? parseRelationKey(objectType, key)?.field
+		getFieldDefinition(objectType, key) ??
+		parseRelationKey(objectType, key)?.field
 	);
 }
 
 export function getStatusOptions(
-	objectType: AutomationObjectType
+	objectType: AutomationObjectType,
 ): { value: string; label: string }[] {
 	return getFieldDefinition(objectType, "status")?.options ?? [];
 }

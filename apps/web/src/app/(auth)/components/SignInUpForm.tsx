@@ -2,9 +2,9 @@
 
 import { ClerkLoaded, ClerkLoading, SignIn, SignUp } from "@clerk/nextjs";
 import { dark } from "@clerk/ui/themes";
-import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
+import { useTheme } from "next-themes";
 import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import { formatCurrency } from "@/lib/money";
 import "./auth-shell.css";

@@ -1,8 +1,8 @@
 // Plan 13-03: PORTAL-01 + PORTAL-04 OTP request/verify flow.
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
-import { setupConvexTest } from "../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { setupConvexTest } from "../test.setup";
 
 // convex-test serializes ConvexError.data into a JSON string and rehydrates
 // it under a different module realm, so `instanceof ConvexError` fails. Use
@@ -42,7 +42,7 @@ async function seedClientPortal(
 		portalId: string;
 		orgName: string;
 		email: string;
-	}> = {}
+	}> = {},
 ): Promise<ClientSeed> {
 	const portalId = overrides.portalId ?? "portal-uuid-1";
 	return await t.run(async (ctx) => {
@@ -93,7 +93,7 @@ async function seedOtpRow(
 		salt?: string;
 		attempts?: number;
 		expiresAt?: number;
-	}
+	},
 ): Promise<Id<"portalOtpCodes">> {
 	const salt = options.salt ?? "test-salt";
 	const codeHash = await hashOtp(options.code, salt);
@@ -129,7 +129,7 @@ describe("portal otp", () => {
 		});
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("portalOtpCodes").collect()
+			ctx.db.query("portalOtpCodes").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].clientContactId).toBe(seed.clientContactId);
@@ -150,7 +150,7 @@ describe("portal otp", () => {
 		});
 		expect(result).toEqual({ ok: true });
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("portalOtpCodes").collect()
+			ctx.db.query("portalOtpCodes").collect(),
 		);
 		expect(rows).toHaveLength(0);
 	});
@@ -194,7 +194,7 @@ describe("portal otp", () => {
 		expect(real).toEqual({ ok: true });
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("portalOtpCodes").collect()
+			ctx.db.query("portalOtpCodes").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].clientPortalId).toBe(seed.clientPortalId);
@@ -249,13 +249,13 @@ describe("portal otp", () => {
 			ctx.db
 				.query("portalSessions")
 				.withIndex("by_jti", (q) => q.eq("tokenJti", "test-jti-xyz"))
-				.collect()
+				.collect(),
 		);
 		expect(sessions).toHaveLength(1);
 
 		// Single-use: OTP row deleted
 		const otpRows = await t.run(async (ctx) =>
-			ctx.db.query("portalOtpCodes").collect()
+			ctx.db.query("portalOtpCodes").collect(),
 		);
 		expect(otpRows).toHaveLength(0);
 
@@ -266,7 +266,7 @@ describe("portal otp", () => {
 				email: "user@example.com",
 				code,
 				tokenJti: "another-jti",
-			})
+			}),
 		).rejects.toThrow();
 	});
 
@@ -378,7 +378,7 @@ describe("portal otp", () => {
 		});
 
 		const rows = await t.run(async (ctx) =>
-			ctx.db.query("portalOtpCodes").collect()
+			ctx.db.query("portalOtpCodes").collect(),
 		);
 		expect(rows).toHaveLength(2);
 		const portalIds = rows.map((r) => r.clientPortalId).sort();
@@ -424,9 +424,7 @@ describe("portal otp attempts", () => {
 		// throwing mutation — but the throw rolls that delete back. The
 		// guarantee is that subsequent verify calls still see attempts >=
 		// MAX and throw OTP_EXHAUSTED again (terminal state) until expiry.
-		const rows = await t.run((ctx) =>
-			ctx.db.query("portalOtpCodes").collect()
-		);
+		const rows = await t.run((ctx) => ctx.db.query("portalOtpCodes").collect());
 		expect(rows[0]?.attempts).toBe(5);
 	});
 

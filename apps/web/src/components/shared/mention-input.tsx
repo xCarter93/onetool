@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { useQuery, useMutation, useAction } from "convex/react";
 import { useOrganization } from "@clerk/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { FileIcon, Loader2, Paperclip, Send, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
 import {
 	Popover,
 	PopoverContent,
@@ -13,8 +15,6 @@ import {
 } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { Send, Paperclip, X, FileIcon, Loader2 } from "lucide-react";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 
 interface MentionInputProps {
 	entityType: "client" | "project" | "quote";
@@ -45,7 +45,7 @@ export function MentionInput({
 	>([]);
 	const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
 	const [previewUrls, setPreviewUrls] = useState<Map<string, string>>(
-		new Map()
+		new Map(),
 	);
 	const contentEditableRef = useRef<HTMLDivElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -63,7 +63,7 @@ export function MentionInput({
 	const createMention = useMutation(api.notifications.createMention);
 	const syncUserFromClerk = useAction(api.users.syncUserFromClerk);
 	const generateUploadUrl = useMutation(
-		api.messageAttachments.generateUploadUrl
+		api.messageAttachments.generateUploadUrl,
 	);
 
 	// Build a map of organization users with both Clerk and Convex data
@@ -77,7 +77,7 @@ export function MentionInput({
 				const convexUser = convexUsers?.find(
 					(u) =>
 						u.email === clerkUser.identifier ||
-						u.externalId === clerkUser.userId
+						u.externalId === clerkUser.userId,
 				);
 
 				return {
@@ -110,7 +110,7 @@ export function MentionInput({
 
 	// Filter users based on search query
 	const filteredUsers = organizationUsers.filter((user) =>
-		user.name.toLowerCase().includes(searchQuery.toLowerCase())
+		user.name.toLowerCase().includes(searchQuery.toLowerCase()),
 	);
 
 	// Get text content from contenteditable div
@@ -169,7 +169,7 @@ export function MentionInput({
 	const handleUserSelect = (
 		userId: string,
 		userName: string,
-		convexUserId?: Id<"users">
+		convexUserId?: Id<"users">,
 	) => {
 		const text = getTextContent();
 		const cursorPos = getCursorPosition();
@@ -204,7 +204,7 @@ export function MentionInput({
 			if (textNode && textNode.nodeType === Node.TEXT_NODE) {
 				range.setStart(
 					textNode,
-					Math.min(newCursorPos, textNode.textContent?.length || 0)
+					Math.min(newCursorPos, textNode.textContent?.length || 0),
 				);
 				range.collapse(true);
 				selection?.removeAllRanges();
@@ -218,7 +218,7 @@ export function MentionInput({
 
 	// Handle file selection
 	const handleFileSelect = async (
-		event: React.ChangeEvent<HTMLInputElement>
+		event: React.ChangeEvent<HTMLInputElement>,
 	) => {
 		const files = event.target.files;
 		if (!files || files.length === 0) return;
@@ -270,7 +270,7 @@ export function MentionInput({
 
 			// Mark as uploading using tempId
 			setAttachments((prev) =>
-				prev.map((a) => (a.tempId === tempId ? { ...a, uploading: true } : a))
+				prev.map((a) => (a.tempId === tempId ? { ...a, uploading: true } : a)),
 			);
 
 			try {
@@ -299,8 +299,8 @@ export function MentionInput({
 									uploading: false,
 									storageId: storageId as Id<"_storage">,
 								}
-							: a
-					)
+							: a,
+					),
 				);
 			} catch (error) {
 				console.error("File upload error:", error);
@@ -309,8 +309,8 @@ export function MentionInput({
 					prev.map((a) =>
 						a.tempId === tempId
 							? { ...a, uploading: false, error: "Upload failed" }
-							: a
-					)
+							: a,
+					),
 				);
 			}
 		}
@@ -381,13 +381,13 @@ export function MentionInput({
 			for (const mentionedUser of mentionedUsers) {
 				const user = organizationUsers.find(
 					(u) =>
-						u.convexUserId === mentionedUser.id || u.id === mentionedUser.id
+						u.convexUserId === mentionedUser.id || u.id === mentionedUser.id,
 				);
 
 				if (!user) {
 					toast.error(
 						"Error",
-						`Couldn't find @${mentionedUser.name} — remove the mention and try again`
+						`Couldn't find @${mentionedUser.name} — remove the mention and try again`,
 					);
 					return;
 				}
@@ -402,7 +402,7 @@ export function MentionInput({
 				if (!convexUserId) {
 					toast.error(
 						"Error",
-						`Couldn't find @${mentionedUser.name} — remove the mention and try again`
+						`Couldn't find @${mentionedUser.name} — remove the mention and try again`,
 					);
 					return;
 				}
@@ -460,7 +460,10 @@ export function MentionInput({
 					if (!open) setShowUserList(false);
 				}}
 			>
-				<PopoverTrigger nativeButton={false} render={<div className="relative" />}>
+				<PopoverTrigger
+					nativeButton={false}
+					render={<div className="relative" />}
+				>
 					{/* Plain contenteditable - shows @[username] format */}
 					<div
 						ref={contentEditableRef}
@@ -559,7 +562,9 @@ export function MentionInput({
 									<div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-border bg-muted transition-colors max-w-[200px]">
 										<FileIcon
 											className={`h-3.5 w-3.5 shrink-0 ${
-												isPdf ? "text-danger-foreground" : "text-muted-foreground"
+												isPdf
+													? "text-danger-foreground"
+													: "text-muted-foreground"
 											}`}
 										/>
 										<div className="flex-1 min-w-0">
@@ -574,7 +579,9 @@ export function MentionInput({
 										{attachment.uploading ? (
 											<Loader2 className="h-3 w-3 text-muted-foreground animate-spin shrink-0" />
 										) : attachment.error ? (
-											<span className="text-xs text-danger-foreground shrink-0">✕</span>
+											<span className="text-xs text-danger-foreground shrink-0">
+												✕
+											</span>
 										) : (
 											<button
 												onClick={() =>

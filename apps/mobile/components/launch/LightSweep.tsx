@@ -1,6 +1,6 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useEffect } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
 import Animated, {
 	Easing,
 	useAnimatedStyle,
@@ -26,8 +26,8 @@ export function LightSweep() {
 			withRepeat(
 				withTiming(1, { duration: 4600, easing: Easing.inOut(Easing.ease) }),
 				-1,
-				false
-			)
+				false,
+			),
 		);
 	}, [reduceMotion, t]);
 
@@ -46,7 +46,10 @@ export function LightSweep() {
 					: 0;
 		return {
 			opacity,
-			transform: [{ translateX: from + (to - from) * t.value }, { rotate: "8deg" }],
+			transform: [
+				{ translateX: from + (to - from) * t.value },
+				{ rotate: "8deg" },
+			],
 		};
 	});
 

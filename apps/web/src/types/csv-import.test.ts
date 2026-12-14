@@ -1,8 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import type {
-	ImportResultItem,
-	ImportResult,
 	CsvImportState,
+	ImportResult,
+	ImportResultItem,
 } from "./csv-import";
 
 describe("csv-import types", () => {

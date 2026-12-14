@@ -1,14 +1,20 @@
-import { Pressable, View, TextInput, StyleSheet } from "react-native";
-import { FlashList } from "@shopify/flash-list";
-import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import { useState, useMemo } from "react";
 import { Search, X } from "lucide-react-native";
-import { GUTTER, EmptyPanel, PageHeader, RecordRow, CANVAS_HEADER as canvasHeader } from "@/components/canvas";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+	CANVAS_HEADER as canvasHeader,
+	EmptyPanel,
+	GUTTER,
+	PageHeader,
+	RecordRow,
+} from "@/components/canvas";
 import { Button, SegmentedToggle } from "@/components/ui";
-import { fontFamily, radii, useTokens } from "@/lib/theme";
 import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
+import { fontFamily, radii, useTokens } from "@/lib/theme";
 
 // listWithProjectCounts returns a reshaped DTO (id/name/status display string),
 // NOT Doc<"clients">. Field names used verbatim below.
@@ -88,9 +94,16 @@ export default function ClientsScreen({
 
 	const goToNew = () => router.push("/client/new");
 
-	const openClient = (id: string) => (onSelect ? onSelect(id) : router.push(`/clients/${id}`));
+	const openClient = (id: string) =>
+		onSelect ? onSelect(id) : router.push(`/clients/${id}`);
 
-	const renderClient = ({ item, index }: { item: ClientRow; index: number }) => {
+	const renderClient = ({
+		item,
+		index,
+	}: {
+		item: ClientRow;
+		index: number;
+	}) => {
 		const contactName = item.primaryContact?.name ?? "No contact";
 		const isSelected = isPane && item.id === selectedId;
 		const first = index === 0;
@@ -124,7 +137,12 @@ export default function ClientsScreen({
 					<PageHeader title="Clients" hairline={false} />
 				</View>
 			)}
-			<View style={[styles.searchBar, { borderColor: t.input, backgroundColor: t.card }]}>
+			<View
+				style={[
+					styles.searchBar,
+					{ borderColor: t.input, backgroundColor: t.card },
+				]}
+			>
 				<Search size={18} color={t.sub} strokeWidth={2} />
 				<TextInput
 					value={searchQuery}
@@ -155,14 +173,14 @@ export default function ClientsScreen({
 	return (
 		<View style={styles.screen}>
 			{loading ? (
-				<View
-					style={[
-						styles.listContent,
-						{ paddingTop: 12 },
-					]}
-				>
+				<View style={[styles.listContent, { paddingTop: 12 }]}>
 					{ListHeader}
-					<View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}>
+					<View
+						style={[
+							styles.panel,
+							{ backgroundColor: t.card, borderColor: t.line },
+						]}
+					>
 						{[0, 1, 2].map((i) => (
 							<View
 								key={i}
@@ -171,13 +189,25 @@ export default function ClientsScreen({
 									i > 0 && { borderTopWidth: 1, borderTopColor: t.lineSoft },
 								]}
 							>
-								<View style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]} />
+								<View
+									style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]}
+								/>
 								<View style={styles.skeletonBody}>
-									<View style={[styles.skeleton, { backgroundColor: t.lineSoft, width: "60%", height: 14 }]} />
 									<View
 										style={[
 											styles.skeleton,
-											{ backgroundColor: t.lineSoft, width: "40%", height: 12, marginTop: 6 },
+											{ backgroundColor: t.lineSoft, width: "60%", height: 14 },
+										]}
+									/>
+									<View
+										style={[
+											styles.skeleton,
+											{
+												backgroundColor: t.lineSoft,
+												width: "40%",
+												height: 12,
+												marginTop: 6,
+											},
 										]}
 									/>
 								</View>
@@ -206,7 +236,10 @@ export default function ClientsScreen({
 								action={<Button title="New client" onPress={goToNew} />}
 							/>
 						) : (
-							<EmptyPanel title="No clients found" body="Try a different search or filter." />
+							<EmptyPanel
+								title="No clients found"
+								body="Try a different search or filter."
+							/>
 						)
 					}
 				/>

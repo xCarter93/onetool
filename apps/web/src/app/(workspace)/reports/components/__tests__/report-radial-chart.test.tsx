@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
+
 import { cleanup, render, screen } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -16,11 +17,17 @@ let originalOffsetHeight: PropertyDescriptor | undefined;
 let originalGetBoundingClientRect: PropertyDescriptor | undefined;
 beforeAll(() => {
 	globalThis.ResizeObserver = ResizeObserverStub;
-	originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
-	originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+	originalOffsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	originalOffsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
 	originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
 		HTMLElement.prototype,
-		"getBoundingClientRect"
+		"getBoundingClientRect",
 	);
 	Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
 		configurable: true,
@@ -47,14 +54,29 @@ beforeAll(() => {
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
-	if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
-	if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalOffsetHeight);
+	if (originalOffsetWidth)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetWidth",
+			originalOffsetWidth,
+		);
+	if (originalOffsetHeight)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetHeight",
+			originalOffsetHeight,
+		);
 	// getBoundingClientRect is inherited from Element.prototype, so there is no
 	// HTMLElement descriptor to restore — deleting the stub restores inheritance.
 	if (originalGetBoundingClientRect) {
-		Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalGetBoundingClientRect);
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"getBoundingClientRect",
+			originalGetBoundingClientRect,
+		);
 	} else {
-		delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
+		delete (HTMLElement.prototype as Partial<HTMLElement>)
+			.getBoundingClientRect;
 	}
 });
 
@@ -71,7 +93,7 @@ describe("ReportRadialChart", () => {
 				total={9}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
 		const chart = container.querySelector('[data-slot="chart"]');
 		expect(chart).toHaveClass("grow", "shrink-0", "h-[420px]");
@@ -94,9 +116,11 @@ describe("ReportRadialChart", () => {
 				entityType="tasks"
 				groupBy="status"
 				totalIsCurrency={false}
-			/>
+			/>,
 		);
-		expect(container.querySelectorAll(".recharts-radial-bar-sector")).toHaveLength(3);
+		expect(
+			container.querySelectorAll(".recharts-radial-bar-sector"),
+		).toHaveLength(3);
 		expect(screen.getByText("3 categories")).toBeInTheDocument();
 		expect(screen.getByText("Total: 10")).toBeInTheDocument();
 	});
@@ -111,8 +135,10 @@ describe("ReportRadialChart", () => {
 				total={0}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 });

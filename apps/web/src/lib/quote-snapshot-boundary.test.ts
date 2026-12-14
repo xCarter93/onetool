@@ -6,7 +6,9 @@ vi.mock("../../../../packages/backend/convex/eventBus", () => {
 
 describe("browser quote snapshot boundary", () => {
 	it("loads quote snapshot helpers without evaluating server mutations", async () => {
-		const snapshot = await import("@onetool/backend/convex/lib/quoteContentSnapshot");
+		const snapshot = await import(
+			"@onetool/backend/convex/lib/quoteContentSnapshot"
+		);
 		expect(snapshot.buildQuoteContentSnapshot).toBeTypeOf("function");
 		expect(snapshot.quoteContentSnapshotValidator).toBeDefined();
 	});

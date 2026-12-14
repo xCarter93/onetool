@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
-import { userMutation, userQuery, type UserQueryCtx } from "./lib/factories";
+import { type UserQueryCtx, userMutation, userQuery } from "./lib/factories";
 import {
 	applyQuoteTemplate,
 	assertGeneratedQuoteCapacity,

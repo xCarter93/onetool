@@ -25,7 +25,8 @@ import { cn } from "@/lib/utils";
 export const SCREEN_W = 390;
 export const SCREEN_H = 844;
 
-export const PRESSABLE = "transition-transform duration-150 data-[pressed=true]:scale-[0.96]";
+export const PRESSABLE =
+	"transition-transform duration-150 data-[pressed=true]:scale-[0.96]";
 
 export type PhoneScreen = "home" | "quote" | "approved" | "invoice" | "paid";
 
@@ -43,7 +44,13 @@ const CLOCK: Record<PhoneScreen, string> = {
 	paid: "1:52",
 };
 
-const ACTIVITY: { title: string; meta: string; time: string; icon: LucideIcon; tint: string }[] = [
+const ACTIVITY: {
+	title: string;
+	meta: string;
+	time: string;
+	icon: LucideIcon;
+	tint: string;
+}[] = [
 	{
 		title: "Invoice INV-002071 paid",
 		meta: `Gutter clearing · ${formatCurrency(180)}`,
@@ -92,10 +99,20 @@ export function ClientPhone({
 			<BrandBar />
 			{screen === "home" ? <PortalHome /> : null}
 			{screen === "quote" || screen === "approved" ? (
-				<QuoteView approved={screen === "approved"} lines={lines} totals={totals} pressed={pressed} />
+				<QuoteView
+					approved={screen === "approved"}
+					lines={lines}
+					totals={totals}
+					pressed={pressed}
+				/>
 			) : null}
 			{screen === "invoice" || screen === "paid" ? (
-				<InvoiceView paid={screen === "paid"} lines={lines} total={totals.total} pressed={pressed} />
+				<InvoiceView
+					paid={screen === "paid"}
+					lines={lines}
+					total={totals.total}
+					pressed={pressed}
+				/>
 			) : null}
 			<span className="absolute bottom-2 left-1/2 h-[5px] w-[134px] -translate-x-1/2 rounded-full bg-(--ink)" />
 		</div>
@@ -122,7 +139,9 @@ function BrandBar() {
 				<span className="grid size-11 place-items-center rounded-lg bg-(--accent-wash) text-base font-bold text-(--accent-ink)">
 					R
 				</span>
-				<span className="text-(length:--ios-subhead) font-semibold tracking-tight">{BUSINESS}</span>
+				<span className="text-(length:--ios-subhead) font-semibold tracking-tight">
+					{BUSINESS}
+				</span>
 			</div>
 			<span className="grid size-9 place-items-center rounded-lg text-(--ink-3)">
 				<Moon className="size-[18px]" />
@@ -146,9 +165,20 @@ function BackBar() {
 	);
 }
 
-function Eyebrow({ children, className }: { children: string; className?: string }) {
+function Eyebrow({
+	children,
+	className,
+}: {
+	children: string;
+	className?: string;
+}) {
 	return (
-		<p className={cn("text-xs font-semibold uppercase tracking-[0.16em] text-(--ink-3)", className)}>
+		<p
+			className={cn(
+				"text-xs font-semibold uppercase tracking-[0.16em] text-(--ink-3)",
+				className,
+			)}
+		>
 			{children}
 		</p>
 	);
@@ -159,31 +189,49 @@ function PortalHome() {
 		<>
 			<div className="border-b border-(--rule) bg-(--sheet) px-6 pb-6 pt-7">
 				<Eyebrow>Tuesday, October 6</Eyebrow>
-				<p className="mt-1 text-(length:--portal-title) font-semibold leading-[1.1] tracking-[-0.02em]">Welcome back</p>
+				<p className="mt-1 text-(length:--portal-title) font-semibold leading-[1.1] tracking-[-0.02em]">
+					Welcome back
+				</p>
 				<p className="mt-2 text-(length:--ios-subhead) leading-snug text-(--ink-3)">
-					Here’s what’s happening with <span className="font-medium text-(--ink)">{BUSINESS}</span>.
+					Here’s what’s happening with{" "}
+					<span className="font-medium text-(--ink)">{BUSINESS}</span>.
 				</p>
 			</div>
 			<div className="px-6 py-6">
 				<section className="overflow-hidden rounded-lg border border-(--rule-2) bg-(--sheet)">
 					<div className="flex items-center justify-between border-b border-(--rule) px-5 py-4">
 						<div>
-							<p className="text-(length:--ios-subhead) font-semibold">Recent activity</p>
-							<p className="mt-0.5 text-(length:--ios-footnote) text-(--ink-3)">Latest from {BUSINESS}</p>
+							<p className="text-(length:--ios-subhead) font-semibold">
+								Recent activity
+							</p>
+							<p className="mt-0.5 text-(length:--ios-footnote) text-(--ink-3)">
+								Latest from {BUSINESS}
+							</p>
 						</div>
-						<span className="text-(length:--ios-footnote) font-medium text-(--accent-ink)">View all →</span>
+						<span className="text-(length:--ios-footnote) font-medium text-(--accent-ink)">
+							View all →
+						</span>
 					</div>
 					<ul className="divide-y divide-(--rule)">
 						{ACTIVITY.map(({ title, meta, time, icon: Icon, tint }) => (
 							<li key={title} className="flex items-center gap-4 px-5 py-4">
-								<span className={cn("grid size-9 flex-none place-items-center rounded-lg", tint)}>
+								<span
+									className={cn(
+										"grid size-9 flex-none place-items-center rounded-lg",
+										tint,
+									)}
+								>
 									<Icon className="size-[18px]" />
 								</span>
 								<div className="min-w-0 flex-1">
 									<p className="truncate text-sm font-medium">{title}</p>
-									<p className="mt-0.5 truncate text-(length:--ios-footnote) text-(--ink-3)">{meta}</p>
+									<p className="mt-0.5 truncate text-(length:--ios-footnote) text-(--ink-3)">
+										{meta}
+									</p>
 								</div>
-								<span className="text-(length:--ios-footnote) tabular-nums text-(--ink-3)">{time}</span>
+								<span className="text-(length:--ios-footnote) tabular-nums text-(--ink-3)">
+									{time}
+								</span>
 							</li>
 						))}
 					</ul>
@@ -229,7 +277,9 @@ function QuoteView({
 						</StatusBadge>
 						<span className="text-xs text-(--ink-3)">Sent Oct 6, 2026</span>
 					</div>
-					<p className="mt-2 text-xl font-semibold tracking-tight">Quote Q-001042 · Fall cleanup</p>
+					<p className="mt-2 text-xl font-semibold tracking-tight">
+						Quote Q-001042 · Fall cleanup
+					</p>
 					<p className="mt-0.5 text-sm text-(--ink-3)">{BUSINESS}</p>
 				</div>
 				<div className="rounded-lg border border-(--rule-2) bg-(--sheet) px-5 pb-4 pt-2">
@@ -239,8 +289,13 @@ function QuoteView({
 						<span className="w-[92px] text-right">Total</span>
 					</div>
 					{lines.map((line) => (
-						<div key={line.id} className="flex items-baseline border-b border-(--rule) py-2.5 last-of-type:border-b-0">
-							<span className="flex-1 text-(length:--ios-subhead) font-semibold">{line.name}</span>
+						<div
+							key={line.id}
+							className="flex items-baseline border-b border-(--rule) py-2.5 last-of-type:border-b-0"
+						>
+							<span className="flex-1 text-(length:--ios-subhead) font-semibold">
+								{line.name}
+							</span>
 							<span className="w-10 text-right text-sm tabular-nums">1</span>
 							<span className="w-[92px] text-right text-sm font-semibold tabular-nums">
 								{formatCurrency(line.price)}
@@ -250,7 +305,9 @@ function QuoteView({
 					<dl className="mt-1 flex flex-col items-end gap-1 border-t-2 border-(--ink) pt-3 text-(length:--ios-subhead)">
 						<div className="flex gap-8">
 							<dt className="text-(--ink-3)">Subtotal</dt>
-							<dd className="tabular-nums">{formatCurrency(totals.subtotal)}</dd>
+							<dd className="tabular-nums">
+								{formatCurrency(totals.subtotal)}
+							</dd>
 						</div>
 						<div className="flex gap-8">
 							<dt className="text-(--ink-3)">Estimated tax</dt>
@@ -268,11 +325,15 @@ function QuoteView({
 					<div className="flex items-start gap-3 rounded-lg border border-[color-mix(in_oklch,var(--paid)_35%,transparent)] bg-(--paid-wash) p-4">
 						<CheckCircle2 className="mt-0.5 size-5 flex-none text-(--paid)" />
 						<div>
-							<p className="text-lg font-semibold leading-tight">Quote approved</p>
+							<p className="text-lg font-semibold leading-tight">
+								Quote approved
+							</p>
 							<p className="mt-1 text-sm">
 								Signed by <span className="font-medium">Rachel Whitfield</span>
 							</p>
-							<p className="text-(length:--ios-footnote) text-(--ink-3)">Tue, Oct 6, 10:42 AM</p>
+							<p className="text-(length:--ios-footnote) text-(--ink-3)">
+								Tue, Oct 6, 10:42 AM
+							</p>
 							<p className="mt-2 flex items-center gap-1.5 text-(length:--ios-footnote) font-medium text-(--accent-ink)">
 								View approval receipt
 								<ChevronDown className="size-3.5" />
@@ -283,7 +344,9 @@ function QuoteView({
 					<div className="flex flex-col gap-2">
 						<div className="flex items-center justify-between">
 							<Eyebrow className="tracking-[0.06em]">Quote total</Eyebrow>
-							<p className="text-xl font-semibold tabular-nums">{formatCurrency(totals.total)}</p>
+							<p className="text-xl font-semibold tabular-nums">
+								{formatCurrency(totals.total)}
+							</p>
 						</div>
 						<div
 							data-demo="approve"
@@ -306,8 +369,12 @@ function QuoteView({
 function Meta({ label, children }: { label: string; children: string }) {
 	return (
 		<div className="flex flex-col gap-1">
-			<span className="text-(length:--ios-caption) font-semibold uppercase tracking-[0.22em] text-(--ink-3)">{label}</span>
-			<span className="text-(length:--ios-subhead) font-medium tabular-nums">{children}</span>
+			<span className="text-(length:--ios-caption) font-semibold uppercase tracking-[0.22em] text-(--ink-3)">
+				{label}
+			</span>
+			<span className="text-(length:--ios-subhead) font-medium tabular-nums">
+				{children}
+			</span>
 		</div>
 	);
 }
@@ -333,14 +400,24 @@ function InvoiceView({
 							<span className="grid size-9 place-items-center rounded-md bg-(--accent-wash) text-sm font-bold text-(--accent-ink)">
 								R
 							</span>
-							<span className="text-(length:--ios-subhead) font-semibold">{BUSINESS}</span>
+							<span className="text-(length:--ios-subhead) font-semibold">
+								{BUSINESS}
+							</span>
 						</div>
-						<StatusBadge status={paid ? "paid" : "pending"}>{paid ? "Paid" : "Awaiting payment"}</StatusBadge>
+						<StatusBadge status={paid ? "paid" : "pending"}>
+							{paid ? "Paid" : "Awaiting payment"}
+						</StatusBadge>
 					</div>
 					<div className="flex flex-col gap-1.5">
-						<Eyebrow className="tracking-[0.2em]">{paid ? "Total paid" : "Total due"}</Eyebrow>
-						<p className="text-4xl font-bold leading-none tracking-tight tabular-nums">{formatCurrency(total)}</p>
-						{paid ? <p className="text-xs text-(--ink-3)">on Oct 6, 2026</p> : null}
+						<Eyebrow className="tracking-[0.2em]">
+							{paid ? "Total paid" : "Total due"}
+						</Eyebrow>
+						<p className="text-4xl font-bold leading-none tracking-tight tabular-nums">
+							{formatCurrency(total)}
+						</p>
+						{paid ? (
+							<p className="text-xs text-(--ink-3)">on Oct 6, 2026</p>
+						) : null}
 					</div>
 					<div className="grid grid-cols-2 gap-4 border-y border-(--rule) py-5">
 						<Meta label="Invoice">INV-002094</Meta>
@@ -353,12 +430,18 @@ function InvoiceView({
 							<div className="flex items-start gap-2">
 								<CheckCircle2 className="mt-0.5 size-5 flex-none text-(--paid)" />
 								<div>
-									<p className="text-(length:--ios-subhead) font-semibold">Paid in full</p>
-									<p className="mt-1 text-(length:--ios-footnote)">Thank you for your business with {BUSINESS}.</p>
+									<p className="text-(length:--ios-subhead) font-semibold">
+										Paid in full
+									</p>
+									<p className="mt-1 text-(length:--ios-footnote)">
+										Thank you for your business with {BUSINESS}.
+									</p>
 								</div>
 							</div>
 							<div className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-[color-mix(in_oklch,var(--paid)_35%,transparent)] bg-(--sheet) p-3 text-(length:--ios-footnote)">
-								<span className="tabular-nums">Payment · {formatCurrency(total)}</span>
+								<span className="tabular-nums">
+									Payment · {formatCurrency(total)}
+								</span>
 								<span className="flex flex-none items-center gap-1 text-(--ink-3)">
 									View receipt
 									<ChevronDown className="size-3.5" />
@@ -378,18 +461,27 @@ function InvoiceView({
 								Pay {formatCurrency(total)}
 								<Lock className="size-3.5" />
 							</div>
-							<p className="text-center text-(length:--ios-footnote) text-(--ink-3)">Secure payment powered by Stripe.</p>
+							<p className="text-center text-(length:--ios-footnote) text-(--ink-3)">
+								Secure payment powered by Stripe.
+							</p>
 						</div>
 					)}
 					<div className="border-t border-(--rule) pt-5">
 						<div className="flex items-baseline justify-between">
 							<Eyebrow className="tracking-[0.2em]">Line items</Eyebrow>
-							<span className="text-xs text-(--ink-3)">{lines.length} items</span>
+							<span className="text-xs text-(--ink-3)">
+								{lines.length} items
+							</span>
 						</div>
 						{lines.map((line) => (
-							<div key={line.id} className="flex justify-between border-b border-(--rule) py-3 text-(length:--ios-subhead)">
+							<div
+								key={line.id}
+								className="flex justify-between border-b border-(--rule) py-3 text-(length:--ios-subhead)"
+							>
 								<span className="font-medium">{line.name}</span>
-								<span className="tabular-nums">{formatCurrency(line.price)}</span>
+								<span className="tabular-nums">
+									{formatCurrency(line.price)}
+								</span>
 							</div>
 						))}
 					</div>

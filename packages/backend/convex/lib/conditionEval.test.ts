@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 // Wrap parseFormula with a spy (delegating to the real parser) so the AST-cache
 // test can assert it runs once per formula across many references.
@@ -28,7 +28,7 @@ function staticRef(value: string | number | boolean | null): ValueRef {
 function rule(
 	field: string,
 	operator: ConditionRule["operator"],
-	value?: ValueRef
+	value?: ValueRef,
 ): ConditionRule {
 	return { field, operator, value };
 }
@@ -66,95 +66,95 @@ describe("resolveValueRef", () => {
 
 	it("resolves trigger.record.<field>", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.status" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.record.status" }, scope),
 		).toBe("active");
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.amount" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.record.amount" }, scope),
 		).toBe(150);
 	});
 
 	it("resolves field keys that contain dots via prefix matching", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.weird.key" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.record.weird.key" }, scope),
 		).toBe("dotted");
 	});
 
 	it("resolves trigger.event.oldValue and newValue", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.event.oldValue" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.event.oldValue" }, scope),
 		).toBe("lead");
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.event.newValue" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.event.newValue" }, scope),
 		).toBe("active");
 	});
 
 	it("resolves loop.<id>.item.<field> and loop.<id>.index", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.loop1.item.title" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.loop1.item.title" }, scope),
 		).toBe("Task A");
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.loop1.item.done" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.loop1.item.done" }, scope),
 		).toBe(false);
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.loop1.index" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.loop1.index" }, scope),
 		).toBe(3);
 	});
 
 	it("resolves loop.<id>.position (1-based) and loop.<id>.count", () => {
 		// position is index + 1; count is the loop's total item size.
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.loop1.position" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.loop1.position" }, scope),
 		).toBe(4);
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.loop1.count" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.loop1.count" }, scope),
 		).toBe(12);
 	});
 
 	it("resolves run.* metadata globals", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "run.automationName" }, scope)
+			resolveValueRef({ kind: "var", path: "run.automationName" }, scope),
 		).toBe("Nightly cleanup");
 		expect(
-			resolveValueRef({ kind: "var", path: "run.automationId" }, scope)
+			resolveValueRef({ kind: "var", path: "run.automationId" }, scope),
 		).toBe("auto123");
 		expect(
-			resolveValueRef({ kind: "var", path: "run.executionId" }, scope)
+			resolveValueRef({ kind: "var", path: "run.executionId" }, scope),
 		).toBe("exec123");
 		expect(
-			resolveValueRef({ kind: "var", path: "run.triggerType" }, scope)
+			resolveValueRef({ kind: "var", path: "run.triggerType" }, scope),
 		).toBe("scheduled");
 	});
 
 	it("resolves node.<id>.count", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "node.fetch1.count" }, scope)
+			resolveValueRef({ kind: "var", path: "node.fetch1.count" }, scope),
 		).toBe(7);
 	});
 
 	it("resolves node.<id>.result (aggregate/adjust-time output)", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "node.calc1.result" }, scope)
+			resolveValueRef({ kind: "var", path: "node.calc1.result" }, scope),
 		).toBe(42.5);
 	});
 
 	it("resolves built-in globals (workflow / org / user)", () => {
-		expect(
-			resolveValueRef({ kind: "var", path: "workflow.now" }, scope)
-		).toBe(1_700_000_000_000);
+		expect(resolveValueRef({ kind: "var", path: "workflow.now" }, scope)).toBe(
+			1_700_000_000_000,
+		);
 		expect(resolveValueRef({ kind: "var", path: "org.id" }, scope)).toBe(
-			"org123"
+			"org123",
 		);
 		expect(resolveValueRef({ kind: "var", path: "org.name" }, scope)).toBe(
-			"Acme Co"
+			"Acme Co",
 		);
 		expect(resolveValueRef({ kind: "var", path: "user.id" }, scope)).toBe(
-			"user123"
+			"user123",
 		);
 		expect(resolveValueRef({ kind: "var", path: "user.name" }, scope)).toBe(
-			"Ada"
+			"Ada",
 		);
 		expect(resolveValueRef({ kind: "var", path: "user.email" }, scope)).toBe(
-			"ada@acme.test"
+			"ada@acme.test",
 		);
 	});
 
@@ -162,41 +162,47 @@ describe("resolveValueRef", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "user.email", fallback: "none" },
-				emptyScope
-			)
+				emptyScope,
+			),
 		).toBe("none");
 	});
 
 	it("returns undefined for unknown or malformed paths", () => {
 		expect(resolveValueRef({ kind: "var", path: "bogus.path" }, scope)).toBe(
-			undefined
+			undefined,
 		);
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.missing" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.record.missing" }, scope),
 		).toBe(undefined);
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.nope.item.title" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.nope.item.title" }, scope),
 		).toBe(undefined);
 		expect(
-			resolveValueRef({ kind: "var", path: "loop.loop1.bogus" }, scope)
+			resolveValueRef({ kind: "var", path: "loop.loop1.bogus" }, scope),
 		).toBe(undefined);
 		expect(
-			resolveValueRef({ kind: "var", path: "node.fetch1.total" }, scope)
+			resolveValueRef({ kind: "var", path: "node.fetch1.total" }, scope),
 		).toBe(undefined);
-		expect(resolveValueRef({ kind: "var", path: "trigger.record." }, scope)).toBe(
-			undefined
-		);
+		expect(
+			resolveValueRef({ kind: "var", path: "trigger.record." }, scope),
+		).toBe(undefined);
 	});
 
 	it("returns undefined when scope sections are absent", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.status" }, emptyScope)
+			resolveValueRef(
+				{ kind: "var", path: "trigger.record.status" },
+				emptyScope,
+			),
 		).toBe(undefined);
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.event.oldValue" }, emptyScope)
+			resolveValueRef(
+				{ kind: "var", path: "trigger.event.oldValue" },
+				emptyScope,
+			),
 		).toBe(undefined);
 		expect(
-			resolveValueRef({ kind: "var", path: "node.fetch1.count" }, emptyScope)
+			resolveValueRef({ kind: "var", path: "node.fetch1.count" }, emptyScope),
 		).toBe(undefined);
 	});
 
@@ -204,14 +210,14 @@ describe("resolveValueRef", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "trigger.record.missing", fallback: "default" },
-				scope
-			)
+				scope,
+			),
 		).toBe("default");
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "node.nope.count", fallback: 0 },
-				scope
-			)
+				scope,
+			),
 		).toBe(0);
 	});
 
@@ -219,8 +225,8 @@ describe("resolveValueRef", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "trigger.record.status", fallback: "default" },
-				scope
-			)
+				scope,
+			),
 		).toBe("active");
 	});
 
@@ -233,8 +239,8 @@ describe("resolveValueRef", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "trigger.record.status", fallback: "default" },
-				nullScope
-			)
+				nullScope,
+			),
 		).toBe("default");
 	});
 
@@ -243,7 +249,10 @@ describe("resolveValueRef", () => {
 			trigger: { record: { status: null } },
 		};
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.status" }, nullScope)
+			resolveValueRef(
+				{ kind: "var", path: "trigger.record.status" },
+				nullScope,
+			),
 		).toBe(null);
 	});
 
@@ -255,8 +264,8 @@ describe("resolveValueRef", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "trigger.record.status", fallback: "default" },
-				emptyStringScope
-			)
+				emptyStringScope,
+			),
 		).toBe("");
 	});
 });
@@ -271,30 +280,30 @@ describe("interpolateTemplate", () => {
 		expect(
 			interpolateTemplate(
 				"Client {{trigger.record.name}}: {{loop.l1.item.title}}",
-				scope
-			)
+				scope,
+			),
 		).toBe("Client Acme: Mow lawn");
 	});
 
 	it("renders missing values as empty string", () => {
 		expect(
-			interpolateTemplate("Hello {{trigger.record.missing}}!", scope)
+			interpolateTemplate("Hello {{trigger.record.missing}}!", scope),
 		).toBe("Hello !");
 		expect(interpolateTemplate("{{bogus.path}}", scope)).toBe("");
 	});
 
 	it("stringifies non-string values", () => {
 		expect(interpolateTemplate("Total: {{trigger.record.total}}", scope)).toBe(
-			"Total: 99.5"
+			"Total: 99.5",
 		);
 		expect(interpolateTemplate("Index: {{loop.l1.index}}", scope)).toBe(
-			"Index: 0"
+			"Index: 0",
 		);
 	});
 
 	it("tolerates whitespace inside the braces", () => {
 		expect(interpolateTemplate("{{ trigger.record.name }}", scope)).toBe(
-			"Acme"
+			"Acme",
 		);
 	});
 
@@ -313,9 +322,7 @@ describe("interpolateTemplate", () => {
 	});
 
 	it("leaves templates without tokens untouched", () => {
-		expect(interpolateTemplate("no tokens here", scope)).toBe(
-			"no tokens here"
-		);
+		expect(interpolateTemplate("no tokens here", scope)).toBe("no tokens here");
 	});
 
 	it("renders workflow.now as a readable date/time, not a raw timestamp", () => {
@@ -342,7 +349,7 @@ describe("interpolateTemplate", () => {
 		expect(
 			interpolateTemplate("Total: {{trigger.record.total}}", {
 				trigger: { record: { total: 1_700_000_000_000 } },
-			})
+			}),
 		).toBe("Total: 1700000000000");
 	});
 });
@@ -358,61 +365,109 @@ describe("evaluateRule", () => {
 
 		it("strict equality on strings, numbers, booleans, null", () => {
 			expect(
-				evaluateRule(rule("status", "equals", staticRef("active")), record, emptyScope)
+				evaluateRule(
+					rule("status", "equals", staticRef("active")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("status", "equals", staticRef("Active")), record, emptyScope)
+				evaluateRule(
+					rule("status", "equals", staticRef("Active")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("amount", "equals", staticRef(100)), record, emptyScope)
+				evaluateRule(
+					rule("amount", "equals", staticRef(100)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("flag", "equals", staticRef(true)), record, emptyScope)
+				evaluateRule(
+					rule("flag", "equals", staticRef(true)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("nothing", "equals", staticRef(null)), record, emptyScope)
+				evaluateRule(
+					rule("nothing", "equals", staticRef(null)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 		});
 
 		it("coerces numeric strings when compared to numbers (both directions)", () => {
 			expect(
-				evaluateRule(rule("amount", "equals", staticRef("100")), record, emptyScope)
+				evaluateRule(
+					rule("amount", "equals", staticRef("100")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			const stringRecord = { amount: "100" };
 			expect(
-				evaluateRule(rule("amount", "equals", staticRef(100)), stringRecord, emptyScope)
+				evaluateRule(
+					rule("amount", "equals", staticRef(100)),
+					stringRecord,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "equals", staticRef("abc")), record, emptyScope)
+				evaluateRule(
+					rule("amount", "equals", staticRef("abc")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			// Empty string does not coerce to 0.
 			expect(
-				evaluateRule(rule("amount", "equals", staticRef("")), { amount: 0 }, emptyScope)
+				evaluateRule(
+					rule("amount", "equals", staticRef("")),
+					{ amount: 0 },
+					emptyScope,
+				),
 			).toBe(false);
 		});
 
 		it("does not treat boolean/number pairs as equal", () => {
 			expect(
-				evaluateRule(rule("flag", "equals", staticRef(1)), record, emptyScope)
+				evaluateRule(rule("flag", "equals", staticRef(1)), record, emptyScope),
 			).toBe(false);
 		});
 
 		it("missing field equals only an undefined comparison", () => {
 			// No rule.value => comparison is undefined => undefined === undefined.
 			expect(evaluateRule(rule("missing", "equals"), record, emptyScope)).toBe(
-				true
+				true,
 			);
 			expect(
-				evaluateRule(rule("missing", "equals", staticRef(null)), record, emptyScope)
+				evaluateRule(
+					rule("missing", "equals", staticRef(null)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 		});
 
 		it("not_equals negates", () => {
 			expect(
-				evaluateRule(rule("status", "not_equals", staticRef("lead")), record, emptyScope)
+				evaluateRule(
+					rule("status", "not_equals", staticRef("lead")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "not_equals", staticRef("100")), record, emptyScope)
+				evaluateRule(
+					rule("amount", "not_equals", staticRef("100")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 		});
 
@@ -426,22 +481,22 @@ describe("evaluateRule", () => {
 					evaluateRule(
 						rule("assignedUserIds", "equals", staticRef("u1")),
 						team,
-						emptyScope
-					)
+						emptyScope,
+					),
 				).toBe(true);
 				expect(
 					evaluateRule(
 						rule("assignedUserIds", "equals", staticRef("u2")),
 						team,
-						emptyScope
-					)
+						emptyScope,
+					),
 				).toBe(true);
 				expect(
 					evaluateRule(
 						rule("assignedUserIds", "equals", staticRef("u3")),
 						team,
-						emptyScope
-					)
+						emptyScope,
+					),
 				).toBe(false);
 			});
 
@@ -450,27 +505,31 @@ describe("evaluateRule", () => {
 					evaluateRule(
 						rule("assignedUserIds", "not_equals", staticRef("u3")),
 						team,
-						emptyScope
-					)
+						emptyScope,
+					),
 				).toBe(true);
 				expect(
 					evaluateRule(
 						rule("assignedUserIds", "not_equals", staticRef("u1")),
 						team,
-						emptyScope
-					)
+						emptyScope,
+					),
 				).toBe(false);
 			});
 
 			it("an empty array matches nothing and reads as empty", () => {
 				expect(
-					evaluateRule(rule("empty", "equals", staticRef("u1")), team, emptyScope)
+					evaluateRule(
+						rule("empty", "equals", staticRef("u1")),
+						team,
+						emptyScope,
+					),
 				).toBe(false);
 				expect(evaluateRule(rule("empty", "is_empty"), team, emptyScope)).toBe(
-					true
+					true,
 				);
 				expect(
-					evaluateRule(rule("assignedUserIds", "is_empty"), team, emptyScope)
+					evaluateRule(rule("assignedUserIds", "is_empty"), team, emptyScope),
 				).toBe(false);
 			});
 		});
@@ -492,15 +551,15 @@ describe("evaluateRule", () => {
 					evaluateRule(
 						rule("assigneeUserId", "equals", teamRef),
 						{ assigneeUserId: "u2" },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(true);
 				expect(
 					evaluateRule(
 						rule("assigneeUserId", "equals", teamRef),
 						{ assigneeUserId: "u3" },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(false);
 			});
 
@@ -509,15 +568,15 @@ describe("evaluateRule", () => {
 					evaluateRule(
 						rule("assigneeUserId", "not_equals", teamRef),
 						{ assigneeUserId: "u3" },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(true);
 				expect(
 					evaluateRule(
 						rule("assigneeUserId", "not_equals", teamRef),
 						{ assigneeUserId: "u1" },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(false);
 			});
 
@@ -526,22 +585,22 @@ describe("evaluateRule", () => {
 					evaluateRule(
 						rule("assignedUserIds", "equals", teamRef),
 						{ assignedUserIds: ["u2", "u9"] },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(true);
 				expect(
 					evaluateRule(
 						rule("assignedUserIds", "equals", teamRef),
 						{ assignedUserIds: ["u8", "u9"] },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(false);
 				expect(
 					evaluateRule(
 						rule("assignedUserIds", "equals", teamRef),
 						{ assignedUserIds: [] },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(false);
 			});
 
@@ -553,8 +612,8 @@ describe("evaluateRule", () => {
 							path: "trigger.record.noTeam",
 						}),
 						{ assigneeUserId: "u1" },
-						teamScope
-					)
+						teamScope,
+					),
 				).toBe(false);
 			});
 		});
@@ -571,52 +630,104 @@ describe("evaluateRule", () => {
 
 		it("string contains is case-insensitive", () => {
 			expect(
-				evaluateRule(rule("description", "contains", staticRef("lawn")), record, emptyScope)
+				evaluateRule(
+					rule("description", "contains", staticRef("lawn")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("description", "contains", staticRef("LAWN CARE")), record, emptyScope)
+				evaluateRule(
+					rule("description", "contains", staticRef("LAWN CARE")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("description", "contains", staticRef("hvac")), record, emptyScope)
+				evaluateRule(
+					rule("description", "contains", staticRef("hvac")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 		});
 
 		it("array contains checks membership", () => {
 			expect(
-				evaluateRule(rule("tags", "contains", staticRef("vip")), record, emptyScope)
+				evaluateRule(
+					rule("tags", "contains", staticRef("vip")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("tags", "contains", staticRef("gold")), record, emptyScope)
+				evaluateRule(
+					rule("tags", "contains", staticRef("gold")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("counts", "contains", staticRef(2)), record, emptyScope)
+				evaluateRule(
+					rule("counts", "contains", staticRef(2)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 		});
 
 		it("non-string/array field is never contains", () => {
 			expect(
-				evaluateRule(rule("amount", "contains", staticRef("4")), record, emptyScope)
+				evaluateRule(
+					rule("amount", "contains", staticRef("4")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("nothing", "contains", staticRef("x")), record, emptyScope)
+				evaluateRule(
+					rule("nothing", "contains", staticRef("x")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("missing", "contains", staticRef("x")), record, emptyScope)
+				evaluateRule(
+					rule("missing", "contains", staticRef("x")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 		});
 
 		it("not_contains is true when the field is missing or non-containable", () => {
 			expect(
-				evaluateRule(rule("missing", "not_contains", staticRef("x")), record, emptyScope)
+				evaluateRule(
+					rule("missing", "not_contains", staticRef("x")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("nothing", "not_contains", staticRef("x")), record, emptyScope)
+				evaluateRule(
+					rule("nothing", "not_contains", staticRef("x")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("tags", "not_contains", staticRef("vip")), record, emptyScope)
+				evaluateRule(
+					rule("tags", "not_contains", staticRef("vip")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("description", "not_contains", staticRef("hvac")), record, emptyScope)
+				evaluateRule(
+					rule("description", "not_contains", staticRef("hvac")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 		});
 	});
@@ -633,23 +744,45 @@ describe("evaluateRule", () => {
 		};
 
 		it("undefined, null, empty string, and empty array are empty", () => {
-			expect(evaluateRule(rule("missing", "is_empty"), record, emptyScope)).toBe(true);
-			expect(evaluateRule(rule("empty", "is_empty"), record, emptyScope)).toBe(true);
-			expect(evaluateRule(rule("nothing", "is_empty"), record, emptyScope)).toBe(true);
-			expect(evaluateRule(rule("list", "is_empty"), record, emptyScope)).toBe(true);
+			expect(
+				evaluateRule(rule("missing", "is_empty"), record, emptyScope),
+			).toBe(true);
+			expect(evaluateRule(rule("empty", "is_empty"), record, emptyScope)).toBe(
+				true,
+			);
+			expect(
+				evaluateRule(rule("nothing", "is_empty"), record, emptyScope),
+			).toBe(true);
+			expect(evaluateRule(rule("list", "is_empty"), record, emptyScope)).toBe(
+				true,
+			);
 		});
 
 		it("zero, false, and non-empty values are not empty", () => {
-			expect(evaluateRule(rule("zero", "is_empty"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("no", "is_empty"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("full", "is_empty"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("items", "is_empty"), record, emptyScope)).toBe(false);
+			expect(evaluateRule(rule("zero", "is_empty"), record, emptyScope)).toBe(
+				false,
+			);
+			expect(evaluateRule(rule("no", "is_empty"), record, emptyScope)).toBe(
+				false,
+			);
+			expect(evaluateRule(rule("full", "is_empty"), record, emptyScope)).toBe(
+				false,
+			);
+			expect(evaluateRule(rule("items", "is_empty"), record, emptyScope)).toBe(
+				false,
+			);
 		});
 
 		it("is_not_empty negates", () => {
-			expect(evaluateRule(rule("full", "is_not_empty"), record, emptyScope)).toBe(true);
-			expect(evaluateRule(rule("missing", "is_not_empty"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("list", "is_not_empty"), record, emptyScope)).toBe(false);
+			expect(
+				evaluateRule(rule("full", "is_not_empty"), record, emptyScope),
+			).toBe(true);
+			expect(
+				evaluateRule(rule("missing", "is_not_empty"), record, emptyScope),
+			).toBe(false);
+			expect(
+				evaluateRule(rule("list", "is_not_empty"), record, emptyScope),
+			).toBe(false);
 		});
 	});
 
@@ -658,45 +791,79 @@ describe("evaluateRule", () => {
 
 		it("compares numbers", () => {
 			expect(
-				evaluateRule(rule("amount", "greater_than", staticRef(50)), record, emptyScope)
+				evaluateRule(
+					rule("amount", "greater_than", staticRef(50)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "greater_than", staticRef(100)), record, emptyScope)
+				evaluateRule(
+					rule("amount", "greater_than", staticRef(100)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("amount", "less_than", staticRef(200)), record, emptyScope)
+				evaluateRule(
+					rule("amount", "less_than", staticRef(200)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "gte", staticRef(100)), record, emptyScope)
+				evaluateRule(rule("amount", "gte", staticRef(100)), record, emptyScope),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "lte", staticRef(100)), record, emptyScope)
+				evaluateRule(rule("amount", "lte", staticRef(100)), record, emptyScope),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "lte", staticRef(99)), record, emptyScope)
+				evaluateRule(rule("amount", "lte", staticRef(99)), record, emptyScope),
 			).toBe(false);
 		});
 
 		it("Number()-coerces numeric strings on either side", () => {
 			expect(
-				evaluateRule(rule("price", "greater_than", staticRef(99)), record, emptyScope)
+				evaluateRule(
+					rule("price", "greater_than", staticRef(99)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("amount", "less_than", staticRef("150")), record, emptyScope)
+				evaluateRule(
+					rule("amount", "less_than", staticRef("150")),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 		});
 
 		it("NaN on either side is false", () => {
 			expect(
-				evaluateRule(rule("bad", "greater_than", staticRef(1)), record, emptyScope)
+				evaluateRule(
+					rule("bad", "greater_than", staticRef(1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("amount", "greater_than", staticRef("abc")), record, emptyScope)
+				evaluateRule(
+					rule("amount", "greater_than", staticRef("abc")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("missing", "less_than", staticRef(1)), record, emptyScope)
+				evaluateRule(
+					rule("missing", "less_than", staticRef(1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
-			expect(evaluateRule(rule("amount", "gte"), record, emptyScope)).toBe(false);
+			expect(evaluateRule(rule("amount", "gte"), record, emptyScope)).toBe(
+				false,
+			);
 		});
 	});
 
@@ -711,17 +878,33 @@ describe("evaluateRule", () => {
 		};
 
 		it("is_true only for boolean true", () => {
-			expect(evaluateRule(rule("yes", "is_true"), record, emptyScope)).toBe(true);
-			expect(evaluateRule(rule("truthy", "is_true"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("word", "is_true"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("missing", "is_true"), record, emptyScope)).toBe(false);
+			expect(evaluateRule(rule("yes", "is_true"), record, emptyScope)).toBe(
+				true,
+			);
+			expect(evaluateRule(rule("truthy", "is_true"), record, emptyScope)).toBe(
+				false,
+			);
+			expect(evaluateRule(rule("word", "is_true"), record, emptyScope)).toBe(
+				false,
+			);
+			expect(evaluateRule(rule("missing", "is_true"), record, emptyScope)).toBe(
+				false,
+			);
 		});
 
 		it("is_false only for boolean false", () => {
-			expect(evaluateRule(rule("no", "is_false"), record, emptyScope)).toBe(true);
-			expect(evaluateRule(rule("falsy", "is_false"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("nothing", "is_false"), record, emptyScope)).toBe(false);
-			expect(evaluateRule(rule("missing", "is_false"), record, emptyScope)).toBe(false);
+			expect(evaluateRule(rule("no", "is_false"), record, emptyScope)).toBe(
+				true,
+			);
+			expect(evaluateRule(rule("falsy", "is_false"), record, emptyScope)).toBe(
+				false,
+			);
+			expect(
+				evaluateRule(rule("nothing", "is_false"), record, emptyScope),
+			).toBe(false);
+			expect(
+				evaluateRule(rule("missing", "is_false"), record, emptyScope),
+			).toBe(false);
 		});
 	});
 
@@ -739,24 +922,40 @@ describe("evaluateRule", () => {
 			// the same/previous calendar day, so mixed compares work in day space:
 			// "before an instant later the same day" is false, not true.
 			expect(
-				evaluateRule(rule("dueEpoch", "before", staticRef(jan1 + 1000)), record, emptyScope)
+				evaluateRule(
+					rule("dueEpoch", "before", staticRef(jan1 + 1000)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("dueEpoch", "after", staticRef(jan1 - 1000)), record, emptyScope)
+				evaluateRule(
+					rule("dueEpoch", "after", staticRef(jan1 - 1000)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			// Same kind (both calendar dates) stays exact.
 			expect(
 				evaluateRule(
 					rule("dueEpoch", "before", staticRef(jan1 + 86_400_000)),
 					record,
-					emptyScope
-				)
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("dueEpoch", "before", staticRef(jan1)), record, emptyScope)
+				evaluateRule(
+					rule("dueEpoch", "before", staticRef(jan1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("dueEpoch", "after", staticRef(jan1)), record, emptyScope)
+				evaluateRule(
+					rule("dueEpoch", "after", staticRef(jan1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 		});
 
@@ -765,35 +964,57 @@ describe("evaluateRule", () => {
 				evaluateRule(
 					rule("dueString", "before", staticRef("2026-06-15")),
 					record,
-					emptyScope
-				)
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
 				evaluateRule(
 					rule("dueEpoch", "after", staticRef("2025-12-31T00:00:00.000Z")),
 					record,
-					emptyScope
-				)
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("dueString", "after", staticRef(jan1 - 1)), record, emptyScope)
+				evaluateRule(
+					rule("dueString", "after", staticRef(jan1 - 1)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 		});
 
 		it("invalid dates are false", () => {
 			expect(
-				evaluateRule(rule("bad", "before", staticRef(jan1)), record, emptyScope)
+				evaluateRule(
+					rule("bad", "before", staticRef(jan1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("dueEpoch", "before", staticRef("nope")), record, emptyScope)
+				evaluateRule(
+					rule("dueEpoch", "before", staticRef("nope")),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("nothing", "after", staticRef(jan1)), record, emptyScope)
+				evaluateRule(
+					rule("nothing", "after", staticRef(jan1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("missing", "before", staticRef(jan1)), record, emptyScope)
+				evaluateRule(
+					rule("missing", "before", staticRef(jan1)),
+					record,
+					emptyScope,
+				),
 			).toBe(false);
-			expect(evaluateRule(rule("dueEpoch", "before"), record, emptyScope)).toBe(false);
+			expect(evaluateRule(rule("dueEpoch", "before"), record, emptyScope)).toBe(
+				false,
+			);
 		});
 	});
 
@@ -820,23 +1041,35 @@ describe("evaluateRule", () => {
 
 		it("matches two calendar dates exactly", () => {
 			expect(
-				evaluateRule(rule("dueDate", "on", staticRef(calJul4)), record, nyScope)
+				evaluateRule(
+					rule("dueDate", "on", staticRef(calJul4)),
+					record,
+					nyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("dueDate", "on", staticRef(calJul3)), record, nyScope)
+				evaluateRule(
+					rule("dueDate", "on", staticRef(calJul3)),
+					record,
+					nyScope,
+				),
 			).toBe(false);
 		});
 
 		it("an instant matches the calendar day it falls on in the run tz", () => {
 			// 02:00 UTC Jul 4: "paid on Jul 4" in UTC, "paid on Jul 3" in New York.
 			expect(
-				evaluateRule(rule("paidAt", "on", staticRef(calJul4)), record, utcScope)
+				evaluateRule(
+					rule("paidAt", "on", staticRef(calJul4)),
+					record,
+					utcScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("paidAt", "on", staticRef(calJul4)), record, nyScope)
+				evaluateRule(rule("paidAt", "on", staticRef(calJul4)), record, nyScope),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("paidAt", "on", staticRef(calJul3)), record, nyScope)
+				evaluateRule(rule("paidAt", "on", staticRef(calJul3)), record, nyScope),
 			).toBe(true);
 		});
 
@@ -845,20 +1078,24 @@ describe("evaluateRule", () => {
 				evaluateRule(
 					rule("legacyLocalMidnight", "on", staticRef(Date.UTC(2026, 6, 18))),
 					record,
-					nyScope
-				)
+					nyScope,
+				),
 			).toBe(true);
 		});
 
 		it("defaults to UTC without a scope tz and rejects invalid dates", () => {
 			expect(
-				evaluateRule(rule("paidAt", "on", staticRef(calJul4)), record, emptyScope)
+				evaluateRule(
+					rule("paidAt", "on", staticRef(calJul4)),
+					record,
+					emptyScope,
+				),
 			).toBe(true);
 			expect(
-				evaluateRule(rule("bad", "on", staticRef(calJul4)), record, nyScope)
+				evaluateRule(rule("bad", "on", staticRef(calJul4)), record, nyScope),
 			).toBe(false);
 			expect(
-				evaluateRule(rule("dueDate", "on", staticRef("junk")), record, nyScope)
+				evaluateRule(rule("dueDate", "on", staticRef("junk")), record, nyScope),
 			).toBe(false);
 		});
 	});
@@ -878,8 +1115,8 @@ describe("evaluateRule", () => {
 					rule("dueDate", "equals", staticRef(calJul4)),
 					invoice,
 					nyScope,
-					"invoice"
-				)
+					"invoice",
+				),
 			).toBe(true);
 			// Mixed kind: the instant is Jul 3 in the run tz, the date is Jul 4.
 			expect(
@@ -887,16 +1124,16 @@ describe("evaluateRule", () => {
 					rule("dueDate", "equals", staticRef(instantJul4Utc)),
 					invoice,
 					nyScope,
-					"invoice"
-				)
+					"invoice",
+				),
 			).toBe(false);
 			expect(
 				evaluateRule(
 					rule("dueDate", "not_equals", staticRef(instantJul4Utc)),
 					invoice,
 					nyScope,
-					"invoice"
-				)
+					"invoice",
+				),
 			).toBe(true);
 		});
 
@@ -908,8 +1145,8 @@ describe("evaluateRule", () => {
 					rule("total", "equals", staticRef(3_600_000)),
 					invoice,
 					nyScope,
-					"invoice"
-				)
+					"invoice",
+				),
 			).toBe(false);
 		});
 
@@ -919,8 +1156,8 @@ describe("evaluateRule", () => {
 					rule("notes", "equals", staticRef(null)),
 					invoice,
 					nyScope,
-					"invoice"
-				)
+					"invoice",
+				),
 			).toBe(true);
 		});
 
@@ -929,8 +1166,8 @@ describe("evaluateRule", () => {
 				evaluateRule(
 					rule("dueDate", "equals", staticRef(instantJul4Utc)),
 					invoice,
-					nyScope
-				)
+					nyScope,
+				),
 			).toBe(false);
 		});
 	});
@@ -946,17 +1183,23 @@ describe("evaluateRule", () => {
 			const record = { status: "active" };
 			expect(
 				evaluateRule(
-					rule("status", "equals", { kind: "var", path: "trigger.event.newValue" }),
+					rule("status", "equals", {
+						kind: "var",
+						path: "trigger.event.newValue",
+					}),
 					record,
-					scope
-				)
+					scope,
+				),
 			).toBe(true);
 			expect(
 				evaluateRule(
-					rule("status", "equals", { kind: "var", path: "trigger.event.oldValue" }),
+					rule("status", "equals", {
+						kind: "var",
+						path: "trigger.event.oldValue",
+					}),
 					record,
-					scope
-				)
+					scope,
+				),
 			).toBe(false);
 		});
 
@@ -970,8 +1213,8 @@ describe("evaluateRule", () => {
 						fallback: 5,
 					}),
 					record,
-					emptyScope
-				)
+					emptyScope,
+				),
 			).toBe(true);
 		});
 	});
@@ -986,31 +1229,59 @@ describe("evaluateGroup", () => {
 
 	it("AND truth table", () => {
 		expect(
-			evaluateGroup({ logic: "and", rules: [statusMatch, amountMatch] }, record, emptyScope)
+			evaluateGroup(
+				{ logic: "and", rules: [statusMatch, amountMatch] },
+				record,
+				emptyScope,
+			),
 		).toBe(true);
 		expect(
-			evaluateGroup({ logic: "and", rules: [statusMatch, amountMiss] }, record, emptyScope)
+			evaluateGroup(
+				{ logic: "and", rules: [statusMatch, amountMiss] },
+				record,
+				emptyScope,
+			),
 		).toBe(false);
 		expect(
-			evaluateGroup({ logic: "and", rules: [statusMiss, amountMiss] }, record, emptyScope)
+			evaluateGroup(
+				{ logic: "and", rules: [statusMiss, amountMiss] },
+				record,
+				emptyScope,
+			),
 		).toBe(false);
 	});
 
 	it("OR truth table", () => {
 		expect(
-			evaluateGroup({ logic: "or", rules: [statusMatch, amountMiss] }, record, emptyScope)
+			evaluateGroup(
+				{ logic: "or", rules: [statusMatch, amountMiss] },
+				record,
+				emptyScope,
+			),
 		).toBe(true);
 		expect(
-			evaluateGroup({ logic: "or", rules: [statusMiss, amountMatch] }, record, emptyScope)
+			evaluateGroup(
+				{ logic: "or", rules: [statusMiss, amountMatch] },
+				record,
+				emptyScope,
+			),
 		).toBe(true);
 		expect(
-			evaluateGroup({ logic: "or", rules: [statusMiss, amountMiss] }, record, emptyScope)
+			evaluateGroup(
+				{ logic: "or", rules: [statusMiss, amountMiss] },
+				record,
+				emptyScope,
+			),
 		).toBe(false);
 	});
 
 	it("empty rules array is true for both logics", () => {
-		expect(evaluateGroup({ logic: "and", rules: [] }, record, emptyScope)).toBe(true);
-		expect(evaluateGroup({ logic: "or", rules: [] }, record, emptyScope)).toBe(true);
+		expect(evaluateGroup({ logic: "and", rules: [] }, record, emptyScope)).toBe(
+			true,
+		);
+		expect(evaluateGroup({ logic: "or", rules: [] }, record, emptyScope)).toBe(
+			true,
+		);
 	});
 });
 
@@ -1028,19 +1299,39 @@ describe("evaluateConditionGroups", () => {
 
 	it("AND across groups", () => {
 		expect(
-			evaluateConditionGroups("and", [passingGroup, passingGroup], record, emptyScope)
+			evaluateConditionGroups(
+				"and",
+				[passingGroup, passingGroup],
+				record,
+				emptyScope,
+			),
 		).toBe(true);
 		expect(
-			evaluateConditionGroups("and", [passingGroup, failingGroup], record, emptyScope)
+			evaluateConditionGroups(
+				"and",
+				[passingGroup, failingGroup],
+				record,
+				emptyScope,
+			),
 		).toBe(false);
 	});
 
 	it("OR across groups", () => {
 		expect(
-			evaluateConditionGroups("or", [failingGroup, passingGroup], record, emptyScope)
+			evaluateConditionGroups(
+				"or",
+				[failingGroup, passingGroup],
+				record,
+				emptyScope,
+			),
 		).toBe(true);
 		expect(
-			evaluateConditionGroups("or", [failingGroup, failingGroup], record, emptyScope)
+			evaluateConditionGroups(
+				"or",
+				[failingGroup, failingGroup],
+				record,
+				emptyScope,
+			),
 		).toBe(false);
 	});
 
@@ -1067,8 +1358,12 @@ describe("evaluateConditionGroups", () => {
 				rule("amount", "greater_than", staticRef(500)),
 			],
 		};
-		expect(evaluateConditionGroups("or", [groupA, groupB], record, emptyScope)).toBe(true);
-		expect(evaluateConditionGroups("and", [groupA, groupB], record, emptyScope)).toBe(false);
+		expect(
+			evaluateConditionGroups("or", [groupA, groupB], record, emptyScope),
+		).toBe(true);
+		expect(
+			evaluateConditionGroups("and", [groupA, groupB], record, emptyScope),
+		).toBe(false);
 	});
 
 	it("nested two-level logic: AND of (OR-group with empty rules, OR-group)", () => {
@@ -1079,10 +1374,10 @@ describe("evaluateConditionGroups", () => {
 		};
 		// Empty group is vacuously true, so the result hinges on groupB.
 		expect(
-			evaluateConditionGroups("and", [emptyGroup, groupB], record, emptyScope)
+			evaluateConditionGroups("and", [emptyGroup, groupB], record, emptyScope),
 		).toBe(false);
 		expect(
-			evaluateConditionGroups("or", [emptyGroup, groupB], record, emptyScope)
+			evaluateConditionGroups("or", [emptyGroup, groupB], record, emptyScope),
 		).toBe(true);
 	});
 });
@@ -1121,21 +1416,21 @@ describe("formula resolution (formula.<id>)", () => {
 	};
 
 	it("evaluates a formula against the scope", () => {
-		expect(
-			resolveValueRef({ kind: "var", path: "formula.f1" }, scope)
-		).toBe(300);
+		expect(resolveValueRef({ kind: "var", path: "formula.f1" }, scope)).toBe(
+			300,
+		);
 	});
 
 	it("resolves nested formula references", () => {
-		expect(
-			resolveValueRef({ kind: "var", path: "formula.f2" }, scope)
-		).toBe(310);
+		expect(resolveValueRef({ kind: "var", path: "formula.f2" }, scope)).toBe(
+			310,
+		);
 	});
 
 	it("rounds currency results to cents", () => {
-		expect(
-			resolveValueRef({ kind: "var", path: "formula.money" }, scope)
-		).toBe(50);
+		expect(resolveValueRef({ kind: "var", path: "formula.money" }, scope)).toBe(
+			50,
+		);
 	});
 
 	it("interpolates formulas in text templates", () => {
@@ -1146,20 +1441,30 @@ describe("formula resolution (formula.<id>)", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "formula.nope", fallback: "n/a" },
-				scope
-			)
+				scope,
+			),
 		).toBe("n/a");
 	});
 
 	it("throws on a formula reference cycle (fails closed)", () => {
 		const cyclic: VariableScope = {
 			formulas: [
-				{ id: "a", name: "A", returnType: "number", expression: "{formula.b} + 1" },
-				{ id: "b", name: "B", returnType: "number", expression: "{formula.a} + 1" },
+				{
+					id: "a",
+					name: "A",
+					returnType: "number",
+					expression: "{formula.b} + 1",
+				},
+				{
+					id: "b",
+					name: "B",
+					returnType: "number",
+					expression: "{formula.a} + 1",
+				},
 			],
 		};
 		expect(() =>
-			resolveValueRef({ kind: "var", path: "formula.a" }, cyclic)
+			resolveValueRef({ kind: "var", path: "formula.a" }, cyclic),
 		).toThrow(/cycle/i);
 	});
 
@@ -1179,7 +1484,7 @@ describe("formula resolution (formula.<id>)", () => {
 		// Simulate a loop body resolving the same formula on every iteration.
 		for (let i = 0; i < 50; i++) {
 			expect(
-				resolveValueRef({ kind: "var", path: "formula.dbl" }, memoScope)
+				resolveValueRef({ kind: "var", path: "formula.dbl" }, memoScope),
 			).toBe(10);
 		}
 		// The AST is memoized on the scope, so the expression parses exactly once.
@@ -1215,14 +1520,14 @@ describe("one-hop relation resolution (C6)", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "trigger.record.client.companyName" },
-				scope
-			)
+				scope,
+			),
 		).toBe("Acme Co");
 	});
 
 	it("a flat field key containing a dot still wins over relation parsing", () => {
 		expect(
-			resolveValueRef({ kind: "var", path: "trigger.record.weird.key" }, scope)
+			resolveValueRef({ kind: "var", path: "trigger.record.weird.key" }, scope),
 		).toBe("flat wins");
 	});
 
@@ -1234,8 +1539,8 @@ describe("one-hop relation resolution (C6)", () => {
 					path: "trigger.record.weird.companyName",
 					fallback: "(none)",
 				},
-				scope
-			)
+				scope,
+			),
 		).toBe("(none)");
 	});
 
@@ -1246,8 +1551,8 @@ describe("one-hop relation resolution (C6)", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "trigger.record.client.companyName" },
-				bare
-			)
+				bare,
+			),
 		).toBeUndefined();
 	});
 
@@ -1255,14 +1560,17 @@ describe("one-hop relation resolution (C6)", () => {
 		expect(
 			resolveValueRef(
 				{ kind: "var", path: "loop.loop1.item.project.title" },
-				scope
-			)
+				scope,
+			),
 		).toBe("Kitchen remodel");
 	});
 
 	it("interpolates relation tokens in templates", () => {
 		expect(
-			interpolateTemplate("Client: {{trigger.record.client.companyName}}", scope)
+			interpolateTemplate(
+				"Client: {{trigger.record.client.companyName}}",
+				scope,
+			),
 		).toBe("Client: Acme Co");
 	});
 
@@ -1275,8 +1583,8 @@ describe("one-hop relation resolution (C6)", () => {
 				record,
 				emptyScope,
 				"project",
-				related
-			)
+				related,
+			),
 		).toBe(true);
 		expect(
 			evaluateRule(
@@ -1284,8 +1592,8 @@ describe("one-hop relation resolution (C6)", () => {
 				record,
 				emptyScope,
 				"project",
-				related
-			)
+				related,
+			),
 		).toBe(false);
 	});
 
@@ -1296,8 +1604,8 @@ describe("one-hop relation resolution (C6)", () => {
 				rule("client.companyName", "is_empty"),
 				record,
 				emptyScope,
-				"project"
-			)
+				"project",
+			),
 		).toBe(true);
 	});
 
@@ -1310,13 +1618,9 @@ describe("one-hop relation resolution (C6)", () => {
 			],
 		};
 		expect(
-			evaluateGroup(
-				group,
-				{ status: "planned" },
-				emptyScope,
-				"project",
-				{ client: { companyName: "Acme Co" } }
-			)
+			evaluateGroup(group, { status: "planned" }, emptyScope, "project", {
+				client: { companyName: "Acme Co" },
+			}),
 		).toBe(true);
 	});
 });

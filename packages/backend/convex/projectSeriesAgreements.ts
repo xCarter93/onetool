@@ -1,7 +1,10 @@
 import { ConvexError, v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { userMutation, userQuery, type UserQueryCtx } from "./lib/factories";
-import { recurringPaymentRuleValidator } from "./lib/recurringPaymentRules";
+import { type UserQueryCtx, userMutation, userQuery } from "./lib/factories";
+import {
+	projectRecurrenceRuleValidator,
+	validateRecurrenceRule,
+} from "./lib/projectRecurrence";
 import {
 	agreementApprovalNotActivated,
 	createAgreementRevisionQuote,
@@ -16,11 +19,8 @@ import {
 	snapshotQuoteVersion,
 	writeRecurringQuoteLines,
 } from "./lib/projectSeriesQuotes";
-import {
-	projectRecurrenceRuleValidator,
-	validateRecurrenceRule,
-} from "./lib/projectRecurrence";
 import { assertMonthlyAgreementTerms } from "./lib/recurringPaymentChanges";
+import { recurringPaymentRuleValidator } from "./lib/recurringPaymentRules";
 
 async function requireAgreementAccess(
 	ctx: UserQueryCtx,
@@ -104,7 +104,7 @@ async function summarizeRevision(
 		quote.status === "approved" ||
 		Boolean(
 			document?.recurringSignatureSendState ||
-			(providerStatus && providerStatus !== "Draft"),
+				(providerStatus && providerStatus !== "Draft"),
 		);
 	const withdrawn =
 		row.status === "superseded" && row.withdrawnAt !== undefined;
@@ -151,9 +151,14 @@ async function summarizeRevision(
 			row.status === "pending" &&
 			(Boolean(
 				providerStatus &&
-				["Sent", "Viewed", "Signed", "Revoked", "Declined", "Expired"].includes(
-					providerStatus,
-				),
+					[
+						"Sent",
+						"Viewed",
+						"Signed",
+						"Revoked",
+						"Declined",
+						"Expired",
+					].includes(providerStatus),
 			) ||
 				(!vendorRequest && (quote.status === "sent" || notActivated))),
 	};
@@ -353,7 +358,7 @@ export const getWithdrawalContext = userQuery({
 			providerRevocationRequired: Boolean(document.boldsign),
 			providerAlreadyTerminal: Boolean(
 				document.boldsign &&
-				["Revoked", "Declined", "Expired"].includes(document.boldsign.status),
+					["Revoked", "Declined", "Expired"].includes(document.boldsign.status),
 			),
 		};
 	},

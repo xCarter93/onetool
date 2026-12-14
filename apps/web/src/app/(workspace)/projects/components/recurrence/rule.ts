@@ -6,12 +6,7 @@ import {
 export type { RecurrenceRule };
 
 export type RecurrencePreset =
-	| "daily"
-	| "weekly"
-	| "biweekly"
-	| "monthly"
-	| "yearly"
-	| "custom";
+	"daily" | "weekly" | "biweekly" | "monthly" | "yearly" | "custom";
 
 export type RecurrenceFormValue = {
 	preset: RecurrencePreset;
@@ -207,10 +202,7 @@ export function reanchorRecurrenceForm(
 	const previous = anchorParts(previousAnchorKey);
 	const next = anchorParts(nextAnchorKey);
 	let result = value;
-	if (
-		value.weekdays.length === 1 &&
-		value.weekdays[0] === previous.weekday
-	)
+	if (value.weekdays.length === 1 && value.weekdays[0] === previous.weekday)
 		result = { ...result, weekdays: [next.weekday] };
 	const choice = monthlyChoice(value, previousAnchorKey);
 	if (choice !== "custom")

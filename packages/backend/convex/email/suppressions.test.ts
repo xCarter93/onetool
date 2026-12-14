@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import type { convexTest } from "convex-test";
-import { setupConvexTest } from "../test.setup";
+import { beforeEach, describe, expect, it } from "vitest";
 import { createTestOrg } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 import { isSuppressed, recordSuppression } from "./suppressions";
 
 /**

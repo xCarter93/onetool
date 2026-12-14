@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { normalizeActionUrl } from "./push-deeplink";
 
@@ -15,7 +15,7 @@ describe("normalizeActionUrl", () => {
 
 	it("preserves hyphenated ids in the quote rewrite", () => {
 		expect(normalizeActionUrl("/quotes/abc-def-ghi")).toBe(
-			"/quote/abc-def-ghi"
+			"/quote/abc-def-ghi",
 		);
 	});
 
@@ -49,9 +49,7 @@ describe("normalizeActionUrl", () => {
 	// "/tasks/<id>", but mobile task detail is the form modal with a taskId
 	// query param, not a [taskId] route.
 	it("rewrites /tasks/<id> to the form modal with a taskId query param", () => {
-		expect(normalizeActionUrl("/tasks/t123")).toBe(
-			"/tasks/form?taskId=t123"
-		);
+		expect(normalizeActionUrl("/tasks/t123")).toBe("/tasks/form?taskId=t123");
 	});
 
 	// Every actionUrl the backend can emit (grepped from packages/backend/convex
@@ -85,6 +83,6 @@ describe("normalizeActionUrl", () => {
 		"normalizes every known backend actionUrl (%s)",
 		(actionUrl, expected) => {
 			expect(normalizeActionUrl(actionUrl)).toBe(expected);
-		}
+		},
 	);
 });

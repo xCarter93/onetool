@@ -1,16 +1,16 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
 import {
 	clientCountsAggregate,
+	invoiceRevenueAggregate,
 	projectCountsAggregate,
 	quoteCountsAggregate,
-	invoiceRevenueAggregate,
 } from "./aggregates";
 import { dollarsToCents } from "./lib/money";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Regression coverage for aggregate maintenance on write paths that patch or
@@ -58,7 +58,7 @@ describe("aggregate maintenance", () => {
 			invoiceRevenueAggregate.sum(ctx, {
 				namespace: orgId,
 				bounds: { prefix: [status] },
-			})
+			}),
 		);
 
 	const invoiceCountFor = (orgId: Id<"organizations">, status: string) =>
@@ -66,7 +66,7 @@ describe("aggregate maintenance", () => {
 			invoiceRevenueAggregate.count(ctx, {
 				namespace: orgId,
 				bounds: { prefix: [status] },
-			})
+			}),
 		);
 
 	const quoteValueFor = (orgId: Id<"organizations">, status: string) =>
@@ -74,7 +74,7 @@ describe("aggregate maintenance", () => {
 			quoteCountsAggregate.sum(ctx, {
 				namespace: orgId,
 				bounds: { prefix: [status] },
-			})
+			}),
 		);
 
 	const quoteCountFor = (orgId: Id<"organizations">, status: string) =>
@@ -82,7 +82,7 @@ describe("aggregate maintenance", () => {
 			quoteCountsAggregate.count(ctx, {
 				namespace: orgId,
 				bounds: { prefix: [status] },
-			})
+			}),
 		);
 
 	const totalInvoiceCount = (orgId: Id<"organizations">) =>
@@ -110,7 +110,7 @@ describe("aggregate maintenance", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `user_agg_${suffix}`,
 				clerkOrgId: `org_agg_${suffix}`,
-			})
+			}),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		return { orgId, asUser };
@@ -119,7 +119,7 @@ describe("aggregate maintenance", () => {
 	/** Client created through the real mutation so clientCountsAggregate is seeded. */
 	async function createClientViaApi(
 		asUser: ReturnType<typeof t.withIdentity>,
-		companyName: string
+		companyName: string,
 	): Promise<Id<"clients">> {
 		return await asUser.mutation(api.clients.create, {
 			companyName,
@@ -137,7 +137,7 @@ describe("aggregate maintenance", () => {
 			total: number;
 			status: "draft" | "sent" | "paid" | "overdue" | "cancelled";
 			projectId?: Id<"projects">;
-		}
+		},
 	): Promise<Id<"invoices">> {
 		const now = Date.now();
 		return await asUser.mutation(api.invoices.create, {
@@ -211,7 +211,7 @@ describe("aggregate maintenance", () => {
 						lower: { key: ["paid", thisMonthStart], inclusive: true },
 						upper: { key: ["paid", Date.now()], inclusive: true },
 					},
-				})
+				}),
 			);
 			expect(revenueThisMonth).toBeCloseTo(1234.56, 6);
 
@@ -333,7 +333,7 @@ describe("aggregate maintenance", () => {
 			const boldsignDocumentId = "bs_agg_completed";
 			await t.run(async (ctx: SeedCtx) => {
 				const storageId = await ctx.storage.store(
-					new Blob(["pdf"], { type: "application/pdf" })
+					new Blob(["pdf"], { type: "application/pdf" }),
 				);
 				await ctx.db.insert("documents", {
 					orgId,

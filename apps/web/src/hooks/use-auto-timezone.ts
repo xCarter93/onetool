@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useRef } from "react";
 
 /**
  * Custom hook to automatically detect and set organization timezone
@@ -34,7 +34,7 @@ export function useAutoTimezone() {
 				updateOrganization({ timezone: detectedTimezone })
 					.then(() => {
 						console.log(
-							`Auto-detected and saved timezone: ${detectedTimezone}`
+							`Auto-detected and saved timezone: ${detectedTimezone}`,
 						);
 					})
 					.catch((error) => {

@@ -1,12 +1,12 @@
-import { Id, Doc } from "./_generated/dataModel";
+import { Doc, Id } from "./_generated/dataModel";
 import { MutationCtx } from "./_generated/server";
 import {
 	clientSearchText,
 	contactSearchText,
-	propertySearchText,
-	projectSearchText,
-	quoteSearchText,
 	invoiceSearchText,
+	projectSearchText,
+	propertySearchText,
+	quoteSearchText,
 	taskSearchText,
 } from "./lib/searchText";
 
@@ -34,7 +34,7 @@ export async function createTestOrg(
 		orgName?: string;
 		clerkUserId?: string;
 		clerkOrgId?: string;
-	} = {}
+	} = {},
 ): Promise<TestOrgSetup> {
 	const clerkUserId = overrides.clerkUserId ?? `user_${Date.now()}`;
 	const clerkOrgId = overrides.clerkOrgId ?? `org_${Date.now()}`;
@@ -72,7 +72,7 @@ export async function addMemberToOrg(
 		userEmail?: string;
 		clerkUserId?: string;
 		role?: "admin" | "member";
-	} = {}
+	} = {},
 ): Promise<{ userId: Id<"users">; clerkUserId: string }> {
 	const clerkUserId = overrides.clerkUserId ?? `member_${Date.now()}`;
 
@@ -111,7 +111,7 @@ export async function createTestClient(
 			| "cold-outreach"
 			| "other";
 		notes?: string;
-	} = {}
+	} = {},
 ): Promise<Id<"clients">> {
 	const doc = {
 		orgId,
@@ -141,7 +141,7 @@ export async function createTestProject(
 		projectType?: "one-off" | "recurring";
 		startDate?: number;
 		endDate?: number;
-	} = {}
+	} = {},
 ): Promise<Id<"projects">> {
 	const doc = {
 		orgId,
@@ -176,7 +176,7 @@ export async function createTestTask(
 		clientId?: Id<"clients">;
 		projectId?: Id<"projects">;
 		assigneeUserId?: Id<"users">;
-	} = {}
+	} = {},
 ): Promise<Id<"tasks">> {
 	const doc = {
 		orgId,
@@ -212,7 +212,7 @@ export async function createTestQuote(
 		taxAmount?: number;
 		total?: number;
 		projectId?: Id<"projects">;
-	} = {}
+	} = {},
 ): Promise<Id<"quotes">> {
 	const doc = {
 		orgId,
@@ -251,7 +251,7 @@ export async function createTestInvoice(
 		paidAt?: number;
 		firstSentAt?: number;
 		publicToken?: string;
-	} = {}
+	} = {},
 ): Promise<Id<"invoices">> {
 	const doc = {
 		orgId,
@@ -291,7 +291,7 @@ export function createTestIdentity(clerkUserId: string, clerkOrgId: string) {
  */
 export function createPremiumTestIdentity(
 	clerkUserId: string,
-	clerkOrgId: string
+	clerkOrgId: string,
 ) {
 	return {
 		...createTestIdentity(clerkUserId, clerkOrgId),
@@ -313,7 +313,7 @@ export async function createTestClientContact(
 		phone?: string;
 		jobTitle?: string;
 		isPrimary?: boolean;
-	} = {}
+	} = {},
 ): Promise<Id<"clientContacts">> {
 	const doc = {
 		orgId,
@@ -357,7 +357,7 @@ export async function createTestClientProperty(
 		latitude?: number;
 		longitude?: number;
 		formattedAddress?: string;
-	} = {}
+	} = {},
 ): Promise<Id<"clientProperties">> {
 	const doc = {
 		orgId,
@@ -401,7 +401,7 @@ export async function createTestOrgWithAddress(
 		// Geocoding fields
 		latitude?: number;
 		longitude?: number;
-	} = {}
+	} = {},
 ): Promise<TestOrgSetup> {
 	const clerkUserId = overrides.clerkUserId ?? `user_${Date.now()}`;
 	const clerkOrgId = overrides.clerkOrgId ?? `org_${Date.now()}`;

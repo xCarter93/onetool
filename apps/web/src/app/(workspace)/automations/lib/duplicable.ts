@@ -1,4 +1,10 @@
-const NOT_DUPLICABLE_TYPES = new Set(["placeholder", "condition", "loop", "end", "next_item"]);
+const NOT_DUPLICABLE_TYPES = new Set([
+	"placeholder",
+	"condition",
+	"loop",
+	"end",
+	"next_item",
+]);
 
 export const NOT_DUPLICABLE_REASON = "Branching steps can't be duplicated yet";
 

@@ -1,18 +1,18 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo, type ReactNode } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
-import { stepIdentity } from "../../lib/step-family";
-import {
-	OBJECT_TYPE_LABELS,
-	describeSchedule,
-	triggerScopeObjectType,
-	getStatusOptions,
-	validateSchedule,
-	type TriggerConfig,
-} from "../../lib/node-types";
 import { conditionSentence } from "../../lib/condition-sentence";
+import {
+	describeSchedule,
+	getStatusOptions,
+	OBJECT_TYPE_LABELS,
+	type TriggerConfig,
+	triggerScopeObjectType,
+	validateSchedule,
+} from "../../lib/node-types";
+import { stepIdentity } from "../../lib/step-family";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
@@ -22,7 +22,7 @@ function entryCriteriaSuffix(trigger: TriggerConfig): string {
 	const sentence = conditionSentence(
 		trigger.entryCriteria.logic,
 		trigger.entryCriteria.groups,
-		triggerScopeObjectType(trigger)
+		triggerScopeObjectType(trigger),
 	);
 	return sentence ? ` · when ${sentence}` : "";
 }
@@ -38,7 +38,9 @@ function getSummary(trigger: TriggerConfig | undefined): {
 	if (!trigger) return { title: "Trigger", sentence: "Choose a trigger type" };
 
 	const scopeObjectType = triggerScopeObjectType(trigger);
-	const objectLabel = scopeObjectType ? OBJECT_TYPE_LABELS[scopeObjectType] : null;
+	const objectLabel = scopeObjectType
+		? OBJECT_TYPE_LABELS[scopeObjectType]
+		: null;
 	const subject = (
 		<>
 			When {article(objectLabel)} <SummarySlot value={objectLabel} />
@@ -49,7 +51,9 @@ function getSummary(trigger: TriggerConfig | undefined): {
 
 	switch (triggerType) {
 		case "status_changed": {
-			const statusOptions = scopeObjectType ? getStatusOptions(scopeObjectType) : [];
+			const statusOptions = scopeObjectType
+				? getStatusOptions(scopeObjectType)
+				: [];
 			const labelFor = (status: string | undefined) =>
 				statusOptions.find((s) => s.value === status)?.label || status || null;
 			return {
@@ -107,20 +111,30 @@ function getSummary(trigger: TriggerConfig | undefined): {
 					<>
 						Runs{" "}
 						<SummarySlot
-							value={description && description[0].toLowerCase() + description.slice(1)}
+							value={
+								description &&
+								description[0].toLowerCase() + description.slice(1)
+							}
 						/>
 					</>
 				),
 			};
 		}
 		default:
-			return { title: "Unsupported trigger", sentence: "Choose a different trigger" };
+			return {
+				title: "Unsupported trigger",
+				sentence: "Choose a different trigger",
+			};
 	}
 }
 
 export const TriggerNodeRF = memo(({ id, data }: NodeProps) => {
-	const trigger = (data as Record<string, unknown>)?.trigger as TriggerConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const trigger = (data as Record<string, unknown>)?.trigger as
+		| TriggerConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("trigger");
 	const { title, sentence } = getSummary(trigger);
 

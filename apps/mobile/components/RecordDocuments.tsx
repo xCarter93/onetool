@@ -1,22 +1,22 @@
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import * as FileSystem from "expo-file-system/legacy";
+import { Download, FileText, Upload } from "lucide-react-native";
+import { useState } from "react";
 import {
-	View,
-	Text,
-	StyleSheet,
-	Pressable,
-	Linking,
 	ActivityIndicator,
+	Linking,
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
 	type ViewStyle,
 } from "react-native";
-import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { Card, Button } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { fontFamily, radii, useTokens } from "@/lib/theme";
-import { FileText, Download, Upload } from "lucide-react-native";
-import * as FileSystem from "expo-file-system/legacy";
 import { pickUpload, uploadToConvex } from "@/lib/upload";
 import { usePermissions } from "@/lib/use-permissions";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 
 // The record a documents section hangs off. Project and client documents are
 // separate backend tables with mirrored APIs.
@@ -90,7 +90,7 @@ function ProjectVariant({
 	// an unguarded useQuery would drop the screen into the root ErrorBoundary.
 	const docsResult = useQuery(
 		api.projectDocuments.listByProject,
-		projectId && can("documents", "view") ? { projectId } : "skip"
+		projectId && can("documents", "view") ? { projectId } : "skip",
 	);
 	const generateUploadUrl = useMutation(api.projectDocuments.generateUploadUrl);
 	const createDoc = useMutation(api.projectDocuments.create);
@@ -118,7 +118,7 @@ function ClientVariant({
 	const { can, isLoading: permsLoading } = usePermissions();
 	const docsResult = useQuery(
 		api.clientDocuments.listByClient,
-		clientId && can("documents", "view") ? { clientId } : "skip"
+		clientId && can("documents", "view") ? { clientId } : "skip",
 	);
 	const generateUploadUrl = useMutation(api.clientDocuments.generateUploadUrl);
 	const createDoc = useMutation(api.clientDocuments.create);

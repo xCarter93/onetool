@@ -1,17 +1,17 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { useMutation, useQuery } from "convex/react";
+import { Mail, PenTool, User, Users } from "lucide-react";
+import { useMemo, useState } from "react";
 import { MultiSelector } from "@/components/shared/multi-selector";
 import { ListProvider } from "@/components/shared/sortable-list";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { PenTool, Users, User, Mail } from "lucide-react";
 
 interface CountersignerConfigProps {
 	quoteId: Id<"quotes">;
@@ -47,9 +47,11 @@ export function CountersignerConfig({
 	// Local state for optimistic updates
 	const [enabled, setEnabled] = useState(requiresCountersignature);
 	const [selectedUserId, setSelectedUserId] = useState<string | undefined>(
-		countersignerId
+		countersignerId,
 	);
-	const [order, setOrder] = useState<"client_first" | "org_first">(signingOrder);
+	const [order, setOrder] = useState<"client_first" | "org_first">(
+		signingOrder,
+	);
 	const [isSaving, setIsSaving] = useState(false);
 
 	// Sync with prop changes
@@ -286,7 +288,8 @@ export function CountersignerConfig({
 										<div className="flex items-center gap-2 px-3 py-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/50 rounded-lg">
 											<User className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
 											<p className="text-sm text-amber-700 dark:text-amber-400">
-												Add a primary contact to the client to define the signing order
+												Add a primary contact to the client to define the
+												signing order
 											</p>
 										</div>
 									)}

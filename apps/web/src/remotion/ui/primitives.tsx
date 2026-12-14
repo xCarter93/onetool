@@ -1,5 +1,5 @@
 import React, { createContext, useContext } from "react";
-import { RADIUS, softBadge, STATUS_ROLE, type Theme } from "../lib/tokens";
+import { RADIUS, STATUS_ROLE, softBadge, type Theme } from "../lib/tokens";
 
 const ThemeContext = createContext<Theme | null>(null);
 
@@ -127,7 +127,8 @@ export const Avatar: React.FC<{
 				width: size,
 				height: size,
 				borderRadius: 999,
-				backgroundColor: hue ?? `color-mix(in oklch, ${t.primary} 18%, transparent)`,
+				backgroundColor:
+					hue ?? `color-mix(in oklch, ${t.primary} 18%, transparent)`,
 				color: hue ? "white" : t.infoFg,
 				fontSize: size * 0.42,
 				fontWeight: 600,
@@ -223,7 +224,10 @@ export const Cursor: React.FC<{
 			width={30 * scale}
 			height={30 * scale}
 			viewBox="0 0 24 24"
-			style={{ scale: String(1 - click * 0.12), filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.25))" }}
+			style={{
+				scale: String(1 - click * 0.12),
+				filter: "drop-shadow(0 2px 4px rgba(0,0,0,0.25))",
+			}}
 		>
 			<path
 				d="M5 3l14 8.5-6.1 1.2L15 19l-2.8 1.2-2.1-6.4L5 17.5V3z"
@@ -237,10 +241,10 @@ export const Cursor: React.FC<{
 );
 
 /** Dotted workspace canvas backdrop (matches --canvas-dot pattern). */
-export const DotCanvas: React.FC<{ style?: React.CSSProperties; children?: React.ReactNode }> = ({
-	style,
-	children,
-}) => {
+export const DotCanvas: React.FC<{
+	style?: React.CSSProperties;
+	children?: React.ReactNode;
+}> = ({ style, children }) => {
 	const t = useTheme();
 	return (
 		<div

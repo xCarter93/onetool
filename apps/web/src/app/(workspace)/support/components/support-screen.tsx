@@ -1,7 +1,8 @@
 "use client";
 
-import * as React from "react";
 import { useUser } from "@clerk/nextjs";
+import * as React from "react";
+import { EmptyState } from "@/components/domain/empty-state";
 import { useSupportDialog } from "@/components/support/support-dialog-provider";
 import { recallTicketIntents, type SupportIntent } from "@/lib/support";
 import {
@@ -12,7 +13,6 @@ import { cn } from "@/lib/utils";
 import { isResolved } from "../lib/support-utils";
 import { TicketList } from "./ticket-list";
 import { TicketView, TicketViewEmpty } from "./ticket-view";
-import { EmptyState } from "@/components/domain/empty-state";
 
 export function SupportScreen() {
 	const { status, tickets, refreshing } = useSupportTickets();
@@ -20,11 +20,11 @@ export function SupportScreen() {
 	const { user } = useUser();
 
 	const [selectedTicketId, setSelectedTicketId] = React.useState<string | null>(
-		null
+		null,
 	);
 	const [showResolved, setShowResolved] = React.useState(false);
 	const [intents, setIntents] = React.useState<Record<string, SupportIntent>>(
-		() => (typeof window === "undefined" ? {} : recallTicketIntents())
+		() => (typeof window === "undefined" ? {} : recallTicketIntents()),
 	);
 
 	// Fetch on navigate (V2-2). The identity effect usually got here first;
@@ -35,20 +35,21 @@ export function SupportScreen() {
 
 	const resolvedCount = React.useMemo(
 		() => tickets.filter((t) => isResolved(t.status)).length,
-		[tickets]
+		[tickets],
 	);
 	const visibleTickets = React.useMemo(
-		() => (showResolved ? tickets : tickets.filter((t) => !isResolved(t.status))),
-		[tickets, showResolved]
+		() =>
+			showResolved ? tickets : tickets.filter((t) => !isResolved(t.status)),
+		[tickets, showResolved],
 	);
 
 	const handleIntentDiscovered = React.useCallback(
 		(ticketId: string, intent: SupportIntent) => {
 			setIntents((prev) =>
-				prev[ticketId] === intent ? prev : { ...prev, [ticketId]: intent }
+				prev[ticketId] === intent ? prev : { ...prev, [ticketId]: intent },
 			);
 		},
-		[]
+		[],
 	);
 
 	const replyTraits = React.useMemo(
@@ -56,7 +57,7 @@ export function SupportScreen() {
 			name: user?.fullName ?? undefined,
 			email: user?.primaryEmailAddress?.emailAddress ?? undefined,
 		}),
-		[user]
+		[user],
 	);
 
 	const hasSelection = selectedTicketId !== null;
@@ -71,7 +72,7 @@ export function SupportScreen() {
 				className={cn(
 					"w-full flex-col overflow-hidden border border-border bg-card md:flex md:w-[340px] md:border-r-0 md:shrink-0",
 					"min-h-0",
-					hasSelection ? "hidden md:flex" : "flex"
+					hasSelection ? "hidden md:flex" : "flex",
 				)}
 			>
 				{unavailable ? (
@@ -104,7 +105,7 @@ export function SupportScreen() {
 				className={cn(
 					"min-w-0 flex-1 flex-col overflow-hidden border border-border bg-card md:flex",
 					"min-h-0",
-					hasSelection ? "flex" : "hidden md:flex"
+					hasSelection ? "flex" : "hidden md:flex",
 				)}
 			>
 				{selectedTicketId ? (

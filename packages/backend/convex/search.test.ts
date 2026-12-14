@@ -1,18 +1,18 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestProject,
-	createTestQuote,
-	createTestInvoice,
-	createTestTask,
 	createTestClientContact,
 	createTestClientProperty,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestProject,
+	createTestQuote,
+	createTestTask,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("globalSearch", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -24,10 +24,14 @@ describe("globalSearch", () => {
 	describe("organization isolation", () => {
 		it("only returns the caller's org records in every bucket", async () => {
 			const { clerkUserId1, clerkOrgId1 } = await t.run(async (ctx) => {
-				const { orgId: orgId1, clerkUserId, clerkOrgId } = await createTestOrg(
-					ctx,
-					{ clerkUserId: "user_1", clerkOrgId: "org_1" }
-				);
+				const {
+					orgId: orgId1,
+					clerkUserId,
+					clerkOrgId,
+				} = await createTestOrg(ctx, {
+					clerkUserId: "user_1",
+					clerkOrgId: "org_1",
+				});
 				const clientId1 = await createTestClient(ctx, orgId1, {
 					companyName: "Acme Alpha Inc",
 				});
@@ -80,7 +84,7 @@ describe("globalSearch", () => {
 			});
 
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 			const result = await asUser1.query(api.search.globalSearch, {
 				query: "acme",
@@ -90,9 +94,9 @@ describe("globalSearch", () => {
 			expect(result.clients).toHaveLength(3);
 			const kinds = result.clients.map((c) => c.kind).sort();
 			expect(kinds).toEqual(["client", "contact", "property"]);
-			expect(
-				result.clients.every((c) => c.label === "Acme Alpha Inc")
-			).toBe(true);
+			expect(result.clients.every((c) => c.label === "Acme Alpha Inc")).toBe(
+				true,
+			);
 			const contactHit = result.clients.find((c) => c.kind === "contact");
 			expect(contactHit?.detail).toBe("Annie Acmeworth");
 			const propertyHit = result.clients.find((c) => c.kind === "property");
@@ -144,7 +148,9 @@ describe("globalSearch", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const byCompany = await asUser.query(api.search.globalSearch, {
 				query: "zenith",
@@ -201,7 +207,9 @@ describe("globalSearch", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const byContact = await asUser.query(api.search.globalSearch, {
 				query: "henderson",
@@ -220,7 +228,7 @@ describe("globalSearch", () => {
 			expect(byProperty.clients[0].kind).toBe("property");
 			expect(byProperty.clients[0].label).toBe("Sunrise Homes");
 			expect(byProperty.clients[0].detail?.startsWith("12 Maple St")).toBe(
-				true
+				true,
 			);
 		});
 	});
@@ -246,7 +254,9 @@ describe("globalSearch", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.search.globalSearch, {
 				query: "ghostly",
 			});
@@ -282,12 +292,16 @@ describe("globalSearch", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.search.globalSearch, {
 				query: "marlow",
 			});
 
-			expect(result.clients.every((c) => c.label === "Visible Corp")).toBe(true);
+			expect(result.clients.every((c) => c.label === "Visible Corp")).toBe(
+				true,
+			);
 			expect(result.clients.map((c) => c.kind).sort()).toEqual([
 				"contact",
 				"property",
@@ -324,7 +338,9 @@ describe("globalSearch", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.search.globalSearch, {
 				query: "a",
 			});
@@ -352,7 +368,9 @@ describe("globalSearch", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.search.globalSearch, {
 				query: "bulk",
 			});

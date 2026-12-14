@@ -14,7 +14,7 @@ export function generatePublicToken(): string {
 	const array = new Uint8Array(32);
 	crypto.getRandomValues(array);
 	return Array.from(array, (byte) => byte.toString(16).padStart(2, "0")).join(
-		""
+		"",
 	);
 }
 
@@ -123,7 +123,7 @@ export const DateUtils = {
 		if (!timezone) {
 			// UTC
 			const startOfMonth = new Date(
-				Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)
+				Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0),
 			);
 			return startOfMonth.getTime();
 		}
@@ -131,7 +131,7 @@ export const DateUtils = {
 		try {
 			// This is a simplified approach - we'll use Date constructor with timezone context
 			const targetDate = new Date(
-				new Date().toLocaleString("en-US", { timeZone: timezone })
+				new Date().toLocaleString("en-US", { timeZone: timezone }),
 			);
 			targetDate.setDate(1);
 			targetDate.setHours(0, 0, 0, 0);
@@ -139,10 +139,10 @@ export const DateUtils = {
 			return targetDate.getTime();
 		} catch {
 			console.error(
-				`Error calculating start of month for timezone: ${timezone}`
+				`Error calculating start of month for timezone: ${timezone}`,
 			);
 			const startOfMonth = new Date(
-				Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0)
+				Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0),
 			);
 			return startOfMonth.getTime();
 		}
@@ -181,7 +181,7 @@ export const BusinessUtils = {
 	applyDiscount(
 		amount: number,
 		discount: number,
-		isPercentage: boolean
+		isPercentage: boolean,
 	): number {
 		return applyDiscount(amount, discount, isPercentage);
 	},

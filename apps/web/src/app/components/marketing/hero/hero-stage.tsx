@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef } from "react";
 import { isMotionPaused, subscribeMotionPaused } from "../motion-pause";
 import { DAY, FINAL_STEP, RESET_HOLD, RESET_STEP } from "./day";
 
 const HOLD_MS = [...DAY.map(({ hold }) => hold), RESET_HOLD];
 
-export function HeroStage({ className, children }: { className?: string; children: ReactNode }) {
+export function HeroStage({
+	className,
+	children,
+}: {
+	className?: string;
+	children: ReactNode;
+}) {
 	const ref = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -22,7 +28,9 @@ export function HeroStage({ className, children }: { className?: string; childre
 			step = next;
 			root.dataset.step = String(next);
 			root.style.setProperty("--p", String((DAY[next] ?? DAY[0]).at));
-			const lit = beats.findIndex((beat) => beat.dataset.on?.split(" ").includes(String(next)));
+			const lit = beats.findIndex((beat) =>
+				beat.dataset.on?.split(" ").includes(String(next)),
+			);
 			beats.forEach((beat, i) => beat.toggleAttribute("data-past", i < lit));
 		};
 		const settle = () => {
@@ -64,7 +72,9 @@ export function HeroStage({ className, children }: { className?: string; childre
 	useEffect(() => {
 		const root = ref.current;
 		if (!root) return;
-		const tilt = window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
+		const tilt = window.matchMedia(
+			"(pointer: fine) and (prefers-reduced-motion: no-preference)",
+		);
 		let frame = 0;
 		const reset = () => {
 			cancelAnimationFrame(frame);
@@ -76,8 +86,14 @@ export function HeroStage({ className, children }: { className?: string; childre
 			cancelAnimationFrame(frame);
 			frame = requestAnimationFrame(() => {
 				const box = root.getBoundingClientRect();
-				root.style.setProperty("--px", (((event.clientX - box.left) / box.width) * 2 - 1).toFixed(3));
-				root.style.setProperty("--py", (((event.clientY - box.top) / box.height) * 2 - 1).toFixed(3));
+				root.style.setProperty(
+					"--px",
+					(((event.clientX - box.left) / box.width) * 2 - 1).toFixed(3),
+				);
+				root.style.setProperty(
+					"--py",
+					(((event.clientY - box.top) / box.height) * 2 - 1).toFixed(3),
+				);
 			});
 		};
 		root.addEventListener("pointermove", follow);
@@ -92,7 +108,12 @@ export function HeroStage({ className, children }: { className?: string; childre
 	}, []);
 
 	return (
-		<div ref={ref} data-step="0" className={className} style={{ "--p": DAY[0].at } as CSSProperties}>
+		<div
+			ref={ref}
+			data-step="0"
+			className={className}
+			style={{ "--p": DAY[0].at } as CSSProperties}
+		>
 			{children}
 		</div>
 	);

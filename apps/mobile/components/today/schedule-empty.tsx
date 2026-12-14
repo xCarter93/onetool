@@ -1,5 +1,5 @@
-import React from "react";
 import { CalendarCheck } from "lucide-react-native";
+import React from "react";
 import { EmptyPanel } from "@/components/canvas";
 import { Button } from "@/components/ui";
 import { UPCOMING_DAYS } from "@/lib/agenda";

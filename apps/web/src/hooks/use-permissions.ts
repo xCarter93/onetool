@@ -1,14 +1,14 @@
 "use client";
 
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { useMemo } from "react";
 import {
+	type AccessLevel,
 	levelAtLeast,
 	PERMISSION_OBJECTS,
-	type AccessLevel,
 	type PermissionObject,
 } from "@onetool/backend/convex/lib/permissionKeys";
+import { useQuery } from "convex/react";
+import { useMemo } from "react";
 
 export type RequiredLevel = Exclude<AccessLevel, "none">;
 
@@ -24,7 +24,7 @@ export function usePermissions() {
 	return useMemo(() => {
 		const can = (
 			object: PermissionObject,
-			level: RequiredLevel = "view"
+			level: RequiredLevel = "view",
 		): boolean => {
 			if (!data) return false;
 			if (data.all) return true;

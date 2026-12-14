@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@clerk/nextjs/server", () => ({
 	auth: vi.fn(),
@@ -11,10 +11,10 @@ vi.mock("convex/nextjs", () => ({
 import { auth } from "@clerk/nextjs/server";
 import { fetchQuery } from "convex/nextjs";
 import {
+	type ConnectContext,
 	getConvexTokenForCaller,
 	getOrgConnectAccountForCaller,
 	mapConnectError,
-	type ConnectContext,
 } from "./stripeConnect";
 
 const mockedAuth = vi.mocked(auth);
@@ -62,14 +62,14 @@ describe("getConvexTokenForCaller", () => {
 	it("throws UNAUTHORIZED when Clerk auth() returns userId=null", async () => {
 		mockClerkAuth({ userId: null, token: null });
 		await expect(getConvexTokenForCaller()).rejects.toThrowError(
-			"UNAUTHORIZED"
+			"UNAUTHORIZED",
 		);
 	});
 
 	it("throws UNAUTHORIZED when the 'convex' JWT template is unconfigured", async () => {
 		mockClerkAuth({ userId: "user_owner_clerk", token: null });
 		await expect(getConvexTokenForCaller()).rejects.toThrowError(
-			"UNAUTHORIZED"
+			"UNAUTHORIZED",
 		);
 	});
 
@@ -87,7 +87,7 @@ describe("getOrgConnectAccountForCaller", () => {
 	it("does not query Convex without a session", async () => {
 		mockClerkAuth({ userId: null, token: null });
 		await expect(getOrgConnectAccountForCaller()).rejects.toThrowError(
-			"UNAUTHORIZED"
+			"UNAUTHORIZED",
 		);
 		expect(mockedFetchQuery).not.toHaveBeenCalled();
 	});
@@ -116,7 +116,7 @@ describe("getOrgConnectAccountForCaller", () => {
 		});
 		mockedFetchQuery.mockResolvedValue(ctx);
 		await expect(getOrgConnectAccountForCaller()).rejects.toThrowError(
-			"NOT_ORG_OWNER"
+			"NOT_ORG_OWNER",
 		);
 	});
 });
@@ -144,12 +144,12 @@ describe("mapConnectError", () => {
 	it("keeps the onboarding-facing messages the Payments tab shows", async () => {
 		const notOnboarded = await mapConnectError(
 			new ConvexError("NOT_ONBOARDED"),
-			"fallback"
+			"fallback",
 		).json();
 		expect(notOnboarded.error).toBe("Stripe account not yet onboarded");
 		const usOnly = await mapConnectError(
 			new ConvexError("US_ONLY"),
-			"fallback"
+			"fallback",
 		).json();
 		expect(usOnly.error).toMatch(/US-only/);
 	});
@@ -161,7 +161,10 @@ describe("mapConnectError", () => {
 			"NOT_ORG_OWNER",
 			"ORG_HAS_NO_EMAIL",
 		]) {
-			const body = await mapConnectError(new ConvexError(code), "fallback").json();
+			const body = await mapConnectError(
+				new ConvexError(code),
+				"fallback",
+			).json();
 			expect(body.error, code).not.toBe(code);
 			expect(body.error, code).toMatch(/\s/);
 		}
@@ -169,7 +172,7 @@ describe("mapConnectError", () => {
 
 	it("maps route-local plain errors by message", () => {
 		expect(mapConnectError(new Error("UNAUTHORIZED"), "fallback").status).toBe(
-			401
+			401,
 		);
 	});
 
@@ -177,7 +180,7 @@ describe("mapConnectError", () => {
 		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
 		const res = mapConnectError(
 			new Error("Stripe: No such account req_123"),
-			"Failed to fetch account status"
+			"Failed to fetch account status",
 		);
 		expect(res.status).toBe(500);
 		expect(await res.json()).toEqual({

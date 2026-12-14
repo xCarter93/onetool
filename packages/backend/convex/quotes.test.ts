@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestQuote,
 	createTestIdentity,
+	createTestOrg,
+	createTestQuote,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Quotes", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -397,7 +397,9 @@ describe("Quotes", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const quotes = await asUser.query(api.quotes.getAwaitingSigning, {});
 			expect(quotes).toHaveLength(1);
 			expect(quotes[0].title).toBe("Expiring Soon Quote");
@@ -421,7 +423,9 @@ describe("Quotes", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const quotes = await asUser.query(api.quotes.getAwaitingSigning, {});
 			expect(quotes).toHaveLength(1);
 			expect(quotes[0].title).toBe("Expired Quote");
@@ -445,7 +449,9 @@ describe("Quotes", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const quotes = await asUser.query(api.quotes.getAwaitingSigning, {});
 			expect(quotes).toHaveLength(0);
 		});
@@ -465,7 +471,9 @@ describe("Quotes", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const quotes = await asUser.query(api.quotes.getAwaitingSigning, {});
 			expect(quotes).toHaveLength(0);
 		});
@@ -474,7 +482,12 @@ describe("Quotes", () => {
 			const { clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
 				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 				const clientId = await createTestClient(ctx, orgId);
-				for (const status of ["draft", "approved", "declined", "expired"] as const) {
+				for (const status of [
+					"draft",
+					"approved",
+					"declined",
+					"expired",
+				] as const) {
 					await ctx.db.insert("quotes", {
 						orgId,
 						clientId,
@@ -488,7 +501,9 @@ describe("Quotes", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const quotes = await asUser.query(api.quotes.getAwaitingSigning, {});
 			expect(quotes).toHaveLength(0);
 		});
@@ -500,8 +515,14 @@ describe("Quotes", () => {
 
 		it("should not return quotes from other organizations", async () => {
 			const { clerkUserId1, clerkOrgId1 } = await t.run(async (ctx) => {
-				const { orgId: orgId1, clerkUserId: clerkUserId1, clerkOrgId: clerkOrgId1 } =
-					await createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" });
+				const {
+					orgId: orgId1,
+					clerkUserId: clerkUserId1,
+					clerkOrgId: clerkOrgId1,
+				} = await createTestOrg(ctx, {
+					clerkUserId: "user_1",
+					clerkOrgId: "org_1",
+				});
 				const clientId1 = await createTestClient(ctx, orgId1);
 
 				const { orgId: orgId2 } = await createTestOrg(ctx, {
@@ -522,7 +543,9 @@ describe("Quotes", () => {
 				return { clerkUserId1, clerkOrgId1 };
 			});
 
-			const asUser1 = t.withIdentity(createTestIdentity(clerkUserId1, clerkOrgId1));
+			const asUser1 = t.withIdentity(
+				createTestIdentity(clerkUserId1, clerkOrgId1),
+			);
 			const quotes = await asUser1.query(api.quotes.getAwaitingSigning, {});
 			expect(quotes).toHaveLength(0);
 		});
@@ -546,15 +569,15 @@ describe("Quotes", () => {
 						});
 
 					return { quoteId1, clerkUserId2, clerkOrgId2 };
-				}
+				},
 			);
 
 			const asUser2 = t.withIdentity(
-				createTestIdentity(clerkUserId2, clerkOrgId2)
+				createTestIdentity(clerkUserId2, clerkOrgId2),
 			);
 
 			await expect(
-				asUser2.query(api.quotes.get, { id: quoteId1 })
+				asUser2.query(api.quotes.get, { id: quoteId1 }),
 			).resolves.toBeNull();
 		});
 	});
@@ -609,7 +632,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 		orgId: Id<"organizations">,
 		quoteId: Id<"quotes">,
 		version: number,
-		storageBytes: string
+		storageBytes: string,
 	): Promise<{ docId: Id<"documents">; storageId: Id<"_storage"> }> {
 		return await t.run(async (ctx) => {
 			const blob = new Blob([storageBytes], { type: "application/pdf" });
@@ -639,7 +662,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 			seed.orgId,
 			seed.quoteId,
 			1,
-			"v1-pdf-bytes"
+			"v1-pdf-bytes",
 		);
 		const sigStorageId = await insertSignatureBlob();
 
@@ -700,7 +723,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 		});
 
 		const asUser = t.withIdentity(
-			createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+			createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 		);
 		const result = await asUser.query(api.quotes.getApprovalAudit, {
 			quoteId: seed.quoteId,
@@ -726,7 +749,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 		const orgB = await seedOrgB();
 
 		const asOrgB = t.withIdentity(
-			createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+			createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 		);
 
 		try {
@@ -747,7 +770,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 	it("Test C — returns [] for a quote with no audit rows", async () => {
 		const seed = await seedOrgA();
 		const asUser = t.withIdentity(
-			createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+			createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 		);
 		const result = await asUser.query(api.quotes.getApprovalAudit, {
 			quoteId: seed.quoteId,
@@ -761,13 +784,13 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 			seed.orgId,
 			seed.quoteId,
 			1,
-			"v1-pdf-bytes"
+			"v1-pdf-bytes",
 		);
 		const { docId: docV2Id } = await insertDocument(
 			seed.orgId,
 			seed.quoteId,
 			2,
-			"v2-pdf-bytes"
+			"v2-pdf-bytes",
 		);
 
 		await t.run(async (ctx) => {
@@ -800,7 +823,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 		});
 
 		const asUser = t.withIdentity(
-			createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+			createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 		);
 		const result = await asUser.query(api.quotes.getApprovalAudit, {
 			quoteId: seed.quoteId,
@@ -812,7 +835,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 
 		// The URL should resolve from the v1 storage blob, not v2.
 		const expectedV1Url = await t.run(
-			async (ctx) => await ctx.storage.getUrl(storageV1)
+			async (ctx) => await ctx.storage.getUrl(storageV1),
 		);
 		expect(result[0].auditPinnedPdfUrl).toBe(expectedV1Url);
 	});
@@ -838,13 +861,13 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 			seed.orgId,
 			seed.quoteId,
 			1,
-			"v1-orgA"
+			"v1-orgA",
 		);
 		const { docId: docBId } = await insertDocument(
 			orgB.orgId,
 			seed.quoteId,
 			1,
-			"v1-orgB"
+			"v1-orgB",
 		);
 
 		const rowGoodId = await t.run(async (ctx) => {
@@ -925,7 +948,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 		void clientBId;
 
 		const asUser = t.withIdentity(
-			createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+			createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 		);
 		const result = await asUser.query(api.quotes.getApprovalAudit, {
 			quoteId: seed.quoteId,
@@ -945,7 +968,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 			seed.orgId,
 			seed.quoteId,
 			1,
-			"v1-pdf"
+			"v1-pdf",
 		);
 
 		await t.run(async (ctx) => {
@@ -967,7 +990,7 @@ describe("quotes.getApprovalAudit (Plan 14.1-02)", () => {
 		});
 
 		const asUser = t.withIdentity(
-			createTestIdentity(seed.clerkUserId, seed.clerkOrgId)
+			createTestIdentity(seed.clerkUserId, seed.clerkOrgId),
 		);
 		const result = await asUser.query(api.quotes.getApprovalAudit, {
 			quoteId: seed.quoteId,

@@ -11,7 +11,7 @@ export function openExternal(url: string, appLabel: string) {
 		Alert.alert(
 			`Couldn't open ${appLabel}`,
 			`This device doesn't have an app set up for ${appLabel.toLowerCase()}.`,
-			[{ text: "OK" }]
+			[{ text: "OK" }],
 		);
 	});
 }

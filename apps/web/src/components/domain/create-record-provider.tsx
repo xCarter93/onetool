@@ -1,7 +1,7 @@
 "use client";
 
-import * as React from "react";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import * as React from "react";
 import { NewClientDialog } from "@/app/(workspace)/clients/components/new-client-dialog";
 import { NewProjectDialog } from "@/app/(workspace)/projects/components/new-project-dialog";
 import { NewQuoteDialog } from "@/app/(workspace)/quotes/components/new-quote-dialog";
@@ -83,7 +83,9 @@ export function CreateRecordProvider({
 export function useCreateRecord() {
 	const openCreate = React.useContext(CreateRecordContext);
 	if (!openCreate) {
-		throw new Error("useCreateRecord must be used within a CreateRecordProvider");
+		throw new Error(
+			"useCreateRecord must be used within a CreateRecordProvider",
+		);
 	}
 	return openCreate;
 }

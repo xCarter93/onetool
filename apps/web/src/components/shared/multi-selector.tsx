@@ -84,7 +84,7 @@ export const MultiSelector = React.forwardRef<
 			disabled = false,
 			...props
 		},
-		ref
+		ref,
 	) => {
 		// Use the value prop if provided (controlled), otherwise use defaultValue
 		const actualValue = value !== undefined ? value : defaultValue;
@@ -101,12 +101,9 @@ export const MultiSelector = React.forwardRef<
 				className={cn(
 					"border-border transition-colors duration-150 hover:border-primary/40",
 					disabled && "cursor-not-allowed disabled:opacity-100", // Override base button opacity
-					className
+					className,
 				)}
-				popoverClass={cn(
-					"bg-popover",
-					popoverClass
-				)}
+				popoverClass={cn("bg-popover", popoverClass)}
 				showall={showall}
 				modalPopover={false}
 				animation={0}
@@ -114,7 +111,7 @@ export const MultiSelector = React.forwardRef<
 				{...props}
 			/>
 		);
-	}
+	},
 );
 
 MultiSelector.displayName = "MultiSelector";

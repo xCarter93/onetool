@@ -2,11 +2,11 @@ import { Doc, Id } from "../../_generated/dataModel";
 import { MutationCtx, QueryCtx } from "../../_generated/server";
 import {
 	evaluateConditionGroups,
-	resolveValueRef,
 	type RelatedRecords,
+	resolveValueRef,
 	type VariableScope,
 } from "../conditionEval";
-import { dottedRuleFieldCandidates } from "../relationRefs";
+import { RELATED_OBJECTS, RELATION_FIELD } from "../fieldRegistry";
 import {
 	getZonedParts,
 	isCalendarDateEpoch,
@@ -14,17 +14,14 @@ import {
 	zonedPartsToEpoch,
 } from "../formula";
 import { roundCents, sumMoney } from "../money";
-import {
-	RELATED_OBJECTS,
-	RELATION_FIELD,
-} from "../fieldRegistry";
+import { dottedRuleFieldCandidates } from "../relationRefs";
 import {
 	ADJUST_TIME_UNIT_MS,
+	type AutomationObjectType,
+	type ConditionGroup,
 	DEFAULT_FETCH_LIMIT,
 	FETCH_SCAN_CEILING,
 	MAX_FETCH_LIMIT,
-	type AutomationObjectType,
-	type ConditionGroup,
 	type TriggerableObjectType,
 	type WorkflowNodeConfig,
 } from "../workflowTypes";
@@ -57,7 +54,7 @@ export async function takeOrgPage(
 	objectType: AutomationObjectType,
 	orgId: Id<"organizations">,
 	before: number | undefined,
-	count: number
+	count: number,
 ): Promise<OrgRow[]> {
 	switch (objectType) {
 		case "client":
@@ -149,7 +146,7 @@ export async function scanOrgRows(
 		stopAfterMatches?: number;
 		maxScan?: number;
 		batchSize?: number;
-	} = {}
+	} = {},
 ): Promise<{
 	matches: Record<string, unknown>[];
 	scanned: number;
@@ -203,12 +200,12 @@ export async function runFetchNode(
 	ctx: MutationCtx,
 	env: FetchEnv,
 	nodeId: string,
-	config: Extract<WorkflowNodeConfig, { kind: "fetch_records" }>
+	config: Extract<WorkflowNodeConfig, { kind: "fetch_records" }>,
 ): Promise<{ ok: true; output: FetchOutput } | { ok: false; error: string }> {
 	try {
 		const limit = Math.min(
 			Math.max(config.limit ?? DEFAULT_FETCH_LIMIT, 1),
-			MAX_FETCH_LIMIT
+			MAX_FETCH_LIMIT,
 		);
 		// Relation-qualified filter fields ("client.companyName") hydrate the
 		// related doc per row (memoized per run). Rows and hydrations draw from
@@ -221,7 +218,7 @@ export async function runFetchNode(
 		let rowsSeen = 0;
 		const scanAllowance = Math.min(
 			FETCH_SCAN_CEILING,
-			Math.max(env.fetchScanBudget, 0)
+			Math.max(env.fetchScanBudget, 0),
 		);
 		const { matches, scanned, truncated } = await scanOrgRows(
 			ctx,
@@ -242,11 +239,11 @@ export async function runFetchNode(
 									() => {
 										if (rowsSeen + hydrationReads >= scanAllowance) {
 											throw new Error(
-												"This filter reads too many related records — narrow the filter or add more specific conditions"
+												"This filter reads too many related records — narrow the filter or add more specific conditions",
 											);
 										}
 										hydrationReads += 1;
-									}
+									},
 								)
 							: undefined;
 					return evaluateConditionGroups(
@@ -255,14 +252,14 @@ export async function runFetchNode(
 						row,
 						env.scope,
 						config.objectType,
-						related
+						related,
 					);
 				},
 				// Sorting needs every match in range; without one, rows already
 				// arrive newest-first so the scan can stop at the node's limit.
 				stopAfterMatches: config.sortBy ? undefined : limit,
 				maxScan: scanAllowance,
-			}
+			},
 		);
 		env.fetchScanBudget -= scanned + hydrationReads;
 		let records = matches;
@@ -298,8 +295,7 @@ export async function runFetchNode(
 	} catch (error) {
 		return {
 			ok: false,
-			error:
-				error instanceof Error ? error.message : "Failed to fetch records",
+			error: error instanceof Error ? error.message : "Failed to fetch records",
 		};
 	}
 }
@@ -312,7 +308,7 @@ export async function runFetchNode(
 export function runAggregateNode(
 	env: Pick<WalkEnv, "scope" | "fetchOutputs">,
 	nodeId: string,
-	config: Extract<WorkflowNodeConfig, { kind: "aggregate" }>
+	config: Extract<WorkflowNodeConfig, { kind: "aggregate" }>,
 ):
 	| { ok: true; value: number | null; truncated: boolean }
 	| { ok: false; error: string } {
@@ -358,7 +354,7 @@ export function runAggregateNode(
 export function runAdjustTimeNode(
 	scope: VariableScope,
 	nodeId: string,
-	config: Extract<WorkflowNodeConfig, { kind: "adjust_time" }>
+	config: Extract<WorkflowNodeConfig, { kind: "adjust_time" }>,
 ): { ok: true; value: number } | { ok: false; error: string } {
 	const baseMs = toEpochMs(resolveValueRef(config.base, scope));
 	if (Number.isNaN(baseMs)) {
@@ -404,7 +400,7 @@ export async function getObject(
 	ctx: { db: QueryCtx["db"] },
 	objectType: AutomationObjectType,
 	objectId: string,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<
 	| Doc<"clients">
 	| Doc<"projects">
@@ -453,7 +449,7 @@ export async function getObject(
 	}
 	if (doc && doc.orgId !== orgId) {
 		console.warn(
-			`[AutomationExecutor] Cross-org object access blocked: ${objectType} ${objectId} does not belong to org ${orgId}`
+			`[AutomationExecutor] Cross-org object access blocked: ${objectType} ${objectId} does not belong to org ${orgId}`,
 		);
 		return null;
 	}
@@ -476,11 +472,11 @@ export async function hydrateRelations(
 	record: Record<string, unknown>,
 	relations: Iterable<string>,
 	cache: Map<string, Record<string, unknown> | null>,
-	onFetch?: () => void
+	onFetch?: () => void,
 ): Promise<RelatedRecords | undefined> {
 	const fetchCached = async (
 		type: AutomationObjectType,
-		id: string
+		id: string,
 	): Promise<Record<string, unknown> | null> => {
 		const key = `${type}:${id}`;
 		const hit = cache.get(key);
@@ -511,7 +507,9 @@ export async function hydrateRelations(
 					| undefined;
 			}
 		}
-		related[name] = relatedId ? await fetchCached(relatedType, relatedId) : null;
+		related[name] = relatedId
+			? await fetchCached(relatedType, relatedId)
+			: null;
 	}
 	return related;
 }
@@ -520,7 +518,7 @@ export async function hydrateRelations(
 export async function hydrateTriggerRelations(
 	ctx: { db: QueryCtx["db"] },
 	env: Pick<WalkEnv, "orgId" | "scope" | "relationRefs" | "relationCache">,
-	scopeRecord: ScopeRecord | undefined
+	scopeRecord: ScopeRecord | undefined,
 ): Promise<void> {
 	if (!scopeRecord || !env.scope.trigger) return;
 	if (env.relationRefs.trigger.size === 0) return;
@@ -530,7 +528,7 @@ export async function hydrateTriggerRelations(
 		scopeRecord.type,
 		scopeRecord.record,
 		env.relationRefs.trigger,
-		env.relationCache
+		env.relationCache,
 	);
 }
 
@@ -545,7 +543,7 @@ export async function withLazyRuleRelations(
 	groups: ConditionGroup[],
 	record: Record<string, unknown>,
 	recordType: AutomationObjectType | undefined,
-	related: RelatedRecords | undefined
+	related: RelatedRecords | undefined,
 ): Promise<RelatedRecords | undefined> {
 	if (!recordType) return related;
 	const candidates = dottedRuleFieldCandidates(groups);
@@ -557,7 +555,7 @@ export async function withLazyRuleRelations(
 		recordType,
 		record,
 		candidates,
-		env.relationCache
+		env.relationCache,
 	);
 	return lazy ? { ...related, ...lazy } : related;
 }
@@ -565,7 +563,7 @@ export async function withLazyRuleRelations(
 /** Human label for a record, used in the run's triggerRecord + sample picker. */
 export function sampleRecordLabel(
 	objectType: AutomationObjectType,
-	record: Record<string, unknown>
+	record: Record<string, unknown>,
 ): string {
 	switch (objectType) {
 		case "client":

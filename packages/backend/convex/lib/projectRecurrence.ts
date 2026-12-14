@@ -1,8 +1,8 @@
-import { v, type Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 
 const endValidator = v.union(
 	v.object({ kind: v.literal("until"), date: v.string() }),
-	v.object({ kind: v.literal("count"), count: v.number() })
+	v.object({ kind: v.literal("count"), count: v.number() }),
 );
 
 export const projectRecurrenceRuleValidator = v.object({
@@ -10,13 +10,13 @@ export const projectRecurrenceRuleValidator = v.object({
 		v.literal("daily"),
 		v.literal("weekly"),
 		v.literal("monthly"),
-		v.literal("yearly")
+		v.literal("yearly"),
 	),
 	interval: v.number(),
 	weekdays: v.optional(v.array(v.number())),
 	monthDays: v.optional(v.array(v.number())),
 	ordinalWeekday: v.optional(
-		v.object({ ordinal: v.number(), weekday: v.number() })
+		v.object({ ordinal: v.number(), weekday: v.number() }),
 	),
 	months: v.optional(v.array(v.number())),
 	end: v.optional(endValidator),
@@ -110,7 +110,7 @@ export function calendarDayDifference(start: string, end: string): number {
 
 export function dateKeyFromTimestamp(
 	timestamp: number,
-	timeZone: string
+	timeZone: string,
 ): string {
 	if (!Number.isFinite(timestamp)) throw new Error("Timestamp must be finite");
 	const parts = new Intl.DateTimeFormat("en-US", {
@@ -137,7 +137,7 @@ function validateNumberList(
 	name: string,
 	min: number,
 	max: number,
-	maxLength: number
+	maxLength: number,
 ): string | null {
 	if (values === undefined) return null;
 	if (values.length === 0) return `${name} must not be empty`;
@@ -151,7 +151,7 @@ function validateNumberList(
 
 export function validateRecurrenceRule(
 	rule: ProjectRecurrenceRule,
-	anchor: string
+	anchor: string,
 ): string | null {
 	try {
 		parseDateKey(anchor);
@@ -168,7 +168,7 @@ export function validateRecurrenceRule(
 		"Month days",
 		1,
 		31,
-		31
+		31,
 	);
 	if (monthDayError) return monthDayError;
 	const monthError = validateNumberList(rule.months, "Months", 1, 12, 12);
@@ -225,7 +225,7 @@ function monthCandidates(
 	year: number,
 	month: number,
 	rule: ProjectRecurrenceRule,
-	anchorDay: number
+	anchorDay: number,
 ): string[] {
 	const lastDay = daysInMonth(year, month);
 	if (rule.ordinalWeekday) {
@@ -243,7 +243,7 @@ function monthCandidates(
 		return day <= lastDay ? [formatDate({ year, month, day })] : [];
 	}
 	return uniqueSorted(
-		(rule.monthDays ?? [anchorDay]).map((day) => Math.min(day, lastDay))
+		(rule.monthDays ?? [anchorDay]).map((day) => Math.min(day, lastDay)),
 	).map((day) => formatDate({ year, month, day }));
 }
 
@@ -255,13 +255,13 @@ function mondayOf(date: string): string {
 function* candidates(
 	rule: ProjectRecurrenceRule,
 	anchor: string,
-	near: string
+	near: string,
 ): Generator<string> {
 	const anchorDate = parseDateKey(anchor);
 	if (rule.frequency === "daily") {
 		let step = Math.max(
 			1,
-			Math.ceil(calendarDayDifference(anchor, near) / rule.interval)
+			Math.ceil(calendarDayDifference(anchor, near) / rule.interval),
 		);
 		for (let searched = 0; searched < MAX_SEARCH_PERIODS; searched++, step++) {
 			const candidate = addCalendarDays(anchor, step * rule.interval);
@@ -273,11 +273,11 @@ function* candidates(
 	if (rule.frequency === "weekly") {
 		const weekStart = mondayOf(anchor);
 		const weekdays = uniqueSorted(
-			(rule.weekdays ?? [weekday(anchorDate)]).map((day) => (day + 6) % 7)
+			(rule.weekdays ?? [weekday(anchorDate)]).map((day) => (day + 6) % 7),
 		);
 		let period = Math.max(
 			0,
-			Math.floor(calendarDayDifference(weekStart, near) / 7 / rule.interval)
+			Math.floor(calendarDayDifference(weekStart, near) / 7 / rule.interval),
 		);
 		for (
 			let searched = 0;
@@ -299,7 +299,7 @@ function* candidates(
 		const nearIndex = nearDate.year * 12 + nearDate.month - 1;
 		let period = Math.max(
 			0,
-			Math.floor((nearIndex - anchorIndex) / rule.interval)
+			Math.floor((nearIndex - anchorIndex) / rule.interval),
 		);
 		for (
 			let searched = 0;
@@ -319,7 +319,7 @@ function* candidates(
 	const months = uniqueSorted(rule.months ?? [anchorDate.month]);
 	let period = Math.max(
 		0,
-		Math.floor((parseDateKey(near).year - anchorDate.year) / rule.interval)
+		Math.floor((parseDateKey(near).year - anchorDate.year) / rule.interval),
 	);
 	for (let searched = 0; searched < MAX_SEARCH_PERIODS; searched++, period++) {
 		const year = anchorDate.year + period * rule.interval;
@@ -332,7 +332,7 @@ function* candidates(
 function countBefore(
 	rule: ProjectRecurrenceRule,
 	anchor: string,
-	before: string
+	before: string,
 ): number {
 	let count = 1;
 	for (const candidate of candidates(rule, anchor, anchor)) {

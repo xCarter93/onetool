@@ -17,5 +17,7 @@ export const RESET_HOLD = 900;
 
 /** Steps `first` to `last` as a `data-on` list (landing.css lights an element while the step is in its list). */
 export function through(first: number, last: number = FINAL_STEP) {
-	return Array.from({ length: last - first + 1 }, (_, i) => first + i).join(" ");
+	return Array.from({ length: last - first + 1 }, (_, i) => first + i).join(
+		" ",
+	);
 }

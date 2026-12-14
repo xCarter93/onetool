@@ -28,7 +28,7 @@ export function getPostHogServer(): PostHog {
  */
 export async function isFlagEnabledForUser(
 	flag: string,
-	distinctId: string
+	distinctId: string,
 ): Promise<boolean> {
 	try {
 		// evaluateFlags, not the deprecated isFeatureEnabled: one scoped /flags

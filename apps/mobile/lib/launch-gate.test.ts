@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	CEILING_MS,
-	FLOOR_MS,
 	computeDismiss,
+	FLOOR_MS,
 	shouldForceDismiss,
 } from "./launch-gate";
 

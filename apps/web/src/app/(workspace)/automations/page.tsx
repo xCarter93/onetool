@@ -1,23 +1,23 @@
 "use client";
 
-import React from "react";
+import { Lock, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Plus, Lock } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-	PillTabs,
-	PillTabsList,
-	PillTabsTrigger,
-	PillTabsContent,
-} from "@/components/shared/pill-tabs";
-import { Button } from "@/components/ui/button";
+import React from "react";
 import { PermissionGate } from "@/components/domain/permission-gate";
 import { LearnMoreLink } from "@/components/help/learn-more";
+import {
+	PillTabs,
+	PillTabsContent,
+	PillTabsList,
+	PillTabsTrigger,
+} from "@/components/shared/pill-tabs";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { useRoleAccess } from "@/hooks/use-role-access";
+import { AutomationsTable } from "./components/automations-table";
+import { RecentFailuresTimeline } from "./components/recent-failures-timeline";
 import { RunMetricsTiles } from "./components/run-metrics-tiles";
 import { RunThroughputChart } from "./components/run-throughput-chart";
-import { RecentFailuresTimeline } from "./components/recent-failures-timeline";
-import { AutomationsTable } from "./components/automations-table";
 import { RunsTable } from "./components/runs-table";
 
 // Admin gate only — the canvas and drafts are free; publishing is the
@@ -29,9 +29,9 @@ function AdminGate({ children }: { children: React.ReactNode }) {
 		return (
 			<div className="workspace-page space-y-6">
 				<div className="workspace-page-header">
-						<h1 className="text-2xl font-bold text-foreground">Automations</h1>
-						<p className="text-muted-foreground text-sm">Loading…</p>
-			</div>
+					<h1 className="text-2xl font-bold text-foreground">Automations</h1>
+					<p className="text-muted-foreground text-sm">Loading…</p>
+				</div>
 				<Card>
 					<CardContent className="py-12">
 						<div className="flex items-center justify-center">
@@ -47,10 +47,10 @@ function AdminGate({ children }: { children: React.ReactNode }) {
 		return (
 			<div className="workspace-page space-y-6">
 				<div>
-						<h1 className="text-2xl font-bold text-foreground">Automations</h1>
-						<p className="text-muted-foreground text-sm">
-							Automate your workflows
-						</p>
+					<h1 className="text-2xl font-bold text-foreground">Automations</h1>
+					<p className="text-muted-foreground text-sm">
+						Automate your workflows
+					</p>
 				</div>
 				<Card className="group relative overflow-hidden ring-1 ring-border/20 dark:ring-border/40">
 					<CardContent className="relative z-10 py-16">
@@ -86,10 +86,10 @@ function AutomationsContent() {
 		<div className="workspace-page space-y-6">
 			<div className="workspace-page-header flex flex-wrap items-start justify-between gap-4">
 				<div>
-						<h1 className="text-2xl font-bold text-foreground">Automations</h1>
-						<p className="text-muted-foreground text-sm">
-							Monitor runs, latency, and failures across your workflows
-						</p>
+					<h1 className="text-2xl font-bold text-foreground">Automations</h1>
+					<p className="text-muted-foreground text-sm">
+						Monitor runs, latency, and failures across your workflows
+					</p>
 				</div>
 				<Button onClick={() => router.push("/automations/editor")}>
 					<Plus className="h-4 w-4" />

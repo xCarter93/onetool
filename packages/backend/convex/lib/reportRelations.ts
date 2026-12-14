@@ -11,9 +11,9 @@
  */
 import { ConvexError } from "convex/values";
 import {
-	resolveGroupByField,
 	type ReportEntityType,
 	type ReportFieldDef,
+	resolveGroupByField,
 } from "./reportFields";
 
 /** Traversal targets: report entities, plus the two label-only reference tables. */
@@ -57,7 +57,7 @@ export const REPORT_RELATIONS: Record<
 
 export function getRelationEdge(
 	entityType: ReportEntityType,
-	field: string
+	field: string,
 ): ReportRelationEdge | undefined {
 	return REPORT_RELATIONS[entityType][field];
 }
@@ -67,7 +67,7 @@ export function getRelationEdge(
  * drillable into: reports must not expose user or SKU columns (§d15 privacy).
  */
 export function isDrillableTarget(
-	refType: ReportRelationTarget
+	refType: ReportRelationTarget,
 ): refType is ReportEntityType {
 	return refType !== "users" && refType !== "skus";
 }
@@ -101,7 +101,7 @@ const TIME_GRANULARITY_SUFFIX = /^([a-zA-Z_]+)_(day|week|month)$/;
 function resolveTerminal(
 	entityType: ReportEntityType,
 	segment: string,
-	path: string
+	path: string,
 ): PathTerminal {
 	const edge = getRelationEdge(entityType, segment);
 	if (edge) return { kind: "fk", field: segment, refType: edge.refType };
@@ -120,12 +120,12 @@ function resolveTerminal(
 	const base = bucket ? resolveGroupByField(entityType, bucket[1]) : undefined;
 	if (!bucket || !base) {
 		throw new ConvexError(
-			`Unknown report field "${segment}" on "${entityType}" (path "${path}")`
+			`Unknown report field "${segment}" on "${entityType}" (path "${path}")`,
 		);
 	}
 	if (base.def.type !== "timestamp") {
 		throw new ConvexError(
-			`Time granularity "${bucket[2]}" requires a timestamp field, but "${bucket[1]}" on "${entityType}" is ${base.def.type} (path "${path}")`
+			`Time granularity "${bucket[2]}" requires a timestamp field, but "${bucket[1]}" on "${entityType}" is ${base.def.type} (path "${path}")`,
 		);
 	}
 	return {
@@ -144,7 +144,7 @@ function resolveTerminal(
  */
 export function resolveReportPath(
 	entityType: ReportEntityType,
-	path: string
+	path: string,
 ): ResolvedPath {
 	const segments = path.split(".");
 	if (segments.some((segment) => segment.length === 0)) {
@@ -157,12 +157,12 @@ export function resolveReportPath(
 		const edge = getRelationEdge(current, segment);
 		if (!edge) {
 			throw new ConvexError(
-				`Unknown relation "${segment}" on "${current}" (path "${path}")`
+				`Unknown relation "${segment}" on "${current}" (path "${path}")`,
 			);
 		}
 		if (!isDrillableTarget(edge.refType)) {
 			throw new ConvexError(
-				`Cannot traverse through "${segment}": "${edge.refType}" records are not drillable (path "${path}")`
+				`Cannot traverse through "${segment}": "${edge.refType}" records are not drillable (path "${path}")`,
 			);
 		}
 		hops.push({ field: segment, refType: edge.refType });
@@ -198,20 +198,20 @@ export function pathTables(resolved: ResolvedPath): ReportEntityType[] {
 }
 
 export type PathResolution =
-	| { value: unknown }
-	| { brokenAt: { field: string; refType: string } };
+	{ value: unknown } | { brokenAt: { field: string; refType: string } };
 
 export interface PathHydrator {
 	resolve(
 		row: Record<string, unknown>,
-		resolvedPath: ResolvedPath
+		resolvedPath: ResolvedPath,
 	): PathResolution;
 	truncated: boolean;
 	truncatedTables: string[];
 }
 
 type Doc = Record<string, unknown>;
-type WalkResult = { doc: Doc } | { brokenAt: { field: string; refType: string } };
+type WalkResult =
+	{ doc: Doc } | { brokenAt: { field: string; refType: string } };
 
 function docKey(refType: string, id: string): string {
 	return `${refType}:${id}`;
@@ -227,7 +227,7 @@ export async function buildPathHydrator(
 	getDoc: (id: string) => Promise<Doc | null>,
 	rows: ReadonlyArray<Doc>,
 	paths: ReadonlyArray<ResolvedPath>,
-	budget: number
+	budget: number,
 ): Promise<PathHydrator> {
 	const docs = new Map<string, Doc | null>();
 	const truncatedTables = new Set<string>();
@@ -249,7 +249,10 @@ export async function buildPathHydrator(
 		return { doc: current };
 	};
 
-	const maxDepth = paths.reduce((max, path) => Math.max(max, path.hops.length), 0);
+	const maxDepth = paths.reduce(
+		(max, path) => Math.max(max, path.hops.length),
+		0,
+	);
 	for (let depth = 0; depth < maxDepth; depth++) {
 		const pending = new Map<string, { id: string; refType: string }>();
 		for (const path of paths) {
@@ -273,7 +276,7 @@ export async function buildPathHydrator(
 		}
 		reads += affordable.length;
 		const fetched = await Promise.all(
-			affordable.map(([, { id }]) => getDoc(id))
+			affordable.map(([, { id }]) => getDoc(id)),
 		);
 		affordable.forEach(([key], index) => docs.set(key, fetched[index]));
 	}

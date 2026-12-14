@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Stripe from "stripe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestClient,
-	createTestIdentity,
-} from "./test.helpers";
 import { applyMarkPaidCascade } from "./lib/payments";
 import { __setStripeFactoryForTests } from "./stripePaymentIntentActions";
+import {
+	createTestClient,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // A live PaymentIntent is a chargeable promise. Anything that changes what the
 // installment is worth, or settles it another way, has to cancel that promise
@@ -37,7 +37,7 @@ describe("payments: PaymentIntent lifecycle", () => {
 				await ctx.db.patch(org.orgId, { stripeConnectAccountId: ACCOUNT });
 				const clientId = await createTestClient(ctx, org.orgId);
 				return { ...org, clientId };
-			}
+			},
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const now = Date.now();
@@ -93,14 +93,17 @@ describe("payments: PaymentIntent lifecycle", () => {
 		return cancel;
 	}
 
-	async function attemptFor(paymentIntentId: string, orgId: Id<"organizations">) {
+	async function attemptFor(
+		paymentIntentId: string,
+		orgId: Id<"organizations">,
+	) {
 		return await t.run((ctx) =>
 			ctx.db
 				.query("stripePaymentAttempts")
 				.withIndex("by_org_payment_intent", (q) =>
-					q.eq("orgId", orgId).eq("paymentIntentId", paymentIntentId)
+					q.eq("orgId", orgId).eq("paymentIntentId", paymentIntentId),
 				)
-				.unique()
+				.unique(),
 		);
 	}
 
@@ -134,7 +137,9 @@ describe("payments: PaymentIntent lifecycle", () => {
 		});
 
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
-		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.pendingPaymentIntentId).toBe("pi_keep");
+		expect(
+			(await t.run((ctx) => ctx.db.get(paymentId)))?.pendingPaymentIntentId,
+		).toBe("pi_keep");
 		expect(cancel).not.toHaveBeenCalled();
 	});
 
@@ -168,12 +173,15 @@ describe("payments: PaymentIntent lifecycle", () => {
 		});
 
 		// Stripe won the race: the cancel failed and the charge went through.
-		await t.mutation(internal.payments.markPaidFromPaymentIntentWebhookInternal, {
-			orgId,
-			paymentIntentId: "pi_late",
-			amountReceived: amount * 100,
-			metadata: { paymentId },
-		});
+		await t.mutation(
+			internal.payments.markPaidFromPaymentIntentWebhookInternal,
+			{
+				orgId,
+				paymentIntentId: "pi_late",
+				amountReceived: amount * 100,
+				metadata: { paymentId },
+			},
+		);
 
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.status).toBe("paid");
@@ -197,19 +205,25 @@ describe("payments: PaymentIntent lifecycle", () => {
 			method: "cash",
 		});
 
-		await t.mutation(internal.payments.markPaidFromPaymentIntentWebhookInternal, {
-			orgId,
-			paymentIntentId: "pi_late_alert",
-			amountReceived: amount * 100,
-			metadata: { paymentId },
-		});
+		await t.mutation(
+			internal.payments.markPaidFromPaymentIntentWebhookInternal,
+			{
+				orgId,
+				paymentIntentId: "pi_late_alert",
+				amountReceived: amount * 100,
+				metadata: { paymentId },
+			},
+		);
 		// A redelivery must not alert twice.
-		await t.mutation(internal.payments.markPaidFromPaymentIntentWebhookInternal, {
-			orgId,
-			paymentIntentId: "pi_late_alert",
-			amountReceived: amount * 100,
-			metadata: { paymentId },
-		});
+		await t.mutation(
+			internal.payments.markPaidFromPaymentIntentWebhookInternal,
+			{
+				orgId,
+				paymentIntentId: "pi_late_alert",
+				amountReceived: amount * 100,
+				metadata: { paymentId },
+			},
+		);
 
 		const { alerts, org, invoice } = await t.run(async (ctx) => ({
 			alerts: (
@@ -241,7 +255,7 @@ describe("payments: PaymentIntent lifecycle", () => {
 				status: "paid",
 				paidAt: Date.now(),
 				recordedOutsidePortal: true,
-			})
+			}),
 		);
 
 		await t.run((ctx) =>
@@ -250,12 +264,14 @@ describe("payments: PaymentIntent lifecycle", () => {
 				stripePaymentIntentId: "pi_late_success",
 				source: "webhook-pi",
 				amountReceived: 100,
-			})
+			}),
 		);
 
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.stripePaymentIntentId).toBeUndefined();
-		expect(payment?.unappliedStripePaymentIntentIds).toEqual(["pi_late_success"]);
+		expect(payment?.unappliedStripePaymentIntentIds).toEqual([
+			"pi_late_success",
+		]);
 		const attempt = await attemptFor("pi_late_success", orgId);
 		expect(attempt?.outcome).toBe("unapplied");
 		expect(attempt?.invoiceId).toBe(invoiceId);
@@ -268,7 +284,7 @@ describe("payments: PaymentIntent lifecycle", () => {
 				status: "paid",
 				paidAt: Date.now(),
 				stripePaymentIntentId: "pi_settled",
-			})
+			}),
 		);
 		await t.run((ctx) =>
 			applyMarkPaidCascade(ctx, {
@@ -276,30 +292,35 @@ describe("payments: PaymentIntent lifecycle", () => {
 				stripePaymentIntentId: "pi_settled",
 				source: "webhook-pi",
 				amountReceived: 100,
-			})
+			}),
 		);
-		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.unappliedStripePaymentIntentIds).toBeUndefined();
+		expect(
+			(await t.run((ctx) => ctx.db.get(paymentId)))
+				?.unappliedStripePaymentIntentIds,
+		).toBeUndefined();
 		expect(await attemptFor("pi_settled", orgId)).toBeNull();
 	});
 	describe("cancelPaymentIntent retries", () => {
 		function mockFailingCancel(err: unknown) {
 			const cancel = vi.fn().mockRejectedValue(err);
-			__setStripeFactoryForTests(() => ({ paymentIntents: { cancel } }) as never);
+			__setStripeFactoryForTests(
+				() => ({ paymentIntents: { cancel } }) as never,
+			);
 			return cancel;
 		}
 
 		async function pendingCancels() {
 			const rows = await t.run((ctx) =>
-				ctx.db.system.query("_scheduled_functions").collect()
+				ctx.db.system.query("_scheduled_functions").collect(),
 			);
 			return rows.filter(
-				(job) => job.name === "stripePaymentIntentActions:cancelPaymentIntent"
+				(job) => job.name === "stripePaymentIntentActions:cancelPaymentIntent",
 			);
 		}
 
 		it("reschedules the cancel when Stripe is unreachable", async () => {
 			mockFailingCancel(
-				new Stripe.errors.StripeConnectionError({ message: "socket" } as never)
+				new Stripe.errors.StripeConnectionError({ message: "socket" } as never),
 			);
 			await t.action(internal.stripePaymentIntentActions.cancelPaymentIntent, {
 				stripeAccountId: ACCOUNT,
@@ -318,7 +339,7 @@ describe("payments: PaymentIntent lifecycle", () => {
 				new Stripe.errors.StripeInvalidRequestError({
 					message: "already succeeded",
 					code: "payment_intent_unexpected_state",
-				} as never)
+				} as never),
 			);
 			await t.action(internal.stripePaymentIntentActions.cancelPaymentIntent, {
 				stripeAccountId: ACCOUNT,
@@ -329,7 +350,7 @@ describe("payments: PaymentIntent lifecycle", () => {
 
 		it("stops retrying at the attempt bound", async () => {
 			mockFailingCancel(
-				new Stripe.errors.StripeConnectionError({ message: "socket" } as never)
+				new Stripe.errors.StripeConnectionError({ message: "socket" } as never),
 			);
 			await t.action(internal.stripePaymentIntentActions.cancelPaymentIntent, {
 				stripeAccountId: ACCOUNT,

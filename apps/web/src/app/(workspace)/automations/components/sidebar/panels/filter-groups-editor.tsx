@@ -1,9 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
 import { Braces, ChevronsUpDown, Plus, X } from "lucide-react";
+import React, { useState } from "react";
+import {
+	type CascaderNode,
+	FieldCascader,
+} from "@/components/shared/field-cascader";
+import { PickerChip } from "@/components/shared/picker-chip";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import {
 	Select,
 	SelectContent,
@@ -11,37 +20,28 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import { OPERATOR_LABELS } from "../../../lib/condition-sentence";
 import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-	FieldCascader,
-	type CascaderNode,
-} from "@/components/shared/field-cascader";
-import {
-	MAX_CONDITION_GROUPS,
-	MAX_RULES_PER_GROUP,
-	RELATED_OBJECTS,
-	VALUELESS_OPERATORS,
-	VARIABLE_LEFT_OPERATORS,
-	OBJECT_TYPE_LABELS,
-	getFieldDefinitionForKey,
-	getFilterableFields,
-	operatorsForField,
 	type AutomationObjectType,
 	type AutomationTrigger,
 	type ConditionGroup,
 	type ConditionRule,
 	type FormulaResource,
+	getFieldDefinitionForKey,
+	getFilterableFields,
+	MAX_CONDITION_GROUPS,
+	MAX_RULES_PER_GROUP,
+	OBJECT_TYPE_LABELS,
+	operatorsForField,
+	RELATED_OBJECTS,
 	type TriggerConfig,
+	VALUELESS_OPERATORS,
+	VARIABLE_LEFT_OPERATORS,
 	type WorkflowNode,
 } from "../../../lib/node-types";
-import { ValueInput } from "./value-input";
-import { PickerChip } from "@/components/shared/picker-chip";
-import { OPERATOR_LABELS } from "../../../lib/condition-sentence";
 import type { VariableOption } from "../../../lib/variables";
+import { ValueInput } from "./value-input";
 
 /** Left-side select values are namespaced so a variable can't collide with a field key. */
 const VAR_PREFIX = "var:";
@@ -52,14 +52,13 @@ const VAR_PREFIX = "var:";
  * ANDed — pass topLevelLogic undefined and a helperText instead).
  */
 
-
 function isValueless(operator: string): boolean {
 	return (VALUELESS_OPERATORS as readonly string[]).includes(operator);
 }
 
 export function emptyFilterRule(
 	objectType: AutomationObjectType,
-	field: string
+	field: string,
 ): ConditionRule {
 	const operator = operatorsForField(objectType, field)[0] ?? "equals";
 	return isValueless(operator)
@@ -161,7 +160,7 @@ function FieldPicker({
 						variant="outline"
 						className={cn(
 							"w-full justify-between font-normal",
-							!value && "text-muted-foreground"
+							!value && "text-muted-foreground",
 						)}
 					/>
 				}
@@ -236,7 +235,8 @@ export function FilterGroupsEditor({
 	const canAddRule = fields.length > 0 || variableOptions.length > 0;
 
 	const newRule = (): ConditionRule | null => {
-		if (objectType && fields[0]) return emptyFilterRule(objectType, fields[0].key);
+		if (objectType && fields[0])
+			return emptyFilterRule(objectType, fields[0].key);
 		if (variableOptions[0]) return emptyVariableRule(variableOptions[0].path);
 		return null;
 	};
@@ -245,7 +245,11 @@ export function FilterGroupsEditor({
 		onChange(groups.map((g, i) => (i === groupIndex ? group : g)));
 	};
 
-	const updateRule = (groupIndex: number, ruleIndex: number, rule: ConditionRule) => {
+	const updateRule = (
+		groupIndex: number,
+		ruleIndex: number,
+		rule: ConditionRule,
+	) => {
 		const group = groups[groupIndex];
 		const rules = group.rules.map((r, i) => (i === ruleIndex ? rule : r));
 		updateGroup(groupIndex, { ...group, rules });
@@ -293,7 +297,9 @@ export function FilterGroupsEditor({
 							<SelectItem value="or">Any</SelectItem>
 						</SelectContent>
 					</Select>
-					<span className="text-xs text-muted-foreground">groups must match</span>
+					<span className="text-xs text-muted-foreground">
+						groups must match
+					</span>
 				</div>
 			)}
 
@@ -302,7 +308,10 @@ export function FilterGroupsEditor({
 			)}
 
 			{groups.map((group, groupIndex) => (
-				<div key={groupIndex} className="rounded-lg border border-border bg-muted/30 p-3 space-y-3">
+				<div
+					key={groupIndex}
+					className="rounded-lg border border-border bg-muted/30 p-3 space-y-3"
+				>
 					<div className="flex items-center justify-between">
 						<div className="flex items-center gap-2">
 							<span className="text-xs font-medium text-muted-foreground">
@@ -320,7 +329,10 @@ export function FilterGroupsEditor({
 								<Select
 									value={group.logic}
 									onValueChange={(v) =>
-										updateGroup(groupIndex, { ...group, logic: v as "and" | "or" })
+										updateGroup(groupIndex, {
+											...group,
+											logic: v as "and" | "or",
+										})
 									}
 								>
 									<SelectTrigger className="h-7 w-20">
@@ -352,7 +364,8 @@ export function FilterGroupsEditor({
 					)}
 
 					{group.rules.map((rule, ruleIndex) => {
-						const variableLeft = rule.left?.kind === "var" ? rule.left : undefined;
+						const variableLeft =
+							rule.left?.kind === "var" ? rule.left : undefined;
 						const leftOption = variableLeft
 							? variableOptions.find((o) => o.path === variableLeft.path)
 							: undefined;
@@ -381,7 +394,9 @@ export function FilterGroupsEditor({
 										relationFieldGroups={relationFieldGroups}
 										variableOptions={variableOptions}
 										value={
-											variableLeft ? `${VAR_PREFIX}${variableLeft.path}` : rule.field
+											variableLeft
+												? `${VAR_PREFIX}${variableLeft.path}`
+												: rule.field
 										}
 										onSelect={(next) => {
 											if (!next) return;
@@ -389,7 +404,7 @@ export function FilterGroupsEditor({
 												updateRule(
 													groupIndex,
 													ruleIndex,
-													emptyVariableRule(next.slice(VAR_PREFIX.length))
+													emptyVariableRule(next.slice(VAR_PREFIX.length)),
 												);
 												return;
 											}
@@ -412,7 +427,9 @@ export function FilterGroupsEditor({
 											updateRule(groupIndex, ruleIndex, {
 												...rule,
 												operator: op as ConditionRule["operator"],
-												value: isValueless(op) ? undefined : (rule.value ?? { kind: "static", value: "" }),
+												value: isValueless(op)
+													? undefined
+													: (rule.value ?? { kind: "static", value: "" }),
 											})
 										}
 									>
@@ -432,7 +449,9 @@ export function FilterGroupsEditor({
 										<ValueInput
 											field={valueSpec}
 											value={rule.value}
-											onChange={(value) => updateRule(groupIndex, ruleIndex, { ...rule, value })}
+											onChange={(value) =>
+												updateRule(groupIndex, ruleIndex, { ...rule, value })
+											}
 											nodes={nodes}
 											trigger={trigger}
 											targetNodeId={targetNodeId}
@@ -480,7 +499,8 @@ export function FilterGroupsEditor({
 					onClick={addGroup}
 					className="w-full gap-1.5 border-dashed text-muted-foreground hover:text-foreground"
 				>
-					<Plus className="h-3.5 w-3.5" /> Add {topLevelLogic ? "condition" : "filter"} group
+					<Plus className="h-3.5 w-3.5" /> Add{" "}
+					{topLevelLogic ? "condition" : "filter"} group
 				</Button>
 			)}
 		</div>

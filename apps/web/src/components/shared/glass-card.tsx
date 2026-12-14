@@ -3,12 +3,12 @@
 import * as React from "react";
 import {
 	Card,
-	CardHeader,
-	CardFooter,
-	CardTitle,
 	CardAction,
-	CardDescription,
 	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +19,10 @@ export function GlassCard({
 }: React.ComponentProps<typeof Card>) {
 	return (
 		<Card
-			className={cn("group relative rounded-lg border border-border bg-card shadow-none ring-0", className)}
+			className={cn(
+				"group relative rounded-lg border border-border bg-card shadow-none ring-0",
+				className,
+			)}
 			{...props}
 		>
 			<div>{children}</div>
@@ -45,9 +48,7 @@ export function GlassCardDescription({
 	className,
 	...props
 }: React.ComponentProps<typeof CardDescription>) {
-	return (
-		<CardDescription className={className} {...props} />
-	);
+	return <CardDescription className={className} {...props} />;
 }
 
 export function GlassCardContent({

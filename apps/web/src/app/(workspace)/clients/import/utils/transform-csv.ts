@@ -7,8 +7,10 @@ import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-const VALID_LEAD_SOURCES = CLIENT_SCHEMA_FIELDS.leadSource.options as readonly string[];
-const VALID_COMMUNICATION_PREFERENCES = CLIENT_SCHEMA_FIELDS.communicationPreference.options as readonly string[];
+const VALID_LEAD_SOURCES = CLIENT_SCHEMA_FIELDS.leadSource
+	.options as readonly string[];
+const VALID_COMMUNICATION_PREFERENCES = CLIENT_SCHEMA_FIELDS
+	.communicationPreference.options as readonly string[];
 
 /**
  * Coerce a raw CSV value to the target data type.
@@ -59,13 +61,11 @@ export function transformValue(value: unknown, dataType: string): unknown {
  * Parse a CSV string into an array of row objects using PapaParse (dynamic import).
  */
 export async function parseCsvData(
-	fileContent: string
+	fileContent: string,
 ): Promise<Record<string, unknown>[]> {
 	// Strip UTF-8 BOM if present (common in Excel-exported CSVs)
 	const cleanContent =
-		fileContent.charCodeAt(0) === 0xfeff
-			? fileContent.slice(1)
-			: fileContent;
+		fileContent.charCodeAt(0) === 0xfeff ? fileContent.slice(1) : fileContent;
 
 	const Papa = (await import("papaparse")).default;
 	const parseResult = Papa.parse(cleanContent, {
@@ -87,7 +87,7 @@ export async function parseCsvData(
  */
 export function buildImportRecords(
 	rows: Record<string, unknown>[],
-	mappings: FieldMapping[]
+	mappings: FieldMapping[],
 ): ImportRecord[] {
 	return rows.map((row) => {
 		const clientFields: Record<string, unknown> = {};
@@ -115,10 +115,14 @@ export function buildImportRecords(
 
 		// Only include contacts/properties if at least one field has a value
 		if (Object.keys(contactFields).length > 0) {
-			record.contacts = [contactFields as NonNullable<ImportRecord["contacts"]>[0]];
+			record.contacts = [
+				contactFields as NonNullable<ImportRecord["contacts"]>[0],
+			];
 		}
 		if (Object.keys(propertyFields).length > 0) {
-			record.properties = [propertyFields as NonNullable<ImportRecord["properties"]>[0]];
+			record.properties = [
+				propertyFields as NonNullable<ImportRecord["properties"]>[0],
+			];
 		}
 
 		return record;
@@ -137,13 +141,11 @@ export function buildImportRecords(
  */
 export function resolveRecordValue(
 	record: Record<string, unknown>,
-	header: string
+	header: string,
 ): unknown {
 	if (header.startsWith("contact.")) {
 		const field = header.slice("contact.".length);
-		const contacts = record.contacts as
-			| Record<string, unknown>[]
-			| undefined;
+		const contacts = record.contacts as Record<string, unknown>[] | undefined;
 		return contacts?.[0]?.[field];
 	}
 	if (header.startsWith("property.")) {
@@ -162,7 +164,7 @@ export function resolveRecordValue(
  * Does NOT auto-default any required fields.
  */
 export function validateImportRecords(
-	records: ImportRecord[]
+	records: ImportRecord[],
 ): RecordValidationError[] {
 	const errors: RecordValidationError[] = [];
 	const validStatuses = ["lead", "active", "inactive", "archived"];
@@ -209,7 +211,7 @@ export function validateImportRecords(
 		if (
 			record.communicationPreference &&
 			!VALID_COMMUNICATION_PREFERENCES.includes(
-				String(record.communicationPreference)
+				String(record.communicationPreference),
 			)
 		) {
 			errors.push({

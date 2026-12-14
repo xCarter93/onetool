@@ -1,14 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
-import { Repeat } from "lucide-react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	calendarDayDifference,
+	storedDateKey,
+} from "@onetool/backend/convex/lib/projectRecurrence";
+import { useMutation, useQuery } from "convex/react";
+import { Repeat } from "lucide-react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { ProjectSeriesLink } from "@/components/domain/project-series-link";
+import { StatusBadge } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
 	Dialog,
 	DialogContent,
@@ -16,23 +21,18 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { ProjectSeriesLink } from "@/components/domain/project-series-link";
+import { Skeleton } from "@/components/ui/skeleton";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-	calendarDayDifference,
-	storedDateKey,
-} from "@onetool/backend/convex/lib/projectRecurrence";
-import { RecurrenceScheduleForm } from "./schedule-form";
+import { stateLabel } from "./labels";
 import {
 	describeRecurrence,
 	durationCountFromOffset,
 	durationOffsetFromCount,
 	type RecurrenceRule,
 } from "./rule";
-import { stateLabel } from "./labels";
+import { RecurrenceScheduleForm } from "./schedule-form";
 
 type RecurrenceProject = Pick<
 	Doc<"projects">,
@@ -109,7 +109,11 @@ function RecurringProjectSchedule({ project }: { project: RecurrenceProject }) {
 									)}
 								</StatusBadge>
 								{canViewSeries && seriesDetails && (
-									<ProjectSeriesLink project={project} className="min-h-11" showIcon={false} />
+									<ProjectSeriesLink
+										project={project}
+										className="min-h-11"
+										showIcon={false}
+									/>
 								)}
 							</div>
 						</>

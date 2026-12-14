@@ -35,5 +35,9 @@ export function subscribeMotionPaused(notify: () => void) {
 }
 
 export function useMotionPaused(): boolean {
-	return useSyncExternalStore(subscribeMotionPaused, isMotionPaused, () => false);
+	return useSyncExternalStore(
+		subscribeMotionPaused,
+		isMotionPaused,
+		() => false,
+	);
 }

@@ -1,16 +1,16 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import { formatDistanceToNow } from "date-fns";
+import { AlertCircle, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { headerIconButtonClass } from "@/components/layout/header-icon-button";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { formatDistanceToNow } from "date-fns";
-import { CheckCircle2, AlertTriangle, AlertCircle } from "lucide-react";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { headerIconButtonClass } from "@/components/layout/header-icon-button";
 import { cn } from "@/lib/utils";
 
 type Health = "operational" | "degraded" | "outage";
@@ -47,7 +47,9 @@ function statusMeta(status: string) {
 
 function getDisplayName(serviceName: string) {
 	if (serviceName === "boldsign_esignature") return "E-Signature";
-	return serviceName.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase());
+	return serviceName
+		.replace(/_/g, " ")
+		.replace(/\b\w/g, (l) => l.toUpperCase());
 }
 
 export function ServiceStatusBadge() {
@@ -56,7 +58,7 @@ export function ServiceStatusBadge() {
 	if (!services || services.length === 0) return null;
 
 	const operationalCount = services.filter(
-		(s) => s.status === "operational"
+		(s) => s.status === "operational",
 	).length;
 	const totalCount = services.length;
 
@@ -108,13 +110,13 @@ export function ServiceStatusBadge() {
 						className={cn(
 							"absolute inline-flex h-full w-full rounded-full opacity-75",
 							theme.dot,
-							health === "operational" && "motion-safe:animate-ping"
+							health === "operational" && "motion-safe:animate-ping",
 						)}
 					/>
 					<span
 						className={cn(
 							"relative inline-flex size-2 rounded-full ring-2 ring-sidebar",
-							theme.dot
+							theme.dot,
 						)}
 					/>
 				</span>
@@ -128,7 +130,7 @@ export function ServiceStatusBadge() {
 					<span
 						className={cn(
 							"flex size-9 items-center justify-center rounded-full",
-							theme.tile
+							theme.tile,
 						)}
 					>
 						<HealthIcon className="size-5" />

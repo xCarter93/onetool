@@ -17,7 +17,7 @@ export function CrewPhone({ className }: { className?: string }) {
 			ref={frame}
 			className={cn(
 				"relative h-[min(100vw,560px)] overflow-hidden rounded-2xl border border-(--rule) bg-(--sheet) [container-type:inline-size] md:h-[clamp(400px,44vw,600px)] lg:h-auto lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent",
-				className
+				className,
 			)}
 		>
 			{/* Below 1024px it is width-driven and top-anchored so the screen stays legible, and the device bottom may crop. */}

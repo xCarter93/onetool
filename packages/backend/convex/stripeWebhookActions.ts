@@ -1,12 +1,17 @@
-import StripeImport from "stripe";
-import type Stripe from "stripe";
 import { v } from "convex/values";
-import { internalAction } from "./_generated/server";
+import type Stripe from "stripe";
+import StripeImport from "stripe";
 import { internal } from "./_generated/api";
+import { internalAction } from "./_generated/server";
 import { centsToDollars } from "./lib/money";
 import { createStripeSdkClient } from "./lib/stripeSdk";
 
-const CAPABILITY_STATUSES = ["active", "inactive", "pending", "unrequested"] as const;
+const CAPABILITY_STATUSES = [
+	"active",
+	"inactive",
+	"pending",
+	"unrequested",
+] as const;
 type CapabilityStatus = (typeof CAPABILITY_STATUSES)[number];
 
 function knownCapabilityStatus(status: string): CapabilityStatus | null {
@@ -56,13 +61,13 @@ export const handleEvent = internalAction({
 				eventType: args.eventType,
 				accountId: args.account ?? undefined,
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		// A 200 here would end Stripe's retries while the first attempt may still
 		// fail; a 5xx makes Stripe come back after the lease has settled.
 		if (inProgress) {
 			throw new Error(
-				`Stripe event ${args.eventId} is already being processed`
+				`Stripe event ${args.eventId} is already being processed`,
 			);
 		}
 		if (!proceed) return { duplicate: true };
@@ -90,19 +95,18 @@ export const handleEvent = internalAction({
 			const org = resolvedAccount
 				? await ctx.runQuery(
 						internal.organizations.getByStripeConnectAccountIdInternal,
-						{ accountId: resolvedAccount }
+						{ accountId: resolvedAccount },
 					)
 				: null;
 
 			if (!org && resolvedAccount) {
 				console.warn(
-					`Stripe event ${args.eventId} (${args.eventType}) for unknown account ${resolvedAccount}`
+					`Stripe event ${args.eventId} (${args.eventType}) for unknown account ${resolvedAccount}`,
 				);
 				// Unknown account is terminal: mark processed so we don't retry endlessly.
-				await ctx.runMutation(
-					internal.stripeWebhookEvents.markEventProcessed,
-					{ eventDocId: eventDocId! }
-				);
+				await ctx.runMutation(internal.stripeWebhookEvents.markEventProcessed, {
+					eventDocId: eventDocId!,
+				});
 				return { duplicate: false, orgFound: false };
 			}
 
@@ -110,19 +114,18 @@ export const handleEvent = internalAction({
 			// be dispatched to a tenant; mark processed to avoid infinite retry storms.
 			if (!resolvedAccount) {
 				console.warn(
-					`Stripe event ${args.eventId} (${args.eventType}) has no account context; skipping`
+					`Stripe event ${args.eventId} (${args.eventType}) has no account context; skipping`,
 				);
-				await ctx.runMutation(
-					internal.stripeWebhookEvents.markEventProcessed,
-					{ eventDocId: eventDocId! }
-				);
+				await ctx.runMutation(internal.stripeWebhookEvents.markEventProcessed, {
+					eventDocId: eventDocId!,
+				});
 				return { duplicate: false, orgFound: false };
 			}
 
 			const recordChargeRefunds = async (
 				chargeId: string,
 				piId: string,
-				listed?: Stripe.Refund[]
+				listed?: Stripe.Refund[],
 			) => {
 				// The charge's refund list is not expanded on current API versions,
 				// so fetch it when absent; totals are derived per refund id.
@@ -144,7 +147,7 @@ export const handleEvent = internalAction({
 				};
 				const { unresolved } = await ctx.runMutation(
 					internal.payments.markRefundedFromWebhookInternal,
-					{ orgId: org!._id, paymentIntentId: piId, ...snapshot }
+					{ orgId: org!._id, paymentIntentId: piId, ...snapshot },
 				);
 				if (unresolved) {
 					// The intent has not succeeded here yet; the paid cascade
@@ -155,7 +158,7 @@ export const handleEvent = internalAction({
 							eventDocId: eventDocId!,
 							paymentIntentId: piId,
 							payload: snapshot,
-						}
+						},
 					);
 					parked = true;
 				}
@@ -170,7 +173,7 @@ export const handleEvent = internalAction({
 					typeof refund.charge === "string" ? refund.charge : refund.charge?.id;
 				if (!refundPiId || !refundChargeId) {
 					console.warn(
-						`${args.eventType} missing payment_intent or charge for refund ${refund.id}`
+						`${args.eventType} missing payment_intent or charge for refund ${refund.id}`,
 					);
 					return;
 				}
@@ -197,7 +200,7 @@ export const handleEvent = internalAction({
 						netRefundedAmountCents,
 						failureReason: refund.failure_reason ?? undefined,
 						canceled,
-					}
+					},
 				);
 			};
 
@@ -226,7 +229,7 @@ export const handleEvent = internalAction({
 								amountTotal: session.amount_total ?? 0,
 								metadata: session.metadata ?? {},
 								paymentIntentId,
-							}
+							},
 						);
 					} else {
 						await ctx.runMutation(
@@ -237,7 +240,7 @@ export const handleEvent = internalAction({
 								amountTotal: session.amount_total ?? 0,
 								metadata: session.metadata ?? {},
 								paymentIntentId,
-							}
+							},
 						);
 					}
 					break;
@@ -247,7 +250,7 @@ export const handleEvent = internalAction({
 					// Best-effort lookup; failed pre-confirm attempts may not have a payment row yet.
 					const payment = await ctx.runQuery(
 						internal.payments.getByPaymentIntentIdInternal,
-						{ orgId: org!._id, paymentIntentId: pi.id }
+						{ orgId: org!._id, paymentIntentId: pi.id },
 					);
 					await ctx.runMutation(
 						internal.notifications.createWebhookNotificationInternal,
@@ -259,7 +262,7 @@ export const handleEvent = internalAction({
 							message:
 								`Payment failed for payment_intent ${pi.id}: ` +
 								(pi.last_payment_error?.message ?? "Unknown error"),
-						}
+						},
 					);
 					break;
 				}
@@ -308,7 +311,7 @@ export const handleEvent = internalAction({
 							cardBrand,
 							cardLast4,
 							stripeReceiptUrl,
-						}
+						},
 					);
 					break;
 				}
@@ -320,7 +323,7 @@ export const handleEvent = internalAction({
 							: charge.payment_intent?.id;
 					if (!piId) {
 						console.warn(
-							`charge.refunded missing payment_intent for charge ${charge.id}`
+							`charge.refunded missing payment_intent for charge ${charge.id}`,
 						);
 						break;
 					}
@@ -331,7 +334,7 @@ export const handleEvent = internalAction({
 						piId,
 						charge.refunds && !charge.refunds.has_more
 							? charge.refunds.data
-							: undefined
+							: undefined,
 					);
 					break;
 				}
@@ -343,7 +346,7 @@ export const handleEvent = internalAction({
 							: dispute.payment_intent?.id;
 					if (!piId) {
 						console.warn(
-							`charge.dispute.created missing payment_intent for dispute ${dispute.id}`
+							`charge.dispute.created missing payment_intent for dispute ${dispute.id}`,
 						);
 						break;
 					}
@@ -357,7 +360,7 @@ export const handleEvent = internalAction({
 							evidenceDueBy: dispute.evidence_details?.due_by
 								? dispute.evidence_details.due_by * 1000
 								: undefined,
-						}
+						},
 					);
 					break;
 				}
@@ -370,7 +373,7 @@ export const handleEvent = internalAction({
 							: dispute.payment_intent?.id;
 					if (!piId) {
 						console.warn(
-							`${args.eventType} missing payment_intent for dispute ${dispute.id}`
+							`${args.eventType} missing payment_intent for dispute ${dispute.id}`,
 						);
 						break;
 					}
@@ -386,7 +389,7 @@ export const handleEvent = internalAction({
 							evidenceDueBy: dispute.evidence_details?.due_by
 								? dispute.evidence_details.due_by * 1000
 								: undefined,
-						}
+						},
 					);
 					break;
 				}
@@ -404,7 +407,9 @@ export const handleEvent = internalAction({
 								? refund.payment_intent
 								: refund.payment_intent?.id;
 						const chargeId =
-							typeof refund.charge === "string" ? refund.charge : refund.charge?.id;
+							typeof refund.charge === "string"
+								? refund.charge
+								: refund.charge?.id;
 						if (piId && chargeId) await recordChargeRefunds(chargeId, piId);
 						break;
 					}
@@ -425,7 +430,7 @@ export const handleEvent = internalAction({
 						{
 							orgId: org!._id,
 							sessionId: session.id,
-						}
+						},
 					);
 					break;
 				}
@@ -435,7 +440,7 @@ export const handleEvent = internalAction({
 						{
 							orgId: org!._id,
 							eventCreatedSec: args.created,
-						}
+						},
 					);
 					break;
 				}
@@ -453,7 +458,7 @@ export const handleEvent = internalAction({
 							requirementsDisabledReason:
 								account.requirements?.disabled_reason ?? undefined,
 							eventCreatedSec: args.created,
-						}
+						},
 					);
 					break;
 				}
@@ -470,7 +475,7 @@ export const handleEvent = internalAction({
 							type: "payout_paid",
 							priority: "normal",
 							message: `Payout of $${dollars} ${payout.currency.toUpperCase()} arrives ${arrival}.`,
-						}
+						},
 					);
 					break;
 				}
@@ -487,7 +492,7 @@ export const handleEvent = internalAction({
 							type: "payout_failed",
 							priority: "high",
 							message: `Payout of $${dollars} ${payout.currency.toUpperCase()} failed. ${reason}`,
-						}
+						},
 					);
 					break;
 				}
@@ -497,7 +502,7 @@ export const handleEvent = internalAction({
 					if (!status) {
 						// Newer API versions can add statuses; account.updated still refreshes the cache.
 						console.warn(
-							`capability.updated ${capability.id}: unknown status ${capability.status}; skipped`
+							`capability.updated ${capability.id}: unknown status ${capability.status}; skipped`,
 						);
 						break;
 					}
@@ -512,7 +517,7 @@ export const handleEvent = internalAction({
 							requirementsDisabledReason:
 								capability.requirements?.disabled_reason ?? undefined,
 							eventCreatedSec: args.created,
-						}
+						},
 					);
 					break;
 				}
@@ -521,7 +526,7 @@ export const handleEvent = internalAction({
 					const obj = args.data.object as Stripe.BankAccount | Stripe.Card;
 					if (obj.object !== "bank_account") {
 						console.log(
-							`Stripe webhook: ignoring external_account event for non-bank object (${obj.object}) on ${args.eventId}`
+							`Stripe webhook: ignoring external_account event for non-bank object (${obj.object}) on ${args.eventId}`,
 						);
 						break;
 					}
@@ -533,7 +538,7 @@ export const handleEvent = internalAction({
 							last4: bank.last4,
 							bankName: bank.bank_name ?? null,
 							updatedAt: Date.now(),
-						}
+						},
 					);
 					await ctx.runMutation(
 						internal.notifications.createWebhookNotificationInternal,
@@ -542,21 +547,18 @@ export const handleEvent = internalAction({
 							type: "bank_account_changed",
 							priority: "normal",
 							message: `Payout bank account updated: ${bank.bank_name ?? "Bank"} ****${bank.last4} (${bank.currency.toUpperCase()}).`,
-						}
+						},
 					);
 					break;
 				}
 				default:
-					console.log(
-						`Stripe webhook: unhandled event type ${args.eventType}`
-					);
+					console.log(`Stripe webhook: unhandled event type ${args.eventType}`);
 			}
 
 			if (!parked) {
-				await ctx.runMutation(
-					internal.stripeWebhookEvents.markEventProcessed,
-					{ eventDocId: eventDocId! }
-				);
+				await ctx.runMutation(internal.stripeWebhookEvents.markEventProcessed, {
+					eventDocId: eventDocId!,
+				});
 			}
 			return { duplicate: false, orgFound: true };
 		} catch (err) {

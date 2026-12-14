@@ -1,16 +1,16 @@
-import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import type { Id } from "./_generated/dataModel";
+import type { MutationCtx } from "./_generated/server";
 import {
 	addMemberToOrg,
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import type { Id } from "./_generated/dataModel";
-import type { MutationCtx } from "./_generated/server";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * SEC-9: `startTestRun` / `startManualRun` accept a caller-chosen entityId and
@@ -40,7 +40,9 @@ describe("automation run entry points — per-object authorization", () => {
 	afterEach(async () => {
 		for (let i = 0; i < 3; i++) {
 			await t.run(async (ctx) => {
-				const jobs = await ctx.db.system.query("_scheduled_functions").collect();
+				const jobs = await ctx.db.system
+					.query("_scheduled_functions")
+					.collect();
 				for (const job of jobs) {
 					if (job.state.kind === "pending") {
 						await ctx.scheduler.cancel(job._id);
@@ -61,7 +63,7 @@ describe("automation run entry points — per-object authorization", () => {
 	async function attempt(fn: () => Promise<unknown>): Promise<unknown> {
 		return await fn().then(
 			() => null,
-			(error: unknown) => error
+			(error: unknown) => error,
 		);
 	}
 
@@ -71,13 +73,13 @@ describe("automation run entry points — per-object authorization", () => {
 		permissions: Record<
 			string,
 			{ level: "none" | "view" | "modify" | "delete"; allRecords?: boolean }
-		>
+		>,
 	) {
 		await t.run(async (ctx: { db: MutationCtx["db"] }) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", orgId).eq("userId", userId)
+					q.eq("orgId", orgId).eq("userId", userId),
 				)
 				.unique();
 			if (!membership) throw new Error("membership not found");
@@ -97,9 +99,7 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 	}
 
-	async function seedFixture(ctx: {
-		db: MutationCtx["db"];
-	}): Promise<{
+	async function seedFixture(ctx: { db: MutationCtx["db"] }): Promise<{
 		org: Awaited<ReturnType<typeof createTestOrg>>;
 		member: Awaited<ReturnType<typeof addMemberToOrg>>;
 		clientId: Id<"clients">;
@@ -148,7 +148,7 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const caught = await asMember
@@ -158,7 +158,7 @@ describe("automation run entry points — per-object authorization", () => {
 			})
 			.then(
 				() => null,
-				(error: unknown) => error
+				(error: unknown) => error,
 			);
 
 		expect(caught).not.toBeNull();
@@ -175,7 +175,7 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const caught = await asMember
@@ -185,7 +185,7 @@ describe("automation run entry points — per-object authorization", () => {
 			})
 			.then(
 				() => null,
-				(error: unknown) => error
+				(error: unknown) => error,
 			);
 
 		expect(caught).not.toBeNull();
@@ -246,14 +246,14 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		await expect(
 			asMember.mutation(api.automationExecutor.startManualRun, {
 				automationId,
 				record: { entityType: "client", entityId: clientId },
-			})
+			}),
 		).rejects.toThrow(/without a triggering record/);
 	});
 
@@ -267,7 +267,7 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const caught = await asMember
@@ -277,7 +277,7 @@ describe("automation run entry points — per-object authorization", () => {
 			})
 			.then(
 				() => null,
-				(error: unknown) => error
+				(error: unknown) => error,
 			);
 
 		expect(caught).not.toBeNull();
@@ -328,11 +328,11 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asOwner = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const executionId = await asOwner.mutation(
 			api.automationExecutor.startTestRun,
-			{ automationId, record: { entityType: "client", entityId: clientId } }
+			{ automationId, record: { entityType: "client", entityId: clientId } },
 		);
 
 		const execution = await t.run(async (ctx) => await ctx.db.get(executionId));
@@ -368,7 +368,7 @@ describe("automation run entry points — per-object authorization", () => {
 			});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			const caught = await asMember
@@ -379,7 +379,7 @@ describe("automation run entry points — per-object authorization", () => {
 				})
 				.then(
 					() => null,
-					(error: unknown) => error
+					(error: unknown) => error,
 				);
 
 			expect(caught).not.toBeNull();
@@ -398,7 +398,7 @@ describe("automation run entry points — per-object authorization", () => {
 			});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			const caught = await attempt(() =>
@@ -418,7 +418,7 @@ describe("automation run entry points — per-object authorization", () => {
 							expression: "{trigger.record.client.portalAccessId}",
 						},
 					],
-				})
+				}),
 			);
 
 			expect(forbidden(caught)).toMatchObject({
@@ -436,7 +436,7 @@ describe("automation run entry points — per-object authorization", () => {
 			});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 
 			const automationId = await asMember.mutation(api.automations.create, {
@@ -463,7 +463,7 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const caught = await attempt(() =>
@@ -489,7 +489,7 @@ describe("automation run entry points — per-object authorization", () => {
 						},
 					},
 				],
-			})
+			}),
 		);
 
 		expect(forbidden(caught)).toMatchObject({
@@ -511,7 +511,7 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const caught = await attempt(() =>
@@ -533,7 +533,7 @@ describe("automation run entry points — per-object authorization", () => {
 						},
 					},
 				],
-			})
+			}),
 		);
 
 		expect(forbidden(caught)).toMatchObject({
@@ -570,14 +570,14 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const caught = await attempt(() =>
 			asMember.mutation(api.automationExecutor.startTestRun, {
 				automationId,
 				record: { entityType: "client", entityId: clientId },
-			})
+			}),
 		);
 
 		expect(forbidden(caught)).toMatchObject({
@@ -612,11 +612,11 @@ describe("automation run entry points — per-object authorization", () => {
 			});
 
 			const asOwner = t.withIdentity(
-				createTestIdentity(org.clerkUserId, org.clerkOrgId)
+				createTestIdentity(org.clerkUserId, org.clerkOrgId),
 			);
 			const executionId = await asOwner.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 
 			// The viewer may see automations, but holds no invoices grant.
@@ -625,7 +625,7 @@ describe("automation run entry points — per-object authorization", () => {
 				clients: { level: "view", allRecords: true },
 			});
 			const asViewer = t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			);
 			return { asViewer, executionId, automationId };
 		}
@@ -634,7 +634,7 @@ describe("automation run entry points — per-object authorization", () => {
 			const { asViewer, executionId } = await seedInvoiceRunAndViewer();
 
 			const caught = await attempt(() =>
-				asViewer.query(api.automationExecutor.getExecution, { executionId })
+				asViewer.query(api.automationExecutor.getExecution, { executionId }),
 			);
 			expect(forbidden(caught)).toMatchObject({
 				code: "FORBIDDEN",
@@ -646,7 +646,7 @@ describe("automation run entry points — per-object authorization", () => {
 			const { asViewer, automationId } = await seedInvoiceRunAndViewer();
 
 			const caught = await attempt(() =>
-				asViewer.query(api.automations.getExecutions, { automationId })
+				asViewer.query(api.automations.getExecutions, { automationId }),
 			);
 			expect(forbidden(caught)).toMatchObject({
 				code: "FORBIDDEN",
@@ -693,7 +693,8 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		it("getExecution fails closed when the automation row is gone", async () => {
-			const { asViewer, executionId, automationId } = await seedInvoiceRunAndViewer();
+			const { asViewer, executionId, automationId } =
+				await seedInvoiceRunAndViewer();
 			// `remove` deletes executions in scheduled batches, so rows outlive
 			// their automation across that window.
 			await t.run(async (ctx) => {
@@ -703,7 +704,7 @@ describe("automation run entry points — per-object authorization", () => {
 			expect(
 				await asViewer.query(api.automationExecutor.getExecution, {
 					executionId,
-				})
+				}),
 			).toBeNull();
 		});
 	});
@@ -716,12 +717,12 @@ describe("automation run entry points — per-object authorization", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		const executionId = await asMember.mutation(
 			api.automationExecutor.startTestRun,
-			{ automationId, record: { entityType: "client", entityId: clientId } }
+			{ automationId, record: { entityType: "client", entityId: clientId } },
 		);
 		expect(executionId).toBeTruthy();
 	});

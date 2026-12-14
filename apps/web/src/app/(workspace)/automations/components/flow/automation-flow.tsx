@@ -1,25 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-	ReactFlow,
 	Background,
 	BackgroundVariant,
-	PanOnScrollMode,
-	useNodesState,
-	useEdgesState,
-	useReactFlow,
-	type Node,
 	type Edge,
 	type FitViewOptions,
+	type Node,
 	type NodeMouseHandler,
 	type OnMoveEnd,
+	PanOnScrollMode,
+	ReactFlow,
+	useEdgesState,
+	useNodesState,
+	useReactFlow,
 } from "@xyflow/react";
 import { useTheme } from "next-themes";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { HoveredEdgeContext } from "./edge-hover-context";
-import { NodeActionsContext, type NodeActions } from "./node-actions-context";
+import { cn } from "@/lib/utils";
+import {
+	computeDerivedLayout,
+	getDefaultNodeSize,
+} from "../../lib/derived-layout";
 import {
 	applyDerivedLayout,
 	isContainerId,
@@ -29,35 +31,33 @@ import {
 	TRIGGER_NODE_ID,
 	TRIGGER_PLACEHOLDER_ID,
 } from "../../lib/flow-adapter";
-import {
-	computeDerivedLayout,
-	getDefaultNodeSize,
-} from "../../lib/derived-layout";
 import type { AppEdge, AppNode } from "../../lib/node-types";
+import { HoveredEdgeContext } from "./edge-hover-context";
+import { type NodeActions, NodeActionsContext } from "./node-actions-context";
 import "@xyflow/react/dist/style.css";
 import "./flow-theme.css";
-import { TriggerNodeRF } from "./trigger-node-rf";
-import { ConditionNodeRF } from "./condition-node-rf";
 import { ActionNodeRF } from "./action-node-rf";
-import { FetchNodeRF } from "./fetch-node-rf";
-import { LoopNodeRF } from "./loop-node-rf";
-import { AggregateNodeRF } from "./aggregate-node-rf";
+import { TerminalNodeRF } from "./add-step-node-rf";
 import { AdjustTimeNodeRF } from "./adjust-time-node-rf";
+import { AfterLastEdge } from "./after-last-edge";
+import { AggregateNodeRF } from "./aggregate-node-rf";
+import { BranchGhostNodeRF } from "./branch-ghost-node-rf";
+import { BranchLabelEdge } from "./branch-label-edge";
+import { ConditionNodeRF } from "./condition-node-rf";
 import { DelayNodeRF } from "./delay-node-rf";
 import { DelayUntilNodeRF } from "./delay-until-node-rf";
 import { EndNodeRF } from "./end-node-rf";
-import { NextItemNodeRF } from "./next-item-node-rf";
-import { TerminalNodeRF } from "./add-step-node-rf";
-import { TriggerPlaceholderNodeRF } from "./trigger-placeholder-node-rf";
-import { PlaceholderNodeRF } from "./placeholder-node-rf";
-import { LoopContainerNodeRF } from "./loop-container-node-rf";
-import { MergeNodeRF } from "./merge-node-rf";
-import { BranchGhostNodeRF } from "./branch-ghost-node-rf";
-import { PlusButtonEdge } from "./plus-button-edge";
-import { BranchLabelEdge } from "./branch-label-edge";
+import { FetchNodeRF } from "./fetch-node-rf";
 import { LoopBackEdge } from "./loop-back-edge";
-import { AfterLastEdge } from "./after-last-edge";
+import { LoopContainerNodeRF } from "./loop-container-node-rf";
+import { LoopNodeRF } from "./loop-node-rf";
 import { MergeInEdge } from "./merge-in-edge";
+import { MergeNodeRF } from "./merge-node-rf";
+import { NextItemNodeRF } from "./next-item-node-rf";
+import { PlaceholderNodeRF } from "./placeholder-node-rf";
+import { PlusButtonEdge } from "./plus-button-edge";
+import { TriggerNodeRF } from "./trigger-node-rf";
+import { TriggerPlaceholderNodeRF } from "./trigger-placeholder-node-rf";
 
 // CRITICAL: Define outside component to avoid React Flow re-render warnings
 const nodeTypes = {
@@ -109,19 +109,25 @@ export interface CanvasReserve {
  * Left: the 320px WorkflowDrawer, or its 40px rail when collapsed. Right: the
  * 440px config panel. Below md both panels cover the whole canvas, so only a gutter.
  */
-export function useCanvasReserve(drawerOpen: boolean, sidebarOpen: boolean): CanvasReserve {
+export function useCanvasReserve(
+	drawerOpen: boolean,
+	sidebarOpen: boolean,
+): CanvasReserve {
 	const narrow = useIsMobile();
 	return useMemo(
 		() =>
 			narrow
 				? { left: 16, right: 16 }
 				: { left: drawerOpen ? 340 : 64, right: sidebarOpen ? 460 : 24 },
-		[drawerOpen, narrow, sidebarOpen]
+		[drawerOpen, narrow, sidebarOpen],
 	);
 }
 
 // maxZoom:1 means small graphs re-center rather than grow.
-export function fitViewOptionsFor(reserve: CanvasReserve, duration: number): FitViewOptions {
+export function fitViewOptionsFor(
+	reserve: CanvasReserve,
+	duration: number,
+): FitViewOptions {
 	return {
 		padding: {
 			top: `${FIT_TOP}px`,
@@ -201,7 +207,9 @@ function AutomationFlowInner({
 	// Ids ever seen — newly appearing nodes get the flow-node-enter settle
 	// animation stamped on their very first commit (before measurement lands),
 	// so the animation's first visible frame is the node's first visible frame.
-	const seenIdsRef = useRef<Set<string>>(new Set(incomingNodes.map((n) => n.id)));
+	const seenIdsRef = useRef<Set<string>>(
+		new Set(incomingNodes.map((n) => n.id)),
+	);
 
 	useEffect(() => {
 		return () => {
@@ -232,7 +240,7 @@ function AutomationFlowInner({
 				nodesToSet = incomingNodes.map((n) =>
 					entering.has(n.id)
 						? { ...n, className: cn(n.className, "flow-node-enter") }
-						: n
+						: n,
 				);
 			}
 		}
@@ -247,7 +255,7 @@ function AutomationFlowInner({
 			hoveredEdgeId && edges.some((e) => e.id === hoveredEdgeId)
 				? hoveredEdgeId
 				: null,
-		[edges, hoveredEdgeId]
+		[edges, hoveredEdgeId],
 	);
 
 	/**
@@ -310,7 +318,8 @@ function AutomationFlowInner({
 								...n.data,
 								width:
 									(prevData?.width ?? targetData.width ?? 0) +
-									((targetData.width ?? 0) - (prevData?.width ?? targetData.width ?? 0)) *
+									((targetData.width ?? 0) -
+										(prevData?.width ?? targetData.width ?? 0)) *
 										ease,
 								height:
 									(prevData?.height ?? targetData.height ?? 0) +
@@ -320,7 +329,7 @@ function AutomationFlowInner({
 							};
 						}
 						return next;
-					})
+					}),
 				);
 				if (t < 1) {
 					animRef.current = requestAnimationFrame(step);
@@ -331,7 +340,7 @@ function AutomationFlowInner({
 			};
 			animRef.current = requestAnimationFrame(step);
 		},
-		[fitView, setEdges, setNodes]
+		[fitView, setEdges, setNodes],
 	);
 
 	// Re-run layout whenever real DOM measurements land or change. The
@@ -339,7 +348,9 @@ function AutomationFlowInner({
 	useEffect(() => {
 		const sizeSig = nodes
 			.filter((n) => !isContainerId(n.id))
-			.map((n) => `${n.id}:${n.measured?.width ?? 0}x${n.measured?.height ?? 0}`)
+			.map(
+				(n) => `${n.id}:${n.measured?.width ?? 0}x${n.measured?.height ?? 0}`,
+			)
 			.join("|");
 		const sig = `${sizeSig}||${edges.map((e) => e.id).join(",")}`;
 		if (sig === layoutSigRef.current) return;
@@ -349,7 +360,7 @@ function AutomationFlowInner({
 				!isContainerId(n.id) &&
 				!isTerminalId(n.id) &&
 				n.measured?.width &&
-				n.measured?.height
+				n.measured?.height,
 		);
 		if (!hasMeasurements) return;
 		layoutSigRef.current = sig;
@@ -367,7 +378,7 @@ function AutomationFlowInner({
 		const applied = applyDerivedLayout(
 			nodes as AppNode[],
 			edges as AppEdge[],
-			layout
+			layout,
 		);
 		applyLayoutAnimated(applied.nodes, applied.edges);
 	}, [applyLayoutAnimated, edges, nodes]);
@@ -394,11 +405,11 @@ function AutomationFlowInner({
 			setCenter(
 				targetNode.position.x + width / 2 + (right - left) / 2 / zoom,
 				targetNode.position.y + height / 2 + (FIT_BOTTOM - FIT_TOP) / 2 / zoom,
-				{ zoom, duration: cameraMs() }
+				{ zoom, duration: cameraMs() },
 			);
 			return true;
 		},
-		[setCenter]
+		[setCenter],
 	);
 
 	// Expose a navigate-to-node function to the parent via callback ref
@@ -406,22 +417,26 @@ function AutomationFlowInner({
 		(nodeId: string) => {
 			if (centerOnNode(nodeId, 1)) onNodeClick?.(nodeId);
 		},
-		[centerOnNode, onNodeClick]
+		[centerOnNode, onNodeClick],
 	);
 
 	// Programmatic viewport moves report a null event, so only a real
 	// pan/zoom gesture stops the follow.
 	const userMovedRef = useRef(false);
-	const handleMoveStart = useCallback((event: MouseEvent | TouchEvent | null) => {
-		if (event) userMovedRef.current = true;
-	}, []);
+	const handleMoveStart = useCallback(
+		(event: MouseEvent | TouchEvent | null) => {
+			if (event) userMovedRef.current = true;
+		},
+		[],
+	);
 
 	useEffect(() => {
 		userMovedRef.current = false;
 	}, [runId]);
 
 	useEffect(() => {
-		if (followNodeId && !userMovedRef.current) centerOnNode(followNodeId, getZoom());
+		if (followNodeId && !userMovedRef.current)
+			centerOnNode(followNodeId, getZoom());
 	}, [followNodeId, centerOnNode, getZoom]);
 
 	useEffect(() => {
@@ -441,18 +456,18 @@ function AutomationFlowInner({
 				return;
 			onNodeClick?.(node.id);
 		},
-		[onNodeClick]
+		[onNodeClick],
 	);
 
 	const handleEdgeMouseEnter = useCallback(
 		(_event: React.MouseEvent, edge: Edge) => setHoveredEdgeId(edge.id),
-		[]
+		[],
 	);
 	const handleEdgeMouseLeave = useCallback(() => setHoveredEdgeId(null), []);
 
 	const nodeActions = useMemo<NodeActions>(
 		() => ({ onDuplicate: onDuplicateNode, onDelete: onDeleteNode }),
-		[onDuplicateNode, onDeleteNode]
+		[onDuplicateNode, onDeleteNode],
 	);
 
 	// Fit centers on half pixels, which blurs 1px borders and edges; settle each
@@ -466,7 +481,7 @@ function AutomationFlowInner({
 				void setViewport({ x, y, zoom: viewport.zoom });
 			}
 		},
-		[setViewport]
+		[setViewport],
 	);
 
 	const handlePaneClickInternal = useCallback(() => {
@@ -477,51 +492,51 @@ function AutomationFlowInner({
 	return (
 		<HoveredEdgeContext.Provider value={validHoveredEdgeId}>
 			<NodeActionsContext.Provider value={nodeActions}>
-			<ReactFlow
-				colorMode={resolvedTheme === "dark" ? "dark" : "light"}
-				nodes={nodes}
-				edges={edges}
-				onNodesChange={onNodesChange}
-				onEdgesChange={onEdgesChange}
-				onNodeClick={handleNodeClick}
-				onPaneClick={handlePaneClickInternal}
-				onMoveStart={handleMoveStart}
-				onEdgeMouseEnter={handleEdgeMouseEnter}
-				onEdgeMouseLeave={handleEdgeMouseLeave}
-				onMoveEnd={snapViewport}
-				nodeTypes={nodeTypes}
-				edgeTypes={edgeTypes}
-				fitView
-				fitViewOptions={initialFitOptions}
-				nodesDraggable={false}
-				nodesFocusable={true}
-				edgesFocusable={true}
-				nodesConnectable={false}
-				edgesReconnectable={false}
-				elementsSelectable={true}
-				panOnDrag={true}
-				// Wheel/trackpad scrolls the canvas like a page (the natural
-				// gesture for a vertical builder); pinch or ⌘/Ctrl+wheel zooms.
-				panOnScroll={true}
-				panOnScrollMode={PanOnScrollMode.Free}
-				zoomOnScroll={false}
-				zoomOnPinch={true}
-				zoomOnDoubleClick={false}
-				// Widened invisible hit path (custom edges forward it to
-				// BaseEdge) so hovering near an edge lights up its insert "+".
-				defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
-				deleteKeyCode={null}
-				minZoom={0.3}
-				maxZoom={2}
-				proOptions={{ hideAttribution: true }}
-			>
-				<Background
-					variant={BackgroundVariant.Dots}
-					gap={20}
-					size={1}
-					className="text-muted-foreground/20! dark:text-muted-foreground/25!"
-				/>
-			</ReactFlow>
+				<ReactFlow
+					colorMode={resolvedTheme === "dark" ? "dark" : "light"}
+					nodes={nodes}
+					edges={edges}
+					onNodesChange={onNodesChange}
+					onEdgesChange={onEdgesChange}
+					onNodeClick={handleNodeClick}
+					onPaneClick={handlePaneClickInternal}
+					onMoveStart={handleMoveStart}
+					onEdgeMouseEnter={handleEdgeMouseEnter}
+					onEdgeMouseLeave={handleEdgeMouseLeave}
+					onMoveEnd={snapViewport}
+					nodeTypes={nodeTypes}
+					edgeTypes={edgeTypes}
+					fitView
+					fitViewOptions={initialFitOptions}
+					nodesDraggable={false}
+					nodesFocusable={true}
+					edgesFocusable={true}
+					nodesConnectable={false}
+					edgesReconnectable={false}
+					elementsSelectable={true}
+					panOnDrag={true}
+					// Wheel/trackpad scrolls the canvas like a page (the natural
+					// gesture for a vertical builder); pinch or ⌘/Ctrl+wheel zooms.
+					panOnScroll={true}
+					panOnScrollMode={PanOnScrollMode.Free}
+					zoomOnScroll={false}
+					zoomOnPinch={true}
+					zoomOnDoubleClick={false}
+					// Widened invisible hit path (custom edges forward it to
+					// BaseEdge) so hovering near an edge lights up its insert "+".
+					defaultEdgeOptions={DEFAULT_EDGE_OPTIONS}
+					deleteKeyCode={null}
+					minZoom={0.3}
+					maxZoom={2}
+					proOptions={{ hideAttribution: true }}
+				>
+					<Background
+						variant={BackgroundVariant.Dots}
+						gap={20}
+						size={1}
+						className="text-muted-foreground/20! dark:text-muted-foreground/25!"
+					/>
+				</ReactFlow>
 			</NodeActionsContext.Provider>
 		</HoveredEdgeContext.Provider>
 	);

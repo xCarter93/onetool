@@ -1,7 +1,7 @@
 "use client";
 
-import type { ComponentType } from "react";
 import { CopyPlus, FileSignature } from "lucide-react";
+import type { ComponentType } from "react";
 import { Badge } from "@/components/ui/badge";
 import {
 	Dialog,

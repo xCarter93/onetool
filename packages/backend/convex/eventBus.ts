@@ -1,16 +1,19 @@
-import { internalQuery, MutationCtx } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { v } from "convex/values";
-import { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { Doc, Id } from "./_generated/dataModel";
+import { internalQuery, MutationCtx } from "./_generated/server";
 import { systemMutation } from "./lib/factories";
 import {
-	triggerableObjectTypeValidator,
-	type TriggerableObjectType,
-} from "./lib/workflowTypes";
-import { trackServerEvent, statusChangeEvent, createdEvent,
+	createdEvent,
+	statusChangeEvent,
+	trackServerEvent,
 	trackServerException,
 } from "./lib/posthog";
+import { internalMutation } from "./lib/triggers";
+import {
+	type TriggerableObjectType,
+	triggerableObjectTypeValidator,
+} from "./lib/workflowTypes";
 
 /**
  * Emitters accept any MutationCtx; when called from a userMutation the
@@ -31,7 +34,7 @@ export type CascadeContext = {
 
 function emitterMetadata(
 	ctx: EmitterCtx,
-	cascade?: CascadeContext
+	cascade?: CascadeContext,
 ): Record<string, unknown> | undefined {
 	if (!ctx.user && !cascade) return undefined;
 	return {
@@ -177,7 +180,7 @@ export async function emitStatusChangeEvent(
 	newStatus: string,
 	source: string,
 	correlationId?: string,
-	cascade?: CascadeContext
+	cascade?: CascadeContext,
 ): Promise<Id<"domainEvents">> {
 	const eventId = await ctx.db.insert("domainEvents", {
 		orgId,
@@ -227,7 +230,7 @@ export async function emitRecordCreatedEvent(
 	entityId: string,
 	source: string,
 	correlationId?: string,
-	cascade?: CascadeContext
+	cascade?: CascadeContext,
 ): Promise<Id<"domainEvents">> {
 	const eventId = await ctx.db.insert("domainEvents", {
 		orgId,
@@ -276,7 +279,7 @@ export async function emitRecordUpdatedEvent(
 		cascade?: CascadeContext;
 		/** When exactly one field changed, surfaces it at payload top-level so field-scoped triggers can match. */
 		singleChange?: { field: string; oldValue?: unknown; newValue?: unknown };
-	}
+	},
 ): Promise<Id<"domainEvents">> {
 	const eventId = await ctx.db.insert("domainEvents", {
 		orgId,
@@ -315,7 +318,7 @@ export async function emitRecordUpdatedEvent(
  * budget.
  */
 async function selectFairBatch(
-	ctx: MutationCtx
+	ctx: MutationCtx,
 ): Promise<Doc<"domainEvents">[]> {
 	const selected: Doc<"domainEvents">[] = [];
 	const selectedIds = new Set<string>();
@@ -337,7 +340,7 @@ async function selectFairBatch(
 				: await ctx.db
 						.query("domainEvents")
 						.withIndex("by_status_org", (q) =>
-							q.eq("status", "pending").gt("orgId", cursor)
+							q.eq("status", "pending").gt("orgId", cursor),
 						)
 						.first();
 		if (!nextOrgRow) break;
@@ -346,7 +349,7 @@ async function selectFairBatch(
 		const pending = await ctx.db
 			.query("domainEvents")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", nextOrgRow.orgId).eq("status", "pending")
+				q.eq("orgId", nextOrgRow.orgId).eq("status", "pending"),
 			)
 			.take(Math.min(PER_ORG_BATCH, roundRobinShare - selected.length));
 		for (const event of pending) {
@@ -458,7 +461,7 @@ export const processEvents = internalMutation({
 					await ctx.scheduler.runAfter(
 						RETRY_DELAY_MS,
 						internal.eventBus.processEvents,
-						{}
+						{},
 					);
 					retryScheduled = true;
 				}
@@ -488,7 +491,7 @@ export const processEvents = internalMutation({
  */
 async function extendClaimLease(
 	ctx: MutationCtx,
-	extendByMs: number
+	extendByMs: number,
 ): Promise<void> {
 	const row = await ctx.db.query("eventDispatchState").first();
 	if (!row) {
@@ -522,7 +525,7 @@ async function releaseClaimLease(ctx: MutationCtx): Promise<void> {
  */
 async function dispatchEvent(
 	ctx: MutationCtx,
-	event: Doc<"domainEvents">
+	event: Doc<"domainEvents">,
 ): Promise<void> {
 	switch (event.eventType) {
 		case EVENT_TYPES.ENTITY_STATUS_CHANGED: {
@@ -552,7 +555,7 @@ async function dispatchEvent(
 					executionChain: metadata?.executionChain,
 					recursionDepth: metadata?.recursionDepth,
 					actorUserId: metadata?.actorUserId,
-				}
+				},
 			);
 			break;
 		}
@@ -569,7 +572,7 @@ async function dispatchEvent(
 				{
 					eventId: event._id,
 					orgId: event.orgId,
-				}
+				},
 			);
 			break;
 		}
@@ -598,7 +601,7 @@ export const getEventsByCorrelation = internalQuery({
 		return await ctx.db
 			.query("domainEvents")
 			.withIndex("by_correlation", (q) =>
-				q.eq("correlationId", args.correlationId)
+				q.eq("correlationId", args.correlationId),
 			)
 			.collect();
 	},
@@ -621,7 +624,8 @@ export const replayFailedEvents = internalMutation({
 			failedEvents = await ctx.db
 				.query("domainEvents")
 				.withIndex("by_org_status", (q) =>
-					q.eq("orgId", orgId).eq("status", "failed"))
+					q.eq("orgId", orgId).eq("status", "failed"),
+				)
 				.take(args.limit || 100);
 		} else {
 			// Query all failed events without org filter
@@ -667,7 +671,7 @@ export const cleanupOldEvents = internalMutation({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ deleted: number; hasMore: boolean }> => {
 		const retentionDays = args.olderThanDays ?? 7; // Default: 7 days for processed events
 		const batchSize = args.batchSize ?? 500;
@@ -680,7 +684,7 @@ export const cleanupOldEvents = internalMutation({
 		const oldEvents = await ctx.db
 			.query("domainEvents")
 			.withIndex("by_status", (q) =>
-				q.eq("status", "completed").lt("createdAt", cutoffTime)
+				q.eq("status", "completed").lt("createdAt", cutoffTime),
 			)
 			.take(batchSize);
 
@@ -701,12 +705,12 @@ export const cleanupOldEvents = internalMutation({
 			});
 		} else if (deleted >= batchSize) {
 			console.warn(
-				`cleanupOldEvents hit the ${MAX_CLEANUP_PASSES}-pass cap with rows still pending`
+				`cleanupOldEvents hit the ${MAX_CLEANUP_PASSES}-pass cap with rows still pending`,
 			);
 		}
 
 		console.log(
-			`Cleaned up ${deleted} old domain events (older than ${retentionDays} days, pass ${pass})`
+			`Cleaned up ${deleted} old domain events (older than ${retentionDays} days, pass ${pass})`,
 		);
 
 		return { deleted, hasMore };
@@ -741,4 +745,3 @@ export const kickEventProcessing = internalMutation({
 		return null;
 	},
 });
-

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { Check, Loader2, Pipette } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,10 +69,7 @@ export function AccentPicker({
 		try {
 			setAccent(normalizeAccent(await extractLogoColor(logoUrl)));
 		} catch {
-			toast.error(
-				"Couldn't read your logo",
-				"Pick a color below instead.",
-			);
+			toast.error("Couldn't read your logo", "Pick a color below instead.");
 		} finally {
 			setIsReadingLogo(false);
 		}
@@ -83,8 +80,8 @@ export function AccentPicker({
 			<div>
 				<p className="text-sm font-medium text-foreground">Accent color</p>
 				<p className="mt-0.5 text-xs text-muted-foreground">
-					Used for buttons, links and highlights. Shown here as it will
-					appear on your {colorMode} page.
+					Used for buttons, links and highlights. Shown here as it will appear
+					on your {colorMode} page.
 				</p>
 			</div>
 
@@ -108,10 +105,7 @@ export function AccentPicker({
 										"ring-2 ring-foreground/70 ring-offset-2 ring-offset-background",
 								)}
 								style={{
-									backgroundColor: resolveAccent(
-										preset.hex,
-										colorMode,
-									).primary,
+									backgroundColor: resolveAccent(preset.hex, colorMode).primary,
 								}}
 							>
 								<input
@@ -127,10 +121,7 @@ export function AccentPicker({
 									<Check
 										className="size-4"
 										style={{
-											color: resolveAccent(
-												preset.hex,
-												colorMode,
-											).primaryFg,
+											color: resolveAccent(preset.hex, colorMode).primaryFg,
 										}}
 										aria-hidden
 									/>
@@ -183,9 +174,9 @@ export function AccentPicker({
 
 			{resolved.adjusted && (
 				<p className="text-xs text-muted-foreground">
-					Nudged {colorMode === "light" ? "darker" : "lighter"} so links
-					and labels stay readable on your {colorMode} page. Your logo and
-					photos are untouched.
+					Nudged {colorMode === "light" ? "darker" : "lighter"} so links and
+					labels stay readable on your {colorMode} page. Your logo and photos
+					are untouched.
 				</p>
 			)}
 		</div>

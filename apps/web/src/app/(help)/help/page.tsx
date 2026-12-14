@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { HelpSearchHero } from "@/components/help/help-search";
-import { HELP_CATEGORIES, getHelpCategory } from "@/lib/help";
+import { getHelpCategory, HELP_CATEGORIES } from "@/lib/help";
 
 const popularLinks = [
 	{ label: "Importing clients", href: "/help/clients/importing-clients" },
@@ -12,7 +12,7 @@ const popularLinks = [
 export default function HelpHomePage() {
 	const gettingStarted = getHelpCategory("getting-started");
 	const featureCategories = HELP_CATEGORIES.filter(
-		(category) => category.group === "features"
+		(category) => category.group === "features",
 	);
 
 	return (

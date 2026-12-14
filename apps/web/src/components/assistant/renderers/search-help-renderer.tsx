@@ -1,13 +1,13 @@
 "use client";
 
-import { useState } from "react";
 import { BookOpen, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { HelpArticleDrawer } from "@/components/help/learn-more";
 import {
 	Collapsible,
 	CollapsibleContent,
 	CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { HelpArticleDrawer } from "@/components/help/learn-more";
 import { resolveHelpRef } from "@/lib/help";
 import { cn } from "@/lib/utils";
 import type { ToolRendererProps } from "./index";
@@ -29,7 +29,9 @@ interface SearchHelpOutput {
 function ArticleRow({ hit }: { hit: HelpHit }) {
 	const [open, setOpen] = useState(false);
 	if (!resolveHelpRef(hit.ref)) {
-		return <p className="truncate text-xs text-muted-foreground">{hit.title}</p>;
+		return (
+			<p className="truncate text-xs text-muted-foreground">{hit.title}</p>
+		);
 	}
 	return (
 		<>
@@ -62,7 +64,11 @@ export function SearchHelpRenderer({ output }: ToolRendererProps) {
 	}
 
 	return (
-		<Collapsible open={open} onOpenChange={setOpen} className="rounded-xl border border-border bg-card px-3.5 py-2">
+		<Collapsible
+			open={open}
+			onOpenChange={setOpen}
+			className="rounded-xl border border-border bg-card px-3.5 py-2"
+		>
 			<CollapsibleTrigger className="flex w-full items-center gap-1.5 text-xs text-muted-foreground transition-colors duration-150 hover:text-foreground">
 				<BookOpen className="size-3 shrink-0" />
 				<span>
@@ -71,7 +77,7 @@ export function SearchHelpRenderer({ output }: ToolRendererProps) {
 				<ChevronDown
 					className={cn(
 						"size-3 shrink-0 opacity-60 transition-transform duration-200 motion-reduce:transition-none",
-						open && "rotate-180"
+						open && "rotate-180",
 					)}
 				/>
 			</CollapsibleTrigger>

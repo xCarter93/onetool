@@ -6,7 +6,11 @@ import type { ReactNode } from "react";
  * One value inside a node's sentence summary. Renders the value when set,
  * otherwise a dashed "empty" chip so the card names exactly what is missing.
  */
-export function SummarySlot({ value }: { value: ReactNode | null | undefined }) {
+export function SummarySlot({
+	value,
+}: {
+	value: ReactNode | null | undefined;
+}) {
 	const empty =
 		value === null ||
 		value === undefined ||

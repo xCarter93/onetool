@@ -1,41 +1,41 @@
 "use client";
 
-import React, { Suspense, useState, useEffect, useRef } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
+import { CalendarDays, LayoutDashboard } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { ActivityCard } from "@/app/(workspace)/home/components/activity-card";
-import { BusinessOverviewPanel } from "@/app/(workspace)/home/components/business-overview-panel";
 import { AttentionQueue } from "@/app/(workspace)/home/components/attention-queue";
+import { BusinessOverviewPanel } from "@/app/(workspace)/home/components/business-overview-panel";
 import { CollectionPaceCard } from "@/app/(workspace)/home/components/collection-pace-card";
-import { TopClientsCard } from "@/app/(workspace)/home/components/top-clients-card";
-import { SchedulePanel } from "@/app/(workspace)/home/components/schedule/schedule-panel";
-import { RecentEmails } from "@/app/(workspace)/home/components/recent-emails";
 import type { DashboardPeriod } from "@/app/(workspace)/home/components/dashboard-period";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useQuery, useMutation } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useAutoTimezone } from "@/hooks/use-auto-timezone";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { RecentEmails } from "@/app/(workspace)/home/components/recent-emails";
+import { SchedulePanel } from "@/app/(workspace)/home/components/schedule/schedule-panel";
+import { TopClientsCard } from "@/app/(workspace)/home/components/top-clients-card";
 import { usePublishScreenContext } from "@/components/assistant/use-screen-context";
 import { SegmentedControl } from "@/components/domain/segmented-control";
-import { LayoutDashboard, CalendarDays } from "lucide-react";
 import {
+	HOME_TOUR_CONTENT,
+	HomeTour,
+	HomeTourContext,
+	ORDERED_HOME_TOUR,
 	TourElement,
 	TourStartModal,
-	HomeTour,
-	ORDERED_HOME_TOUR,
-	HOME_TOUR_CONTENT,
-	HomeTourContext,
 } from "@/components/tours";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAutoTimezone } from "@/hooks/use-auto-timezone";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 // Code-split so the event calendar stays out of the initial /home chunk
 // (field LCP p75 ~3.4s was dominated by script cost before paint).
 const HomeCalendar = dynamic(
 	() =>
 		import("@/app/(workspace)/home/components/calendar/home-calendar").then(
-			(m) => ({ default: m.HomeCalendar })
+			(m) => ({ default: m.HomeCalendar }),
 		),
-	{ ssr: false, loading: () => <Skeleton className="h-full w-full" /> }
+	{ ssr: false, loading: () => <Skeleton className="h-full w-full" /> },
 );
 
 type ViewMode = "dashboard" | "calendar";
@@ -69,7 +69,7 @@ export default function Page() {
 	const hydrated = React.useSyncExternalStore(
 		() => () => {},
 		() => true,
-		() => false
+		() => false,
 	);
 
 	// Load saved view preference after hydration, once
@@ -174,7 +174,8 @@ export default function Page() {
 
 	const getGreeting = () => {
 		const hour = new Date().getHours();
-		const timeOfDay = hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
+		const timeOfDay =
+			hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 		const firstName = user?.name?.split(" ")[0];
 		return firstName ? `Good ${timeOfDay}, ${firstName}` : `Good ${timeOfDay}`;
 	};
@@ -253,9 +254,7 @@ export default function Page() {
 								TourContext={HomeTourContext}
 								stepId={HomeTour.HOME_STATS}
 								title={HOME_TOUR_CONTENT[HomeTour.HOME_STATS].title}
-								description={
-									HOME_TOUR_CONTENT[HomeTour.HOME_STATS].description
-								}
+								description={HOME_TOUR_CONTENT[HomeTour.HOME_STATS].description}
 								tooltipPosition={
 									HOME_TOUR_CONTENT[HomeTour.HOME_STATS].tooltipPosition
 								}
@@ -272,15 +271,14 @@ export default function Page() {
 								stepId={HomeTour.TASKS}
 								title={HOME_TOUR_CONTENT[HomeTour.TASKS].title}
 								description={HOME_TOUR_CONTENT[HomeTour.TASKS].description}
-								tooltipPosition={HOME_TOUR_CONTENT[HomeTour.TASKS].tooltipPosition}
+								tooltipPosition={
+									HOME_TOUR_CONTENT[HomeTour.TASKS].tooltipPosition
+								}
 							>
 								<AttentionQueue />
 							</TourElement>
 						</div>
-						<CollectionPaceCard
-							period={period}
-							className="lg:col-span-7"
-						/>
+						<CollectionPaceCard period={period} className="lg:col-span-7" />
 						<TopClientsCard period={period} className="lg:col-span-5" />
 
 						<div className="lg:col-span-7">
@@ -288,8 +286,12 @@ export default function Page() {
 								TourContext={HomeTourContext}
 								stepId={HomeTour.WEEKLY_CALENDAR}
 								title={HOME_TOUR_CONTENT[HomeTour.WEEKLY_CALENDAR].title}
-								description={HOME_TOUR_CONTENT[HomeTour.WEEKLY_CALENDAR].description}
-								tooltipPosition={HOME_TOUR_CONTENT[HomeTour.WEEKLY_CALENDAR].tooltipPosition}
+								description={
+									HOME_TOUR_CONTENT[HomeTour.WEEKLY_CALENDAR].description
+								}
+								tooltipPosition={
+									HOME_TOUR_CONTENT[HomeTour.WEEKLY_CALENDAR].tooltipPosition
+								}
 							>
 								<SchedulePanel
 									onEventClick={() => {
@@ -303,15 +305,19 @@ export default function Page() {
 								TourContext={HomeTourContext}
 								stepId={HomeTour.ACTIVITY_FEED}
 								title={HOME_TOUR_CONTENT[HomeTour.ACTIVITY_FEED].title}
-								description={HOME_TOUR_CONTENT[HomeTour.ACTIVITY_FEED].description}
-								tooltipPosition={HOME_TOUR_CONTENT[HomeTour.ACTIVITY_FEED].tooltipPosition}
+								description={
+									HOME_TOUR_CONTENT[HomeTour.ACTIVITY_FEED].description
+								}
+								tooltipPosition={
+									HOME_TOUR_CONTENT[HomeTour.ACTIVITY_FEED].tooltipPosition
+								}
 							>
 								<ActivityCard className="h-full" />
 							</TourElement>
 						</div>
 
 						<RecentEmails className="w-full lg:col-span-12" />
-						</div>
+					</div>
 				) : (
 					<div className="workspace-panel min-h-0 flex-1 overflow-hidden">
 						<HomeCalendar />

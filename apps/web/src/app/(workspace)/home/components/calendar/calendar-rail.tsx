@@ -1,5 +1,5 @@
-import { useMemo } from "react";
 import { addDays, format, startOfDay, startOfWeek, subDays } from "date-fns";
+import { useMemo } from "react";
 import { DayButton } from "react-day-picker";
 import { getDayKey } from "@/components/reui/event-calendar/event-calendar-lib";
 import { expandRecurrence } from "@/components/reui/event-calendar/event-calendar-recurrence";
@@ -44,7 +44,9 @@ export function CalendarRail({
 	events: HomeCalendarEvent[];
 	hidden: Set<string>;
 	onToggleKind: (id: string) => void;
-	onOpenOccurrence: (occurrence: EventCalendarOccurrence<HomeEventData>) => void;
+	onOpenOccurrence: (
+		occurrence: EventCalendarOccurrence<HomeEventData>,
+	) => void;
 	className?: string;
 }) {
 	// The 6-week grid actually on screen — dots must describe the month the
@@ -67,7 +69,7 @@ export function CalendarRail({
 					? subDays(occurrence.end, 1)
 					: occurrence.end;
 				const lastDay = startOfDay(
-					last < occurrence.start ? occurrence.start : last
+					last < occurrence.start ? occurrence.start : last,
 				);
 				for (
 					let cursor = startOfDay(occurrence.start);
@@ -87,7 +89,9 @@ export function CalendarRail({
 		const from = startOfDay(now);
 		const range = { start: from, end: addDays(from, AGENDA_DAYS) };
 		return events
-			.flatMap((event) => expandRecurrence(event, range, { timeZone: TIME_ZONE }))
+			.flatMap((event) =>
+				expandRecurrence(event, range, { timeZone: TIME_ZONE }),
+			)
 			.filter((occurrence) => occurrence.end >= now)
 			.sort((a, b) => a.start.getTime() - b.start.getTime())
 			.slice(0, 4);
@@ -131,7 +135,7 @@ export function CalendarRail({
 												"size-1 rounded-full",
 												busy
 													? "bg-primary in-data-[selected-single=true]:bg-primary-foreground"
-													: "bg-transparent"
+													: "bg-transparent",
 											)}
 										/>
 									</CalendarDayButton>

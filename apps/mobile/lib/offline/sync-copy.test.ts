@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
+import type { StoredOp } from "./db";
+import { DEFAULT_LIMITS } from "./queue";
 import {
 	discardPaymentWarning,
 	formatAge,
 	isPaymentOp,
 	opStatusText,
 	orgSwitchPendingMessage,
+	type SyncLineInput,
 	signOutGuardMessage,
 	sortSyncIssues,
 	summarizePendingOps,
 	syncStatusLine,
-	type SyncLineInput,
 } from "./sync-copy";
-import { DEFAULT_LIMITS } from "./queue";
-import type { StoredOp } from "./db";
 
 const EMPTY_SUMMARY = {
 	pending: 0,
@@ -57,54 +57,90 @@ describe("syncStatusLine", () => {
 		const result = line({
 			summary: { ...EMPTY_SUMMARY, authPaused: true, pending: 1, conflict: 1 },
 		});
-		expect(result).toEqual({ text: "Sign in to finish syncing", tone: "danger", tappable: true });
+		expect(result).toEqual({
+			text: "Sign in to finish syncing",
+			tone: "danger",
+			tappable: true,
+		});
 	});
 
 	it("shows conflict/failed as needing attention and tappable", () => {
-		const result = line({ summary: { ...EMPTY_SUMMARY, failed: 1, conflict: 1 } });
+		const result = line({
+			summary: { ...EMPTY_SUMMARY, failed: 1, conflict: 1 },
+		});
 		expect(result?.tone).toBe("danger");
 		expect(result?.tappable).toBe(true);
 		expect(result?.text).toContain("2 changes");
 	});
 
 	it("shows needs-confirmation for old ops", () => {
-		const result = line({ summary: { ...EMPTY_SUMMARY, needsConfirmation: 1 } });
+		const result = line({
+			summary: { ...EMPTY_SUMMARY, needsConfirmation: 1 },
+		});
 		expect(result?.tone).toBe("warning");
 		expect(result?.text).toContain("1 old change");
 	});
 
 	it("shows syncing without a tap target", () => {
 		const result = line({ summary: { ...EMPTY_SUMMARY, syncing: 2 } });
-		expect(result).toEqual({ text: "Syncing 2 changes…", tone: "frostedInk", tappable: false });
+		expect(result).toEqual({
+			text: "Syncing 2 changes…",
+			tone: "frostedInk",
+			tappable: false,
+		});
 	});
 
 	it("shows pending offline with the will-sync caveat", () => {
-		const result = line({ online: false, summary: { ...EMPTY_SUMMARY, pending: 3 } });
-		expect(result?.text).toBe("3 changes saved on this phone, will sync when you're back online");
+		const result = line({
+			online: false,
+			summary: { ...EMPTY_SUMMARY, pending: 3 },
+		});
+		expect(result?.text).toBe(
+			"3 changes saved on this phone, will sync when you're back online",
+		);
 		expect(result?.tone).toBe("sub");
 	});
 
 	it("shows pending online without the offline caveat", () => {
-		const result = line({ online: true, summary: { ...EMPTY_SUMMARY, pending: 1 } });
+		const result = line({
+			online: true,
+			summary: { ...EMPTY_SUMMARY, pending: 1 },
+		});
 		expect(result?.text).toBe("1 change saved on this phone");
 	});
 
 	it("shows offline age when nothing is pending", () => {
-		const result = line({ online: false, oldestCachedReadAgeMs: 2 * 60 * 60_000 });
+		const result = line({
+			online: false,
+			oldestCachedReadAgeMs: 2 * 60 * 60_000,
+		});
 		expect(result?.text).toBe("Offline · showing your day from 2h ago");
 		expect(result?.tone).toBe("faint");
 	});
 
 	it("escalates offline age past a day to warning", () => {
-		const result = line({ online: false, oldestCachedReadAgeMs: 2 * 24 * 60 * 60_000 });
+		const result = line({
+			online: false,
+			oldestCachedReadAgeMs: 2 * 24 * 60 * 60_000,
+		});
 		expect(result?.tone).toBe("warning");
 	});
 
 	it("shows just-synced transiently, then fades", () => {
-		const justSynced = line({ summary: { ...EMPTY_SUMMARY, lastSyncedAt: 1000 }, now: 2000 });
-		expect(justSynced).toEqual({ text: "Synced just now", tone: "success", tappable: false });
+		const justSynced = line({
+			summary: { ...EMPTY_SUMMARY, lastSyncedAt: 1000 },
+			now: 2000,
+		});
+		expect(justSynced).toEqual({
+			text: "Synced just now",
+			tone: "success",
+			tappable: false,
+		});
 
-		const faded = line({ summary: { ...EMPTY_SUMMARY, lastSyncedAt: 1000 }, now: 20_000 });
+		const faded = line({
+			summary: { ...EMPTY_SUMMARY, lastSyncedAt: 1000 },
+			now: 20_000,
+		});
 		expect(faded).toBeNull();
 	});
 
@@ -143,7 +179,11 @@ describe("summarizePendingOps", () => {
 			op({ id: 1 }),
 			op({ id: 2, status: "synced", syncedAt: 5 }),
 			op({ id: 3, resolvedAt: 5, status: "failed" }),
-			op({ id: 4, operation: "payments.recordManualPayment", chainKey: "invoice:1" }),
+			op({
+				id: 4,
+				operation: "payments.recordManualPayment",
+				chainKey: "invoice:1",
+			}),
 		];
 		expect(summarizePendingOps(ops)).toEqual({ count: 2, paymentCount: 1 });
 	});
@@ -151,10 +191,18 @@ describe("summarizePendingOps", () => {
 
 describe("signOutGuardMessage", () => {
 	it("names the count and singular/plural correctly", () => {
-		expect(signOutGuardMessage({ count: 1, paymentCount: 0 })).toContain("1 change");
-		expect(signOutGuardMessage({ count: 1, paymentCount: 0 })).toContain("discard it");
-		expect(signOutGuardMessage({ count: 3, paymentCount: 0 })).toContain("3 changes");
-		expect(signOutGuardMessage({ count: 3, paymentCount: 0 })).toContain("discard them");
+		expect(signOutGuardMessage({ count: 1, paymentCount: 0 })).toContain(
+			"1 change",
+		);
+		expect(signOutGuardMessage({ count: 1, paymentCount: 0 })).toContain(
+			"discard it",
+		);
+		expect(signOutGuardMessage({ count: 3, paymentCount: 0 })).toContain(
+			"3 changes",
+		);
+		expect(signOutGuardMessage({ count: 3, paymentCount: 0 })).toContain(
+			"discard them",
+		);
 	});
 
 	it("calls out payments explicitly", () => {
@@ -214,12 +262,24 @@ describe("sortSyncIssues / issueSeverityRank", () => {
 
 describe("opStatusText", () => {
 	it("surfaces the server's message on conflict and failed", () => {
-		expect(opStatusText(op({ status: "conflict", lastError: { class: "conflict", message: "Changed" } }), 0).text).toBe(
-			"Changed",
-		);
-		expect(opStatusText(op({ status: "failed", lastError: { class: "permanent", message: "Rejected" } }), 0).text).toBe(
-			"Rejected",
-		);
+		expect(
+			opStatusText(
+				op({
+					status: "conflict",
+					lastError: { class: "conflict", message: "Changed" },
+				}),
+				0,
+			).text,
+		).toBe("Changed");
+		expect(
+			opStatusText(
+				op({
+					status: "failed",
+					lastError: { class: "permanent", message: "Rejected" },
+				}),
+				0,
+			).text,
+		).toBe("Rejected");
 	});
 
 	it("flags auth_paused and syncing distinctly", () => {
@@ -245,7 +305,9 @@ describe("discardPaymentWarning", () => {
 
 describe("isPaymentOp", () => {
 	it("matches the manual payment operation only", () => {
-		expect(isPaymentOp(op({ operation: "payments.recordManualPayment" }))).toBe(true);
+		expect(isPaymentOp(op({ operation: "payments.recordManualPayment" }))).toBe(
+			true,
+		);
 		expect(isPaymentOp(op({ operation: "tasks.complete" }))).toBe(false);
 	});
 });

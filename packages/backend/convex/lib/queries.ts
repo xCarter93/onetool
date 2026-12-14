@@ -3,8 +3,8 @@
  * ranges the home dashboard reads.
  */
 
-import { QueryCtx, MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { MutationCtx, QueryCtx } from "../_generated/server";
 import { getOrganizationByClerkId } from "./auth";
 import { DateUtils } from "./shared";
 
@@ -38,16 +38,15 @@ export interface PeriodData {
  *
  * Defaults to current month if no range provided
  */
-export function getDateRangeBounds(
-	from?: number,
-	to?: number
-): DateRange {
+export function getDateRangeBounds(from?: number, to?: number): DateRange {
 	// Read the clock only for a missing bound: Convex expires cached results
 	// early for any query that touches Date.now().
 	return {
 		start: from
 			? DateUtils.startOfDay(from)
-			: DateUtils.startOfDay(new Date(new Date(Date.now()).setDate(1)).getTime()),
+			: DateUtils.startOfDay(
+					new Date(new Date(Date.now()).setDate(1)).getTime(),
+				),
 		end: to ? DateUtils.endOfDay(to) : DateUtils.endOfDay(Date.now()),
 	};
 }
@@ -93,7 +92,7 @@ export function getWeekRange(): DateRange {
  * returning null instead of throwing.
  */
 export async function getOptionalOrgId(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<Id<"organizations"> | null> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) {

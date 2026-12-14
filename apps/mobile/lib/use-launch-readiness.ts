@@ -8,7 +8,7 @@ import { useAuth } from "@clerk/expo";
 // load failure can't strand the app on the hard ceiling.
 export function useLaunchReadiness(
 	fontsLoaded: boolean,
-	fontError: Error | null
+	fontError: Error | null,
 ): boolean {
 	const { isLoaded: clerkLoaded } = useAuth();
 	const fontsReady = fontsLoaded || fontError != null;

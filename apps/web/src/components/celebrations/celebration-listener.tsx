@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
-import { toast as sonnerToast } from "sonner";
-import confetti from "canvas-confetti";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import confetti from "canvas-confetti";
+import { useMutation, useQuery } from "convex/react";
+import { useEffect, useRef, useState } from "react";
+import { toast as sonnerToast } from "sonner";
 import { CelebrationToast } from "./celebration-toast";
 
 // Mirrors the backend freshness window — events older than this stay bell-only.
@@ -92,7 +92,7 @@ export function CelebrationListener() {
 			window.clearTimeout(burstTimer.current);
 			window.clearTimeout(ackTimer.current);
 		},
-		[]
+		[],
 	);
 
 	useEffect(() => {
@@ -101,7 +101,7 @@ export function CelebrationListener() {
 		const fresh = rows.filter(
 			(row) =>
 				!processedIds.current.has(row._id) &&
-				now - row._creationTime < FRESHNESS_MS
+				now - row._creationTime < FRESHNESS_MS,
 		);
 		if (fresh.length === 0) return;
 		for (const row of fresh) {
@@ -131,7 +131,7 @@ export function CelebrationListener() {
 				id: toastId,
 				duration: TOAST_DURATION_MS,
 				position: "bottom-center",
-			}
+			},
 		);
 		burstTimer.current = fireConfetti();
 
@@ -142,14 +142,14 @@ export function CelebrationListener() {
 				if (attempt < ACK_MAX_ATTEMPTS) {
 					ackTimer.current = window.setTimeout(
 						() => ack(ids, attempt + 1),
-						ACK_RETRY_DELAY_MS * attempt
+						ACK_RETRY_DELAY_MS * attempt,
 					);
 				}
 			});
 		};
 		ack(
 			fresh.map((row) => row._id),
-			1
+			1,
 		);
 	}, [rows, markCelebrated]);
 

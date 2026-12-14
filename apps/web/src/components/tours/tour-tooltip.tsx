@@ -1,17 +1,12 @@
 "use client";
 
-import {
-	useState,
-	useCallback,
-	useMemo,
-	useSyncExternalStore,
-} from "react";
-import { createPortal } from "react-dom";
+import { ChevronLeft, Keyboard, X } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { cn } from "@/lib/utils";
-import { ChevronLeft, X, Keyboard } from "lucide-react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { cn } from "@/lib/utils";
 
 // Subscribe to viewport size so positioning stays pure and SSR-safe
 function subscribeViewport(callback: () => void) {
@@ -62,7 +57,7 @@ export function TourTooltip({
 	const viewport = useSyncExternalStore(
 		subscribeViewport,
 		getViewportSnapshot,
-		getViewportServerSnapshot
+		getViewportServerSnapshot,
 	);
 	const mounted = viewport !== null;
 
@@ -155,11 +150,11 @@ export function TourTooltip({
 		// Final clamp to ensure tooltip stays in viewport
 		left = Math.max(
 			padding,
-			Math.min(left, viewportWidth - tooltipWidth - padding)
+			Math.min(left, viewportWidth - tooltipWidth - padding),
 		);
 		top = Math.max(
 			padding,
-			Math.min(top, viewportHeight - tooltipHeight - padding)
+			Math.min(top, viewportHeight - tooltipHeight - padding),
 		);
 
 		return {
@@ -186,7 +181,7 @@ export function TourTooltip({
 					"relative rounded-xl shadow-lg overflow-hidden",
 					"bg-popover text-popover-foreground",
 					"border border-border",
-					"ring-1 ring-primary/20"
+					"ring-1 ring-primary/20",
 				)}
 			>
 				{/* Progress bar at top */}
@@ -195,7 +190,10 @@ export function TourTooltip({
 						className="h-full bg-primary"
 						initial={{ width: 0 }}
 						animate={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
-						transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.23, 1, 0.32, 1] }}
+						transition={{
+							duration: reduceMotion ? 0 : 0.25,
+							ease: [0.23, 1, 0.32, 1],
+						}}
 					/>
 				</div>
 
@@ -234,8 +232,8 @@ export function TourTooltip({
 									index === currentStep
 										? "bg-primary w-4"
 										: index < currentStep
-										? "bg-primary/50"
-										: "bg-muted-foreground/30"
+											? "bg-primary/50"
+											: "bg-muted-foreground/30",
 								)}
 							/>
 						))}
@@ -265,18 +263,12 @@ export function TourTooltip({
 					<div className="flex items-center justify-center gap-4 text-xs text-muted-foreground">
 						<span className="flex items-center gap-1.5">
 							<Keyboard className="w-3 h-3" />
-							<Kbd>
-								←
-							</Kbd>
-							<Kbd>
-								→
-							</Kbd>
+							<Kbd>←</Kbd>
+							<Kbd>→</Kbd>
 							<span>Navigate</span>
 						</span>
 						<span className="flex items-center gap-1.5">
-							<Kbd>
-								Esc
-							</Kbd>
+							<Kbd>Esc</Kbd>
 							<span>Exit</span>
 						</span>
 					</div>

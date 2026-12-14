@@ -2,11 +2,11 @@
 
 import { BaseEdge, EdgeLabelRenderer, type EdgeProps } from "@xyflow/react";
 import { getAfterLastGeometry } from "./edge-geometry";
-import { NextItemMarker } from "./next-item-marker";
-import { edgeStroke } from "./edge-style";
+import { useEdgeHovered } from "./edge-hover-context";
 import { EdgeInsertButton, useAddAfterLabel } from "./edge-insert-button";
 import { EdgeLabelPill } from "./edge-label-pill";
-import { useEdgeHovered } from "./edge-hover-context";
+import { edgeStroke } from "./edge-style";
+import { NextItemMarker } from "./next-item-marker";
 
 /**
  * Custom edge for the "After Last" branch of loop nodes.
@@ -42,7 +42,9 @@ export function AfterLastEdge({
 
 	const geometry = getAfterLastGeometry(sourceX, sourceY, targetX, targetY, {
 		routeRightX:
-			typeof data?.routeRightX === "number" ? (data.routeRightX as number) : undefined,
+			typeof data?.routeRightX === "number"
+				? (data.routeRightX as number)
+				: undefined,
 	});
 
 	return (

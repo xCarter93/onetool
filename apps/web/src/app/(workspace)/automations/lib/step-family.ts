@@ -7,6 +7,7 @@ import {
 	FilePlus,
 	GitBranch,
 	ListTodo,
+	type LucideIcon,
 	Mail,
 	MessagesSquare,
 	Play,
@@ -15,7 +16,6 @@ import {
 	SkipForward,
 	Timer,
 	Zap,
-	type LucideIcon,
 } from "lucide-react";
 
 /**
@@ -29,8 +29,14 @@ export type StepFamily = "trigger" | "logic" | "action" | "flow";
  * is the text-on-solid token (white in light, near-black in dark). The trigger
  * band uses the darker warning text colour in light mode so white passes AA.
  */
-export const STEP_FAMILY_STYLE: Record<StepFamily, { band: string; label: string }> = {
-	trigger: { band: "bg-warning-foreground text-primary-foreground dark:bg-warning", label: "Trigger" },
+export const STEP_FAMILY_STYLE: Record<
+	StepFamily,
+	{ band: string; label: string }
+> = {
+	trigger: {
+		band: "bg-warning-foreground text-primary-foreground dark:bg-warning",
+		label: "Trigger",
+	},
 	logic: { band: "bg-primary text-primary-foreground", label: "Logic" },
 	action: { band: "bg-success text-primary-foreground", label: "Action" },
 	flow: { band: "bg-muted text-foreground", label: "Flow" },
@@ -60,14 +66,29 @@ const ACTION_IDENTITY: Record<string, StepIdentity> = {
 	update_fields: { family: "action", icon: Play, name: "Update Record" },
 	create_task: { family: "action", icon: ListTodo, name: "Create Task" },
 	create_record: { family: "action", icon: FilePlus, name: "Create Record" },
-	send_notification: { family: "action", icon: Bell, name: "Send Notification" },
-	send_team_message: { family: "action", icon: MessagesSquare, name: "Send Team Message" },
+	send_notification: {
+		family: "action",
+		icon: Bell,
+		name: "Send Notification",
+	},
+	send_team_message: {
+		family: "action",
+		icon: MessagesSquare,
+		name: "Send Team Message",
+	},
 	send_email: { family: "action", icon: Mail, name: "Send Email" },
 };
 
-const UNKNOWN_ACTION: StepIdentity = { family: "action", icon: Play, name: "Action" };
+const UNKNOWN_ACTION: StepIdentity = {
+	family: "action",
+	icon: Play,
+	name: "Action",
+};
 
-export function stepIdentity(nodeType: string, actionType?: string): StepIdentity {
+export function stepIdentity(
+	nodeType: string,
+	actionType?: string,
+): StepIdentity {
 	if (nodeType === "action") {
 		return (actionType && ACTION_IDENTITY[actionType]) || UNKNOWN_ACTION;
 	}

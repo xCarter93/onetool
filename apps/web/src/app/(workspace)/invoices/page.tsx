@@ -1,38 +1,14 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import React from "react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { FiltersWithClear } from "@/components/filters/radius-full";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { EmptyState } from "@/components/domain/empty-state";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { LearnMoreLink } from "@/components/help/learn-more";
-import type { Filter, FilterFieldConfig } from "@/components/ui/filters";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import {
-	DateFilterValue,
-	matchesDateFilter,
-} from "@/components/filters/date-filter";
-import {
-	Frame,
-	FrameFooter,
-	FrameHeader,
-	FramePanel,
-} from "@/components/reui/frame";
-import {
-	DataGrid,
-	DataGridContainer,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
+	deriveInvoiceStatus,
+	isPastDue,
+} from "@onetool/backend/convex/lib/invoiceLateness";
 import { ColumnDef, SortingState, useTable } from "@tanstack/react-table";
+import { useMutation } from "convex/react";
+import { useQuery } from "convex-helpers/react/cache/hooks";
 import {
 	Building2,
 	Calendar,
@@ -51,20 +27,47 @@ import {
 	X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
-import { useQuery } from "convex-helpers/react/cache/hooks";
+import React, { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { PermissionGate } from "@/components/domain/permission-gate";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { StatusBadge } from "@/components/domain/status-badge";
 import {
-	deriveInvoiceStatus,
-	isPastDue,
-} from "@onetool/backend/convex/lib/invoiceLateness";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useOrgToday } from "@/hooks/use-org-today";
-import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import { useActivitySparklines } from "@/hooks/use-activity-sparklines";
-import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useState } from "react";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+	DateFilterValue,
+	matchesDateFilter,
+} from "@/components/filters/date-filter";
+import { FiltersWithClear } from "@/components/filters/radius-full";
+import { LearnMoreLink } from "@/components/help/learn-more";
 import { MetricFrame } from "@/components/metric-frame";
+import {
+	DataGrid,
+	DataGridContainer,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridPagination } from "@/components/reui/data-grid/data-grid-pagination";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import {
+	Frame,
+	FrameFooter,
+	FrameHeader,
+	FramePanel,
+} from "@/components/reui/frame";
+import { ActivityColumnHeader } from "@/components/shared/activity-column-header";
+import { ActivitySparkline } from "@/components/shared/activity-sparkline";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import type { Filter, FilterFieldConfig } from "@/components/ui/filters";
+import { Input } from "@/components/ui/input";
+import { useActivitySparklines } from "@/hooks/use-activity-sparklines";
+import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
+import { useOrgToday } from "@/hooks/use-org-today";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
 	type DragEndEvent,
 	KanbanBoard,
@@ -75,10 +78,6 @@ import {
 } from "../projects/components/kanban";
 import { InvoiceDetailDrawer } from "./components/invoice-detail-drawer";
 import { PaymentsConfigurationModal } from "./components/payments-configuration-modal";
-import { ActivitySparkline } from "@/components/shared/activity-sparkline";
-import { ActivityColumnHeader } from "@/components/shared/activity-column-header";
-import { cn } from "@/lib/utils";
-import { formatCurrency } from "@/lib/money";
 
 type InvoiceStatus = Doc<"invoices">["status"];
 

@@ -4,16 +4,16 @@ import type { ReactNode } from "react";
 import {
 	Cascader,
 	CascaderEmpty,
+	type CascaderItemState,
 	CascaderList,
 	CascaderPanel,
 	CascaderStatus,
-	type CascaderItemState,
 } from "@/components/reui/cascader/cascader";
+import { CascaderItems } from "@/components/reui/cascader/cascader-item";
 import {
 	CascaderInput,
 	CascaderNav,
 } from "@/components/reui/cascader/cascader-nav";
-import { CascaderItems } from "@/components/reui/cascader/cascader-item";
 import type {
 	CascaderNode,
 	CascaderSelectable,
@@ -53,7 +53,10 @@ export function FieldCascader<T = unknown>({
 	emptyText: string;
 	/** Names the root level for the live region, which no heading does any more. */
 	rootLabel?: string;
-	renderLabel?: (node: CascaderNode<T>, state: CascaderItemState<T>) => ReactNode;
+	renderLabel?: (
+		node: CascaderNode<T>,
+		state: CascaderItemState<T>,
+	) => ReactNode;
 }) {
 	return (
 		<Cascader

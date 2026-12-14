@@ -7,14 +7,9 @@
 //   4. Empty/null lineItemsSnapshot renders the "Snapshot not captured" placeholder
 //   5. 2+ rows: older rows collapse into <details> with strict descending DOM order
 
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
-import {
-	cleanup,
-	fireEvent,
-	render,
-	screen,
-} from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("convex/react", () => ({
 	useQuery: vi.fn(),
@@ -34,10 +29,7 @@ describe("ApprovalAuditTab (Plan 14.1-02)", () => {
 	it("Test 1 — renders 'no portal approval' empty state when no rows AND no boldsign", () => {
 		mockedUseQuery.mockReturnValue([]);
 		render(
-			<ApprovalAuditTab
-				quoteId={"q1" as never}
-				documentsWithSignatures={[]}
-			/>,
+			<ApprovalAuditTab quoteId={"q1" as never} documentsWithSignatures={[]} />,
 		);
 		expect(
 			screen.getByText(/No portal approval recorded yet/i),
@@ -49,9 +41,7 @@ describe("ApprovalAuditTab (Plan 14.1-02)", () => {
 		render(
 			<ApprovalAuditTab
 				quoteId={"q1" as never}
-				documentsWithSignatures={[
-					{ boldsign: { status: "Completed" } },
-				]}
+				documentsWithSignatures={[{ boldsign: { status: "Completed" } }]}
 			/>,
 		);
 		// Heading + description both match the substring; assert at least one
@@ -91,18 +81,13 @@ describe("ApprovalAuditTab (Plan 14.1-02)", () => {
 		};
 		mockedUseQuery.mockReturnValue([row]);
 		render(
-			<ApprovalAuditTab
-				quoteId={"q1" as never}
-				documentsWithSignatures={[]}
-			/>,
+			<ApprovalAuditTab quoteId={"q1" as never} documentsWithSignatures={[]} />,
 		);
 
 		expect(screen.getByText("client@example.com")).toBeInTheDocument();
 		expect(screen.getByText("1.2.3.4")).toBeInTheDocument();
 		expect(
-			screen.getByText(
-				/Mozilla\/5\.0 \(full UA string with no truncation\)/,
-			),
+			screen.getByText(/Mozilla\/5\.0 \(full UA string with no truncation\)/),
 		).toBeInTheDocument();
 		expect(screen.getByText(/Version 2/)).toBeInTheDocument();
 		expect(screen.getByText("Approved")).toBeInTheDocument();
@@ -143,10 +128,7 @@ describe("ApprovalAuditTab (Plan 14.1-02)", () => {
 		};
 		mockedUseQuery.mockReturnValue([row]);
 		render(
-			<ApprovalAuditTab
-				quoteId={"q1" as never}
-				documentsWithSignatures={[]}
-			/>,
+			<ApprovalAuditTab quoteId={"q1" as never} documentsWithSignatures={[]} />,
 		);
 
 		const summary = screen.getByText(/Line items snapshot/i);
@@ -203,10 +185,7 @@ describe("ApprovalAuditTab (Plan 14.1-02)", () => {
 		};
 		mockedUseQuery.mockReturnValue([newest, mid, old]);
 		render(
-			<ApprovalAuditTab
-				quoteId={"q1" as never}
-				documentsWithSignatures={[]}
-			/>,
+			<ApprovalAuditTab quoteId={"q1" as never} documentsWithSignatures={[]} />,
 		);
 
 		const olderSummary = screen.getByText(/Show 2 earlier audit events/i);
@@ -216,8 +195,7 @@ describe("ApprovalAuditTab (Plan 14.1-02)", () => {
 		const ua2 = screen.getByText("UA-2");
 		const ua1 = screen.getByText("UA-1");
 		expect(
-			ua2.compareDocumentPosition(ua1) &
-				Node.DOCUMENT_POSITION_FOLLOWING,
+			ua2.compareDocumentPosition(ua1) & Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
 
 		const links = screen

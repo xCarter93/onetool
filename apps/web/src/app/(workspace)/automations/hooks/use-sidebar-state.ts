@@ -35,7 +35,7 @@ export function useSidebarState() {
 			}
 			setIsOpen(true);
 		},
-		[]
+		[],
 	);
 
 	const closeSidebar = useCallback(() => {
@@ -57,7 +57,7 @@ export function useSidebarState() {
 			});
 			setIsOpen(true);
 		},
-		[]
+		[],
 	);
 
 	return {

@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useCallback, useState, useEffect } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { loadConnectAndInitialize } from "@stripe/connect-js";
 import type { StripeConnectInstance } from "@stripe/connect-js";
-import { useTheme } from "@/providers/ThemeProvider";
+import { loadConnectAndInitialize } from "@stripe/connect-js";
+import React, { useCallback, useEffect, useState } from "react";
 import { env } from "@/env";
+import { useTheme } from "@/providers/ThemeProvider";
 
 export interface StripeConnectSession {
 	connectInstance: StripeConnectInstance | null;
@@ -65,9 +65,7 @@ function appearanceVariables(isDark: boolean) {
 		badgeDangerColorBackground: isDark ? "#3a1f2f" : "#f9e4f1",
 		badgeDangerColorText: isDark ? "#ea5a7f" : "#b3063d",
 		// Overlay
-		overlayBackdropColor: isDark
-			? "rgba(0, 0, 0, 0.7)"
-			: "rgba(0, 0, 0, 0.5)",
+		overlayBackdropColor: isDark ? "rgba(0, 0, 0, 0.7)" : "rgba(0, 0, 0, 0.5)",
 	} as const;
 }
 

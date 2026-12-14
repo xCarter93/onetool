@@ -1,12 +1,12 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // sendToClient schedules a fire-and-forget email action. The action short-
 // circuits on this sentinel before touching the Resend component (unregistered
@@ -46,7 +46,7 @@ describe("quotes.sendToClient", () => {
 			return rows.filter(
 				(row) =>
 					row.eventType === "entity.status_changed" &&
-					row.eventSource === "quotes.sendToClient"
+					row.eventSource === "quotes.sendToClient",
 			);
 		});
 	}
@@ -58,7 +58,7 @@ describe("quotes.sendToClient", () => {
 			return rows.filter(
 				(row) =>
 					row.name.includes("sendQuoteReadyEmail") &&
-					row.state.kind === "pending"
+					row.state.kind === "pending",
 			);
 		});
 	}
@@ -82,7 +82,7 @@ describe("quotes.sendToClient", () => {
 					});
 				}
 				return { orgId, clientId, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
@@ -139,7 +139,7 @@ describe("quotes.sendToClient", () => {
 		});
 
 		await expect(
-			asUser.mutation(api.quotes.sendToClient, { id: quoteId })
+			asUser.mutation(api.quotes.sendToClient, { id: quoteId }),
 		).rejects.toThrow(/valid-until date has passed/);
 
 		// No revive: the portal must not regain an approvable expired offer.
@@ -179,7 +179,7 @@ describe("quotes.sendToClient", () => {
 			const rows = await ctx.db.system.query("_scheduled_functions").collect();
 			return rows.filter(
 				(row) =>
-					row.name.includes("generateQuotePdf") && row.state.kind === "pending"
+					row.name.includes("generateQuotePdf") && row.state.kind === "pending",
 			);
 		});
 		expect(pending.length).toBe(1);
@@ -189,8 +189,8 @@ describe("quotes.sendToClient", () => {
 		// The drained action rendered a real PDF and inserted the documents row.
 		const docs = await t.run(async (ctx) =>
 			(await ctx.db.query("documents").collect()).filter(
-				(d) => d.documentType === "quote" && d.documentId === quoteId
-			)
+				(d) => d.documentType === "quote" && d.documentId === quoteId,
+			),
 		);
 		expect(docs.length).toBe(1);
 		expect(docs[0]!.version).toBe(1);
@@ -203,7 +203,7 @@ describe("quotes.sendToClient", () => {
 		});
 		await t.run(async (ctx) => {
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-existing"], { type: "application/pdf" })
+				new Blob(["%PDF-existing"], { type: "application/pdf" }),
 			);
 			await ctx.db.insert("documents", {
 				orgId,
@@ -234,7 +234,7 @@ describe("quotes.sendToClient", () => {
 		// this state): generatedAt far behind the seed's contentUpdatedAt stamp.
 		await t.run(async (ctx) => {
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-stale"], { type: "application/pdf" })
+				new Blob(["%PDF-stale"], { type: "application/pdf" }),
 			);
 			await ctx.db.insert("documents", {
 				orgId,
@@ -339,7 +339,7 @@ describe("quotes.sendToClient", () => {
 		});
 
 		await expect(
-			asUser.mutation(api.quotes.sendToClient, { id: quoteId })
+			asUser.mutation(api.quotes.sendToClient, { id: quoteId }),
 		).rejects.toThrow(/already approved/i);
 	});
 
@@ -367,7 +367,7 @@ describe("quotes.sendToClient", () => {
 		});
 
 		await expect(
-			asUser.mutation(api.quotes.sendToClient, { id: quoteId })
+			asUser.mutation(api.quotes.sendToClient, { id: quoteId }),
 		).rejects.toThrow(/email/i);
 	});
 
@@ -383,7 +383,7 @@ describe("quotes.sendToClient", () => {
 				id: quoteId,
 				mode: "custom",
 				html: "<p>Custom quote message</p>",
-			})
+			}),
 		).rejects.toThrow(/Portal links aren't configured/);
 
 		const quote = await asUser.query(api.quotes.get, { id: quoteId });
@@ -403,14 +403,14 @@ describe("quotes.sendToClient", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_other_org",
 				clerkOrgId: "org_other_org",
-			})
+			}),
 		);
 		const asOther = t.withIdentity(
-			createTestIdentity(other.clerkUserId, other.clerkOrgId)
+			createTestIdentity(other.clerkUserId, other.clerkOrgId),
 		);
 
 		await expect(
-			asOther.mutation(api.quotes.sendToClient, { id: quoteId })
+			asOther.mutation(api.quotes.sendToClient, { id: quoteId }),
 		).rejects.toThrow();
 	});
 });

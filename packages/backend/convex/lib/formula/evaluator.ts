@@ -5,10 +5,6 @@
  */
 
 import type { BinaryOp, FormulaAst, Val } from "./ast";
-import type { FormulaContext } from "./context";
-import { parseFormula } from "./parser";
-import { FormulaError } from "./errors";
-import { getFunctionSpec } from "./functions";
 import {
 	compareValues,
 	guardNumber,
@@ -16,6 +12,10 @@ import {
 	toNumber,
 	valuesEqual,
 } from "./coerce";
+import type { FormulaContext } from "./context";
+import { FormulaError } from "./errors";
+import { getFunctionSpec } from "./functions";
+import { parseFormula } from "./parser";
 
 function requireBoolean(v: Val, label: string): boolean {
 	if (typeof v !== "boolean") {
@@ -54,7 +54,7 @@ function evalBinary(
 	op: BinaryOp,
 	leftNode: FormulaAst,
 	rightNode: FormulaAst,
-	ctx: FormulaContext
+	ctx: FormulaContext,
 ): Val {
 	// Equality operators compare values directly (no numeric-only requirement).
 	// tz is threaded through because a date compares in its own day-space.
@@ -99,17 +99,31 @@ function evalBinary(
 	}
 }
 
-function checkArity(name: string, min: number, max: number, count: number): void {
+function checkArity(
+	name: string,
+	min: number,
+	max: number,
+	count: number,
+): void {
 	if (count < min || count > max) {
-		const range = max === Infinity ? `at least ${min}` : min === max ? `${min}` : `${min}-${max}`;
+		const range =
+			max === Infinity
+				? `at least ${min}`
+				: min === max
+					? `${min}`
+					: `${min}-${max}`;
 		throw new FormulaError(
 			"ARITY",
-			`${name} expects ${range} argument(s), got ${count}`
+			`${name} expects ${range} argument(s), got ${count}`,
 		);
 	}
 }
 
-function evalCall(rawName: string, args: FormulaAst[], ctx: FormulaContext): Val {
+function evalCall(
+	rawName: string,
+	args: FormulaAst[],
+	ctx: FormulaContext,
+): Val {
 	const name = rawName.toUpperCase();
 	const spec = getFunctionSpec(name);
 	if (!spec) {
@@ -138,7 +152,10 @@ function evalCall(rawName: string, args: FormulaAst[], ctx: FormulaContext): Val
 	}
 
 	if (!spec.fn) {
-		throw new FormulaError("UNKNOWN_FN", `Function "${rawName}" is not callable`);
+		throw new FormulaError(
+			"UNKNOWN_FN",
+			`Function "${rawName}" is not callable`,
+		);
 	}
 	const values = args.map((a) => evalNode(a, ctx));
 	return spec.fn(values, ctx);

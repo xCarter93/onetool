@@ -1,27 +1,26 @@
 "use client";
 
-import React from "react";
-import { Trash2, Plus, Tags } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
-
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { Plus, Tags, Trash2 } from "lucide-react";
+import React from "react";
 import {
 	PillTabs,
 	PillTabsList,
 	PillTabsTrigger,
 } from "@/components/shared/pill-tabs";
 import { CommunityEditor } from "@/components/tiptap/community-editor";
-import { SectionShell } from "./section-shell";
+import { Button } from "@/components/ui/button";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
-	MAX_TIER_FEATURES,
 	MAX_TIER_FEATURE_LENGTH,
+	MAX_TIER_FEATURES,
 	type PricingMode,
 	type PricingTier,
 } from "../use-community-page-form";
+import { SectionShell } from "./section-shell";
 
 interface PricingSectionProps {
 	pricingMode: PricingMode;
@@ -107,18 +106,12 @@ export const PricingSection = React.memo(function PricingSection({
 		>
 			<PillTabs
 				value={pricingMode}
-				onValueChange={(v) =>
-					setPricingMode(v as PricingMode)
-				}
+				onValueChange={(v) => setPricingMode(v as PricingMode)}
 				className="mb-5 w-auto"
 			>
 				<PillTabsList>
-					<PillTabsTrigger value="structured">
-						Structured tiers
-					</PillTabsTrigger>
-					<PillTabsTrigger value="richText">
-						Rich text
-					</PillTabsTrigger>
+					<PillTabsTrigger value="structured">Structured tiers</PillTabsTrigger>
+					<PillTabsTrigger value="richText">Rich text</PillTabsTrigger>
 				</PillTabsList>
 			</PillTabs>
 
@@ -154,7 +147,12 @@ export const PricingSection = React.memo(function PricingSection({
 							<div className="p-4 space-y-3">
 								<div className="grid gap-3 sm:grid-cols-2">
 									<Field>
-										<FieldLabel htmlFor={`pricing-tier-${index}-name`} className="text-xs uppercase tracking-wider text-muted-foreground">Tier Name</FieldLabel>
+										<FieldLabel
+											htmlFor={`pricing-tier-${index}-name`}
+											className="text-xs uppercase tracking-wider text-muted-foreground"
+										>
+											Tier Name
+										</FieldLabel>
 										<Input
 											id={`pricing-tier-${index}-name`}
 											value={tier.name}
@@ -171,7 +169,12 @@ export const PricingSection = React.memo(function PricingSection({
 										/>
 									</Field>
 									<Field>
-										<FieldLabel htmlFor={`pricing-tier-${index}-price`} className="text-xs uppercase tracking-wider text-muted-foreground">Price</FieldLabel>
+										<FieldLabel
+											htmlFor={`pricing-tier-${index}-price`}
+											className="text-xs uppercase tracking-wider text-muted-foreground"
+										>
+											Price
+										</FieldLabel>
 										<Input
 											id={`pricing-tier-${index}-price`}
 											value={tier.price}
@@ -189,7 +192,12 @@ export const PricingSection = React.memo(function PricingSection({
 									</Field>
 								</div>
 								<Field>
-									<FieldLabel htmlFor={`pricing-tier-${index}-description`} className="text-xs uppercase tracking-wider text-muted-foreground">Description</FieldLabel>
+									<FieldLabel
+										htmlFor={`pricing-tier-${index}-description`}
+										className="text-xs uppercase tracking-wider text-muted-foreground"
+									>
+										Description
+									</FieldLabel>
 									<Input
 										id={`pricing-tier-${index}-description`}
 										value={tier.description}
@@ -211,12 +219,19 @@ export const PricingSection = React.memo(function PricingSection({
 									</FieldLabel>
 									<div className="space-y-2">
 										{tier.features.map((feature, featureIndex) => (
-											<div key={featureIndex} className="flex items-center gap-2">
+											<div
+												key={featureIndex}
+												className="flex items-center gap-2"
+											>
 												<Input
 													value={feature}
 													aria-label={`Feature ${featureIndex + 1}`}
 													onChange={(e) =>
-														updateTierFeature(index, featureIndex, e.target.value)
+														updateTierFeature(
+															index,
+															featureIndex,
+															e.target.value,
+														)
 													}
 													placeholder="e.g. Weekly service visits"
 													maxLength={MAX_TIER_FEATURE_LENGTH}

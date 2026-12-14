@@ -1,58 +1,58 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
 	ArrowLeft,
-	Save,
-	Send,
-	Loader2,
-	GlobeLock,
-	Copy,
+	BadgeCheck,
 	Check,
+	Check as CheckIcon,
+	Copy,
 	ExternalLink,
 	Eye,
-	Sparkles,
-	Palette,
-	BadgeCheck,
 	FileText,
-	Images,
-	Wrench,
-	Tags,
+	GlobeLock,
 	HelpCircle,
+	Images,
+	Loader2,
+	Palette,
+	Save,
+	Send,
+	Sparkles,
+	Tags,
 	Undo2,
 	Users,
-	Check as CheckIcon,
+	Wrench,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Scrollspy } from "@/components/reui/scrollspy";
+import { Button } from "@/components/ui/button";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import type { CommunitySectionId } from "@/lib/community-sections";
 import { cn } from "@/lib/utils";
 import { useWorkspaceScrollTarget } from "@/lib/workspace-scroller";
-import {
-	useCommunityPageForm,
-	SECTION_LIST,
-	ESSENTIAL_SECTION_IDS,
-} from "./use-community-page-form";
-import type { SectionId } from "./use-community-page-form";
-import { useLeaveGuard } from "./use-leave-guard";
-import {
-	UnsavedChangesDialog,
-	DiscardConfirmDialog,
-} from "./unsaved-changes-dialog";
-import { MainSettingsSection } from "./sections/main-settings-section";
+import { LivePreviewPane } from "./live-preview-pane";
+import { buildPreviewData } from "./preview-data";
+import { PreviewModal } from "./preview-modal";
 import { BioSection } from "./sections/bio-section";
-import { GallerySection } from "./sections/gallery-section";
-import { ServicesSection } from "./sections/services-section";
-import { PricingSection } from "./sections/pricing-section";
 import { BusinessInfoSection } from "./sections/business-info-section";
 import { DesignSection } from "./sections/design-section";
 import { FaqSection } from "./sections/faq-section";
+import { GallerySection } from "./sections/gallery-section";
+import { MainSettingsSection } from "./sections/main-settings-section";
+import { PricingSection } from "./sections/pricing-section";
+import { ServicesSection } from "./sections/services-section";
 import { TeamSection } from "./sections/team-section";
-import { PreviewModal } from "./preview-modal";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { LivePreviewPane } from "./live-preview-pane";
-import { buildPreviewData } from "./preview-data";
-import type { CommunitySectionId } from "@/lib/community-sections";
+import {
+	DiscardConfirmDialog,
+	UnsavedChangesDialog,
+} from "./unsaved-changes-dialog";
+import type { SectionId } from "./use-community-page-form";
+import {
+	ESSENTIAL_SECTION_IDS,
+	SECTION_LIST,
+	useCommunityPageForm,
+} from "./use-community-page-form";
+import { useLeaveGuard } from "./use-leave-guard";
 
 /** Public section ids differ from the editor's own; the gallery is the only one. */
 const EDITOR_SECTION_FOR: Record<CommunitySectionId, SectionId> = {

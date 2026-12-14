@@ -1,19 +1,19 @@
 "use client";
 
-import React from "react";
 import { HelpCircle, Plus, Trash2 } from "lucide-react";
+import React from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { SectionShell } from "./section-shell";
 import {
+	type FaqItem,
 	MAX_FAQ_ANSWER_LENGTH,
 	MAX_FAQ_ITEMS,
 	MAX_FAQ_QUESTION_LENGTH,
-	type FaqItem,
 } from "../use-community-page-form";
+import { SectionShell } from "./section-shell";
 
 interface FaqSectionProps {
 	faqItems: FaqItem[];

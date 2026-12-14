@@ -1,10 +1,11 @@
 "use client";
+
 /* eslint-disable @next/next/no-html-link-for-pages -- plain anchors: a full load keeps the landing and app stylesheets apart and skips prefetching */
 
-import { useId, useState, type ReactNode } from "react";
 import { ArrowRight, Minus, Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { type ReactNode, useId, useState } from "react";
 import { LAUNCH_PROMO, useLaunchPromoActive } from "@/lib/promo";
+import { cn } from "@/lib/utils";
 import { Halftone } from "../halftone";
 import { Lede, Section, SectionHeading } from "../primitives";
 
@@ -31,7 +32,9 @@ const FAQS: ReadonlyArray<readonly [string, ReactNode]> = [
 	[
 		"How do you protect my client records?",
 		<>
-			Sign-in runs through a dedicated login service, and each business&rsquo;s records are kept apart from every other business&rsquo;s. Only the people you invite can see yours. The{" "}
+			Sign-in runs through a dedicated login service, and each business&rsquo;s
+			records are kept apart from every other business&rsquo;s. Only the people
+			you invite can see yours. The{" "}
 			<a href="/data-security" className={LINK}>
 				Data security
 			</a>{" "}
@@ -45,8 +48,8 @@ const FAQS: ReadonlyArray<readonly [string, ReactNode]> = [
 			<a href="/help" className={LINK}>
 				help center
 			</a>{" "}
-			or email our support team. On Free we reply as soon as we can. On Business we reply
-			within 24 hours.
+			or email our support team. On Free we reply as soon as we can. On Business
+			we reply within 24 hours.
 		</>,
 	],
 ];
@@ -86,14 +89,16 @@ export function Faq({ children }: { children: ReactNode }) {
 					Anything we missed, email{" "}
 					<a href="mailto:support@onetool.biz" className={LINK}>
 						support@onetool.biz
-					</a>.
+					</a>
+					.
 				</Lede>
 				<div className="mt-8 max-w-[24rem] border-t border-(--rule-2) pt-5">
 					<p className="text-base font-semibold text-(--ink)">
 						Switching from Jobber or Housecall&nbsp;Pro?
 					</p>
 					<p className="mt-2 text-base leading-[1.6] text-pretty text-(--ink-2)">
-						Get a walkthrough from someone on our team before you move anything over.
+						Get a walkthrough from someone on our team before you move anything
+						over.
 					</p>
 					<a
 						href="#book-a-demo"
@@ -129,7 +134,11 @@ export function Faq({ children }: { children: ReactNode }) {
 									aria-hidden="true"
 									className="inline-flex h-7 w-7 flex-none items-center justify-center rounded-lg border border-(--rule-2) text-(--ink-2) transition-[transform,border-color] duration-[250ms] ease-(--ease-out-quint) group-hover:scale-[1.08] group-hover:border-(--rule-3)"
 								>
-									{open ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
+									{open ? (
+										<Minus className="size-3.5" />
+									) : (
+										<Plus className="size-3.5" />
+									)}
 								</span>
 							</button>
 
@@ -139,7 +148,9 @@ export function Faq({ children }: { children: ReactNode }) {
 								aria-labelledby={triggerId}
 								className={cn(
 									"grid transition-[grid-template-rows,opacity] duration-[240ms] ease-(--ease-out-quint) motion-reduce:transition-none",
-									open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+									open
+										? "grid-rows-[1fr] opacity-100"
+										: "grid-rows-[0fr] opacity-0",
 								)}
 							>
 								<div className="overflow-hidden" inert={!open}>
@@ -155,7 +166,6 @@ export function Faq({ children }: { children: ReactNode }) {
 			<div className="grid gap-[clamp(24px,3vw,40px)] md:grid-cols-2 lg:col-span-2 lg:row-start-2">
 				{children}
 			</div>
-
 		</Section>
 	);
 }

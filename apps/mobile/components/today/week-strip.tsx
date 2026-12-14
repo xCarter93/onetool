@@ -1,15 +1,18 @@
+import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import React, { useMemo, useRef, useState } from "react";
 import {
+	type LayoutChangeEvent,
+	type NativeScrollEvent,
+	type NativeSyntheticEvent,
 	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
 	View,
-	type LayoutChangeEvent,
-	type NativeScrollEvent,
-	type NativeSyntheticEvent,
 } from "react-native";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { DAY_MS } from "@/components/calendar/dateUtils";
+import { weekDaysFor, workloadBar } from "@/lib/agenda";
+import { utcDayStartMs } from "@/lib/date";
 import {
 	fontFamily,
 	radii,
@@ -18,9 +21,6 @@ import {
 	type,
 	useTokens,
 } from "@/lib/theme";
-import { weekDaysFor, workloadBar } from "@/lib/agenda";
-import { DAY_MS } from "@/components/calendar/dateUtils";
-import { utcDayStartMs } from "@/lib/date";
 
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -139,7 +139,9 @@ export function WeekStrip({
 						accessibilityLabel={[
 							isToday ? `Today, ${label}` : label,
 							// The mark encodes workload but is invisible to a screen reader.
-							count > 0 ? `${count} ${count === 1 ? "job" : "jobs"}` : "nothing scheduled",
+							count > 0
+								? `${count} ${count === 1 ? "job" : "jobs"}`
+								: "nothing scheduled",
 						].join(", ")}
 						accessibilityHint="Shows this day's work"
 						onPress={() => onSelectDay(dayMs)}
@@ -152,12 +154,7 @@ export function WeekStrip({
 							},
 						]}
 					>
-						<Text
-							style={[
-								styles.dow,
-								{ color: isSelected ? t.ink : t.sub },
-							]}
-						>
+						<Text style={[styles.dow, { color: isSelected ? t.ink : t.sub }]}>
 							{DOW[d.getUTCDay()].toUpperCase()}
 						</Text>
 						<Text

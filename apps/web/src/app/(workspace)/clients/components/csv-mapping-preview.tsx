@@ -1,7 +1,7 @@
 "use client";
 
+import { AlertTriangle, Check, X } from "lucide-react";
 import React from "react";
-import { Check, AlertTriangle, X } from "lucide-react";
 import {
 	Select,
 	SelectContent,
@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/select";
 import {
 	CLIENT_SCHEMA_FIELDS,
-	PROJECT_SCHEMA_FIELDS,
 	type EntityType,
 	type FieldMapping,
+	PROJECT_SCHEMA_FIELDS,
 	type ValidationResult,
 } from "@/types/csv-import";
 
@@ -158,7 +158,7 @@ export function CsvMappingPreview({
 											onValueChange={(value) =>
 												onMappingChange(
 													mapping.csvColumn,
-													typeof value === "string" ? value : ""
+													typeof value === "string" ? value : "",
 												)
 											}
 										>

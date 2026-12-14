@@ -1,13 +1,13 @@
 import { api } from "@onetool/backend/convex/_generated/api";
+import {
+	type AccessLevel,
+	levelAtLeast,
+	type PermissionObject,
+} from "@onetool/backend/convex/lib/permissionKeys";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useCallback, useMemo } from "react";
 import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import {
-	levelAtLeast,
-	type AccessLevel,
-	type PermissionObject,
-} from "@onetool/backend/convex/lib/permissionKeys";
 
 export type RequiredLevel = Exclude<AccessLevel, "none">;
 
@@ -19,7 +19,7 @@ type MyPermissions = FunctionReturnType<typeof api.permissions.myPermissions>;
 export function canWith(
 	data: MyPermissions | null | undefined,
 	object: PermissionObject,
-	level: RequiredLevel = "view"
+	level: RequiredLevel = "view",
 ): boolean {
 	if (!data) return false;
 	if (data.all) return true;
@@ -47,7 +47,8 @@ export function usePermissions() {
 export function useCachedCan() {
 	const data = useCachedQuery(api.permissions.myPermissions, {});
 	return useCallback(
-		(object: PermissionObject, level: RequiredLevel = "view") => canWith(data, object, level),
-		[data]
+		(object: PermissionObject, level: RequiredLevel = "view") =>
+			canWith(data, object, level),
+		[data],
 	);
 }

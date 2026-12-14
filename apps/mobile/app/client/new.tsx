@@ -1,21 +1,25 @@
-import { useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
-import { Redirect, useRouter } from "expo-router";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { colors, fontFamily, useTokens } from "@/lib/theme";
-import { Button } from "@/components/ui";
-import { describeMutationError } from "@/lib/mutation-error";
+import { useMutation } from "convex/react";
+import { Redirect, useRouter } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from "react-native";
 import {
 	AddressAutocomplete,
 	type AddressValue,
 } from "@/components/AddressAutocomplete.native";
 import { FieldMenu } from "@/components/FieldMenu";
-import { useOnlineAction } from "@/lib/offline/hooks";
-import { usePermissions } from "@/lib/use-permissions";
+import {
+	CreateSheet,
+	SheetField,
+	SheetInput,
+} from "@/components/sheets/create-sheet";
+import { Button } from "@/components/ui";
 import { hapticSuccess } from "@/lib/haptics";
-import { CreateSheet, SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { describeMutationError } from "@/lib/mutation-error";
+import { useOnlineAction } from "@/lib/offline/hooks";
+import { colors, fontFamily, useTokens } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 type ClientStatus = "lead" | "active" | "inactive" | "archived";
 
@@ -96,7 +100,7 @@ export default function NewClientSheet() {
 					companyName: companyName.trim(),
 					status,
 					notes: notes.trim() || undefined,
-				})
+				}),
 			)) as Id<"clients">;
 
 			// (3) Primary contact — non-blocking. Validated above, so this catch
@@ -145,7 +149,7 @@ export default function NewClientSheet() {
 			console.error("Client create failed:", err);
 			const { message, planLimit } = describeMutationError(
 				err,
-				"Couldn't save your changes. Check your connection and try again."
+				"Couldn't save your changes. Check your connection and try again.",
 			);
 			// Plan-limit copy renders as-is — no directional upsell text on
 			// mobile (Apple anti-steering).
@@ -157,7 +161,8 @@ export default function NewClientSheet() {
 		}
 	};
 
-	if (!permsLoading && !can("clients", "modify")) return <Redirect href="/work" />;
+	if (!permsLoading && !can("clients", "modify"))
+		return <Redirect href="/work" />;
 
 	return (
 		<CreateSheet
@@ -172,14 +177,20 @@ export default function NewClientSheet() {
 					disabled={submitting}
 					icon={
 						submitting ? (
-							<ActivityIndicator size="small" color={colors.primaryForeground} />
+							<ActivityIndicator
+								size="small"
+								color={colors.primaryForeground}
+							/>
 						) : undefined
 					}
 				/>
 			}
 		>
 			<Text style={[styles.section, { color: t.sub }]}>Client</Text>
-			<SheetField label="Company name" error={showCompanyError ? "Company name is required." : null}>
+			<SheetField
+				label="Company name"
+				error={showCompanyError ? "Company name is required." : null}
+			>
 				<SheetInput
 					value={companyName}
 					onChangeText={(v) => {
@@ -237,7 +248,9 @@ export default function NewClientSheet() {
 				</SheetField>
 			</View>
 			{showContactError ? (
-				<Text style={[styles.error, { color: t.danger }]}>Contact name is required.</Text>
+				<Text style={[styles.error, { color: t.danger }]}>
+					Contact name is required.
+				</Text>
 			) : null}
 			<SheetField label="Email" hint="Optional">
 				<SheetInput
@@ -259,7 +272,10 @@ export default function NewClientSheet() {
 			</SheetField>
 
 			<Text style={[styles.section, { color: t.sub }]}>Primary property</Text>
-			<SheetField label="Address" error={showAddressError ? "A full address is required." : null}>
+			<SheetField
+				label="Address"
+				error={showAddressError ? "A full address is required." : null}
+			>
 				<AddressAutocomplete
 					value={address}
 					onChange={(next) => {

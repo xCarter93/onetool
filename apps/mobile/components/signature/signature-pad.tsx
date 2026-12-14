@@ -19,12 +19,12 @@ export interface SignatureStroke {
 export function buildSignatureSvg(
 	strokes: SignatureStroke[],
 	width: number,
-	height: number
+	height: number,
 ): string {
 	const paths = strokes
 		.map(
 			(s) =>
-				`<path d="${s.d}" fill="none" stroke="#17181a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`
+				`<path d="${s.d}" fill="none" stroke="#17181a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`,
 		)
 		.join("");
 	return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${Math.round(width)} ${Math.round(height)}" width="${Math.round(width)}" height="${Math.round(height)}">${paths}</svg>`;
@@ -61,7 +61,7 @@ export function SignaturePad({
 		})
 		.onUpdate((e) => {
 			setLivePath((prev) =>
-				prev ? `${prev} L${fmt(e.x)},${fmt(e.y)}` : `M${fmt(e.x)},${fmt(e.y)}`
+				prev ? `${prev} L${fmt(e.x)},${fmt(e.y)}` : `M${fmt(e.x)},${fmt(e.y)}`,
 			);
 		})
 		.onFinalize(() => {

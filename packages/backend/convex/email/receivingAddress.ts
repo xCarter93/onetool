@@ -61,7 +61,7 @@ export function validateReceivingLocalPart(localPart: string): string | null {
 
 	// "org-" is the namespace for system-generated addresses.
 	if (localPart.startsWith("org-")) {
-		return "Address cannot start with \"org-\"";
+		return 'Address cannot start with "org-"';
 	}
 
 	if (RESERVED_LOCAL_PARTS.includes(localPart)) {
@@ -81,7 +81,7 @@ export function buildReceivingAddress(localPart: string): string {
  * exists only as a hard guarantee.
  */
 export async function generateUniqueReceivingAddress(
-	ctx: MutationCtx
+	ctx: MutationCtx,
 ): Promise<string> {
 	const MAX_ATTEMPTS = 10;
 
@@ -92,7 +92,7 @@ export async function generateUniqueReceivingAddress(
 		const existing = await ctx.db
 			.query("organizations")
 			.withIndex("by_receiving_address", (q) =>
-				q.eq("receivingAddress", receivingAddress)
+				q.eq("receivingAddress", receivingAddress),
 			)
 			.first();
 
@@ -103,11 +103,11 @@ export async function generateUniqueReceivingAddress(
 		// No backoff: mutations are serialized and timers are unavailable in
 		// the mutation runtime — a fresh random ID is the whole retry.
 		console.warn(
-			`Collision detected on attempt ${attempt}/${MAX_ATTEMPTS} for ${receivingAddress}`
+			`Collision detected on attempt ${attempt}/${MAX_ATTEMPTS} for ${receivingAddress}`,
 		);
 	}
 
 	throw new Error(
-		`Failed to generate unique receiving address after ${MAX_ATTEMPTS} attempts`
+		`Failed to generate unique receiving address after ${MAX_ATTEMPTS} attempts`,
 	);
 }

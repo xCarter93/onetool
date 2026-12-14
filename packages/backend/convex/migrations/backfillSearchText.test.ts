@@ -1,19 +1,19 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { setupConvexTest } from "../test.setup";
 import {
-	createTestOrg,
-	createTestIdentity,
 	createTestClient,
 	createTestClientContact,
 	createTestClientProperty,
+	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
 	createTestProject,
 	createTestQuote,
-	createTestInvoice,
 	createTestTask,
 } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 /**
  * Coverage for migrations/backfillSearchText.ts: the walk that fills in
@@ -38,12 +38,12 @@ describe("backfillSearchText", () => {
 	async function runBackfill() {
 		await t.mutation(
 			internal.migrations.backfillSearchText.startSearchTextBackfill,
-			{}
+			{},
 		);
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
 		return await t.query(
 			internal.migrations.backfillSearchText.searchTextBackfillStatus,
-			{}
+			{},
 		);
 	}
 
@@ -142,7 +142,7 @@ describe("backfillSearchText", () => {
 		await runBackfill();
 
 		const asUser = t.withIdentity(
-			createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId)
+			createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId),
 		);
 		const result = await asUser.query(api.search.globalSearch, {
 			query: "backfill",
@@ -177,7 +177,7 @@ describe("backfillSearchText", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_paged",
 				clerkOrgId: "org_paged",
-			})
+			}),
 		);
 		// Raw inserts: no trigger, so nothing has a digest and the walk has to
 		// cover every page. 250 rows = 3 batches at BATCH_SIZE 100.
@@ -208,35 +208,35 @@ describe("backfillSearchText", () => {
 
 		await t.mutation(
 			internal.migrations.backfillSearchText.startSearchTextBackfill,
-			{}
+			{},
 		);
 		await t.mutation(
 			internal.migrations.backfillSearchText.pauseSearchTextBackfill,
-			{}
+			{},
 		);
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
 
 		let status = await t.query(
 			internal.migrations.backfillSearchText.searchTextBackfillStatus,
-			{}
+			{},
 		);
 		expect(status?.status).toBe("paused");
 		// t.run round-trips undefined as null, so unwrap through an object.
 		expect(
 			await t.run(async (ctx) => ({
 				digest: (await ctx.db.get(seeded.clientId))?.searchText ?? null,
-			}))
+			})),
 		).toEqual({ digest: null });
 
 		await t.mutation(
 			internal.migrations.backfillSearchText.resumeSearchTextBackfill,
-			{}
+			{},
 		);
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
 
 		status = await t.query(
 			internal.migrations.backfillSearchText.searchTextBackfillStatus,
-			{}
+			{},
 		);
 		expect(status?.status).toBe("done");
 		expect(status?.written).toBe(7);

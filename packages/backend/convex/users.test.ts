@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Stands in for the Clerk Backend API. Keyed `${clerkOrgId}:${clerkUserId}`;
@@ -41,13 +41,14 @@ vi.mock("@clerk/backend", () => ({
 		},
 	}),
 }));
+
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
-	createTestIdentity,
 	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Users", () => {
 	let t: ReturnType<typeof setupConvexTest>;
@@ -65,7 +66,9 @@ describe("Users", () => {
 				});
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const currentUser = await asUser.query(api.users.current, {});
 			expect(currentUser).toMatchObject({
@@ -113,7 +116,9 @@ describe("Users", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const users = await asUser.query(api.users.listByOrg, {});
 			expect(users).toHaveLength(3);
@@ -163,10 +168,12 @@ describe("Users", () => {
 						userEmail: "teammate@example.com",
 					});
 					return { ...setup, memberUserId: member.userId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const user = await asUser.query(api.users.get, { id: memberUserId });
 			expect(user).toMatchObject({
@@ -177,23 +184,27 @@ describe("Users", () => {
 		});
 
 		it("returns null for a user in another organization", async () => {
-			const { clerkUserId, clerkOrgId, outsiderId } = await t.run(async (ctx) => {
-				const setup = await createTestOrg(ctx, {
-					userName: "Org A Admin",
-					userEmail: "a@example.com",
-					clerkUserId: "user_org_a",
-					clerkOrgId: "org_a",
-				});
-				const other = await createTestOrg(ctx, {
-					userName: "Org B Admin",
-					userEmail: "b@example.com",
-					clerkUserId: "user_org_b",
-					clerkOrgId: "org_b",
-				});
-				return { ...setup, outsiderId: other.userId };
-			});
+			const { clerkUserId, clerkOrgId, outsiderId } = await t.run(
+				async (ctx) => {
+					const setup = await createTestOrg(ctx, {
+						userName: "Org A Admin",
+						userEmail: "a@example.com",
+						clerkUserId: "user_org_a",
+						clerkOrgId: "org_a",
+					});
+					const other = await createTestOrg(ctx, {
+						userName: "Org B Admin",
+						userEmail: "b@example.com",
+						clerkUserId: "user_org_b",
+						clerkOrgId: "org_b",
+					});
+					return { ...setup, outsiderId: other.userId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			expect(await asUser.query(api.users.get, { id: outsiderId })).toBeNull();
 		});
@@ -230,7 +241,7 @@ describe("Users", () => {
 
 		it("creates the user and membership for a verified Clerk org member", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			clerkMembers.set(`${clerkOrgId}:invited_member`, {
 				name: "Invited Member",
@@ -238,7 +249,9 @@ describe("Users", () => {
 				imageUrl: "https://example.com/invited.jpg",
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const newUserId = await asUser.action(api.users.syncUserFromClerk, {
 				clerkUserId: "invited_member",
@@ -250,7 +263,7 @@ describe("Users", () => {
 				const membership = await ctx.db
 					.query("organizationMemberships")
 					.withIndex("by_org_user", (q) =>
-						q.eq("orgId", orgId).eq("userId", newUserId!)
+						q.eq("orgId", orgId).eq("userId", newUserId!),
 					)
 					.unique();
 				return { newUser, membership };
@@ -267,7 +280,7 @@ describe("Users", () => {
 
 		it("refuses a Clerk user who is not a member of the caller's org", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 
 			// A real user in some other org. Nothing is registered for clerkOrgId.
@@ -280,7 +293,9 @@ describe("Users", () => {
 				});
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = await asUser.action(api.users.syncUserFromClerk, {
 				clerkUserId: "victim_clerk_id",
@@ -293,7 +308,7 @@ describe("Users", () => {
 				return await ctx.db
 					.query("organizationMemberships")
 					.withIndex("by_org_user", (q) =>
-						q.eq("orgId", orgId).eq("userId", victimUserId)
+						q.eq("orgId", orgId).eq("userId", victimUserId),
 					)
 					.unique();
 			});
@@ -302,22 +317,24 @@ describe("Users", () => {
 
 		it("does not pre-plant a users row for an unverified Clerk id", async () => {
 			const { clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			expect(
 				await asUser.action(api.users.syncUserFromClerk, {
 					clerkUserId: "not_yet_signed_up",
-				})
+				}),
 			).toBeNull();
 
 			const planted = await t.run(async (ctx) => {
 				return await ctx.db
 					.query("users")
 					.withIndex("by_external_id", (q) =>
-						q.eq("externalId", "not_yet_signed_up")
+						q.eq("externalId", "not_yet_signed_up"),
 					)
 					.unique();
 			});
@@ -326,7 +343,7 @@ describe("Users", () => {
 
 		it("binds an existing verified member without duplicating their user row", async () => {
 			const { clerkUserId, clerkOrgId, orgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			const existingUserId = await t.run(async (ctx) => {
 				return await ctx.db.insert("users", {
@@ -342,7 +359,9 @@ describe("Users", () => {
 				imageUrl: "https://example.com/a.jpg",
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const returned = await asUser.action(api.users.syncUserFromClerk, {
 				clerkUserId: "already_signed_up",
@@ -353,7 +372,7 @@ describe("Users", () => {
 				return await ctx.db
 					.query("organizationMemberships")
 					.withIndex("by_org_user", (q) =>
-						q.eq("orgId", orgId).eq("userId", existingUserId)
+						q.eq("orgId", orgId).eq("userId", existingUserId),
 					)
 					.unique();
 			});
@@ -375,28 +394,30 @@ describe("Users", () => {
 			expect(
 				await asUser.action(api.users.syncUserFromClerk, {
 					clerkUserId: "anyone",
-				})
+				}),
 			).toBeNull();
 		});
 
 		it("throws when CLERK_SECRET_KEY is not configured", async () => {
 			const { clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			vi.stubEnv("CLERK_SECRET_KEY", "");
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.action(api.users.syncUserFromClerk, {
 					clerkUserId: "invited_member",
-				})
+				}),
 			).rejects.toThrow(/CLERK_SECRET_KEY is not configured/);
 		});
 
 		it("falls back to the Clerk identifier when the member has no name", async () => {
 			const { clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			// The mock derives firstName/lastName from `name`; empty means both absent.
 			clerkMembers.set(`${clerkOrgId}:nameless_member`, {
@@ -405,7 +426,9 @@ describe("Users", () => {
 				imageUrl: "",
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const newUserId = await asUser.action(api.users.syncUserFromClerk, {
 				clerkUserId: "nameless_member",
@@ -416,7 +439,7 @@ describe("Users", () => {
 
 		it('falls back to "Unknown User" when identifier is also absent', async () => {
 			const { clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			clerkMembers.set(`${clerkOrgId}:anonymous_member`, {
 				name: "",
@@ -424,7 +447,9 @@ describe("Users", () => {
 				imageUrl: "",
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const newUserId = await asUser.action(api.users.syncUserFromClerk, {
 				clerkUserId: "anonymous_member",
@@ -456,7 +481,7 @@ describe("Users", () => {
 						ctx.db
 							.query("users")
 							.filter((q) => q.eq(q.field("externalId"), "clerk_user_override"))
-							.first()
+							.first(),
 					);
 
 				expect((await readUser())?.hasPremiumFeatureAccess).toBe(true);
@@ -548,9 +573,7 @@ describe("Users", () => {
 				const user = await t.run(async (ctx) => {
 					return await ctx.db
 						.query("users")
-						.filter((q) =>
-							q.eq(q.field("externalId"), "clerk_user_noname")
-						)
+						.filter((q) => q.eq(q.field("externalId"), "clerk_user_noname"))
 						.first();
 				});
 
@@ -633,8 +656,8 @@ describe("Users", () => {
 						.filter((q) =>
 							q.and(
 								q.eq(q.field("orgId"), orgId),
-								q.eq(q.field("userId"), userId)
-							)
+								q.eq(q.field("userId"), userId),
+							),
 						)
 						.first();
 				});
@@ -755,47 +778,51 @@ describe("Users", () => {
 
 	describe("Organization Isolation", () => {
 		it("should not return users from other organizations", async () => {
-			const { org1ClerkUserId, org1ClerkOrgId, org2ClerkUserId, org2ClerkOrgId } =
-				await t.run(async (ctx) => {
-					const org1Setup = await createTestOrg(ctx, {
-						userName: "Org 1 User",
-						userEmail: "org1@example.com",
-						orgName: "Org 1",
-						clerkUserId: "user_org1",
-						clerkOrgId: "org_1",
-					});
-
-					await addMemberToOrg(ctx, org1Setup.orgId, {
-						userName: "Org 1 Member",
-						userEmail: "org1member@example.com",
-					});
-
-					const org2Setup = await createTestOrg(ctx, {
-						userName: "Org 2 User",
-						userEmail: "org2@example.com",
-						orgName: "Org 2",
-						clerkUserId: "user_org2",
-						clerkOrgId: "org_2",
-					});
-
-					await addMemberToOrg(ctx, org2Setup.orgId, {
-						userName: "Org 2 Member",
-						userEmail: "org2member@example.com",
-					});
-
-					return {
-						org1ClerkUserId: org1Setup.clerkUserId,
-						org1ClerkOrgId: org1Setup.clerkOrgId,
-						org2ClerkUserId: org2Setup.clerkUserId,
-						org2ClerkOrgId: org2Setup.clerkOrgId,
-					};
+			const {
+				org1ClerkUserId,
+				org1ClerkOrgId,
+				org2ClerkUserId,
+				org2ClerkOrgId,
+			} = await t.run(async (ctx) => {
+				const org1Setup = await createTestOrg(ctx, {
+					userName: "Org 1 User",
+					userEmail: "org1@example.com",
+					orgName: "Org 1",
+					clerkUserId: "user_org1",
+					clerkOrgId: "org_1",
 				});
 
+				await addMemberToOrg(ctx, org1Setup.orgId, {
+					userName: "Org 1 Member",
+					userEmail: "org1member@example.com",
+				});
+
+				const org2Setup = await createTestOrg(ctx, {
+					userName: "Org 2 User",
+					userEmail: "org2@example.com",
+					orgName: "Org 2",
+					clerkUserId: "user_org2",
+					clerkOrgId: "org_2",
+				});
+
+				await addMemberToOrg(ctx, org2Setup.orgId, {
+					userName: "Org 2 Member",
+					userEmail: "org2member@example.com",
+				});
+
+				return {
+					org1ClerkUserId: org1Setup.clerkUserId,
+					org1ClerkOrgId: org1Setup.clerkOrgId,
+					org2ClerkUserId: org2Setup.clerkUserId,
+					org2ClerkOrgId: org2Setup.clerkOrgId,
+				};
+			});
+
 			const asOrg1User = t.withIdentity(
-				createTestIdentity(org1ClerkUserId, org1ClerkOrgId)
+				createTestIdentity(org1ClerkUserId, org1ClerkOrgId),
 			);
 			const asOrg2User = t.withIdentity(
-				createTestIdentity(org2ClerkUserId, org2ClerkOrgId)
+				createTestIdentity(org2ClerkUserId, org2ClerkOrgId),
 			);
 
 			const org1Users = await asOrg1User.query(api.users.listByOrg, {});

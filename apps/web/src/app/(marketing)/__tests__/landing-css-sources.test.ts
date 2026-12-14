@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, statSync } from "fs";
 import { dirname, join, relative, resolve, sep } from "path";
+import { describe, expect, it } from "vitest";
 
 const SRC = resolve(__dirname, "../../..");
 const ENTRY = join(SRC, "app/(marketing)/marketing.css");

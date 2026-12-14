@@ -1,6 +1,6 @@
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
 import { entitlementsFromDocs, isFeatureAllowed } from "../lib/entitlements";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Slice A one-shot: flip every ACTIVE automation whose org resolves free to

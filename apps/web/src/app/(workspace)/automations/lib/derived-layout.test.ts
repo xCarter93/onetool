@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
-	computeDerivedLayout,
-	getDefaultNodeSize,
 	AFTER_ROUTE_CLEARANCE,
 	BRANCH_H_GAP,
-	TERMINAL_DROP,
-	V_GAP,
+	computeDerivedLayout,
+	getDefaultNodeSize,
 	type LayoutEdgeInput,
 	type LayoutNodeInput,
 	type NodeSize,
 	type SizeLookup,
+	TERMINAL_DROP,
+	V_GAP,
 } from "./derived-layout";
 
 /**
@@ -23,7 +23,7 @@ const N = (id: string, type = "actionNode"): LayoutNodeInput => ({ id, type });
 function edge(
 	source: string,
 	target: string,
-	branchType = "next"
+	branchType = "next",
 ): LayoutEdgeInput {
 	return {
 		source,
@@ -45,7 +45,7 @@ function rectOf(
 	id: string,
 	nodes: LayoutNodeInput[],
 	positions: Map<string, { x: number; y: number }>,
-	getSize: SizeLookup = defaultSizes
+	getSize: SizeLookup = defaultSizes,
 ): Rect {
 	const pos = positions.get(id);
 	if (!pos) throw new Error(`node ${id} was not positioned`);
@@ -79,7 +79,12 @@ describe("computeDerivedLayout", () => {
 			edge("a", "b"),
 			edge("b", "__terminal__b"),
 		];
-		const { positions } = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
+		const { positions } = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
 
 		const trigger = rectOf("__trigger__", nodes, positions);
 		const a = rectOf("a", nodes, positions);
@@ -92,7 +97,9 @@ describe("computeDerivedLayout", () => {
 		expect(a.y).toBeCloseTo(trigger.y + trigger.height + V_GAP);
 		expect(b.y).toBeCloseTo(a.y + a.height + V_GAP);
 		// Terminal stub sits TERMINAL_DROP below its source's bottom
-		expect(positions.get("__terminal__b")!.y).toBeCloseTo(b.y + b.height + TERMINAL_DROP);
+		expect(positions.get("__terminal__b")!.y).toBeCloseTo(
+			b.y + b.height + TERMINAL_DROP,
+		);
 	});
 
 	it("separates yes and no subtrees by at least BRANCH_H_GAP", () => {
@@ -109,11 +116,18 @@ describe("computeDerivedLayout", () => {
 			edge("yes1", "__terminal__yes1"),
 			edge("no1", "__terminal__no1"),
 		];
-		const { positions } = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
+		const { positions } = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
 
 		const yes = rectOf("yes1", nodes, positions);
 		const no = rectOf("no1", nodes, positions);
-		expect(no.x - (yes.x + yes.width)).toBeGreaterThanOrEqual(BRANCH_H_GAP - 0.01);
+		expect(no.x - (yes.x + yes.width)).toBeGreaterThanOrEqual(
+			BRANCH_H_GAP - 0.01,
+		);
 		expect(overlaps(yes, no)).toBe(false);
 	});
 
@@ -138,13 +152,18 @@ describe("computeDerivedLayout", () => {
 			edge("in", "__terminal__in"),
 			edge("no1", "__terminal__no1"),
 		];
-		const { positions } = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
+		const { positions } = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
 
 		const innerNo = rectOf("in", nodes, positions);
 		const outerNo = rectOf("no1", nodes, positions);
 		// The outer no branch must clear the inner condition's own no branch.
 		expect(outerNo.x - (innerNo.x + innerNo.width)).toBeGreaterThanOrEqual(
-			BRANCH_H_GAP - 0.01
+			BRANCH_H_GAP - 0.01,
 		);
 
 		// And no two real nodes overlap anywhere.
@@ -152,7 +171,10 @@ describe("computeDerivedLayout", () => {
 		for (let i = 0; i < ids.length; i++) {
 			for (let j = i + 1; j < ids.length; j++) {
 				expect(
-					overlaps(rectOf(ids[i], nodes, positions), rectOf(ids[j], nodes, positions))
+					overlaps(
+						rectOf(ids[i], nodes, positions),
+						rectOf(ids[j], nodes, positions),
+					),
 				).toBe(false);
 			}
 		}
@@ -174,8 +196,14 @@ describe("computeDerivedLayout", () => {
 			edge("loop", "after1", "after"),
 			edge("after1", "__terminal__after1"),
 		];
-		const layout = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
-		const { positions, containers, afterLastRouteRightX, loopBackRouteLeftX } = layout;
+		const layout = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
+		const { positions, containers, afterLastRouteRightX, loopBackRouteLeftX } =
+			layout;
 
 		const container = containers.get("loop");
 		expect(container).toBeDefined();
@@ -193,7 +221,7 @@ describe("computeDerivedLayout", () => {
 
 		// Route hints hug the container edges.
 		expect(afterLastRouteRightX.get("loop")).toBeCloseTo(
-			rect.x + rect.width + AFTER_ROUTE_CLEARANCE
+			rect.x + rect.width + AFTER_ROUTE_CLEARANCE,
 		);
 		expect(loopBackRouteLeftX.get("loop")).toBeGreaterThanOrEqual(rect.x);
 		expect(loopBackRouteLeftX.get("loop")).toBeLessThan(loop.x);
@@ -218,12 +246,8 @@ describe("computeDerivedLayout", () => {
 			edge("loop", "after1", "after"),
 			edge("after1", "__terminal__after1"),
 		];
-		const { positions, containers, afterLastRouteRightX } = computeDerivedLayout(
-			nodes,
-			edges,
-			"__trigger__",
-			defaultSizes
-		);
+		const { positions, containers, afterLastRouteRightX } =
+			computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
 
 		const rect = containers.get("loop")!;
 		for (const id of ["cond", "yesAct", "noAct"]) {
@@ -231,7 +255,9 @@ describe("computeDerivedLayout", () => {
 		}
 		// The After-Last corridor routes around the widened body (past the no branch).
 		const noAct = rectOf("noAct", nodes, positions);
-		expect(afterLastRouteRightX.get("loop")).toBeGreaterThan(noAct.x + noAct.width);
+		expect(afterLastRouteRightX.get("loop")).toBeGreaterThan(
+			noAct.x + noAct.width,
+		);
 	});
 
 	it("nests an inner loop's container fully inside the outer container", () => {
@@ -255,18 +281,24 @@ describe("computeDerivedLayout", () => {
 			nodes,
 			edges,
 			"__trigger__",
-			defaultSizes
+			defaultSizes,
 		);
 
 		const outerRect = containers.get("outer")!;
 		const innerRect = containers.get("inner")!;
 		expect(contains(outerRect, innerRect)).toBe(true);
 		// afterInner continues INSIDE the outer container (it's still outer's body).
-		expect(contains(outerRect, rectOf("afterInner", nodes, positions))).toBe(true);
+		expect(contains(outerRect, rectOf("afterInner", nodes, positions))).toBe(
+			true,
+		);
 	});
 
 	it("respects measured heights — a tall node pushes its child further down", () => {
-		const nodes = [N("__trigger__", "triggerNode"), N("tall", "conditionNode"), N("b")];
+		const nodes = [
+			N("__trigger__", "triggerNode"),
+			N("tall", "conditionNode"),
+			N("b"),
+		];
 		const edges = [
 			edge("__trigger__", "tall"),
 			edge("tall", "b", "yes"),
@@ -276,7 +308,12 @@ describe("computeDerivedLayout", () => {
 		const sizes: SizeLookup = (id, type) =>
 			id === "tall" ? tallSize : getDefaultNodeSize(type);
 
-		const { positions } = computeDerivedLayout(nodes, edges, "__trigger__", sizes);
+		const { positions } = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			sizes,
+		);
 		const tall = positions.get("tall")!;
 		const b = positions.get("b")!;
 		expect(b.y).toBeCloseTo(tall.y + 140 + V_GAP);
@@ -299,13 +336,23 @@ describe("computeDerivedLayout", () => {
 			edge("b", "__terminal__b"),
 			edge("loop", "__terminal__loop-after", "after"),
 		];
-		const run1 = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
-		const run2 = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
+		const run1 = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
+		const run2 = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
 		expect(Object.fromEntries(run1.positions)).toEqual(
-			Object.fromEntries(run2.positions)
+			Object.fromEntries(run2.positions),
 		);
 		expect(Object.fromEntries(run1.containers)).toEqual(
-			Object.fromEntries(run2.containers)
+			Object.fromEntries(run2.containers),
 		);
 	});
 
@@ -327,7 +374,12 @@ describe("computeDerivedLayout", () => {
 		];
 		const sizes: SizeLookup = (id, type) =>
 			id === "odd" ? { width: 301, height: 83.4 } : getDefaultNodeSize(type);
-		const { positions } = computeDerivedLayout(nodes, edges, "__trigger__", sizes);
+		const { positions } = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			sizes,
+		);
 		const centerOf = (id: string) => {
 			const r = rectOf(id, nodes, positions, sizes);
 			return r.x + r.width / 2;
@@ -356,7 +408,12 @@ describe("computeDerivedLayout", () => {
 			edge("y", "__terminal__y"),
 			edge("n", "__terminal__n"),
 		];
-		const { positions } = computeDerivedLayout(nodes, edges, "__trigger__", defaultSizes);
+		const { positions } = computeDerivedLayout(
+			nodes,
+			edges,
+			"__trigger__",
+			defaultSizes,
+		);
 		const cond = rectOf("cond", nodes, positions);
 		const y = rectOf("y", nodes, positions);
 		const n = rectOf("n", nodes, positions);
@@ -390,7 +447,7 @@ describe("computeDerivedLayout", () => {
 			nodes,
 			edges,
 			"__trigger__",
-			defaultSizes
+			defaultSizes,
 		);
 		const cond = rectOf("cond", nodes, positions);
 		const merge = rectOf("__merge__cond", nodes, positions);

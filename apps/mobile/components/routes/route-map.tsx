@@ -1,14 +1,14 @@
+import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { Fuel } from "lucide-react-native";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Fuel } from "lucide-react-native";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import { MapboxModule } from "@/lib/mapbox";
 import {
 	boundsFor,
 	decodePolyline,
+	type LngLat,
 	routeLineFeature,
 	stopsInOrder,
-	type LngLat,
 } from "@/lib/route-run";
 import { fontFamily, useTokens } from "@/lib/theme";
 
@@ -58,8 +58,14 @@ export function RouteMap({
 	const bounds = boundsFor(coords);
 
 	if (!MapboxModule) return null;
-	const { MapView, Camera, LocationPuck, ShapeSource, LineLayer, PointAnnotation } =
-		MapboxModule;
+	const {
+		MapView,
+		Camera,
+		LocationPuck,
+		ShapeSource,
+		LineLayer,
+		PointAnnotation,
+	} = MapboxModule;
 
 	const stops = route ? stopsInOrder(route.stops) : [];
 
@@ -169,9 +175,7 @@ export function RouteMap({
 								},
 							]}
 						>
-							<Text style={styles.pinLabel}>
-								{visited ? "✓" : i + 1}
-							</Text>
+							<Text style={styles.pinLabel}>{visited ? "✓" : i + 1}</Text>
 						</View>
 					</PointAnnotation>
 				);

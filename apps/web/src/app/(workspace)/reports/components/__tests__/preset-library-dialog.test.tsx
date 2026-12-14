@@ -1,6 +1,16 @@
 // @vitest-environment jsdom
-import { afterEach, afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { REPORT_PRESETS } from "@onetool/backend/convex/lib/reportPresets";
 
@@ -15,7 +25,8 @@ class ResizeObserverStub {
 }
 const originalResizeObserver = globalThis.ResizeObserver;
 beforeAll(() => {
-	globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+	globalThis.ResizeObserver =
+		ResizeObserverStub as unknown as typeof ResizeObserver;
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
@@ -81,13 +92,17 @@ describe("PresetLibraryDialog", () => {
 		expect(usePresetButton).not.toBeDisabled();
 
 		fireEvent.click(usePresetButton);
-		expect(pushMock).toHaveBeenCalledWith("/reports/new?preset=revenue-by-month");
+		expect(pushMock).toHaveBeenCalledWith(
+			"/reports/new?preset=revenue-by-month",
+		);
 	});
 
 	it("double-clicking a row navigates directly to that preset", () => {
 		render(<PresetLibraryDialog open onOpenChange={() => {}} />);
 		fireEvent.doubleClick(screen.getByText("Overdue invoices"));
-		expect(pushMock).toHaveBeenCalledWith("/reports/new?preset=overdue-invoices");
+		expect(pushMock).toHaveBeenCalledWith(
+			"/reports/new?preset=overdue-invoices",
+		);
 	});
 
 	it("'Start blank' navigates to /reports/new with no preset id", () => {

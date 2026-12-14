@@ -29,7 +29,7 @@ export function helpArticleMarkdown(article: HelpArticle): string {
 	lines.push(
 		article.availability === "business"
 			? "Available on the Business plan."
-			: "Available on all plans."
+			: "Available on all plans.",
 	);
 	if (article.permission) lines.push(article.permission);
 

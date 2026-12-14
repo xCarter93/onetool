@@ -4,7 +4,8 @@ export const clientPortalArticles: HelpArticle[] = [
 	{
 		slug: "what-your-clients-see",
 		title: "What your clients see",
-		subtitle: "Every client gets a private, branded page to review quotes and pay invoices online.",
+		subtitle:
+			"Every client gets a private, branded page to review quotes and pay invoices online.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -12,7 +13,14 @@ export const clientPortalArticles: HelpArticle[] = [
 			caption: "The client portal Home page",
 			asset: "client-portal/what-your-clients-see/hero",
 		},
-		keywords: ["customer portal", "portal link", "client access", "branded", "self serve", "client view"],
+		keywords: [
+			"customer portal",
+			"portal link",
+			"client access",
+			"branded",
+			"self serve",
+			"client view",
+		],
 		sections: [
 			{
 				heading: "One private link per client",
@@ -51,7 +59,10 @@ export const clientPortalArticles: HelpArticle[] = [
 							"**Invoices** lists their invoices, where they can see what is due and pay open balances by card.",
 						],
 					},
-					{ type: "paragraph", text: "Recurring visits are grouped under their agreement in the Quotes list, which shows the per-visit price and how long the agreement runs: a visit count, an end date, or **Ongoing until cancelled**. The agreement itself shows the price, duration and billing rhythm before your client signs. A covered visit links to the agreement it inherited. A change to one visit or a revised agreement is labelled as such, shows the standing price beside the new one, and appears in a notice at the top of the list until your client decides. Quote and invoice details show the service property and date; the Invoices list shows the visit and date for a per-visit invoice or the month and visit count for a monthly one, and grouped recurring invoices show the subtotal, discount, tax and total for each covered visit." },
+					{
+						type: "paragraph",
+						text: "Recurring visits are grouped under their agreement in the Quotes list, which shows the per-visit price and how long the agreement runs: a visit count, an end date, or **Ongoing until cancelled**. The agreement itself shows the price, duration and billing rhythm before your client signs. A covered visit links to the agreement it inherited. A change to one visit or a revised agreement is labelled as such, shows the standing price beside the new one, and appears in a notice at the top of the list until your client decides. Quote and invoice details show the service property and date; the Invoices list shows the visit and date for a per-visit invoice or the month and visit count for a monthly one, and grouped recurring invoices show the subtotal, discount, tax and total for each covered visit.",
+					},
 				],
 			},
 			{
@@ -81,11 +92,21 @@ export const clientPortalArticles: HelpArticle[] = [
 	{
 		slug: "portal-sign-in",
 		title: "How clients sign in",
-		subtitle: "Clients sign in with an emailed code, so there is no account or password to manage.",
+		subtitle:
+			"Clients sign in with an emailed code, so there is no account or password to manage.",
 		kind: "howto",
 		availability: "all",
-		permission: "Any client contact with an email on file. No OneTool account is needed.",
-		keywords: ["login", "log in", "one-time code", "otp", "verification code", "password", "email code"],
+		permission:
+			"Any client contact with an email on file. No OneTool account is needed.",
+		keywords: [
+			"login",
+			"log in",
+			"one-time code",
+			"otp",
+			"verification code",
+			"password",
+			"email code",
+		],
 		sections: [
 			{
 				heading: "No passwords, just a code",
@@ -149,15 +170,18 @@ export const clientPortalArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Does my client need to create an account?",
-				answer: "No. The portal has no accounts or passwords. Your client signs in with their email and a one-time code each visit.",
+				answer:
+					"No. The portal has no accounts or passwords. Your client signs in with their email and a one-time code each visit.",
 			},
 			{
 				question: "What if the code never arrives?",
-				answer: "Ask your client to check their spam folder, confirm the email on their contact record is correct, and request a new code. Codes expire after 10 minutes, so an older one sitting in the inbox may have already lapsed.",
+				answer:
+					"Ask your client to check their spam folder, confirm the email on their contact record is correct, and request a new code. Codes expire after 10 minutes, so an older one sitting in the inbox may have already lapsed.",
 			},
 			{
 				question: "How do I stop a client from using the portal?",
-				answer: "Archive the client. Archived clients cannot sign in to the portal, and any session already open ends on its own within 24 hours.",
+				answer:
+					"Archive the client. Archived clients cannot sign in to the portal, and any session already open ends on its own within 24 hours.",
 			},
 		],
 		related: [
@@ -169,11 +193,21 @@ export const clientPortalArticles: HelpArticle[] = [
 	{
 		slug: "approving-quotes-and-paying-invoices",
 		title: "Approving quotes and paying invoices",
-		subtitle: "See exactly what your client clicks to approve a quote and pay an invoice.",
+		subtitle:
+			"See exactly what your client clicks to approve a quote and pay an invoice.",
 		kind: "howto",
 		availability: "all",
-		permission: "Any signed-in client contact. Online card payment requires your organization to have payments set up.",
-		keywords: ["signature", "sign", "decline", "card payment", "receipt", "estimate", "checkout"],
+		permission:
+			"Any signed-in client contact. Online card payment requires your organization to have payments set up.",
+		keywords: [
+			"signature",
+			"sign",
+			"decline",
+			"card payment",
+			"receipt",
+			"estimate",
+			"checkout",
+		],
 		sections: [
 			{
 				heading: "Approving a quote",
@@ -195,7 +229,8 @@ export const clientPortalArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The signature panel on a quote in the client portal",
-						asset: "client-portal/approving-quotes-and-paying-invoices/signature-panel-on-a-quote-in",
+						asset:
+							"client-portal/approving-quotes-and-paying-invoices/signature-panel-on-a-quote-in",
 					},
 					{
 						type: "note",
@@ -245,7 +280,8 @@ export const clientPortalArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The embedded payment form on a portal invoice",
-						asset: "client-portal/approving-quotes-and-paying-invoices/embedded-payment-form-on-a-portal",
+						asset:
+							"client-portal/approving-quotes-and-paying-invoices/embedded-payment-form-on-a-portal",
 					},
 					{
 						type: "note",
@@ -274,16 +310,20 @@ export const clientPortalArticles: HelpArticle[] = [
 		],
 		faq: [
 			{
-				question: "Does my client have to use the e-signature request to approve?",
-				answer: "No. The portal's approve flow works on any sent quote, whether or not you also sent an e-signature request. Send for e-signature is a separate, optional path for a formal emailed signing request, and either one ends with the quote approved.",
+				question:
+					"Does my client have to use the e-signature request to approve?",
+				answer:
+					"No. The portal's approve flow works on any sent quote, whether or not you also sent an e-signature request. Send for e-signature is a separate, optional path for a formal emailed signing request, and either one ends with the quote approved.",
 			},
 			{
 				question: "What if my client pays by cash or check?",
-				answer: "Open the invoice in your workspace and click Mark as Paid. The portal stops offering online payment for that money, so nothing gets collected twice.",
+				answer:
+					"Open the invoice in your workspace and click Mark as Paid. The portal stops offering online payment for that money, so nothing gets collected twice.",
 			},
 			{
 				question: "Can my client pay in installments?",
-				answer: "Yes. If you set up a [payment schedule](/help/invoices-and-payments/payment-schedules), the portal presents each installment, and the invoice shows as Partial until the full total is collected. Installments are paid in order: the next one is highlighted and later ones open once it is paid.",
+				answer:
+					"Yes. If you set up a [payment schedule](/help/invoices-and-payments/payment-schedules), the portal presents each installment, and the invoice shows as Partial until the full total is collected. Installments are paid in order: the next one is highlighted and later ones open once it is paid.",
 			},
 		],
 		related: [

@@ -7,24 +7,22 @@
  * the action link uses stopPropagation so it does not double-fire navigation.
  */
 
-import { useMemo, useState } from "react";
+import { formatBillingPeriod } from "@onetool/backend/pdf/recurringAgreementFormat";
+import { type ColumnDef, useTable } from "@tanstack/react-table";
+import { Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ColumnDef, useTable } from "@tanstack/react-table";
-
-import { formatBillingPeriod } from "@onetool/backend/pdf/recurringAgreementFormat";
-
-import { formatDate, formatMoney } from "@/lib/portal/format";
-import { Input } from "@/components/ui/input";
-import { Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
 import { StatusBadge } from "@/components/domain/status-badge";
 import {
-	INVOICE_STATUS_LABEL,
-	INVOICE_STATUS_ROLE,
-	type PortalPaymentSummary,
-} from "./invoice-paper";
+	DataGrid,
+	DataGridContainer,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import {
 	Frame,
 	FrameDescription,
@@ -32,13 +30,13 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
+import { Input } from "@/components/ui/input";
+import { formatDate, formatMoney } from "@/lib/portal/format";
 import {
-	DataGrid,
-	DataGridContainer,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+	INVOICE_STATUS_LABEL,
+	INVOICE_STATUS_ROLE,
+	type PortalPaymentSummary,
+} from "./invoice-paper";
 
 // Mirror of PortalInvoiceListItemPublic in portal/invoices.ts. Kept locally
 // because the backend module export only flows through Convex codegen at the
@@ -61,7 +59,9 @@ export interface PortalInvoiceListItem {
 function visitsLineFor(inv: PortalInvoiceListItem): string | null {
 	if (!inv.visitCount) return null;
 	if (inv.visitCount === 1) return `1 visit, ${formatDate(inv.serviceDate)}`;
-	const period = inv.recurringBillingPeriod ? `${formatBillingPeriod(inv.recurringBillingPeriod)}, ` : "";
+	const period = inv.recurringBillingPeriod
+		? `${formatBillingPeriod(inv.recurringBillingPeriod)}, `
+		: "";
 	return `${period}${inv.visitCount} visits`;
 }
 
@@ -72,7 +72,6 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 	{ value: "outstanding", label: "Outstanding" },
 	{ value: "paid", label: "Paid" },
 ];
-
 
 function createColumns(
 	clientPortalId: string,
@@ -107,7 +106,9 @@ function createColumns(
 							{row.original.clientName}
 						</span>
 						{visitsLine ? (
-							<div className="mt-1 text-xs text-muted-foreground">{visitsLine}</div>
+							<div className="mt-1 text-xs text-muted-foreground">
+								{visitsLine}
+							</div>
 						) : null}
 					</div>
 				);
@@ -128,7 +129,10 @@ function createColumns(
 			cell: ({ row }) => {
 				const displayStatus = row.original.paymentSummary.displayStatus;
 				return (
-					<StatusBadge role={INVOICE_STATUS_ROLE[displayStatus]} appearance="soft">
+					<StatusBadge
+						role={INVOICE_STATUS_ROLE[displayStatus]}
+						appearance="soft"
+					>
 						{INVOICE_STATUS_LABEL[displayStatus]}
 					</StatusBadge>
 				);
@@ -148,8 +152,7 @@ function createColumns(
 			header: "",
 			cell: ({ row }) => {
 				const inv = row.original;
-				const href =
-					`/portal/c/${clientPortalId}/invoices/${inv._id}` as Route;
+				const href = `/portal/c/${clientPortalId}/invoices/${inv._id}` as Route;
 				const isLegacy = inv.paymentSummary.isLegacy;
 				// Payability, not status: a refunded invoice shows a balance but has
 				// no installment left to collect, and offering to pay it 422s.
@@ -248,9 +251,7 @@ export function InvoiceList({
 				<FrameHeader className="flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
 					<div className="flex flex-col gap-0.5">
 						<FrameTitle className="text-base">Invoices</FrameTitle>
-						<FrameDescription>
-							Search and filter your invoices
-						</FrameDescription>
+						<FrameDescription>Search and filter your invoices</FrameDescription>
 					</div>
 					<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
 						<div className="relative w-full sm:w-64">

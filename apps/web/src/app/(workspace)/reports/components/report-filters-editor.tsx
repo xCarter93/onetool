@@ -1,16 +1,15 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
 import {
+	closestCenter,
 	DndContext,
+	type DragEndEvent,
+	type DragStartEvent,
 	KeyboardSensor,
 	PointerSensor,
-	closestCenter,
 	useDroppable,
 	useSensor,
 	useSensors,
-	type DragEndEvent,
-	type DragStartEvent,
 } from "@dnd-kit/core";
 import {
 	SortableContext,
@@ -19,13 +18,14 @@ import {
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ReportEntityType } from "@onetool/backend/convex/lib/reportFields";
 import type {
 	ReportFilterGroup,
 	ReportFilterRule,
 	ReportFilters,
 } from "@onetool/backend/convex/lib/reportFilters";
+import { GripVertical, MoreHorizontal, Plus, X } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
 import type { FilterAdapter } from "@/components/shared/filter-adapter";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,12 +38,12 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { cn } from "@/lib/utils";
 import { reportFilterAdapter } from "./report-filter-adapter";
 import {
+	isDraftComplete,
 	MAX_GROUPS,
 	MAX_RULES_PER_GROUP,
-	isDraftComplete,
 	moveRuleBetweenGroups,
-	reorderGroups,
 	type RuleDropTarget,
+	reorderGroups,
 } from "./report-filter-model";
 import { FilterRuleControls } from "./report-filter-rule-controls";
 
@@ -88,12 +88,16 @@ export function ReportFiltersEditor({
 	const sensors = useSensors(
 		// A short drag threshold keeps the grip's own click/focus behavior intact.
 		useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-		useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+		useSensor(KeyboardSensor, {
+			coordinateGetter: sortableKeyboardCoordinates,
+		}),
 	);
 
 	const commit = (nextGroups: ReportFilterGroup[]) => {
 		onChange(
-			nextGroups.length === 0 ? undefined : { logic: topLogic, groups: nextGroups }
+			nextGroups.length === 0
+				? undefined
+				: { logic: topLogic, groups: nextGroups },
 		);
 	};
 
@@ -103,7 +107,7 @@ export function ReportFiltersEditor({
 
 	const moveRule = (
 		from: { groupIndex: number; ruleIndex: number },
-		to: RuleDropTarget
+		to: RuleDropTarget,
 	) => {
 		const next = moveRuleBetweenGroups(groups, from, to);
 		if (next !== groups) commit(next);
@@ -130,7 +134,7 @@ export function ReportFiltersEditor({
 			{ groupIndex: sourceGroup, ruleIndex: sourceRule },
 			overId.startsWith("rule:")
 				? { groupIndex: targetGroup, ruleIndex: Number(overId.split(":")[2]) }
-				: { groupIndex: targetGroup }
+				: { groupIndex: targetGroup },
 		);
 	};
 
@@ -143,7 +147,9 @@ export function ReportFiltersEditor({
 		<DndContext
 			sensors={sensors}
 			collisionDetection={closestCenter}
-			onDragStart={({ active }: DragStartEvent) => setDragging(String(active.id))}
+			onDragStart={({ active }: DragStartEvent) =>
+				setDragging(String(active.id))
+			}
 			onDragCancel={() => setDragging(null)}
 			onDragEnd={handleDragEnd}
 		>
@@ -195,7 +201,9 @@ export function ReportFiltersEditor({
 				{groups.length < MAX_GROUPS && (
 					<button
 						type="button"
-						onClick={() => commit([...groups, { logic: "and", rules: [blankRule()] }])}
+						onClick={() =>
+							commit([...groups, { logic: "and", rules: [blankRule()] }])
+						}
 						className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border/60 px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:border-border hover:text-foreground"
 					>
 						<Plus className="h-3.5 w-3.5" /> Add group
@@ -241,11 +249,17 @@ function GroupCard({
 	onRemove: () => void;
 	onMoveRule: (
 		from: { groupIndex: number; ruleIndex: number },
-		to: RuleDropTarget
+		to: RuleDropTarget,
 	) => void;
 }) {
-	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-		useSortable({ id: groupId(groupIndex) });
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging,
+	} = useSortable({ id: groupId(groupIndex) });
 	const { setNodeRef: setDropRef, isOver } = useDroppable({
 		id: groupDropId(groupIndex),
 	});
@@ -263,7 +277,9 @@ function GroupCard({
 				"rounded-xl border border-border/60 bg-muted/20",
 				isDragging && "opacity-50",
 				isRuleDropTarget && "border-dashed border-primary/50",
-				isRuleDropTarget && isOver && "border-solid border-primary bg-primary/5"
+				isRuleDropTarget &&
+					isOver &&
+					"border-solid border-primary bg-primary/5",
 			)}
 		>
 			<div className="flex items-center gap-1.5 border-b border-border/40 px-2 py-1.5">
@@ -283,7 +299,10 @@ function GroupCard({
 					<button
 						type="button"
 						onClick={() =>
-							onChange({ ...group, logic: group.logic === "and" ? "or" : "and" })
+							onChange({
+								...group,
+								logic: group.logic === "and" ? "or" : "and",
+							})
 						}
 						className="rounded-full border border-border/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/60 hover:text-foreground"
 					>
@@ -316,7 +335,9 @@ function GroupCard({
 							groupCount={groupCount}
 							reducedMotion={reducedMotion}
 							onChange={(next) =>
-								setRules(group.rules.map((r, i) => (i === ruleIndex ? next : r)))
+								setRules(
+									group.rules.map((r, i) => (i === ruleIndex ? next : r)),
+								)
 							}
 							onRemove={() =>
 								setRules(group.rules.filter((_, i) => i !== ruleIndex))
@@ -365,11 +386,17 @@ function GroupRuleRow({
 	onRemove: () => void;
 	onMoveToGroup: (groupIndex: number) => void;
 }) {
-	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-		useSortable({ id: ruleId(groupIndex, ruleIndex) });
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging,
+	} = useSortable({ id: ruleId(groupIndex, ruleIndex) });
 	const label = rule.field ? adapter.fieldLabel(rule.field) : "filter";
 	const targets = Array.from({ length: groupCount }, (_, i) => i).filter(
-		(i) => i !== groupIndex
+		(i) => i !== groupIndex,
 	);
 
 	return (

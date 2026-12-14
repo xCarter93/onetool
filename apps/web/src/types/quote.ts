@@ -25,4 +25,3 @@ export interface ApprovedQuote {
 	_creationTime?: number;
 	status?: string;
 }
-

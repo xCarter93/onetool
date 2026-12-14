@@ -1,51 +1,51 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation } from "convex/react";
-import { useQuery } from "convex-helpers/react/cache/hooks";
 import { api } from "@onetool/backend/convex/_generated/api";
 import { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { cn } from "@/lib/utils";
+import { useMutation } from "convex/react";
+import { useQuery } from "convex-helpers/react/cache/hooks";
 import {
-	Select,
-	SelectTrigger,
-	SelectContent,
-	SelectValue,
-	SelectItem,
-} from "@/components/ui/select";
+	Activity,
+	Building2,
+	CalendarIcon,
+	Clock,
+	FolderOpen,
+	Loader2,
+	MapPin,
+	User,
+} from "lucide-react";
+import { useState } from "react";
+import { ProjectSeriesLink } from "@/components/domain/project-series-link";
+import { PropertyPicker } from "@/components/shared/property-picker";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import {
 	Sheet,
 	SheetContent,
+	SheetDescription,
+	SheetFooter,
 	SheetHeader,
 	SheetTitle,
-	SheetDescription,
 	SheetTrigger,
-	SheetFooter,
 } from "@/components/ui/sheet";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { usePermissions } from "@/hooks/use-permissions";
-import {
-	CalendarIcon,
-	Clock,
-	User,
-	Building2,
-	FolderOpen,
-	MapPin,
-	Activity,
-	Loader2,
-} from "lucide-react";
-import { Task } from "@/types/task";
-import { PropertyPicker } from "@/components/shared/property-picker";
-import { ProjectSeriesLink } from "@/components/domain/project-series-link";
 import {
 	localDateToUtcMidnightMs,
 	utcMidnightMsToLocalDate,
 } from "@/lib/dates";
+import { cn } from "@/lib/utils";
+import { Task } from "@/types/task";
 
 interface TaskSheetProps {
 	task?: Task | null;
@@ -111,7 +111,7 @@ export function TaskSheet({
 	// query is skipped without the view grant (gated endpoints throw FORBIDDEN).
 	const clients = useQuery(
 		api.clients.listNamesForOrg,
-		sheetOpen && can("clients") ? {} : "skip"
+		sheetOpen && can("clients") ? {} : "skip",
 	);
 	const projects = useQuery(
 		api.projects.list,
@@ -119,14 +119,14 @@ export function TaskSheet({
 			? formData.clientId
 				? { clientId: formData.clientId as Id<"clients"> }
 				: {}
-			: "skip"
+			: "skip",
 	);
 	const users = useQuery(api.users.listByOrg, sheetOpen ? {} : "skip");
 	const clientProperties = useQuery(
 		api.clientProperties.listByClient,
 		sheetOpen && can("clients") && formData.clientId
 			? { clientId: formData.clientId as Id<"clients"> }
-			: "skip"
+			: "skip",
 	);
 
 	// Mutations
@@ -215,7 +215,7 @@ export function TaskSheet({
 		setFormData((prev) =>
 			prev.clientId === formData.clientId && !prev.propertyId
 				? { ...prev, propertyId: defaultProperty._id }
-				: prev
+				: prev,
 		);
 	}
 
@@ -395,7 +395,7 @@ export function TaskSheet({
 									"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
 									"disabled:cursor-not-allowed disabled:opacity-50",
 									"transition-all duration-200 hover:border-primary/50 focus:border-primary",
-									"resize-none"
+									"resize-none",
 								)}
 								rows={4}
 							/>
@@ -440,7 +440,9 @@ export function TaskSheet({
 										</span>
 									</label>
 									<ProjectSeriesLink
-										project={projects?.find((p) => p._id === formData.projectId)}
+										project={projects?.find(
+											(p) => p._id === formData.projectId,
+										)}
 										className="shrink-0"
 									/>
 								</div>
@@ -540,9 +542,7 @@ export function TaskSheet({
 									id="end-time"
 									type="time"
 									value={formData.endTime}
-									onChange={(e) =>
-										handleInputChange("endTime", e.target.value)
-									}
+									onChange={(e) => handleInputChange("endTime", e.target.value)}
 									className="w-full"
 								/>
 							</div>
@@ -690,8 +690,8 @@ export function TaskSheet({
 								? "Updating..."
 								: "Creating..."
 							: isEditMode
-							? "Update Task"
-							: "Create Task"}
+								? "Update Task"
+								: "Create Task"}
 					</Button>
 				</SheetFooter>
 			</div>

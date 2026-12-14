@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from "react-native";
-import { fontFamily, type, useTokens } from "@/lib/theme";
 import { formatCurrency } from "@/lib/format";
+import { fontFamily, type, useTokens } from "@/lib/theme";
 
 export interface MonthBucket {
 	/** Short month label, e.g. "MAR". */
@@ -33,10 +33,11 @@ export function CollectedChart({ months }: { months: MonthBucket[] }) {
 			>
 				{months.map((m, i) => {
 					const isCurrent = i === months.length - 1;
-					const color = m.value > 0 ? (isCurrent ? t.chart1 : t.chart4) : t.lineSoft;
+					const color =
+						m.value > 0 ? (isCurrent ? t.chart1 : t.chart4) : t.lineSoft;
 					const height = Math.max(
 						Math.round((m.value / max) * TRACK_HEIGHT),
-						m.value > 0 ? 6 : 2
+						m.value > 0 ? 6 : 2,
 					);
 					return (
 						<View key={m.label + i} style={styles.barCol}>
@@ -54,7 +55,8 @@ export function CollectedChart({ months }: { months: MonthBucket[] }) {
 			</View>
 			{current ? (
 				<Text style={[styles.caption, { color: t.sub }]}>
-					Collected in {titleCase(current.label)} · {formatCurrency(current.value)}
+					Collected in {titleCase(current.label)} ·{" "}
+					{formatCurrency(current.value)}
 				</Text>
 			) : null}
 		</View>

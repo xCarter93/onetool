@@ -1,23 +1,23 @@
 import { httpRouter } from "convex/server";
-import { httpAction } from "./_generated/server";
-import { internal } from "./_generated/api";
 import { ConvexError } from "convex/values";
-import {
-	verifySvixWebhook,
-	verifyBoldSignWebhook,
-	verifyStripeWebhook,
-	webhookSuccess,
-	webhookError,
-	webhookUnauthorized,
-	webhookBadRequest,
-	logWebhookReceived,
-	logWebhookSuccess,
-	logWebhookError,
-	secondsToMilliseconds,
-} from "./lib/webhooks";
+import { internal } from "./_generated/api";
+import { httpAction } from "./_generated/server";
 import { resend } from "./email/durableResend";
 import { readPremiumOverride } from "./lib/permissions";
 import { constantTimeEqual } from "./lib/portalAttestation";
+import {
+	logWebhookError,
+	logWebhookReceived,
+	logWebhookSuccess,
+	secondsToMilliseconds,
+	verifyBoldSignWebhook,
+	verifyStripeWebhook,
+	verifySvixWebhook,
+	webhookBadRequest,
+	webhookError,
+	webhookSuccess,
+	webhookUnauthorized,
+} from "./lib/webhooks";
 
 const http = httpRouter();
 
@@ -46,7 +46,7 @@ http.route({
 	handler: httpAction(async (ctx, request) => {
 		const result = await verifySvixWebhook(
 			request,
-			process.env.CLERK_USER_WEBHOOK_SECRET!
+			process.env.CLERK_USER_WEBHOOK_SECRET!,
 		);
 
 		if (!result.valid || !result.payload) {
@@ -88,12 +88,18 @@ http.route({
 						ownerClerkUserId: orgData.created_by,
 						logoUrl: orgData.image_url || undefined,
 						hasPremiumFeatureAccess: readPremiumOverride(
-							orgData.public_metadata
+							orgData.public_metadata,
 						),
 					});
 					logWebhookSuccess("Clerk", "organization.created", orgData.id);
 				} catch (error) {
-					await logWebhookError("Clerk", "organization.created", error, orgData.id, ctx);
+					await logWebhookError(
+						"Clerk",
+						"organization.created",
+						error,
+						orgData.id,
+						ctx,
+					);
 					// Don't throw - let webhook succeed but log the error
 				}
 				break;
@@ -106,7 +112,7 @@ http.route({
 				if (!orgData.id || !orgData.name) {
 					console.error(
 						"Missing required organization data for update:",
-						orgData
+						orgData,
 					);
 					break;
 				}
@@ -117,12 +123,18 @@ http.route({
 						name: orgData.name,
 						logoUrl: orgData.image_url || undefined,
 						hasPremiumFeatureAccess: readPremiumOverride(
-							orgData.public_metadata
+							orgData.public_metadata,
 						),
 					});
 					logWebhookSuccess("Clerk", "organization.updated", orgData.id);
 				} catch (error) {
-					await logWebhookError("Clerk", "organization.updated", error, orgData.id, ctx);
+					await logWebhookError(
+						"Clerk",
+						"organization.updated",
+						error,
+						orgData.id,
+						ctx,
+					);
 				}
 				break;
 			}
@@ -142,7 +154,13 @@ http.route({
 					});
 					logWebhookSuccess("Clerk", "organization.deleted", orgData.id);
 				} catch (error) {
-					await logWebhookError("Clerk", "organization.deleted", error, orgData.id, ctx);
+					await logWebhookError(
+						"Clerk",
+						"organization.deleted",
+						error,
+						orgData.id,
+						ctx,
+					);
 				}
 				break;
 			}
@@ -155,7 +173,7 @@ http.route({
 				logWebhookReceived(
 					"Clerk",
 					"organizationMembership.created",
-					`user:${userId} org:${orgId}`
+					`user:${userId} org:${orgId}`,
 				);
 
 				if (!userId || !orgId) {
@@ -176,7 +194,7 @@ http.route({
 					logWebhookSuccess(
 						"Clerk",
 						"organizationMembership.created",
-						`user:${userId} org:${orgId}`
+						`user:${userId} org:${orgId}`,
 					);
 				} catch (error) {
 					await logWebhookError(
@@ -184,7 +202,7 @@ http.route({
 						"organizationMembership.created",
 						error,
 						`user:${userId} org:${orgId}`,
-						ctx
+						ctx,
 					);
 				}
 				break;
@@ -198,7 +216,7 @@ http.route({
 				logWebhookReceived(
 					"Clerk",
 					"organizationMembership.updated",
-					`user:${userId} org:${orgId}`
+					`user:${userId} org:${orgId}`,
 				);
 
 				if (!userId || !orgId) {
@@ -219,7 +237,7 @@ http.route({
 					logWebhookSuccess(
 						"Clerk",
 						"organizationMembership.updated",
-						`user:${userId} org:${orgId}`
+						`user:${userId} org:${orgId}`,
 					);
 				} catch (error) {
 					await logWebhookError(
@@ -227,7 +245,7 @@ http.route({
 						"organizationMembership.updated",
 						error,
 						`user:${userId} org:${orgId}`,
-						ctx
+						ctx,
 					);
 				}
 				break;
@@ -241,13 +259,13 @@ http.route({
 				logWebhookReceived(
 					"Clerk",
 					"organizationMembership.deleted",
-					`user:${userId} org:${orgId}`
+					`user:${userId} org:${orgId}`,
 				);
 
 				if (!userId) {
 					console.error(
 						"Missing user ID for membership deletion:",
-						membershipData
+						membershipData,
 					);
 					break;
 				}
@@ -255,7 +273,7 @@ http.route({
 				if (!orgId) {
 					console.error(
 						"Missing organization ID for membership deletion:",
-						membershipData
+						membershipData,
 					);
 					break;
 				}
@@ -268,7 +286,7 @@ http.route({
 					logWebhookSuccess(
 						"Clerk",
 						"organizationMembership.deleted",
-						`user:${userId}`
+						`user:${userId}`,
 					);
 				} catch (error) {
 					await logWebhookError(
@@ -276,7 +294,7 @@ http.route({
 						"organizationMembership.deleted",
 						error,
 						`user:${userId}`,
-						ctx
+						ctx,
 					);
 				}
 				break;
@@ -319,17 +337,22 @@ http.route({
 		// Verify webhook signature for actual events (mandatory)
 		const boldsignSecret = process.env.BOLDSIGN_WEBHOOK_SECRET;
 		if (!boldsignSecret) {
-			console.error("BOLDSIGN_WEBHOOK_SECRET not configured - rejecting webhook");
+			console.error(
+				"BOLDSIGN_WEBHOOK_SECRET not configured - rejecting webhook",
+			);
 			return webhookError(500, "Webhook verification not configured");
 		}
 
 		const boldsignVerification = await verifyBoldSignWebhook(
 			request,
-			boldsignSecret
+			boldsignSecret,
 		);
 
 		if (!boldsignVerification.valid) {
-			console.error("BoldSign webhook verification failed:", boldsignVerification.error);
+			console.error(
+				"BoldSign webhook verification failed:",
+				boldsignVerification.error,
+			);
 			return webhookUnauthorized();
 		}
 		console.log("BoldSign webhook signature verified successfully");
@@ -385,7 +408,7 @@ http.route({
 	handler: httpAction(async (ctx, request) => {
 		const result = await verifySvixWebhook(
 			request,
-			process.env.CLERK_BILLING_WEBHOOK_SECRET!
+			process.env.CLERK_BILLING_WEBHOOK_SECRET!,
 		);
 
 		if (!result.valid || !result.payload) {
@@ -428,11 +451,11 @@ http.route({
 		// a non-null return does NOT imply premium access.
 		function getPreferredActivePlan(data: BillingWebhookData) {
 			const activeItems = (data.items ?? []).filter(
-				(item) => item.status === "active"
+				(item) => item.status === "active",
 			);
 			return (
 				activeItems.find(
-					(item) => item.plan?.slug && !item.plan.slug.startsWith("free_")
+					(item) => item.plan?.slug && !item.plan.slug.startsWith("free_"),
 				)?.plan ?? activeItems[0]?.plan
 			);
 		}
@@ -440,7 +463,7 @@ http.route({
 		// subscription.* payloads have no top-level current_period_start; the
 		// per-item period_start (already milliseconds) is the real source.
 		function getSubscriptionPeriodStart(
-			data: BillingWebhookData
+			data: BillingWebhookData,
 		): number | undefined {
 			return (
 				data.current_period_start ??
@@ -461,7 +484,7 @@ http.route({
 						paymentAttemptId: data.id,
 						organizationId: organizationId,
 						amount: data.amount,
-					}
+					},
 				);
 				break;
 			}
@@ -477,7 +500,7 @@ http.route({
 						paymentAttemptId: data.id,
 						status: data.status,
 						organizationId: organizationId,
-					}
+					},
 				);
 				break;
 			}
@@ -501,7 +524,7 @@ http.route({
 						planSlug: activePlan?.slug,
 						status: data.status || "active",
 						currentPeriodStart: getSubscriptionPeriodStart(data),
-					}
+					},
 				);
 				break;
 			}
@@ -524,7 +547,7 @@ http.route({
 						planId: activePlan?.id || data.plan_id || data.plan?.id || "",
 						planSlug: activePlan?.slug,
 						currentPeriodStart: getSubscriptionPeriodStart(data),
-					}
+					},
 				);
 				break;
 			}
@@ -550,7 +573,7 @@ http.route({
 						planSlug: activePlan?.slug,
 						status: data.status || "active",
 						currentPeriodStart: getSubscriptionPeriodStart(data),
-					}
+					},
 				);
 				break;
 			}
@@ -569,7 +592,7 @@ http.route({
 					{
 						subscriptionId: data.id,
 						organizationId: organizationId,
-					}
+					},
 				);
 				break;
 			}
@@ -599,7 +622,7 @@ http.route({
 				const slug = data.plan?.slug;
 				if (!slug || slug.startsWith("free_")) {
 					console.log(
-						`Ignored ${event.type} for plan slug ${slug ?? "(none)"}`
+						`Ignored ${event.type} for plan slug ${slug ?? "(none)"}`,
 					);
 					break;
 				}
@@ -613,7 +636,7 @@ http.route({
 						status: data.status,
 						// Already milliseconds — do NOT convert.
 						currentPeriodStart: data.period_start,
-					}
+					},
 				);
 				break;
 			}
@@ -668,17 +691,19 @@ http.route({
 
 			const resendSecret = process.env.RESEND_WEBHOOK_SECRET;
 			if (!resendSecret) {
-				console.error("RESEND_WEBHOOK_SECRET not configured - rejecting webhook");
+				console.error(
+					"RESEND_WEBHOOK_SECRET not configured - rejecting webhook",
+				);
 				return webhookError(500, "Webhook verification not configured");
 			}
 
-			const resendVerification = await verifySvixWebhook(
-				request,
-				resendSecret
-			);
+			const resendVerification = await verifySvixWebhook(request, resendSecret);
 
 			if (!resendVerification.valid || !resendVerification.payload) {
-				console.error("Resend webhook verification failed:", resendVerification.error);
+				console.error(
+					"Resend webhook verification failed:",
+					resendVerification.error,
+				);
 				return webhookUnauthorized();
 			}
 			event = resendVerification.payload as typeof event;
@@ -714,7 +739,7 @@ http.route({
 							method: "POST",
 							headers: request.headers,
 							body: resendVerification.rawBody,
-						})
+						}),
 					);
 					logWebhookSuccess("Resend", eventType, emailId);
 					break;
@@ -742,7 +767,7 @@ http.route({
 							"email.received (inbound)",
 							error,
 							emailId,
-							ctx
+							ctx,
 						);
 						// Return 200 anyway to prevent Resend from retrying
 					}
@@ -781,10 +806,7 @@ http.route({
 
 		const verification = await verifyStripeWebhook(request, secrets);
 		if (!verification.valid || !verification.payload) {
-			console.error(
-				"Stripe webhook verification failed:",
-				verification.error
-			);
+			console.error("Stripe webhook verification failed:", verification.error);
 			return webhookBadRequest(`Webhook Error: ${verification.error}`);
 		}
 
@@ -807,16 +829,13 @@ http.route({
 					account: event.account ?? null,
 					created: event.created,
 					data: event.data,
-				}
+				},
 			);
 			logWebhookSuccess("Stripe", event.type, event.id);
-			return new Response(
-				JSON.stringify({ received: true, ...result }),
-				{
-					status: 200,
-					headers: { "Content-Type": "application/json" },
-				}
-			);
+			return new Response(JSON.stringify({ received: true, ...result }), {
+				status: 200,
+				headers: { "Content-Type": "application/json" },
+			});
 		} catch (error) {
 			await logWebhookError("Stripe", event.type, error, event.id, ctx);
 			// Return 500 so Stripe retries transient processing failures.
@@ -835,13 +854,10 @@ http.route({
 		const expected = process.env.PORTAL_OTP_REQUEST_SECRET;
 		if (!expected) {
 			// Misconfiguration: fail closed.
-			return new Response(
-				JSON.stringify({ error: "Portal misconfigured" }),
-				{
-					status: 500,
-					headers: { "Content-Type": "application/json" },
-				},
-			);
+			return new Response(JSON.stringify({ error: "Portal misconfigured" }), {
+				status: 500,
+				headers: { "Content-Type": "application/json" },
+			});
 		}
 		const presented = request.headers.get("x-portal-secret") ?? "";
 		if (!constantTimeEqual(presented, expected)) {
@@ -859,13 +875,10 @@ http.route({
 		try {
 			body = (await request.json()) as typeof body;
 		} catch {
-			return new Response(
-				JSON.stringify({ error: "Invalid JSON body" }),
-				{
-					status: 400,
-					headers: { "Content-Type": "application/json" },
-				},
-			);
+			return new Response(JSON.stringify({ error: "Invalid JSON body" }), {
+				status: 400,
+				headers: { "Content-Type": "application/json" },
+			});
 		}
 
 		const clientPortalId =
@@ -967,7 +980,9 @@ function communityJson(body: unknown, status: number): Response {
 
 /** Bounded read of an untrusted body field; the mutations do the sanitizing. */
 function bodyString(value: unknown, maxLength: number): string | undefined {
-	return typeof value === "string" && value.length > 0 && value.length <= maxLength
+	return typeof value === "string" &&
+		value.length > 0 &&
+		value.length <= maxLength
 		? value
 		: undefined;
 }
@@ -1014,7 +1029,7 @@ http.route({
 			console.error("Community interest submission error:", err);
 			return communityJson(
 				{ error: "Something went wrong. Please try again." },
-				500
+				500,
 			);
 		}
 
@@ -1080,20 +1095,20 @@ http.route({
 			return webhookError(403, "Invalid signature");
 		}
 		const signatureBytes = new Uint8Array(
-			signatureHex.match(/../g)!.map((byte) => parseInt(byte, 16))
+			signatureHex.match(/../g)!.map((byte) => parseInt(byte, 16)),
 		);
 		const key = await crypto.subtle.importKey(
 			"raw",
 			new TextEncoder().encode(secret),
 			{ name: "HMAC", hash: "SHA-1" },
 			false,
-			["verify"]
+			["verify"],
 		);
 		const valid = await crypto.subtle.verify(
 			"HMAC",
 			key,
 			signatureBytes,
-			new TextEncoder().encode(rawBody)
+			new TextEncoder().encode(rawBody),
 		);
 		if (!valid) {
 			return webhookError(403, "Invalid signature");
@@ -1131,7 +1146,10 @@ http.route({
 
 		// promoted is production-only and omits target; guard anyway in case a
 		// broader event subscription ever sends a preview deploy here.
-		if (event.payload?.target != null && event.payload.target !== "production") {
+		if (
+			event.payload?.target != null &&
+			event.payload.target !== "production"
+		) {
 			return webhookSuccess("Ignored non-production target");
 		}
 

@@ -1,45 +1,6 @@
-import { useOfflinePartition } from "@/lib/offline/partition-context";
-import { View, RefreshControl, StyleSheet } from "react-native";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useTokens } from "@/lib/theme";
-import { formatCurrency } from "@/lib/format";
-import { appleMapsAddressUrl, appleMapsUrl } from "@/lib/route-run";
-import { PaneHeader } from "@/components/ipad/pane-header";
-import { useShellNav } from "@/lib/shell-nav";
-import { EditableField } from "@/components/EditableField";
-import { FieldMenu } from "@/components/FieldMenu";
-import { MentionModal } from "@/components/MentionModal";
-import { IdentityBlock } from "@/components/identity-block";
-import {
-	ContactChipRow,
-	countSuffix,
-	DetailSkeleton,
-	LineRow,
-	PersonRow,
-	type ChipAction,
-} from "@/components/record-detail";
-import {
-	CanvasScroll,
-	EmptyPanel,
-	AttributeRow,
-	MetricStrip,
-	Panel,
-	PanelHeader,
-	RecordRow,
-	UnderlineTabs,
-	type UnderlineTab,
-} from "@/components/canvas";
-import { openExternal } from "@/lib/open-external";
-import { recordRecentView } from "@/lib/recents";
-import { usePermissions } from "@/lib/use-permissions";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { saveOffline, useOpenOps } from "@/lib/offline/hooks";
-import { expectedValue, overlayFields } from "@/lib/offline/field-patch";
-import { RecordDocuments } from "@/components/RecordDocuments";
-import { useScreenChrome } from "@/lib/shell-chrome";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import {
 	CalendarClock,
 	FileText,
@@ -51,6 +12,45 @@ import {
 	Phone,
 	Wallet,
 } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RefreshControl, StyleSheet, View } from "react-native";
+import {
+	AttributeRow,
+	CanvasScroll,
+	EmptyPanel,
+	MetricStrip,
+	Panel,
+	PanelHeader,
+	RecordRow,
+	type UnderlineTab,
+	UnderlineTabs,
+} from "@/components/canvas";
+import { EditableField } from "@/components/EditableField";
+import { FieldMenu } from "@/components/FieldMenu";
+import { IdentityBlock } from "@/components/identity-block";
+import { PaneHeader } from "@/components/ipad/pane-header";
+import { MentionModal } from "@/components/MentionModal";
+import { RecordDocuments } from "@/components/RecordDocuments";
+import {
+	type ChipAction,
+	ContactChipRow,
+	countSuffix,
+	DetailSkeleton,
+	LineRow,
+	PersonRow,
+} from "@/components/record-detail";
+import { formatCurrency } from "@/lib/format";
+import { expectedValue, overlayFields } from "@/lib/offline/field-patch";
+import { saveOffline, useOpenOps } from "@/lib/offline/hooks";
+import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { openExternal } from "@/lib/open-external";
+import { recordRecentView } from "@/lib/recents";
+import { appleMapsAddressUrl, appleMapsUrl } from "@/lib/route-run";
+import { useScreenChrome } from "@/lib/shell-chrome";
+import { useShellNav } from "@/lib/shell-nav";
+import { useTokens } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 type ClientStatus = "lead" | "active" | "inactive" | "archived";
 type ClientTab = "overview" | "projects" | "quotes" | "invoices";
@@ -83,7 +83,7 @@ const addressOf = (
 	property: Pick<
 		Doc<"clientProperties">,
 		"formattedAddress" | "streetAddress" | "city" | "state" | "zipCode"
-	>
+	>,
 ) =>
 	property.formattedAddress ||
 	[property.streetAddress, property.city, property.state, property.zipCode]
@@ -123,32 +123,32 @@ export function ClientDetailBody({
 
 	const client = useCachedQuery(
 		api.clients.get,
-		clientId ? { id: clientId as Id<"clients"> } : "skip"
+		clientId ? { id: clientId as Id<"clients"> } : "skip",
 	);
 	const contacts =
 		useCachedQuery(
 			api.clientContacts.listByClient,
-			clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+			clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 		) ?? [];
 	const properties =
 		useCachedQuery(
 			api.clientProperties.listByClient,
-			clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+			clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 		) ?? [];
 	const projects =
 		useCachedQuery(
 			api.projects.list,
-			clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+			clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 		) ?? [];
 	const quotes =
 		useCachedQuery(
 			api.quotes.list,
-			clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+			clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 		) ?? [];
 	const invoices =
 		useCachedQuery(
 			api.invoices.list,
-			clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+			clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 		) ?? [];
 
 	// Queued field patches for this client, overlaid on the loaded doc so the
@@ -156,7 +156,7 @@ export function ClientDetailBody({
 	const openOps = useOpenOps(clientId ? `client:${clientId}` : undefined);
 	const displayClient = useMemo(
 		() => (client ? overlayFields(client, openOps) : null),
-		[client, openOps]
+		[client, openOps],
 	);
 
 	// On-device "Recently viewed" trail for the Work tab (Slice 6). Fire-and-
@@ -190,7 +190,7 @@ export function ClientDetailBody({
 	// on screen (which may itself be an earlier still-pending edit).
 	const handleSaveField = async (
 		field: "companyName" | "notes",
-		value: string
+		value: string,
 	) => {
 		if (!clientId || !displayClient) return;
 		if ((displayClient[field] ?? "") === value) return;
@@ -201,7 +201,7 @@ export function ClientDetailBody({
 				[field]: value,
 				expectedValues: { [field]: expectedValue(displayClient[field]) },
 			},
-			{ display: { title: `Update: ${displayClient.companyName}` } }
+			{ display: { title: `Update: ${displayClient.companyName}` } },
 		);
 		// saveOffline already explained the refusal; throwing keeps the editor open.
 		if (!saved) throw new Error("Change not saved");
@@ -216,7 +216,7 @@ export function ClientDetailBody({
 				status: next as ClientStatus,
 				expectedValues: { status: displayClient.status },
 			},
-			{ display: { title: `Status: ${displayClient.companyName}` } }
+			{ display: { title: `Status: ${displayClient.companyName}` } },
 		);
 	};
 
@@ -244,13 +244,27 @@ export function ClientDetailBody({
 			: {
 					tray: [
 						...(canCreateQuote
-							? [{ key: "new-quote", label: "New quote", icon: FileText, onPress: openNewQuote }]
+							? [
+									{
+										key: "new-quote",
+										label: "New quote",
+										icon: FileText,
+										onPress: openNewQuote,
+									},
+								]
 							: []),
 						...(permsLoading || can("tasks", "modify")
-							? [{ key: "schedule", label: "Schedule", icon: CalendarClock, onPress: openSchedule }]
+							? [
+									{
+										key: "schedule",
+										label: "Schedule",
+										icon: CalendarClock,
+										onPress: openSchedule,
+									},
+								]
 							: []),
 					],
-				}
+				},
 	);
 
 	if (!client || !displayClient) {
@@ -272,8 +286,9 @@ export function ClientDetailBody({
 	// Identity meta line: where this client is (or its lead source), plus when
 	// it was created — the mock's "Healthcare · since Mar 2024" pattern.
 	const identityLocation =
-		[primaryProperty?.city, primaryProperty?.state].filter(Boolean).join(", ") ||
-		undefined;
+		[primaryProperty?.city, primaryProperty?.state]
+			.filter(Boolean)
+			.join(", ") || undefined;
 	const identityOrigin =
 		identityLocation ??
 		(client.leadSource
@@ -293,7 +308,9 @@ export function ClientDetailBody({
 		return address ? appleMapsAddressUrl(address) : undefined;
 	};
 
-	const propertyMapUrl = primaryProperty ? directionsFor(primaryProperty) : undefined;
+	const propertyMapUrl = primaryProperty
+		? directionsFor(primaryProperty)
+		: undefined;
 
 	// Web parity (client-detail-sidebar.tsx): unpaid invoice total.
 	const outstanding = invoices
@@ -433,14 +450,16 @@ export function ClientDetailBody({
 												key: "call",
 												label: `Call ${cName}`,
 												Icon: Phone,
-												onPress: () => openExternal(`tel:${contact.phone}`, "Phone"),
+												onPress: () =>
+													openExternal(`tel:${contact.phone}`, "Phone"),
 											},
 											{
 												key: "message",
 												label: `Message ${cName}`,
 												Icon: MessageSquare,
-												onPress: () => openExternal(`sms:${contact.phone}`, "Messages"),
-											}
+												onPress: () =>
+													openExternal(`sms:${contact.phone}`, "Messages"),
+											},
 										);
 									}
 									if (contact.email) {
@@ -448,7 +467,8 @@ export function ClientDetailBody({
 											key: "email",
 											label: `Email ${cName}`,
 											Icon: Mail,
-											onPress: () => openExternal(`mailto:${contact.email}`, "Mail"),
+											onPress: () =>
+												openExternal(`mailto:${contact.email}`, "Mail"),
 										});
 									}
 									return (
@@ -477,7 +497,9 @@ export function ClientDetailBody({
 							>
 								{properties.map((property, i) => {
 									const title =
-										property.propertyName || property.streetAddress || "Property";
+										property.propertyName ||
+										property.streetAddress ||
+										"Property";
 									const address = addressOf(property);
 									const url = directionsFor(property);
 									return (
@@ -661,7 +683,11 @@ export function ClientDetailBody({
 				) : null}
 
 				{activeTab === "invoices" ? (
-					<Panel header={<PanelHeader title={`Invoices${countSuffix(invoices.length)}`} />}>
+					<Panel
+						header={
+							<PanelHeader title={`Invoices${countSuffix(invoices.length)}`} />
+						}
+					>
 						{invoices.map((invoice) => (
 							<RecordRow
 								key={invoice._id}

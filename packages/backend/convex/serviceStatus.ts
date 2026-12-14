@@ -11,7 +11,7 @@ export const updateStatuses = internalMutation({
 				provider: v.string(),
 				status: v.string(),
 				updated: v.optional(v.string()),
-			})
+			}),
 		),
 		checkedAt: v.number(),
 	},

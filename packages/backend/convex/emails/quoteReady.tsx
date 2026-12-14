@@ -1,18 +1,18 @@
-import * as React from "react";
 import {
-	Html,
-	Head,
 	Body,
-	Container,
-	Section,
-	Row,
-	Column,
-	Text,
-	Heading,
 	Button,
+	Column,
+	Container,
+	Head,
+	Heading,
+	Html,
 	Img,
 	Preview,
+	Row,
+	Section,
+	Text,
 } from "@react-email/components";
+import * as React from "react";
 
 interface QuoteReadyEmailProps {
 	businessName: string;
@@ -30,7 +30,7 @@ interface QuoteReadyEmailProps {
 	clientName?: string;
 }
 
-import { ONETOOL_MARK_URL, getOrgInitials } from "../email/branding";
+import { getOrgInitials, ONETOOL_MARK_URL } from "../email/branding";
 
 export function QuoteReadyEmail({
 	businessName,

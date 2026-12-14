@@ -1,19 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { triggers } from "./lib/triggers";
 import {
 	MAX_GENERATED_QUOTE_LINE_WRITES,
 	MAX_GENERATED_QUOTES,
 } from "./lib/projectSeriesQuotes";
 import { MAX_GENERATED_TASKS } from "./lib/projectSeriesTasks";
-import { setupConvexTest } from "./test.setup";
+import { triggers } from "./lib/triggers";
 import {
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const DAY = 86_400_000;
 const START = Date.UTC(2026, 8, 6);

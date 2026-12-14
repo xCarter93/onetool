@@ -42,7 +42,7 @@ function buildMatrix(points: LatLng[]): number[][] {
 function routeLength(
 	matrix: number[][],
 	order: number[],
-	roundTrip: boolean
+	roundTrip: boolean,
 ): number {
 	let total = 0;
 	let prev = 0;
@@ -63,7 +63,7 @@ const MAX_TWO_OPT_PASSES = 50;
 export function solveStopOrder(
 	start: LatLng,
 	stops: LatLng[],
-	roundTrip: boolean
+	roundTrip: boolean,
 ): number[] {
 	if (stops.length <= 1) return stops.map((_, i) => i);
 
@@ -71,9 +71,7 @@ export function solveStopOrder(
 	const n = stops.length;
 
 	// Nearest-neighbor construction from the start.
-	const unvisited = new Set<number>(
-		Array.from({ length: n }, (_, i) => i + 1)
-	);
+	const unvisited = new Set<number>(Array.from({ length: n }, (_, i) => i + 1));
 	const order: number[] = [];
 	let current = 0;
 	while (unvisited.size > 0) {

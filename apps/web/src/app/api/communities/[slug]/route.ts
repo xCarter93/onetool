@@ -1,11 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { NextRequest, NextResponse } from "next/server";
 import { getConvexClient } from "@/lib/convexClient";
 import { getRequestIp, hashIp } from "@/lib/portal/ip";
 
 export async function GET(
 	request: NextRequest,
-	{ params }: { params: Promise<{ slug: string }> }
+	{ params }: { params: Promise<{ slug: string }> },
 ) {
 	try {
 		const { slug } = await params;
@@ -20,12 +20,12 @@ export async function GET(
 		const ipHash = await hashIp(getRequestIp(request));
 		const rateLimit = await client.mutation(
 			api.communityPages.checkPublicReadRateLimit,
-			{ ipHash }
+			{ ipHash },
 		);
 		if (!rateLimit.ok) {
 			return NextResponse.json(
 				{ error: "Too many requests. Please try again shortly." },
-				{ status: 429 }
+				{ status: 429 },
 			);
 		}
 

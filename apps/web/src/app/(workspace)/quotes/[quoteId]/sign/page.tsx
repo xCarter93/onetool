@@ -1,23 +1,8 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
-import { useAction, useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { LearnMoreLink } from "@/components/help/learn-more";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-	AlertDialog,
-	AlertDialogContent,
-	AlertDialogHeader,
-	AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { useAction, useMutation, useQuery } from "convex/react";
 import {
 	AlertTriangle,
 	ArrowLeft,
@@ -27,6 +12,21 @@ import {
 	Sparkles,
 	UserPlus,
 } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PermissionGate } from "@/components/domain/permission-gate";
+import { LearnMoreLink } from "@/components/help/learn-more";
+import {
+	AlertDialog,
+	AlertDialogContent,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 
 // BoldSign only posts messages from this origin; hard-guard every event.
 const BOLDSIGN_ORIGIN = "https://app.boldsign.com";

@@ -1,27 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { usePaginatedQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useRouter } from "next/navigation";
-import {
-	type ColumnDef,
-	useTable,
-} from "@tanstack/react-table";
-
+import { type ColumnDef, useTable } from "@tanstack/react-table";
+import { usePaginatedQuery } from "convex/react";
 import { AlertTriangle } from "lucide-react";
-import { Badge } from "@/components/reui/badge";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/reui/badge";
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+	DataGrid,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import {
 	Frame,
 	FrameDescription,
@@ -30,24 +22,32 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import {
-	DataGrid,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { Button } from "@/components/ui/button";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import { formatRelativeTime } from "@/lib/notification-utils";
-import { RunStatusBadge } from "./run-status-badge";
 import {
-	RUN_STATUS_FILTER_ORDER,
-	RUN_STATUS_META,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { formatRelativeTime } from "@/lib/notification-utils";
+import {
 	formatDuration,
 	formatTriggerSource,
-	summarizeLoopFailures,
+	RUN_STATUS_FILTER_ORDER,
+	RUN_STATUS_META,
 	type RunRow,
 	type RunStatus,
+	summarizeLoopFailures,
 } from "../lib/run-format";
+import { RunStatusBadge } from "./run-status-badge";
 
 const ALL = "all";
 const PAGE_SIZE = 20;
@@ -59,7 +59,7 @@ export function RunsTable() {
 	const { results, status, loadMore } = usePaginatedQuery(
 		api.automations.listRuns,
 		{ status: statusFilter === ALL ? undefined : statusFilter },
-		{ initialNumItems: PAGE_SIZE }
+		{ initialNumItems: PAGE_SIZE },
 	);
 
 	const columns = useMemo<ColumnDef<DataGridFeatures, RunRow>[]>(
@@ -73,7 +73,7 @@ export function RunsTable() {
 						type="button"
 						onClick={() =>
 							router.push(
-								`/automations/editor?id=${row.original.automationId}&run=${row.original._id}`
+								`/automations/editor?id=${row.original.automationId}&run=${row.original._id}`,
 							)
 						}
 						className="flex flex-col items-start text-left cursor-pointer"
@@ -117,7 +117,9 @@ export function RunsTable() {
 							)}
 							{row.original.dataTruncated && (
 								<Tooltip>
-									<TooltipTrigger render={<Badge variant="warning" className="gap-1" />}>
+									<TooltipTrigger
+										render={<Badge variant="warning" className="gap-1" />}
+									>
 										<AlertTriangle className="size-3" aria-hidden />
 										Truncated
 									</TooltipTrigger>
@@ -129,13 +131,15 @@ export function RunsTable() {
 							)}
 							{loopFailed > 0 && (
 								<Tooltip>
-									<TooltipTrigger render={<Badge variant="warning" className="gap-1" />}>
+									<TooltipTrigger
+										render={<Badge variant="warning" className="gap-1" />}
+									>
 										<AlertTriangle className="size-3" aria-hidden />
 										{loopFailed} failed
 									</TooltipTrigger>
 									<TooltipContent side="top" className="max-w-xs">
-										{loopFailed} item{loopFailed === 1 ? "" : "s"} failed during this
-										run — open the automation to see which.
+										{loopFailed} item{loopFailed === 1 ? "" : "s"} failed during
+										this run — open the automation to see which.
 									</TooltipContent>
 								</Tooltip>
 							)}
@@ -167,7 +171,7 @@ export function RunsTable() {
 							title={
 								showWall
 									? `Active ${formatDuration(activeMs)} · wall-clock ${formatDuration(
-											wallMs
+											wallMs,
 										)} (incl. delays)`
 									: undefined
 							}
@@ -193,7 +197,7 @@ export function RunsTable() {
 				),
 			},
 		],
-		[router]
+		[router],
 	);
 
 	const data = useMemo(() => (results ?? []) as RunRow[], [results]);

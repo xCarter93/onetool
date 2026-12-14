@@ -391,7 +391,12 @@ function NoFilterMatchScene({ hero }: { hero: boolean }) {
 
 			{/* motes */}
 			<circle cx={26 * s} cy={22 * s} r={2 * s} className="illo-mote" />
-			<circle cx={168 * s} cy={90 * s} r={2.2 * s} className="illo-accent-soft" />
+			<circle
+				cx={168 * s}
+				cy={90 * s}
+				r={2.2 * s}
+				className="illo-accent-soft"
+			/>
 			<circle cx={62 * s} cy={106 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>
@@ -516,10 +521,7 @@ function ReportChartNoDataScene({ hero }: { hero: boolean }) {
 			))}
 
 			{/* target level the bars never reach */}
-			<path
-				d={g.ground(-2.5, -1.2, 44 * s, 5.2, 2.8)}
-				className="illo-dash"
-			/>
+			<path d={g.ground(-2.5, -1.2, 44 * s, 5.2, 2.8)} className="illo-dash" />
 			<circle cx={tgx} cy={tgy} r={1.9 * s} className="illo-accent-soft" />
 
 			{/* floating stat plate, alongside the target */}

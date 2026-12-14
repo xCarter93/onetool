@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestProject,
 	createTestClientProperty,
 	createTestIdentity,
+	createTestOrg,
+	createTestProject,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Projects", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -24,10 +24,12 @@ describe("Projects", () => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projectId = await asUser.mutation(api.projects.create, {
 				title: "Test Project",
@@ -57,7 +59,9 @@ describe("Projects", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projectId = await asUser.mutation(api.projects.create, {
 				title: "Minimal Project",
@@ -76,7 +80,9 @@ describe("Projects", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.projects.create, {
@@ -84,7 +90,7 @@ describe("Projects", () => {
 					clientId,
 					status: "planned",
 					projectType: "one-off",
-				})
+				}),
 			).rejects.toThrowError();
 		});
 
@@ -95,7 +101,9 @@ describe("Projects", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projectId = await asUser.mutation(api.projects.create, {
 				title: "Recurring Project",
@@ -116,7 +124,9 @@ describe("Projects", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projects = await asUser.query(api.projects.list, {});
 			expect(projects).toEqual([]);
@@ -131,10 +141,12 @@ describe("Projects", () => {
 					await createTestProject(ctx, orgId, clientId, { title: "Project 2" });
 					await createTestProject(ctx, orgId, clientId, { title: "Project 3" });
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projects = await asUser.query(api.projects.list, {});
 			expect(projects).toHaveLength(3);
@@ -158,10 +170,12 @@ describe("Projects", () => {
 						status: "completed",
 					});
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const inProgressProjects = await asUser.query(api.projects.list, {
 				status: "in-progress",
@@ -192,7 +206,9 @@ describe("Projects", () => {
 					return { orgId, clientId1, clientId2, clerkUserId, clerkOrgId };
 				});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const client2Projects = await asUser.query(api.projects.list, {
 				clientId: clientId2,
@@ -210,7 +226,9 @@ describe("Projects", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create via API to properly initialize aggregates
 			const projectId = await asUser.mutation(api.projects.create, {
@@ -243,7 +261,9 @@ describe("Projects", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create via API to properly initialize aggregates
 			const projectId = await asUser.mutation(api.projects.create, {
@@ -273,12 +293,18 @@ describe("Projects", () => {
 				async (ctx) => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
-					const propertyId = await createTestClientProperty(ctx, orgId, clientId);
+					const propertyId = await createTestClientProperty(
+						ctx,
+						orgId,
+						clientId,
+					);
 					return { clientId, propertyId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projectId = await asUser.mutation(api.projects.create, {
 				title: "Project With Property",
@@ -303,13 +329,15 @@ describe("Projects", () => {
 					const propertyId = await createTestClientProperty(
 						ctx,
 						orgId,
-						otherClientId
+						otherClientId,
 					);
 					return { clientId, propertyId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.projects.create, {
@@ -318,7 +346,7 @@ describe("Projects", () => {
 					propertyId,
 					status: "planned",
 					projectType: "one-off",
-				})
+				}),
 			).rejects.toThrow(/does not belong to the selected client/);
 		});
 
@@ -327,13 +355,19 @@ describe("Projects", () => {
 				async (ctx) => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
-					const propertyId = await createTestClientProperty(ctx, orgId, clientId);
+					const propertyId = await createTestClientProperty(
+						ctx,
+						orgId,
+						clientId,
+					);
 					const projectId = await createTestProject(ctx, orgId, clientId);
 					return { projectId, propertyId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.projects.update, {
 				id: projectId,
@@ -357,21 +391,23 @@ describe("Projects", () => {
 					const propertyId = await createTestClientProperty(
 						ctx,
 						orgId,
-						oldClientId
+						oldClientId,
 					);
 					const projectId = await createTestProject(ctx, orgId, oldClientId);
 					await ctx.db.patch(projectId, { propertyId });
 					return { projectId, newClientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.projects.update, {
 					id: projectId,
 					clientId: newClientId,
-				})
+				}),
 			).rejects.toThrow(/does not belong to the selected client/);
 		});
 	});
@@ -384,7 +420,9 @@ describe("Projects", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create via API to properly initialize aggregates
 			const projectId = await asUser.mutation(api.projects.create, {
@@ -409,13 +447,15 @@ describe("Projects", () => {
 					const projectId = await createTestProject(ctx, orgId, clientId);
 					await ctx.db.delete(projectId);
 					return { clerkUserId, clerkOrgId, fakeProjectId: projectId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
-				asUser.mutation(api.projects.remove, { id: fakeProjectId })
+				asUser.mutation(api.projects.remove, { id: fakeProjectId }),
 			).rejects.toThrowError();
 		});
 	});
@@ -429,14 +469,18 @@ describe("Projects", () => {
 				// Create projects with different statuses
 				await createTestProject(ctx, orgId, clientId, { status: "planned" });
 				await createTestProject(ctx, orgId, clientId, { status: "planned" });
-				await createTestProject(ctx, orgId, clientId, { status: "in-progress" });
+				await createTestProject(ctx, orgId, clientId, {
+					status: "in-progress",
+				});
 				await createTestProject(ctx, orgId, clientId, { status: "completed" });
 				await createTestProject(ctx, orgId, clientId, { status: "cancelled" });
 
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const stats = await asUser.query(api.projects.getStats, {});
 
@@ -453,7 +497,9 @@ describe("Projects", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const stats = await asUser.query(api.projects.getStats, {});
 
@@ -466,13 +512,14 @@ describe("Projects", () => {
 			const { clerkUserId1, clerkOrgId1, clerkOrgId2 } = await t.run(
 				async (ctx) => {
 					// Create first org with a project
-					const { orgId: orgId1, clerkUserId, clerkOrgId } = await createTestOrg(
-						ctx,
-						{
-							clerkUserId: "user_1",
-							clerkOrgId: "org_1",
-						}
-					);
+					const {
+						orgId: orgId1,
+						clerkUserId,
+						clerkOrgId,
+					} = await createTestOrg(ctx, {
+						clerkUserId: "user_1",
+						clerkOrgId: "org_1",
+					});
 					const clientId1 = await createTestClient(ctx, orgId1);
 					await createTestProject(ctx, orgId1, clientId1, {
 						title: "Org 1 Project",
@@ -492,13 +539,17 @@ describe("Projects", () => {
 						title: "Org 2 Project",
 					});
 
-					return { clerkUserId1: clerkUserId, clerkOrgId1: clerkOrgId, clerkOrgId2 };
-				}
+					return {
+						clerkUserId1: clerkUserId,
+						clerkOrgId1: clerkOrgId,
+						clerkOrgId2,
+					};
+				},
 			);
 
 			// User from org 1 should only see org 1's projects
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			const projects = await asUser1.query(api.projects.list, {});
@@ -519,16 +570,25 @@ describe("Projects", () => {
 						clerkOrgId: "org_2",
 					});
 					const clientId2 = await createTestClient(ctx, orgId2);
-					const org2ProjectId = await createTestProject(ctx, orgId2, clientId2, {
-						title: "Org 2 Project",
-					});
+					const org2ProjectId = await createTestProject(
+						ctx,
+						orgId2,
+						clientId2,
+						{
+							title: "Org 2 Project",
+						},
+					);
 
-					return { clerkUserId1: clerkUserId, clerkOrgId1: clerkOrgId, org2ProjectId };
-				}
+					return {
+						clerkUserId1: clerkUserId,
+						clerkOrgId1: clerkOrgId,
+						org2ProjectId,
+					};
+				},
 			);
 
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			const project = await asUser1.query(api.projects.get, {
@@ -549,7 +609,9 @@ describe("Projects", () => {
 				return org;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const projects = await asUser.query(api.projects.list, {});
 			expect(projects.map((p) => p.title)).toEqual([

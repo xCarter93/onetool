@@ -1,5 +1,5 @@
-import type { AgreementPaymentRule } from "../convex/lib/projectSeriesAgreements";
 import type { ProjectRecurrenceRule } from "../convex/lib/projectRecurrence";
+import type { AgreementPaymentRule } from "../convex/lib/projectSeriesAgreements";
 import type { RecurringAgreementTerms } from "../convex/lib/recurringAgreementTerms";
 import { formatCurrency } from "./format";
 

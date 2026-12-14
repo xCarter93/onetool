@@ -1,22 +1,24 @@
 "use client";
 
-import React from "react";
-import Image from "next/image";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import {
-	Trash2,
-	Loader2,
+	ChevronDown,
+	ChevronUp,
 	ImageIcon,
 	Images,
-	ChevronUp,
-	ChevronDown,
+	Loader2,
 	Plus,
+	Trash2,
 } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import Image from "next/image";
+import React from "react";
 import { Badge } from "@/components/reui/badge";
+import { Button } from "@/components/ui/button";
+import {
+	type GalleryItem,
+	MAX_GALLERY_IMAGES,
+} from "../use-community-page-form";
 import { SectionShell } from "./section-shell";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { MAX_GALLERY_IMAGES, type GalleryItem } from "../use-community-page-form";
 
 interface GallerySectionProps {
 	galleryItems: GalleryItem[];
@@ -47,26 +49,29 @@ export const GallerySection = React.memo(function GallerySection({
 			headerAccessory={
 				<div className="flex items-center gap-3">
 					<Badge
-						variant={galleryItems.length >= MAX_GALLERY_IMAGES ? "warning" : "default"}
+						variant={
+							galleryItems.length >= MAX_GALLERY_IMAGES ? "warning" : "default"
+						}
 						className="transition-all duration-200"
 					>
 						{galleryItems.length}/{MAX_GALLERY_IMAGES}
 					</Badge>
-					{galleryItems.length > 0 && galleryItems.length < MAX_GALLERY_IMAGES && (
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => galleryInputRef.current?.click()}
-							disabled={isUploadingGallery}
-						>
-							{isUploadingGallery ? (
-								<Loader2 className="size-4 mr-2 animate-spin" />
-							) : (
-								<Plus className="size-4 mr-2" />
-							)}
-							Add Image
-						</Button>
-					)}
+					{galleryItems.length > 0 &&
+						galleryItems.length < MAX_GALLERY_IMAGES && (
+							<Button
+								variant="secondary"
+								size="sm"
+								onClick={() => galleryInputRef.current?.click()}
+								disabled={isUploadingGallery}
+							>
+								{isUploadingGallery ? (
+									<Loader2 className="size-4 mr-2 animate-spin" />
+								) : (
+									<Plus className="size-4 mr-2" />
+								)}
+								Add Image
+							</Button>
+						)}
 				</div>
 			}
 		>
@@ -94,8 +99,12 @@ export const GallerySection = React.memo(function GallerySection({
 					) : (
 						<ImageIcon className="size-10 mx-auto text-muted-foreground/50 group-hover:text-primary/60 transition-colors mb-3" />
 					)}
-					<p className="text-sm font-medium text-foreground">Add photos of your work</p>
-					<p className="text-xs text-muted-foreground mt-1">Up to {MAX_GALLERY_IMAGES} images, 5MB each</p>
+					<p className="text-sm font-medium text-foreground">
+						Add photos of your work
+					</p>
+					<p className="text-xs text-muted-foreground mt-1">
+						Up to {MAX_GALLERY_IMAGES} images, 5MB each
+					</p>
 				</button>
 			) : (
 				<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

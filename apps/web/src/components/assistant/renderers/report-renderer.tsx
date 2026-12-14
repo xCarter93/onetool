@@ -1,7 +1,7 @@
 "use client";
 
-import { TriangleAlert } from "lucide-react";
 import { RATIO_KEYS } from "@onetool/backend/convex/lib/reportFields";
+import { TriangleAlert } from "lucide-react";
 import { ReportBarChart } from "@/app/(workspace)/reports/components/report-bar-chart";
 import { ReportColumnChart } from "@/app/(workspace)/reports/components/report-column-chart";
 import { ReportLineChart } from "@/app/(workspace)/reports/components/report-line-chart";
@@ -20,7 +20,14 @@ interface ReportOutput {
 		metadata?: Record<string, unknown>;
 	}>;
 	total: number;
-	visualization?: "bar" | "column" | "line" | "pie" | "radar" | "radial" | "table";
+	visualization?:
+		| "bar"
+		| "column"
+		| "line"
+		| "pie"
+		| "radar"
+		| "radial"
+		| "table";
 	metadata?: {
 		entityType?: string;
 		groupBy?: string;
@@ -35,7 +42,8 @@ export function ReportRenderer({ input, output }: ToolRendererProps) {
 	if (!Array.isArray(report?.data)) return null;
 
 	const args = (input ?? {}) as { entityType?: string; groupBy?: string };
-	const entityType = report.metadata?.entityType ?? args.entityType ?? "records";
+	const entityType =
+		report.metadata?.entityType ?? args.entityType ?? "records";
 	const groupBy = report.metadata?.groupBy ?? args.groupBy;
 
 	if (report.data.length === 0) {
@@ -58,7 +66,9 @@ export function ReportRenderer({ input, output }: ToolRendererProps) {
 	const totalIsCurrency = report.metadata?.totalIsCurrency === true;
 	const itemValueIsCurrency = report.metadata?.itemValueIsCurrency === true;
 	// Ratio results report their ratioKey as groupBy and a percentage as total.
-	const totalIsPercent = (RATIO_KEYS as readonly string[]).includes(groupBy ?? "");
+	const totalIsPercent = (RATIO_KEYS as readonly string[]).includes(
+		groupBy ?? "",
+	);
 
 	const chartProps = {
 		data: chartData,

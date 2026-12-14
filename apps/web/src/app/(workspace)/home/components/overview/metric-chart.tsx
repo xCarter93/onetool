@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
 import { useId, useMemo } from "react";
 import {
 	Area,
@@ -9,18 +10,22 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
-import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
-
-import { cn } from "@/lib/utils";
+import type {
+	MetricDatum,
+	MetricDefinition,
+} from "@/app/(workspace)/home/components/overview/metric-types";
+import { AnimatedNumber } from "@/components/animated-number";
 import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
+import { FramePanel } from "@/components/reui/frame";
+import {
+	type ChartConfig,
 	ChartContainer,
 	ChartTooltip,
-	type ChartConfig,
 } from "@/components/ui/chart";
-import { FramePanel } from "@/components/reui/frame";
-import { AnimatedNumber } from "@/components/animated-number";
-import type { MetricDatum, MetricDefinition } from "@/app/(workspace)/home/components/overview/metric-types";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
+import { cn } from "@/lib/utils";
 import {
 	ACCENT_COLOR,
 	formatDayLabel,
@@ -82,7 +87,10 @@ export function MetricChartBody({
 }) {
 	const { icon: Icon } = metricVisual(metric.key);
 	const color = ACCENT_COLOR;
-	const stats = useMemo(() => getSeriesStats(data, metric.key), [data, metric.key]);
+	const stats = useMemo(
+		() => getSeriesStats(data, metric.key),
+		[data, metric.key],
+	);
 	const hasRange = stats.high !== stats.low;
 
 	const changeType = metric.changeType ?? "neutral";
@@ -101,12 +109,12 @@ export function MetricChartBody({
 	const changePct = Math.abs(metric.changePercent ?? 0);
 
 	const signedChange = `${stats.change >= 0 ? "+" : "−"}${metric.format(
-		Math.abs(stats.change)
+		Math.abs(stats.change),
 	)}`;
 
 	const chartConfig: ChartConfig = useMemo(
 		() => ({ [metric.key]: { label: metric.label, color } }),
-		[metric.key, metric.label, color]
+		[metric.key, metric.label, color],
 	);
 
 	const patternPrefix = useId();
@@ -130,10 +138,18 @@ export function MetricChartBody({
 							{metric.isLoading ? (
 								"—"
 							) : (
-								<AnimatedNumber value={metric.value ?? 0} format={metric.format} />
+								<AnimatedNumber
+									value={metric.value ?? 0}
+									format={metric.format}
+								/>
 							)}
 						</span>
-						<span className={cn("flex items-center gap-1 text-sm font-medium", trendClass)}>
+						<span
+							className={cn(
+								"flex items-center gap-1 text-sm font-medium",
+								trendClass,
+							)}
+						>
 							<TrendIcon className="size-3.5" aria-hidden />
 							{changePct.toFixed(1)}%
 						</span>
@@ -168,7 +184,7 @@ export function MetricChartBody({
 									? "text-success"
 									: stats.change < 0
 										? "text-destructive"
-										: "text-foreground"
+										: "text-foreground",
 							)}
 						>
 							{signedChange}
@@ -183,7 +199,10 @@ export function MetricChartBody({
 				className="aspect-auto w-full [&_.recharts-curve.recharts-tooltip-cursor]:stroke-initial"
 				style={{ height, width: "100%" }}
 			>
-				<ComposedChart data={data} margin={{ top: 12, right: 12, left: 4, bottom: 8 }}>
+				<ComposedChart
+					data={data}
+					margin={{ top: 12, right: 12, left: 4, bottom: 8 }}
+				>
 					<ChartStripeDefs idPrefix={patternPrefix} colors={[color]} />
 					<CartesianGrid
 						strokeDasharray="4 8"

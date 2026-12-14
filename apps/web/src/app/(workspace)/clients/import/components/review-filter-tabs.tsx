@@ -54,7 +54,7 @@ export function ReviewFilterTabs({
 						aria-pressed={isActive}
 						className={cn(
 							"cursor-pointer rounded-full px-3 py-1.5 text-sm font-medium transition-all duration-200",
-							isActive ? PILL_TAB_SEGMENT_ACTIVE : PILL_TAB_SEGMENT_INACTIVE
+							isActive ? PILL_TAB_SEGMENT_ACTIVE : PILL_TAB_SEGMENT_INACTIVE,
 						)}
 					>
 						<span className="inline-flex items-center gap-1.5">

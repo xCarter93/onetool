@@ -1,12 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { internalMutation } from "./lib/triggers";
+import { type UserQueryCtx, userMutation, userQuery } from "./lib/factories";
+import { dateKeyFromTimestamp } from "./lib/projectRecurrence";
 import {
 	activateMonthlyPaymentSchedule,
 	cancelMonthlyPaymentProposal,
 } from "./lib/recurringPaymentChanges";
-import { userMutation, userQuery, type UserQueryCtx } from "./lib/factories";
-import { dateKeyFromTimestamp } from "./lib/projectRecurrence";
+import { internalMutation } from "./lib/triggers";
 
 async function requireScheduleAccess(ctx: UserQueryCtx, modify: boolean) {
 	await ctx.requireLevel("projects", modify ? "modify" : "view");
@@ -66,8 +66,8 @@ export const getPending = userQuery({
 		if (!org) throw new ConvexError("Organization is unavailable");
 		const alreadyEffective = Boolean(
 			version.effectiveMonth &&
-			version.effectiveMonth <=
-				dateKeyFromTimestamp(Date.now(), org.timezone ?? "UTC").slice(0, 7),
+				version.effectiveMonth <=
+					dateKeyFromTimestamp(Date.now(), org.timezone ?? "UTC").slice(0, 7),
 		);
 		return {
 			versionId: version._id,

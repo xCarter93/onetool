@@ -1,26 +1,26 @@
 "use client";
 
-import { Component, useState, type ReactNode } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 import { ChevronDown, ChevronUp, Download, Rows3 } from "lucide-react";
+import { Component, type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { buildCsv, downloadCsv, sanitizeCsvFilename } from "@/lib/csv-export";
-import { reportResultToCsv } from "../report-csv";
-import { ReportTable } from "./report-table";
 import {
 	comparisonKindLabel,
 	formatReportValue,
 	isDetailModeActive,
-	percentChange,
-	pointsChange,
 	metricOptionsFor,
 	metricToValue,
-	resolveReportQueryArgs,
+	percentChange,
+	pointsChange,
 	type ReportConfigV2,
 	type ReportVisualization,
+	resolveReportQueryArgs,
 } from "../report-config";
+import { reportResultToCsv } from "../report-csv";
+import { ReportTable } from "./report-table";
 
 interface ReportUtilityBarProps {
 	saved: { config: ReportConfigV2; visualization: ReportVisualization } | null;
@@ -60,7 +60,7 @@ class ReportUtilityBarBoundary extends Component<
 	// also reset the inner debounce that keeps CSV in step with the args.
 	static getDerivedStateFromProps(
 		props: { resetKey: string },
-		state: { resetKey: string }
+		state: { resetKey: string },
 	) {
 		return props.resetKey === state.resetKey
 			? null
@@ -144,13 +144,13 @@ function ReportUtilityBarInner({
 		});
 		downloadCsv(
 			sanitizeCsvFilename(reportName.trim() || "report"),
-			buildCsv(headers, rows)
+			buildCsv(headers, rows),
 		);
 	};
 
 	const metricLabel = config
 		? (metricOptionsFor(config.entityType).find(
-				(o) => o.value === metricToValue(config.metric)
+				(o) => o.value === metricToValue(config.metric),
 			)?.label ?? "Count of records")
 		: undefined;
 	const totalIsCurrency = reportData?.metadata?.totalIsCurrency === true;

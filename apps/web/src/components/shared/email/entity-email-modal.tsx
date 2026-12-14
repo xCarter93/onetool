@@ -1,25 +1,20 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useMutation, useQuery } from "convex/react";
-import { ConvexError } from "convex/values";
-import { AnimatePresence, motion } from "motion/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import { ArrowLeft, ChevronRight, Mail, Pencil, PenLine } from "lucide-react";
-
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Frame, FramePanel } from "@/components/reui/frame";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import {
-	Dialog,
-	DialogContent,
-	DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Item, ItemMedia } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Frame, FramePanel } from "@/components/reui/frame";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -27,22 +22,22 @@ import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { useToast } from "@/hooks/use-toast";
 
 import {
+	type ComposerAttachment,
 	MAX_TOTAL_ATTACHMENT_BYTES,
 	toOutboundAttachments,
 	totalAttachmentBytes,
-	type ComposerAttachment,
 } from "./attachment-types";
 import { formatBytes } from "./email-attachment-list";
 import { EmailComposer } from "./email-composer";
 import { EmailRecipientsField } from "./email-recipients-field";
-import { emailSendErrorMessage } from "./send-error";
 import {
 	EntityEmailAttachments,
+	type PdfSelection,
 	pdfFileName,
 	resolvePdfSelection,
-	type PdfSelection,
 } from "./entity-email-attachments";
 import { EntityEmailPreview } from "./entity-email-preview";
+import { emailSendErrorMessage } from "./send-error";
 
 type ComposeMode = "template" | "custom";
 
@@ -188,23 +183,23 @@ export function EntityEmailModal({
 	const organization = useQuery(api.organizations.get, open ? {} : "skip");
 	const client = useQuery(
 		api.clients.get,
-		open ? { id: entity.clientId } : "skip"
+		open ? { id: entity.clientId } : "skip",
 	);
 	const contacts = useQuery(
 		api.clientContacts.listByClient,
-		open ? { clientId: entity.clientId } : "skip"
+		open ? { clientId: entity.clientId } : "skip",
 	);
 	const latestDocument = useQuery(
 		api.documents.getLatest,
 		open && canViewDocuments
 			? { documentType: entity.type, documentId: entity.id }
-			: "skip"
+			: "skip",
 	);
 	const versions = useQuery(
 		api.documents.getAllVersions,
 		open && canViewDocuments
 			? { documentType: entity.type, documentId: entity.id }
-			: "skip"
+			: "skip",
 	);
 
 	const sendQuote = useMutation(api.quotes.sendToClient);
@@ -255,10 +250,15 @@ export function EntityEmailModal({
 	const isPdfStale = Boolean(
 		latestDocument &&
 			entity.contentUpdatedAt !== undefined &&
-			entity.contentUpdatedAt > latestDocument.generatedAt
+			entity.contentUpdatedAt > latestDocument.generatedAt,
 	);
-	const resolvedPdf = resolvePdfSelection(pdfSelection, latestDocument, versions);
-	const overSizeLimit = totalAttachmentBytes(uploads) > MAX_TOTAL_ATTACHMENT_BYTES;
+	const resolvedPdf = resolvePdfSelection(
+		pdfSelection,
+		latestDocument,
+		versions,
+	);
+	const overSizeLimit =
+		totalAttachmentBytes(uploads) > MAX_TOTAL_ATTACHMENT_BYTES;
 
 	const isFirstSend = !entity.firstSentAt && !entity.sentAt;
 	const sendsRemaining = meter("clientSends")?.remaining ?? null;
@@ -327,7 +327,7 @@ export function EntityEmailModal({
 			}
 			if (latestDocument === null) {
 				setNotice(
-					"Generate a PDF for this quote before sending it for signature."
+					"Generate a PDF for this quote before sending it for signature.",
 				);
 				return;
 			}
@@ -338,7 +338,7 @@ export function EntityEmailModal({
 			// with the user instead of blocking the hand-off.
 			toast.warning(
 				"PDF may be out of date",
-				"The attached PDF is older than the latest edits. Regenerate first?"
+				"The attached PDF is older than the latest edits. Regenerate first?",
 			);
 		}
 		onOpenChange(false);
@@ -357,7 +357,7 @@ export function EntityEmailModal({
 					filename: pdfFileName(
 						entityLabel,
 						resolvedPdf.document.version,
-						resolvedPdf.signed
+						resolvedPdf.signed,
 					),
 					mimeType: "application/pdf",
 					// The server re-reads the real size from storage.
@@ -392,14 +392,14 @@ export function EntityEmailModal({
 			}
 			toast.success(
 				isQuote ? "Quote sent" : "Invoice sent",
-				`Your client will get an email to view the ${entityWord} in the portal.`
+				`Your client will get an email to view the ${entityWord} in the portal.`,
 			);
 			onOpenChange(false);
 			return true;
 		} catch (err) {
 			const message = emailSendErrorMessage(
 				err,
-				`Failed to send this ${entityWord}`
+				`Failed to send this ${entityWord}`,
 			);
 			if (errorCode(err) === "RECIPIENT_SUPPRESSED") {
 				setNotice(message);
@@ -646,16 +646,17 @@ export function EntityEmailModal({
 									setIsAttachmentUploading(uploading);
 								}
 							}}
-							canUpload={can(entity.type === "quote" ? "quotes" : "invoices", "modify")}
+							canUpload={can(
+								entity.type === "quote" ? "quotes" : "invoices",
+								"modify",
+							)}
 							disabled={isSending}
 						/>
 
 						{blocker ? (
 							<Alert variant="destructive">
 								<AlertTitle>{blocker.title}</AlertTitle>
-								<AlertDescription>
-									{blocker.description}
-								</AlertDescription>
+								<AlertDescription>{blocker.description}</AlertDescription>
 							</Alert>
 						) : null}
 					</>

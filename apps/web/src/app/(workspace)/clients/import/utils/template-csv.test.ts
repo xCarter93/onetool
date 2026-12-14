@@ -1,10 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 import {
-	fieldKeyToHeader,
 	EXAMPLE_VALUES,
+	fieldKeyToHeader,
 	generateTemplateCsvData,
 } from "./template-csv";
-import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 
 describe("fieldKeyToHeader", () => {
 	it('converts "companyName" to "Company Name"', () => {
@@ -17,7 +17,7 @@ describe("fieldKeyToHeader", () => {
 
 	it('converts "property.streetAddress" to "Property Street Address"', () => {
 		expect(fieldKeyToHeader("property.streetAddress")).toBe(
-			"Property Street Address"
+			"Property Street Address",
 		);
 	});
 

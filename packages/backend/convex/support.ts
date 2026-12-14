@@ -11,7 +11,7 @@ import { optionalUserQuery } from "./lib/factories";
 export const getConversationsIdentity = optionalUserQuery({
 	args: {},
 	handler: async (
-		ctx
+		ctx,
 	): Promise<{ distinctId: string; hash: string } | null> => {
 		const secret = process.env.POSTHOG_SECRET_API_TOKEN;
 		// Unset env or no synced org/user fails open: the widget falls back to session-based access.
@@ -24,12 +24,12 @@ export const getConversationsIdentity = optionalUserQuery({
 			encoder.encode(secret),
 			{ name: "HMAC", hash: "SHA-256" },
 			false,
-			["sign"]
+			["sign"],
 		);
 		const signature = await crypto.subtle.sign(
 			"HMAC",
 			key,
-			encoder.encode(distinctId)
+			encoder.encode(distinctId),
 		);
 		const hash = Array.from(new Uint8Array(signature))
 			.map((b) => b.toString(16).padStart(2, "0"))

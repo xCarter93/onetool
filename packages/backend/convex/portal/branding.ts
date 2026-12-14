@@ -1,5 +1,5 @@
-import { query } from "../_generated/server";
 import { v } from "convex/values";
+import { query } from "../_generated/server";
 import { entitlementsFromDocs, isFeatureAllowed } from "../lib/entitlements";
 
 /**
@@ -18,7 +18,7 @@ export const getPortalBranding = query({
 		const client = await ctx.db
 			.query("clients")
 			.withIndex("by_portal_access_id", (q) =>
-				q.eq("portalAccessId", clientPortalId)
+				q.eq("portalAccessId", clientPortalId),
 			)
 			.unique();
 		if (!client) return null;
@@ -32,7 +32,7 @@ export const getPortalBranding = query({
 		// portal visitors have no identity to resolve.
 		const showPoweredByBadge = !isFeatureAllowed(
 			entitlementsFromDocs(org).plan,
-			"portalBadgeRemoval"
+			"portalBadgeRemoval",
 		);
 
 		return {

@@ -16,7 +16,7 @@ export type SettledPayment = Doc<"payments"> & { paidAt: number };
 
 export function settledPayments(payments: Doc<"payments">[]): SettledPayment[] {
 	return payments.filter(
-		(p): p is SettledPayment => p.status === "paid" && p.paidAt != null
+		(p): p is SettledPayment => p.status === "paid" && p.paidAt != null,
 	);
 }
 
@@ -25,7 +25,7 @@ export function collectedAmount(payment: Doc<"payments">): number {
 	if (payment.status !== "paid") return 0;
 	return Math.max(
 		0,
-		roundCents(payment.paymentAmount - (payment.refundedAmount ?? 0))
+		roundCents(payment.paymentAmount - (payment.refundedAmount ?? 0)),
 	);
 }
 
@@ -50,11 +50,11 @@ export function refundedAmountOf(payment: Doc<"payments">): number {
 /** What an invoice still owes given its payment rows. */
 export function remainingBalance(
 	invoiceTotal: number,
-	payments: Doc<"payments">[]
+	payments: Doc<"payments">[],
 ): number {
 	return Math.max(
 		0,
-		roundCents(invoiceTotal - sumMoney(payments.map(collectedAmount)))
+		roundCents(invoiceTotal - sumMoney(payments.map(collectedAmount))),
 	);
 }
 
@@ -63,7 +63,7 @@ export function remainingBalance(
  * Counts every "paid" row net of refunds, including ones missing paidAt.
  */
 export function remainingBalanceLookup(
-	payments: Doc<"payments">[]
+	payments: Doc<"payments">[],
 ): (invoice: Doc<"invoices">) => number {
 	const collectedByInvoice = new Map<Id<"invoices">, number[]>();
 	for (const payment of payments) {
@@ -76,8 +76,8 @@ export function remainingBalanceLookup(
 		Math.max(
 			0,
 			roundCents(
-				invoice.total - sumMoney(collectedByInvoice.get(invoice._id) ?? [])
-			)
+				invoice.total - sumMoney(collectedByInvoice.get(invoice._id) ?? []),
+			),
 		);
 }
 

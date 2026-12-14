@@ -1,8 +1,8 @@
 "use client";
 
 import {
-	StatusProgressBar,
 	type StatusEvent,
+	StatusProgressBar,
 } from "@/components/shared/status-progress-bar";
 
 type SignatureStatus =

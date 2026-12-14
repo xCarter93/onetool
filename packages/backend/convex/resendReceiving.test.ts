@@ -1,16 +1,16 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { Id } from "./_generated/dataModel";
+import { FALLBACK_REPLY_TO_EMAIL } from "./email/branding";
+import { plusTagAddress } from "./email/threads";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { Id } from "./_generated/dataModel";
-import { plusTagAddress } from "./email/threads";
-import { FALLBACK_REPLY_TO_EMAIL } from "./email/branding";
+import { setupConvexTest } from "./test.setup";
 
 // resendReceiving.ts constructs the raw Resend SDK client at module load and
 // throws without an API key; stub one before convex-test imports the module.
@@ -79,7 +79,7 @@ describe("resendReceiving.processInboundEmail", () => {
 			receivedForAddress: string;
 			textBody: string;
 			visibleText: string;
-		}> = {}
+		}> = {},
 	) {
 		return {
 			emailId: overrides.emailId ?? "re_in_1",
@@ -100,7 +100,7 @@ describe("resendReceiving.processInboundEmail", () => {
 
 		const result = await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs()
+			inboundArgs(),
 		);
 		expect(result.success).toBe(true);
 
@@ -123,13 +123,13 @@ describe("resendReceiving.processInboundEmail", () => {
 
 		const first = await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs()
+			inboundArgs(),
 		);
 		expect(first.success).toBe(true);
 
 		const second = await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs()
+			inboundArgs(),
 		);
 		expect(second.success).toBe(true);
 		expect(second.skipped).toBe(true);
@@ -156,7 +156,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				emailId: "re_in_unknown",
 				from: "Stranger <stranger@nowhere.com>",
 				rfcMessageId: "<in-unknown@nowhere.com>",
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 
@@ -177,7 +177,7 @@ describe("resendReceiving.processInboundEmail", () => {
 
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs()
+			inboundArgs(),
 		);
 		const threadDocId = await t.run(async (ctx) => {
 			const message = await findByResendId(ctx, "re_in_1");
@@ -193,7 +193,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				rfcMessageId: "<in-2@client.com>",
 				to: [tagged],
 				receivedForAddress: tagged,
-			})
+			}),
 		);
 
 		const second = await t.run(async (ctx) => {
@@ -241,7 +241,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				rfcMessageId: "<in-fb@client.com>",
 				to: [tagged],
 				receivedForAddress: tagged,
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 		expect(result.skipped).toBeUndefined();
@@ -266,7 +266,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				rfcMessageId: "<in-fb-legacy@client.com>",
 				to: [tagged],
 				receivedForAddress: tagged,
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 		expect(result.skipped).toBeUndefined();
@@ -285,7 +285,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				emailId: "re_in_support",
 				to: ["support@onetool.biz"],
 				receivedForAddress: "support@onetool.biz",
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 		expect(result.skipped).toBe(true);
@@ -298,7 +298,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				emailId: "re_in_replies_untokened",
 				to: [FALLBACK_REPLY_TO_EMAIL],
 				receivedForAddress: FALLBACK_REPLY_TO_EMAIL,
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 		expect(result.skipped).toBe(true);
@@ -317,7 +317,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				emailId: "re_in_replies_dead_token",
 				to: [tagged],
 				receivedForAddress: tagged,
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 		expect(result.skipped).toBe(true);
@@ -333,7 +333,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				emailId: "re_in_adopt_1",
 				from: "Stranger <stranger@nowhere.com>",
 				rfcMessageId: "<adopt-1@nowhere.com>",
-			})
+			}),
 		);
 		const { threadDocId, linkedClientId } = await t.run(async (ctx) => {
 			const message = await findByResendId(ctx, "re_in_adopt_1");
@@ -356,7 +356,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				rfcMessageId: "<adopt-2@nowhere.com>",
 				to: [tagged],
 				receivedForAddress: tagged,
-			})
+			}),
 		);
 
 		const second = await t.run(async (ctx) => {
@@ -371,7 +371,7 @@ describe("resendReceiving.processInboundEmail", () => {
 
 		await t.mutation(
 			internal.resendReceiving.processInboundEmail,
-			inboundArgs()
+			inboundArgs(),
 		);
 		const threadDocId = await t.run(async (ctx) => {
 			const message = await findByResendId(ctx, "re_in_1");
@@ -385,7 +385,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				subject: "Re: Project question",
 				rfcMessageId: "<in-reply@client.com>",
 				inReplyTo: "<in-1@client.com>",
-			})
+			}),
 		);
 
 		const reply = await t.run(async (ctx) => {
@@ -423,7 +423,7 @@ describe("resendReceiving.processInboundEmail", () => {
 				emailId: "re_in_case",
 				from: "Jane Client <Jane@Client.com>",
 				rfcMessageId: "<in-case@client.com>",
-			})
+			}),
 		);
 		expect(result.success).toBe(true);
 

@@ -50,7 +50,10 @@ export function weekDaysFor(anchorMs: number): number[] {
 const SCHEDULE_WINDOW_DAYS = 20;
 
 /** Today's calendar query args; the offline prefetcher reuses them so both share one cache key. */
-export function scheduleWindow(anchorMs: number): { startDate: number; endDate: number } {
+export function scheduleWindow(anchorMs: number): {
+	startDate: number;
+	endDate: number;
+} {
 	const sunday = weekDaysFor(anchorMs)[0];
 	return { startDate: sunday, endDate: sunday + SCHEDULE_WINDOW_DAYS * DAY_MS };
 }
@@ -97,7 +100,12 @@ export function isDoneStatus(status?: string): boolean {
 }
 
 /** Shape of a queued op this module needs — matches lib/offline/queue.ts's OutboxOp. */
-export type OverlayOp = { id: number; chainKey: string; operation: string; args: unknown };
+export type OverlayOp = {
+	id: number;
+	chainKey: string;
+	operation: string;
+	args: unknown;
+};
 
 /**
  * Optimistic "done" state for one task from its open outbox ops, or undefined
@@ -105,7 +113,10 @@ export type OverlayOp = { id: number; chainKey: string; operation: string; args:
  * order, so the last one on the chain wins — a queued complete-then-uncomplete
  * (or vice versa) resolves to whichever happened last.
  */
-export function taskDoneOverlay(ops: OverlayOp[], taskId: string): boolean | undefined {
+export function taskDoneOverlay(
+	ops: OverlayOp[],
+	taskId: string,
+): boolean | undefined {
 	const chainKey = `task:${taskId}`;
 	let done: boolean | undefined;
 	for (const op of [...ops].sort((a, b) => a.id - b.id)) {
@@ -228,7 +239,11 @@ export function buildDayPlan(
 		const taskDay = utcDayStartMs(task.date);
 		if (taskDay === day) {
 			(minutesFromHHMM(task.startTime) === null ? anytime : timed).push(task);
-		} else if (taskDay < today && day >= today && !DONE.has(task.status ?? "")) {
+		} else if (
+			taskDay < today &&
+			day >= today &&
+			!DONE.has(task.status ?? "")
+		) {
 			overdue.push(task);
 		}
 	}
@@ -283,7 +298,11 @@ export function selectNextUp(
 	const rest = timed.filter((_, i) => i !== at);
 	// The removed row is always at index >= nowIndex, so earlier indices hold;
 	// only the "after the last row" position can fall off the end.
-	return { next: timed[at], timed: rest, nowIndex: Math.min(nowIndex, rest.length) };
+	return {
+		next: timed[at],
+		timed: rest,
+		nowIndex: Math.min(nowIndex, rest.length),
+	};
 }
 
 /**

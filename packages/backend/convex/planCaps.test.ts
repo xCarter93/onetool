@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
 import { PREMIUM_PLAN_SLUG } from "./lib/permissions";
 import {
 	FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 	FREE_MAX_CLIENTS,
 } from "./lib/planLimits";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // Free-plan ceilings are enforced in the create mutations via lib/planCaps.ts,
 // which the automation create_record executor shares. Test orgs have no
@@ -22,7 +22,7 @@ describe("free-plan create caps", () => {
 
 	async function seedOrg() {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		return {
 			orgId,
@@ -44,7 +44,7 @@ describe("free-plan create caps", () => {
 	async function createClients(
 		asUser: ReturnType<typeof t.withIdentity>,
 		count: number,
-		status: "active" | "archived" = "active"
+		status: "active" | "archived" = "active",
 	) {
 		const ids: Id<"clients">[] = [];
 		for (let i = 0; i < count; i++) {
@@ -52,7 +52,7 @@ describe("free-plan create caps", () => {
 				await asUser.mutation(api.clients.create, {
 					companyName: `Client ${i}`,
 					status,
-				})
+				}),
 			);
 		}
 		return ids;
@@ -81,7 +81,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.create, {
 					companyName: "One more",
 					status: "active",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -92,7 +92,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.create, {
 					companyName: "Over the line",
 					status: "active",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -110,7 +110,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.create, {
 					companyName: "Backfill",
 					status: "active",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -122,7 +122,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.create, {
 					companyName: "Paid extra",
 					status: "active",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -136,7 +136,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.create, {
 					companyName: "Override extra",
 					status: "active",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 	});
@@ -152,7 +152,7 @@ describe("free-plan create caps", () => {
 			asUser: ReturnType<typeof t.withIdentity>,
 			clientId: Id<"clients">,
 			count: number,
-			status: "planned" | "in-progress" | "completed" | "cancelled" = "planned"
+			status: "planned" | "in-progress" | "completed" | "cancelled" = "planned",
 		) {
 			for (let i = 0; i < count; i++) {
 				await asUser.mutation(api.projects.create, {
@@ -169,7 +169,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT - 1
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT - 1,
 			);
 			await expect(
 				asUser.mutation(api.projects.create, {
@@ -177,7 +177,7 @@ describe("free-plan create caps", () => {
 					title: "Last slot",
 					status: "planned",
 					projectType: "one-off",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -186,7 +186,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			await expect(
 				asUser.mutation(api.projects.create, {
@@ -194,7 +194,7 @@ describe("free-plan create caps", () => {
 					title: "No longer too many",
 					status: "in-progress",
 					projectType: "one-off",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -205,7 +205,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT - 1
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT - 1,
 			);
 			await expect(
 				asUser.mutation(api.projects.create, {
@@ -213,7 +213,7 @@ describe("free-plan create caps", () => {
 					title: "Still allowed",
 					status: "planned",
 					projectType: "one-off",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -222,7 +222,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			const otherId = await asUser.mutation(api.clients.create, {
 				companyName: "Other client",
@@ -234,7 +234,7 @@ describe("free-plan create caps", () => {
 					title: "Fresh client",
 					status: "planned",
 					projectType: "one-off",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -243,7 +243,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			await expect(
 				asUser.mutation(api.projects.create, {
@@ -251,7 +251,7 @@ describe("free-plan create caps", () => {
 					title: "Archived-style",
 					status: "completed",
 					projectType: "one-off",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -260,7 +260,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			await makePaid(orgId);
 			await expect(
@@ -269,7 +269,7 @@ describe("free-plan create caps", () => {
 					title: "Paid extra",
 					status: "planned",
 					projectType: "one-off",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -278,7 +278,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			const doneId = await asUser.mutation(api.projects.create, {
 				clientId,
@@ -290,7 +290,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.projects.update, {
 					id: doneId,
 					status: "in-progress",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -299,7 +299,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			const otherId = await asUser.mutation(api.clients.create, {
 				companyName: "Other client",
@@ -315,7 +315,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.projects.update, {
 					id: movingId,
 					clientId,
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -324,7 +324,7 @@ describe("free-plan create caps", () => {
 			await createProjects(
 				asUser,
 				clientId,
-				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT
+				FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
 			);
 			const activeId = await t.run(async (ctx) => {
 				const rows = await ctx.db
@@ -338,7 +338,7 @@ describe("free-plan create caps", () => {
 					id: activeId,
 					title: "Renamed",
 					status: "in-progress",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 	});
@@ -364,7 +364,7 @@ describe("free-plan create caps", () => {
 		it("restore succeeds at the former cap (Slice A: cap deleted)", async () => {
 			const { asUser, archivedId } = await seedFullOrgWithArchived();
 			await expect(
-				asUser.mutation(api.clients.restore, { id: archivedId })
+				asUser.mutation(api.clients.restore, { id: archivedId }),
 			).resolves.toBeDefined();
 		});
 
@@ -374,7 +374,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.update, {
 					id: archivedId,
 					status: "active",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -384,7 +384,7 @@ describe("free-plan create caps", () => {
 				asUser.mutation(api.clients.update, {
 					id: activeId,
 					status: "inactive",
-				})
+				}),
 			).resolves.toBeDefined();
 		});
 
@@ -392,7 +392,7 @@ describe("free-plan create caps", () => {
 			const { asUser, orgId, archivedId } = await seedFullOrgWithArchived();
 			await makePaid(orgId);
 			await expect(
-				asUser.mutation(api.clients.restore, { id: archivedId })
+				asUser.mutation(api.clients.restore, { id: archivedId }),
 			).resolves.toBeDefined();
 		});
 	});

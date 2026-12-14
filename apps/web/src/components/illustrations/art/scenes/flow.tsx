@@ -37,10 +37,7 @@ function NodeCube({
 				d={g.ground(a - 0.28, b - 0.28, 0, size + 0.56, size + 0.56)}
 				className="illo-cast"
 			/>
-			<path
-				d={cube.top}
-				className={accent ? "illo-accent" : "illo-face-top"}
-			/>
+			<path d={cube.top} className={accent ? "illo-accent" : "illo-face-top"} />
 			<path
 				d={cube.left}
 				className={accent ? "illo-accent-shade" : "illo-face-left"}
@@ -187,7 +184,14 @@ function AutomationsNoneScene({ hero }: { hero: boolean }) {
 
 			{/* nodes, back to front */}
 			<NodeCube g={g} a={nodes[2].a} b={nodes[2].b} size={size} ht={ht} />
-			<NodeCube g={g} a={nodes[1].a} b={nodes[1].b} size={size} ht={ht} accent />
+			<NodeCube
+				g={g}
+				a={nodes[1].a}
+				b={nodes[1].b}
+				size={size}
+				ht={ht}
+				accent
+			/>
 			<TopBolt g={g} a={0} b={0} h={ht} />
 			<NodeCube g={g} a={nodes[0].a} b={nodes[0].b} size={size} ht={ht} />
 
@@ -367,12 +371,7 @@ function QuoteApprovalNoneScene({ hero }: { hero: boolean }) {
 
 			{/* motes */}
 			<circle cx={24 * s} cy={34 * s} r={1.8 * s} className="illo-mote" />
-			<circle
-				cx={168 * s}
-				cy={24 * s}
-				r={2 * s}
-				className="illo-accent-soft"
-			/>
+			<circle cx={168 * s} cy={24 * s} r={2 * s} className="illo-accent-soft" />
 			<circle cx={176 * s} cy={82 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>
@@ -533,12 +532,7 @@ function AccessRestrictedScene({ hero }: { hero: boolean }) {
 
 			{/* motes */}
 			<circle cx={30 * s} cy={28 * s} r={1.8 * s} className="illo-mote" />
-			<circle
-				cx={166 * s}
-				cy={38 * s}
-				r={2 * s}
-				className="illo-accent-soft"
-			/>
+			<circle cx={166 * s} cy={38 * s} r={2 * s} className="illo-accent-soft" />
 			<circle cx={172 * s} cy={94 * s} r={1.6 * s} className="illo-mote" />
 			{hero && (
 				<>
@@ -579,7 +573,8 @@ export function AccessRestrictedSm() {
 	const g = isoGrid(40, 32, 6);
 	const tile = g.box(-1.4, -1.15, 0, 2.8, 2.3, 5);
 	const body = g.box(-0.45, -1.0, 5, 0.9, 2.0, 12);
-	const shackle = "M -0.75 0.2 L -0.75 -0.85 A 0.75 0.75 0 0 1 0.75 -0.85 L 0.75 0.2";
+	const shackle =
+		"M -0.75 0.2 L -0.75 -0.85 A 0.75 0.75 0 0 1 0.75 -0.85 L 0.75 0.2";
 	return (
 		<>
 			<path d={g.ground(-1.7, -1.4, 0, 3.4, 2.8)} className="illo-cast" />
@@ -626,7 +621,8 @@ export function AccessRestrictedSm() {
  * The tear, left→right in the plate's local coords. Both fragments share it so
  * the torn edges stay congruent when the lower half drops away.
  */
-const TEAR = "L -1.45 0.33 L -0.85 0.77 L -0.2 0.25 L 0.45 0.7 L 1.1 0.27 L 1.65 0.65 L 2.1 0.3";
+const TEAR =
+	"L -1.45 0.33 L -0.85 0.77 L -0.2 0.25 L 0.45 0.7 L 1.1 0.27 L 1.65 0.65 L 2.1 0.3";
 const TEAR_BACK =
 	"L 1.65 0.65 L 1.1 0.27 L 0.45 0.7 L -0.2 0.25 L -0.85 0.77 L -1.45 0.33 L -2.1 0.75";
 
@@ -764,7 +760,12 @@ function AppErrorScene({ hero }: { hero: boolean }) {
 				strokeWidth={2.4 * s}
 				strokeLinecap="round"
 			/>
-			<circle cx={dx} cy={dy + dr * 0.42} r={1.2 * s} fill="var(--destructive)" />
+			<circle
+				cx={dx}
+				cy={dy + dr * 0.42}
+				r={1.2 * s}
+				fill="var(--destructive)"
+			/>
 
 			{/* motes — neutral only in this scene */}
 			<circle cx={34 * s} cy={26 * s} r={1.9 * s} className="illo-mote" />

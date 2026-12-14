@@ -1,14 +1,6 @@
 "use client";
 
-import {
-	useCallback,
-	useEffect,
-	useRef,
-	useState,
-	type ComponentType,
-	type ReactNode,
-} from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
 import {
 	Banknote,
@@ -21,11 +13,19 @@ import {
 	Lock,
 	ShieldAlert,
 } from "lucide-react";
-
-import { api } from "@onetool/backend/convex/_generated/api";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+	type ComponentType,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
 	Item,
 	ItemActions,
@@ -33,30 +33,29 @@ import {
 	ItemDescription,
 	ItemTitle,
 } from "@/components/ui/item";
-import { Badge } from "@/components/reui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Switch } from "@/components/ui/switch";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { useToast } from "@/hooks/use-toast";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
-import { logError, getUserFriendlyErrorMessage } from "@/lib/error-logger";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useQuickBooksEnabled } from "@/hooks/use-quickbooks-enabled";
+import { useToast } from "@/hooks/use-toast";
+import { getUserFriendlyErrorMessage, logError } from "@/lib/error-logger";
 import { formatRelativeTime } from "@/lib/notification-utils";
 import { useOrgOwner } from "../_hooks/use-org-owner";
-import { QuickBooksMark, StripeMark } from "./integration-brand-marks";
 import { useStripeOnboarding } from "../_hooks/use-stripe-onboarding";
-import { QuickBooksSetupDialog } from "./quickbooks-setup-dialog";
+import { QuickBooksMark, StripeMark } from "./integration-brand-marks";
 import {
 	QBO_IMPORT_REVIEW_URL,
 	QuickBooksImportDialog,
 } from "./quickbooks-import-dialog";
 import { QuickBooksResetDialog } from "./quickbooks-reset-dialog";
+import { QuickBooksSetupDialog } from "./quickbooks-setup-dialog";
 import { QuickBooksSyncIssues } from "./quickbooks-sync-issues";
-import { useQuickBooksEnabled } from "@/hooks/use-quickbooks-enabled";
-import { useEntitlements } from "@/hooks/use-entitlements";
-import Link from "next/link";
 import {
 	SectionHeading,
 	SettingsCard,
@@ -327,7 +326,10 @@ export function IntegrationsTab() {
 	// until the browser actually navigates away.
 	const startConnect = useCallback(() => {
 		setConnecting(true);
-		toast.loading("Connecting to QuickBooks…", "Taking you to Intuit to sign in");
+		toast.loading(
+			"Connecting to QuickBooks…",
+			"Taking you to Intuit to sign in",
+		);
 		window.location.href = CONNECT_URL;
 	}, [toast]);
 
@@ -417,15 +419,16 @@ export function IntegrationsTab() {
 		!needsReauth &&
 		typeof connection.refreshTokenHardExpiresAt === "number" &&
 		connection.refreshTokenHardExpiresAt - now < RECONNECT_WARNING_MS;
-	const needsAttention = needsReauth || needsSetup || failedCount > 0 || expiresSoon;
+	const needsAttention =
+		needsReauth || needsSetup || failedCount > 0 || expiresSoon;
 	const controlsDisabled = !isOwner || saving;
 
 	// Stripe Connect state comes straight off the org doc, kept current by webhooks.
 	const stripeAccountId = organization?.stripeConnectAccountId;
 	const stripeActive = Boolean(
 		organization?.stripeChargesEnabled &&
-		organization?.stripePayoutsEnabled &&
-		organization?.stripeDetailsSubmitted,
+			organization?.stripePayoutsEnabled &&
+			organization?.stripeDetailsSubmitted,
 	);
 
 	const ownerHint = (text: string) => (
@@ -483,7 +486,11 @@ export function IntegrationsTab() {
 						status={
 							<IntegrationStatusIcon
 								tone={
-									!isConnected ? "off" : needsAttention ? "attention" : "connected"
+									!isConnected
+										? "off"
+										: needsAttention
+											? "attention"
+											: "connected"
 								}
 								label={
 									!qboEnabled
@@ -491,16 +498,16 @@ export function IntegrationsTab() {
 										: qboPlanLocked && !isConnected
 											? "QuickBooks is part of the Business plan"
 											: !isConnected
-											? "QuickBooks not connected"
-											: needsReauth
-												? "QuickBooks needs to be reconnected"
-												: needsSetup
-													? "QuickBooks setup is not finished"
-													: failedCount > 0
-														? `QuickBooks connected, ${failedCount} sync ${failedCount === 1 ? "issue needs" : "issues need"} attention`
-														: expiresSoon
-															? "QuickBooks connected, reconnect soon"
-															: "QuickBooks connected"
+												? "QuickBooks not connected"
+												: needsReauth
+													? "QuickBooks needs to be reconnected"
+													: needsSetup
+														? "QuickBooks setup is not finished"
+														: failedCount > 0
+															? `QuickBooks connected, ${failedCount} sync ${failedCount === 1 ? "issue needs" : "issues need"} attention`
+															: expiresSoon
+																? "QuickBooks connected, reconnect soon"
+																: "QuickBooks connected"
 								}
 							/>
 						}
@@ -539,8 +546,8 @@ export function IntegrationsTab() {
 								: qboPlanLocked && !isConnected
 									? "Sync clients, invoices, and payments to QuickBooks. Included with the Business plan."
 									: isConnected
-									? (connection.companyName ?? "QuickBooks company")
-									: "Sync clients, invoices, and payments to QuickBooks."
+										? (connection.companyName ?? "QuickBooks company")
+										: "Sync clients, invoices, and payments to QuickBooks."
 						}
 						meta={
 							!qboEnabled ? undefined : isConnected ? (
@@ -652,8 +659,8 @@ export function IntegrationsTab() {
 										aria-hidden="true"
 									/>
 									<p className="min-w-0 flex-1 text-xs text-muted-foreground">
-										Intuit limits every QuickBooks connection to five years. This
-										one{" "}
+										Intuit limits every QuickBooks connection to five years.
+										This one{" "}
 										{(connection.refreshTokenHardExpiresAt as number) < now
 											? "stopped"
 											: "stops"}{" "}

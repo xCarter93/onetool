@@ -1,13 +1,16 @@
-import { Alert, StyleSheet, View } from "react-native";
 import { MenuView } from "@expo/ui/community/menu";
 import { MoreHorizontal } from "lucide-react-native";
-import { radii, touch, useTokens } from "@/lib/theme";
+import { Alert, StyleSheet, View } from "react-native";
 import { Button } from "@/components/ui";
 import type { ResolvedAction } from "@/lib/record-actions";
+import { radii, touch, useTokens } from "@/lib/theme";
 
 // A disabled action stays visible and explains itself on tap (portal-
 // reachability reasons) — the aligned "disable, don't hide" rule.
-function fireAction(action: ResolvedAction, onAction: (key: ResolvedAction["key"]) => void) {
+function fireAction(
+	action: ResolvedAction,
+	onAction: (key: ResolvedAction["key"]) => void,
+) {
 	if (action.disabled) {
 		Alert.alert("Can't do that yet", action.disabledReason);
 		return;
@@ -39,7 +42,10 @@ export function OverflowMenuButton({
 				actions={actions.map((a) => ({ id: a.key, title: a.label }))}
 			>
 				<View
-					style={[styles.moreFace, { backgroundColor: t.card, borderColor: t.line }]}
+					style={[
+						styles.moreFace,
+						{ backgroundColor: t.card, borderColor: t.line },
+					]}
 					accessible
 					accessibilityRole="button"
 					accessibilityLabel={title ?? "More actions"}

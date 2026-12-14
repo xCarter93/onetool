@@ -1,37 +1,40 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useAction } from "convex/react";
+import * as Device from "expo-device";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Check, User } from "lucide-react-native";
+import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import {
 	ActivityIndicator,
 	Alert,
+	type LayoutChangeEvent,
 	Platform,
 	Pressable,
 	ScrollView,
 	StyleSheet,
 	Text,
 	View,
-	type LayoutChangeEvent,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAction } from "convex/react";
-import * as Device from "expo-device";
-import { Check, User } from "lucide-react-native";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { fontFamily, tracking, type, useTokens } from "@/lib/theme";
-import { EmptyPanel, Panel, PanelHeader, RecordRow } from "@/components/canvas";
-import { Button } from "@/components/ui";
 import {
-	SignaturePad,
+	SafeAreaView,
+	useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { EmptyPanel, Panel, PanelHeader, RecordRow } from "@/components/canvas";
+import {
 	buildSignatureSvg,
+	SignaturePad,
 	type SignatureStroke,
 } from "@/components/signature/signature-pad";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { useOffline } from "@/lib/offline/OfflineProvider";
-import { saveOffline } from "@/lib/offline/hooks";
+import { Button } from "@/components/ui";
 import { writeDurableText } from "@/lib/offline/files";
+import { saveOffline } from "@/lib/offline/hooks";
+import { useOffline } from "@/lib/offline/OfflineProvider";
 import { canSignOffline } from "@/lib/offline/quote-signing";
-import { useCachedCan } from "@/lib/use-permissions";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { fontFamily, tracking, type, useTokens } from "@/lib/theme";
 import { useDevice } from "@/lib/use-device";
+import { useCachedCan } from "@/lib/use-permissions";
 
 // In-person signature flow: pick the signer, then capture the signature. A
 // light full-screen page (no shell) since the client is looking at the phone
@@ -51,11 +54,11 @@ export default function SignQuoteScreen() {
 
 	const quote = useCachedQuery(
 		api.quotes.get,
-		id ? { id: id as Id<"quotes"> } : "skip"
+		id ? { id: id as Id<"quotes"> } : "skip",
 	);
 	const contacts = useCachedQuery(
 		api.clientContacts.listByClient,
-		quote ? { clientId: quote.clientId } : "skip"
+		quote ? { clientId: quote.clientId } : "skip",
 	);
 	// Offline eligibility (PRD §3 Tier 4 item 2): a current, server-snapshotted
 	// cached document stands in for the online ensureQuotePdf step.
@@ -63,20 +66,16 @@ export default function SignQuoteScreen() {
 		api.documents.getLatest,
 		quote && can("documents", "view")
 			? { documentType: "quote" as const, documentId: id }
-			: "skip"
+			: "skip",
 	);
 
 	const ensureQuotePdf = useAction(api.pdfActions.ensureQuotePdf);
 
 	const [step, setStep] = useState<"signer" | "canvas">("signer");
-	const [contactId, setContactId] = useState<Id<"clientContacts"> | null>(
-		null
-	);
+	const [contactId, setContactId] = useState<Id<"clientContacts"> | null>(null);
 	const [strokes, setStrokes] = useState<SignatureStroke[]>([]);
 	const [submitting, setSubmitting] = useState(false);
-	const [padSize, setPadSize] = useState<{ w: number; h: number } | null>(
-		null
-	);
+	const [padSize, setPadSize] = useState<{ w: number; h: number } | null>(null);
 
 	// The audit row pins a PDF; render one in the background while the signer
 	// is being picked so Confirm doesn't wait on it. Online only — offline uses
@@ -100,7 +99,7 @@ export default function SignQuoteScreen() {
 	const sortedContacts = useMemo(() => {
 		if (!contacts) return undefined;
 		return [...contacts].sort(
-			(a, b) => Number(b.isPrimary) - Number(a.isPrimary)
+			(a, b) => Number(b.isPrimary) - Number(a.isPrimary),
 		);
 	}, [contacts]);
 
@@ -127,7 +126,7 @@ export default function SignQuoteScreen() {
 			} else {
 				Alert.alert(
 					"Connect to prepare this quote for signing",
-					"This quote needs an online refresh before a signature can be captured offline."
+					"This quote needs an online refresh before a signature can be captured offline.",
 				);
 				return;
 			}
@@ -153,7 +152,7 @@ export default function SignQuoteScreen() {
 						detail: signerName,
 					},
 					files: [{ argName: "signatureStorageId", file }],
-				}
+				},
 			);
 			// The quote screen underneath shows "saved on device" (or, once synced,
 			// re-renders to Approved) reactively — landing back on it IS the
@@ -163,7 +162,7 @@ export default function SignQuoteScreen() {
 		} catch {
 			Alert.alert(
 				"Couldn't record the signature",
-				"Nothing was saved. Check your connection and try again."
+				"Nothing was saved. Check your connection and try again.",
 			);
 		} finally {
 			setSubmitting(false);
@@ -171,7 +170,16 @@ export default function SignQuoteScreen() {
 	};
 
 	const header = (
-		<View style={[styles.header, { backgroundColor: t.card, borderBottomColor: t.line, paddingTop: insets.top }]}>
+		<View
+			style={[
+				styles.header,
+				{
+					backgroundColor: t.card,
+					borderBottomColor: t.line,
+					paddingTop: insets.top,
+				},
+			]}
+		>
 			<Pressable
 				onPress={() => router.back()}
 				accessibilityRole="button"
@@ -216,9 +224,7 @@ export default function SignQuoteScreen() {
 						{ paddingBottom: 24 + insets.bottom },
 					]}
 				>
-					<Panel
-						header={<PanelHeader title={"Who's signing?"} />}
-					>
+					<Panel header={<PanelHeader title={"Who's signing?"} />}>
 						{sortedContacts.length === 0 ? (
 							<EmptyPanel
 								title="No contacts on this client"
@@ -242,7 +248,11 @@ export default function SignQuoteScreen() {
 									chevron={false}
 									right={
 										c._id === selectedId ? (
-											<Check size={17} color={t.primarySolid} strokeWidth={2.5} />
+											<Check
+												size={17}
+												color={t.primarySolid}
+												strokeWidth={2.5}
+											/>
 										) : undefined
 									}
 									onPress={() => setContactId(c._id)}
@@ -254,7 +264,11 @@ export default function SignQuoteScreen() {
 				<View
 					style={[
 						styles.footer,
-						{ backgroundColor: t.card, borderTopColor: t.line, paddingBottom: Math.max(insets.bottom, 12) },
+						{
+							backgroundColor: t.card,
+							borderTopColor: t.line,
+							paddingBottom: Math.max(insets.bottom, 12),
+						},
 					]}
 				>
 					<Button

@@ -95,7 +95,7 @@ function offsetAt(ms: number, timezone: string): number {
 		p.day,
 		p.hour,
 		p.minute,
-		p.second
+		p.second,
 	);
 	return wallAsUtc - ms;
 }
@@ -110,7 +110,7 @@ function wallTimeToUtc(
 	wall: WallDate,
 	hour: number,
 	minute: number,
-	timezone: string
+	timezone: string,
 ): number {
 	const asUtc = Date.UTC(wall.year, wall.month - 1, wall.day, hour, minute);
 	const first = asUtc - offsetAt(asUtc, timezone);
@@ -190,7 +190,10 @@ export function validateSchedule(schedule: AutomationSchedule): string | null {
 	return null;
 }
 
-function matchesFrequency(wall: WallDate, schedule: AutomationSchedule): boolean {
+function matchesFrequency(
+	wall: WallDate,
+	schedule: AutomationSchedule,
+): boolean {
 	switch (schedule.frequency) {
 		case "daily":
 			return true;
@@ -199,7 +202,7 @@ function matchesFrequency(wall: WallDate, schedule: AutomationSchedule): boolean
 		case "monthly": {
 			const target = Math.min(
 				schedule.dayOfMonth ?? 1,
-				daysInMonth(wall.year, wall.month)
+				daysInMonth(wall.year, wall.month),
 			);
 			return wall.day === target;
 		}
@@ -215,7 +218,7 @@ function matchesFrequency(wall: WallDate, schedule: AutomationSchedule): boolean
  */
 export function computeNextRunAt(
 	schedule: AutomationSchedule,
-	fromMs: number
+	fromMs: number,
 ): number {
 	const error = validateSchedule(schedule);
 	if (error) throw new Error(error);
@@ -279,7 +282,7 @@ export function timezoneLabel(timezone: string, refMs: number): string {
  */
 export function describeSchedule(
 	schedule: AutomationSchedule,
-	refMs: number
+	refMs: number,
 ): string {
 	const time = formatTimeLabel(schedule.time ?? DEFAULT_SCHEDULE_TIME);
 	const tz = timezoneLabel(schedule.timezone, refMs);

@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Check } from "lucide-react";
+import { Badge } from "@/components/reui/badge";
 import {
 	Select,
 	SelectContent,
@@ -10,10 +11,12 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/reui/badge";
-import { CLIENT_SCHEMA_FIELDS, getFieldsByGroup } from "@/types/csv-import";
 import { cn } from "@/lib/utils";
-import { getConfidenceState, type ConfidenceState } from "../utils/mapping-utils";
+import { CLIENT_SCHEMA_FIELDS, getFieldsByGroup } from "@/types/csv-import";
+import {
+	type ConfidenceState,
+	getConfidenceState,
+} from "../utils/mapping-utils";
 
 interface ColumnMappingRowProps {
 	csvColumn: string;
@@ -88,7 +91,7 @@ export function ColumnMappingRow({
 	const grouped = getFieldsByGroup(CLIENT_SCHEMA_FIELDS);
 	const confidenceState = getConfidenceState(
 		{ schemaField, confidence },
-		isManuallyOverridden
+		isManuallyOverridden,
 	);
 
 	// Show a red "Required" badge when the row is skipped but the AI originally
@@ -98,7 +101,9 @@ export function ColumnMappingRow({
 		originalSuggestion !== undefined &&
 		unmappedRequiredFields !== undefined &&
 		unmappedRequiredFields.has(originalSuggestion) &&
-		(CLIENT_SCHEMA_FIELDS as Record<string, { required: boolean }>)[originalSuggestion]?.required === true;
+		(CLIENT_SCHEMA_FIELDS as Record<string, { required: boolean }>)[
+			originalSuggestion
+		]?.required === true;
 
 	return (
 		<div
@@ -106,7 +111,7 @@ export function ColumnMappingRow({
 				"flex items-center gap-3 px-4 py-3 rounded-lg border cursor-pointer transition-colors",
 				isSelected
 					? "border-primary/40 bg-primary/5"
-					: "border-border hover:bg-muted/30"
+					: "border-border hover:bg-muted/30",
 			)}
 			onClick={() => onSelect(csvColumn)}
 		>
@@ -133,7 +138,9 @@ export function ColumnMappingRow({
 					</SelectTrigger>
 					<SelectContent>
 						<SelectItem value={SKIP_VALUE}>
-							<span className="text-muted-foreground italic">Do not import</span>
+							<span className="text-muted-foreground italic">
+								Do not import
+							</span>
 						</SelectItem>
 						{(
 							Object.entries(grouped) as [

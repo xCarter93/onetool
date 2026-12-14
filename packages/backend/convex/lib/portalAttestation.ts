@@ -49,7 +49,9 @@ function attestationSecrets(): string[] {
  * — the real IP, the user agent, the typed-signature intent affirmation — is
  * therefore only trustworthy if the route proves it made the call.
  */
-export function requirePortalAttestation(attestation: string | undefined): void {
+export function requirePortalAttestation(
+	attestation: string | undefined,
+): void {
 	const accepted = attestationSecrets();
 	if (accepted.length === 0) {
 		// Fail closed: an unattestable signature is worse than an unavailable one.

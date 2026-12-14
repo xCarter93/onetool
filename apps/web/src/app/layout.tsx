@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
-import { ThemeProvider } from "@/providers/ThemeProvider";
 import { PostHogProvider } from "@/providers/PostHogProvider";
+import { ThemeProvider } from "@/providers/ThemeProvider";
 
 // No CSS here: each route group's layout imports its Tailwind entry (globals.css, or (marketing)/marketing.css on the landing).
 const outfit = Outfit({

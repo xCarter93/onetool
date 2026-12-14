@@ -1,8 +1,8 @@
-import { query } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
+import { query } from "./_generated/server";
 import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
 import { optionalUserQuery, userMutation } from "./lib/factories";
+import { mutation } from "./lib/triggers";
 
 /**
  * User Favorites - user-specific client favorites
@@ -37,7 +37,7 @@ export const list = optionalUserQuery({
 			await ctx.db
 				.query("userFavorites")
 				.withIndex("by_user_org", (q) =>
-					q.eq("userId", user._id).eq("orgId", orgId)
+					q.eq("userId", user._id).eq("orgId", orgId),
 				)
 				.order("desc")
 				.take(20)
@@ -55,12 +55,12 @@ export const list = optionalUserQuery({
 					status: client.status,
 					createdAt: favorite.createdAt,
 				};
-			})
+			}),
 		);
 
 		// Filter out any favorites where client was deleted
 		return favoritesWithClients.filter(
-			(f): f is NonNullable<typeof f> => f !== null
+			(f): f is NonNullable<typeof f> => f !== null,
 		);
 	},
 });
@@ -78,7 +78,7 @@ export const isFavorited = optionalUserQuery({
 		const favorite = await ctx.db
 			.query("userFavorites")
 			.withIndex("by_user_client", (q) =>
-				q.eq("userId", user._id).eq("clientId", args.clientId)
+				q.eq("userId", user._id).eq("clientId", args.clientId),
 			)
 			.first();
 
@@ -109,7 +109,7 @@ export const toggle = userMutation({
 		const existingFavorite = await ctx.db
 			.query("userFavorites")
 			.withIndex("by_user_client", (q) =>
-				q.eq("userId", user._id).eq("clientId", args.clientId)
+				q.eq("userId", user._id).eq("clientId", args.clientId),
 			)
 			.first();
 

@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { Input } from "@/components/ui/input";
 import {
 	Select,
@@ -10,14 +11,13 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import {
+	type LoopNodeConfig,
 	MAX_LOOP_ITERATIONS,
 	OBJECT_TYPE_LABELS,
-	type LoopNodeConfig,
 	type WorkflowNode,
 } from "../../../lib/node-types";
 import { getUpstreamFetchNodes } from "../../../lib/variables";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 
 export function LoopConfigPanel({
 	nodeId,
@@ -34,9 +34,13 @@ export function LoopConfigPanel({
 		);
 	}
 
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 	const upstreamFetchNodes = getUpstreamFetchNodes(workflowNodes, nodeId);
-	const config: LoopNodeConfig = (node.config as LoopNodeConfig | undefined) ?? {
+	const config: LoopNodeConfig = (node.config as
+		| LoopNodeConfig
+		| undefined) ?? {
 		kind: "loop",
 		sourceNodeId: "",
 	};
@@ -47,7 +51,6 @@ export function LoopConfigPanel({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
 					{upstreamFetchNodes.length === 0 ? (
@@ -99,8 +102,8 @@ export function LoopConfigPanel({
 															MAX_LOOP_ITERATIONS,
 															Math.max(
 																1,
-																Math.round(Number(e.target.value)) || 1
-															)
+																Math.round(Number(e.target.value)) || 1,
+															),
 														),
 										})
 									}
@@ -142,7 +145,6 @@ export function LoopConfigPanel({
 					)}
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }

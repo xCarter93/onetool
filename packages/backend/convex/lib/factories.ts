@@ -1,31 +1,31 @@
+import { v } from "convex/values";
 import {
 	customCtx,
 	customMutation,
 	customQuery,
 } from "convex-helpers/server/customFunctions";
-import { v } from "convex/values";
 import type { Doc, Id, TableNames } from "../_generated/dataModel";
 import {
 	internalMutation,
-	mutation,
-	query,
 	type MutationCtx,
+	mutation,
 	type QueryCtx,
+	query,
 } from "../_generated/server";
 import {
 	getCurrentUser,
 	getCurrentUserOrgId,
 	getCurrentUserOrThrow,
 } from "./auth";
+import type { PermissionObject } from "./permissionKeys";
 import {
 	checkAllRecords,
 	checkLevel,
 	denyPermission,
-	getEffectivePermissionsFor,
 	type EffectivePermissions,
+	getEffectivePermissionsFor,
 	type RequiredLevel,
 } from "./permissions";
-import type { PermissionObject } from "./permissionKeys";
 import { getOptionalOrgId } from "./queries";
 import { triggers } from "./triggers";
 
@@ -46,19 +46,19 @@ export type OrgEntity = {
 	<T extends TableNames>(
 		table: T,
 		id: Id<T>,
-		opts: { onMismatch: "throw" }
+		opts: { onMismatch: "throw" },
 	): Promise<Doc<T>>;
 	<T extends TableNames>(
 		table: T,
 		id: Id<T>,
-		opts: { onMismatch: "skip" }
+		opts: { onMismatch: "skip" },
 	): Promise<Doc<T> | null>;
 };
 
 export type ScopedToActor = <T>(
 	object: PermissionObject,
 	list: T[],
-	getAssignees: (item: T) => Id<"users"> | Id<"users">[] | null | undefined
+	getAssignees: (item: T) => Id<"users"> | Id<"users">[] | null | undefined,
 ) => Promise<T[]>;
 
 /** Assignment closure for derived scoping (PRD §3.2): the caller's assigned projects + their clients. */
@@ -85,7 +85,7 @@ export async function isRecordInActorScope(
 	ctx: QueryCtx | MutationCtx,
 	userId: Id<"users">,
 	orgId: Id<"organizations">,
-	ref: RecordScopeRef
+	ref: RecordScopeRef,
 ): Promise<boolean> {
 	const assignedToActor = (project: Doc<"projects">) =>
 		project.orgId === orgId &&
@@ -110,7 +110,7 @@ export async function isRecordInActorScope(
 export async function entityScopeRef(
 	ctx: QueryCtx | MutationCtx,
 	orgId: Id<"organizations">,
-	args: { entityType: "client" | "project" | "quote"; entityId: string }
+	args: { entityType: "client" | "project" | "quote"; entityId: string },
 ): Promise<RecordScopeRef | null> {
 	if (args.entityType === "client") {
 		const id = ctx.db.normalizeId("clients", args.entityId);
@@ -120,7 +120,9 @@ export async function entityScopeRef(
 	if (args.entityType === "project") {
 		const id = ctx.db.normalizeId("projects", args.entityId);
 		const project = id && (await ctx.db.get(id));
-		return project && project.orgId === orgId ? { projectId: project._id } : null;
+		return project && project.orgId === orgId
+			? { projectId: project._id }
+			: null;
 	}
 	const id = ctx.db.normalizeId("quotes", args.entityId);
 	const quote = id && (await ctx.db.get(id));
@@ -139,7 +141,7 @@ export type UserFunctionExtras = {
 	/** Level gate. Throws FORBIDDEN when the caller lacks `level`. */
 	requireLevel: (
 		object: PermissionObject,
-		level: RequiredLevel
+		level: RequiredLevel,
 	) => Promise<void>;
 	/** Caller sees all records of `object` (owner/admin, unscoped object, or allRecords grant). */
 	hasAllRecords: (object: PermissionObject) => Promise<boolean>;
@@ -153,7 +155,7 @@ export type UserFunctionExtras = {
 	 */
 	requireRecordScope: (
 		object: PermissionObject,
-		isInScope: (() => boolean | Promise<boolean>) | RecordScopeRef
+		isInScope: (() => boolean | Promise<boolean>) | RecordScopeRef,
 	) => Promise<void>;
 	/**
 	 * Derived-scope list filter. Under hasAllRecords returns `rows` untouched;
@@ -162,7 +164,7 @@ export type UserFunctionExtras = {
 	applyReadScope: <T>(
 		object: PermissionObject,
 		rows: T[],
-		keep: (row: T, scope: ActorScope) => boolean
+		keep: (row: T, scope: ActorScope) => boolean,
 	) => Promise<T[]>;
 	/**
 	 * For cross-cutting reads composing several object types: should this
@@ -195,12 +197,12 @@ function displayNameForTable(table: TableNames): string {
 
 function makeOrgEntity(
 	ctx: QueryCtx | MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): OrgEntity {
 	return (async <T extends TableNames>(
 		table: T,
 		id: Id<T>,
-		opts?: { onMismatch?: "throw" | "skip" }
+		opts?: { onMismatch?: "throw" | "skip" },
 	): Promise<Doc<T> | null> => {
 		const entity = await ctx.db.get(id);
 
@@ -210,14 +212,14 @@ function makeOrgEntity(
 
 		if (!("orgId" in entity) || (entity as { orgId?: unknown }).orgId == null) {
 			throw new Error(
-				`${String(table)} is not org-scoped - cannot use ctx.orgEntity`
+				`${String(table)} is not org-scoped - cannot use ctx.orgEntity`,
 			);
 		}
 
 		if ((entity as unknown as { orgId: Id<"organizations"> }).orgId !== orgId) {
 			if (opts?.onMismatch === "skip") return null;
 			throw new Error(
-				`${displayNameForTable(table)} does not belong to your organization`
+				`${displayNameForTable(table)} does not belong to your organization`,
 			);
 		}
 
@@ -228,7 +230,7 @@ function makeOrgEntity(
 function makeOrgExtras(
 	ctx: QueryCtx | MutationCtx,
 	user: Doc<"users">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): UserFunctionExtras {
 	// Lazily memoized: functions that never check permissions pay nothing;
 	// multiple checks cost at most one extra indexed read + one org get.
@@ -249,7 +251,7 @@ function makeOrgExtras(
 				.withIndex("by_org", (q) => q.eq("orgId", orgId))
 				.collect();
 			const mine = projects.filter((p) =>
-				p.assignedUserIds?.includes(user._id)
+				p.assignedUserIds?.includes(user._id),
 			);
 			return {
 				projectIds: new Set(mine.map((p) => p._id)),
@@ -305,7 +307,7 @@ function makeOrgExtras(
 
 function makeOrgCtx(ctx: QueryCtx | MutationCtx, user: Doc<"users">) {
 	return getCurrentUserOrgId(ctx).then((orgId) =>
-		makeOrgExtras(ctx, user, orgId)
+		makeOrgExtras(ctx, user, orgId),
 	);
 }
 
@@ -316,7 +318,7 @@ export const userMutation = customMutation(
 		const extras = await makeOrgCtx(ctx, user);
 		// Route writes through the trigger registry (aggregate maintenance).
 		return { ...extras, db: triggers.wrapDB(ctx).db };
-	})
+	}),
 );
 
 export const userQuery = customQuery(
@@ -324,7 +326,7 @@ export const userQuery = customQuery(
 	customCtx(async (ctx: QueryCtx) => {
 		const user = await getCurrentUserOrThrow(ctx);
 		return await makeOrgCtx(ctx, user);
-	})
+	}),
 );
 
 export const optionalUserQuery = customQuery(
@@ -341,12 +343,15 @@ export const optionalUserQuery = customQuery(
 		}
 
 		return makeOrgExtras(ctx, user, orgId);
-	})
+	}),
 );
 
 export const systemMutation = customMutation(internalMutation, {
 	args: { orgId: v.id("organizations") },
-	input: async (ctx: MutationCtx, { orgId }: { orgId: Id<"organizations"> }) => {
+	input: async (
+		ctx: MutationCtx,
+		{ orgId }: { orgId: Id<"organizations"> },
+	) => {
 		const organization = await ctx.db.get(orgId);
 		if (!organization) {
 			throw new Error("Organization not found");

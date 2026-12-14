@@ -8,7 +8,7 @@ describe("buildCsv", () => {
 
 	it("quotes fields containing commas, quotes, or newlines and doubles embedded quotes", () => {
 		expect(buildCsv(["h"], [['say "hi", ok\nbye']])).toBe(
-			'h\r\n"say ""hi"", ok\nbye"\r\n'
+			'h\r\n"say ""hi"", ok\nbye"\r\n',
 		);
 	});
 
@@ -25,7 +25,7 @@ describe("buildCsv", () => {
 	});
 
 	it("escapes a formula hidden behind a leading newline", () => {
-		expect(buildCsv(["h"], [["\n=SUM(A1)"]])).toBe("h\r\n\"'\n=SUM(A1)\"\r\n");
+		expect(buildCsv(["h"], [["\n=SUM(A1)"]])).toBe('h\r\n"\'\n=SUM(A1)"\r\n');
 	});
 
 	it("passes numbers through raw, without formula escaping", () => {
@@ -34,7 +34,7 @@ describe("buildCsv", () => {
 
 	it("renders null/undefined/NaN as empty cells and booleans as true/false", () => {
 		expect(buildCsv(["a", "b", "c", "d"], [[null, undefined, NaN, true]])).toBe(
-			"a,b,c,d\r\n,,,true\r\n"
+			"a,b,c,d\r\n,,,true\r\n",
 		);
 	});
 
@@ -45,7 +45,9 @@ describe("buildCsv", () => {
 
 describe("sanitizeCsvFilename", () => {
 	it("strips path separators and reserved characters", () => {
-		expect(sanitizeCsvFilename('Q1 <Revenue>: a/b\\c|d?*"')).toBe("Q1 Revenue abcd.csv");
+		expect(sanitizeCsvFilename('Q1 <Revenue>: a/b\\c|d?*"')).toBe(
+			"Q1 Revenue abcd.csv",
+		);
 	});
 
 	it("collapses whitespace and caps length at 80", () => {

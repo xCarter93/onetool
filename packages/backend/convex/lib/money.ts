@@ -48,7 +48,7 @@ export function centsToDollars(cents: number): number {
 /** Line-item amount: quantity × unit price, rounded to cents. */
 export function calculateLineItemAmount(
 	quantity: number,
-	unitPrice: number
+	unitPrice: number,
 ): number {
 	return roundCents(quantity * unitPrice);
 }
@@ -65,7 +65,7 @@ export function calculateTax(subtotal: number, taxRate: number): number {
 export function applyDiscount(
 	amount: number,
 	discount: number,
-	isPercentage: boolean
+	isPercentage: boolean,
 ): number {
 	if (isPercentage) {
 		return Math.max(0, roundCents(amount * (1 - discount / 100)));
@@ -102,7 +102,7 @@ export function computeQuoteTotals(input: QuoteTotalsInput): {
 		discountedSubtotal = applyDiscount(
 			subtotal,
 			input.discountAmount,
-			input.discountType === "percentage"
+			input.discountType === "percentage",
 		);
 	}
 

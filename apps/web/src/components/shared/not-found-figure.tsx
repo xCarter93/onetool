@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, type CSSProperties } from "react";
 import type { Figure } from "@lucasmarkes/hairline";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 const TOKENS = {
 	aspectRatio: "5 / 4",

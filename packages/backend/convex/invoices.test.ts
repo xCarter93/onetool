@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestInvoice,
-	createTestQuote,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestQuote,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Invoices", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -24,10 +24,12 @@ describe("Invoices", () => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -59,7 +61,9 @@ describe("Invoices", () => {
 				return { clientId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			// Should throw error for empty invoice number
@@ -72,7 +76,7 @@ describe("Invoices", () => {
 					status: "draft",
 					issuedDate: now,
 					dueDate: now + 30 * 24 * 60 * 60 * 1000,
-				})
+				}),
 			).rejects.toThrowError();
 		});
 	});
@@ -84,7 +88,9 @@ describe("Invoices", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const invoices = await asUser.query(api.invoices.list, {});
 			expect(invoices).toEqual([]);
@@ -105,10 +111,12 @@ describe("Invoices", () => {
 						invoiceNumber: "INV-003",
 					});
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const invoices = await asUser.query(api.invoices.list, {});
 			expect(invoices).toHaveLength(3);
@@ -132,10 +140,12 @@ describe("Invoices", () => {
 						status: "paid",
 					});
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const paidInvoices = await asUser.query(api.invoices.list, {
 				status: "paid",
@@ -166,7 +176,9 @@ describe("Invoices", () => {
 					return { orgId, clientId1, clientId2, clerkUserId, clerkOrgId };
 				});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const client2Invoices = await asUser.query(api.invoices.list, {
 				clientId: clientId2,
@@ -228,7 +240,9 @@ describe("Invoices", () => {
 				total: 4500,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 				quoteId,
 			});
@@ -252,7 +266,9 @@ describe("Invoices", () => {
 				total: 4750,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 				quoteId,
 			});
@@ -268,7 +284,9 @@ describe("Invoices", () => {
 				total: 5000,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 				quoteId,
 			});
@@ -291,7 +309,9 @@ describe("Invoices", () => {
 				total: 5000,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 				quoteId,
 			});
@@ -313,7 +333,9 @@ describe("Invoices", () => {
 				subtotal: 333.33,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 				quoteId,
 			});
@@ -335,7 +357,9 @@ describe("Invoices", () => {
 				total: 5000,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoiceId = await asUser.mutation(api.invoices.createFromQuote, {
 				quoteId,
 			});
@@ -344,10 +368,10 @@ describe("Invoices", () => {
 				ctx.db
 					.query("domainEvents")
 					.filter((q) => q.eq(q.field("eventType"), "entity.record_created"))
-					.collect()
+					.collect(),
 			);
 			const invoiceEvents = events.filter(
-				(e) => e.payload.entityId === invoiceId
+				(e) => e.payload.entityId === invoiceId,
 			);
 			expect(invoiceEvents).toHaveLength(1);
 			expect(invoiceEvents[0].payload.entityType).toBe("invoice");
@@ -362,7 +386,9 @@ describe("Invoices", () => {
 				return { quoteId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const skuId = await asUser.mutation(api.skus.create, {
 				name: "Mulch Delivery",
@@ -417,9 +443,11 @@ describe("Invoices", () => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
 					return { orgId, clientId, clerkUserId, clerkOrgId };
-				}
+				},
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 			const invoiceId = await asUser.mutation(api.invoices.create, {
 				clientId,
@@ -436,7 +464,9 @@ describe("Invoices", () => {
 		it("hard-deletes an invoice with no external references", async () => {
 			const { asUser, invoiceId } = await seedInvoice();
 
-			const result = await asUser.mutation(api.invoices.remove, { id: invoiceId });
+			const result = await asUser.mutation(api.invoices.remove, {
+				id: invoiceId,
+			});
 
 			expect(result).toEqual({ id: invoiceId, outcome: "deleted" });
 			expect(await t.run((ctx) => ctx.db.get(invoiceId))).toBeNull();
@@ -452,7 +482,9 @@ describe("Invoices", () => {
 				sortOrder: 0,
 			});
 
-			const result = await asUser.mutation(api.invoices.remove, { id: invoiceId });
+			const result = await asUser.mutation(api.invoices.remove, {
+				id: invoiceId,
+			});
 
 			expect(result).toEqual({ id: invoiceId, outcome: "deleted" });
 			const { invoice, payment } = await t.run(async (ctx) => ({
@@ -478,11 +510,13 @@ describe("Invoices", () => {
 				});
 			});
 
-			const result = await asUser.mutation(api.invoices.remove, { id: invoiceId });
+			const result = await asUser.mutation(api.invoices.remove, {
+				id: invoiceId,
+			});
 
 			expect(result).toEqual({ id: invoiceId, outcome: "cancelled" });
 			expect((await t.run((ctx) => ctx.db.get(invoiceId)))?.status).toBe(
-				"cancelled"
+				"cancelled",
 			);
 		});
 
@@ -502,7 +536,9 @@ describe("Invoices", () => {
 				});
 			});
 
-			const result = await asUser.mutation(api.invoices.remove, { id: invoiceId });
+			const result = await asUser.mutation(api.invoices.remove, {
+				id: invoiceId,
+			});
 
 			expect(result).toEqual({ id: invoiceId, outcome: "cancelled" });
 			const { invoice, payment } = await t.run(async (ctx) => ({
@@ -539,7 +575,9 @@ describe("Invoices", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoices = await asUser.query(api.invoices.getOverdue, {});
 			expect(invoices).toHaveLength(1);
 			expect(invoices[0].status).toBe("sent");
@@ -566,7 +604,9 @@ describe("Invoices", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoices = await asUser.query(api.invoices.getOverdue, {});
 			expect(invoices).toHaveLength(1);
 		});
@@ -593,7 +633,9 @@ describe("Invoices", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoices = await asUser.query(api.invoices.getOverdue, {});
 			expect(invoices).toHaveLength(0);
 		});
@@ -619,7 +661,9 @@ describe("Invoices", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoices = await asUser.query(api.invoices.getOverdue, {});
 			expect(invoices).toHaveLength(0);
 		});
@@ -648,7 +692,9 @@ describe("Invoices", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const invoices = await asUser.query(api.invoices.getOverdue, {});
 			expect(invoices).toHaveLength(0);
 		});
@@ -691,12 +737,12 @@ describe("Invoices", () => {
 						clerkOrgId1: clerkOrgId,
 						clerkOrgId2,
 					};
-				}
+				},
 			);
 
 			// User from org 1 should only see org 1's invoices
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			const invoices = await asUser1.query(api.invoices.list, {});
@@ -726,18 +772,18 @@ describe("Invoices", () => {
 						});
 
 					return { invoiceId1, clerkUserId2, clerkOrgId2 };
-				}
+				},
 			);
 
 			const asUser2 = t.withIdentity(
-				createTestIdentity(clerkUserId2, clerkOrgId2)
+				createTestIdentity(clerkUserId2, clerkOrgId2),
 			);
 
 			await expect(
-				asUser2.query(api.invoices.get, { id: invoiceId1 })
+				asUser2.query(api.invoices.get, { id: invoiceId1 }),
 			).resolves.toBeNull();
 			await expect(
-				asUser2.query(api.invoices.getWithPayments, { id: invoiceId1 })
+				asUser2.query(api.invoices.getWithPayments, { id: invoiceId1 }),
 			).resolves.toBeNull();
 		});
 	});

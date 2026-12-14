@@ -1,29 +1,29 @@
 "use client";
 
-import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { useEntitlements } from "@/hooks/use-entitlements";
-import { useIsAdmin } from "@/hooks/use-role-access";
+import {
+	BUSINESS_SEATS,
+	PLAN_MATRIX,
+} from "@onetool/backend/convex/lib/planMatrix";
+import { ArrowUpRight, Check, Crown, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Crown, Users, ArrowUpRight, Check } from "lucide-react";
-import {
-	BUSINESS_SEATS,
-	PLAN_MATRIX,
-} from "@onetool/backend/convex/lib/planMatrix";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useIsAdmin } from "@/hooks/use-role-access";
 
 /** What Business actually adds: the seat bump plus the matrix's paid-only switches. */
 const BUSINESS_BENEFITS = [
 	`${BUSINESS_SEATS} team members`,
 	"Unlimited sends, e-signatures, AI, reports and imports",
 	...PLAN_MATRIX.filter(
-		(row) => row.business === true && row.free === false
+		(row) => row.business === true && row.free === false,
 	).map((row) => row.label),
 ];
 
@@ -90,8 +90,8 @@ export function PlanBadge() {
 						{!hasOrganization
 							? "Create an organization to start using OneTool"
 							: isBusiness
-							? "Enjoy unlimited access to all features"
-							: "You're on the free plan. Everything's included, with usage limits."}
+								? "Enjoy unlimited access to all features"
+								: "You're on the free plan. Everything's included, with usage limits."}
 					</p>
 				</div>
 

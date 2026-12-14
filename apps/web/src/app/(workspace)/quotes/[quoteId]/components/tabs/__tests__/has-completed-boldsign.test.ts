@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { hasCompletedBoldsign } from "../has-completed-boldsign";
 
 describe("hasCompletedBoldsign (Plan 14.1-02)", () => {
@@ -15,9 +15,9 @@ describe("hasCompletedBoldsign (Plan 14.1-02)", () => {
 	});
 
 	it("returns true for canonical 'Completed' status", () => {
-		expect(
-			hasCompletedBoldsign([{ boldsign: { status: "Completed" } }]),
-		).toBe(true);
+		expect(hasCompletedBoldsign([{ boldsign: { status: "Completed" } }])).toBe(
+			true,
+		);
 	});
 
 	it("returns true for lowercase 'completed' (case-insensitive, first-match wins)", () => {
@@ -42,11 +42,7 @@ describe("hasCompletedBoldsign (Plan 14.1-02)", () => {
 
 	it("returns false for malformed entries (null, undefined, {})", () => {
 		expect(
-			hasCompletedBoldsign([
-				null,
-				undefined,
-				{} as { boldsign?: never },
-			]),
+			hasCompletedBoldsign([null, undefined, {} as { boldsign?: never }]),
 		).toBe(false);
 	});
 });

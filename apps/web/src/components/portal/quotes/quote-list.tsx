@@ -7,19 +7,22 @@
  * the action link uses stopPropagation so it does not double-fire navigation.
  */
 
-import { useMemo, useState } from "react";
+import { type ColumnDef, useTable } from "@tanstack/react-table";
+import { ArrowRight, Search } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { type ColumnDef, useTable } from "@tanstack/react-table";
-import { ArrowRight, Search } from "lucide-react";
-
-import { formatDate, formatMoney } from "@/lib/portal/format";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/reui/badge";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
 import { StatusBadge } from "@/components/domain/status-badge";
+import { Badge } from "@/components/reui/badge";
+import {
+	DataGrid,
+	DataGridContainer,
+	type DataGridFeatures,
+	dataGridFeatures,
+} from "@/components/reui/data-grid/data-grid";
+import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import {
 	Frame,
 	FrameDescription,
@@ -27,19 +30,18 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import {
-	DataGrid,
-	DataGridContainer,
-	dataGridFeatures,
-	type DataGridFeatures,
-} from "@/components/reui/data-grid/data-grid";
-import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Input } from "@/components/ui/input";
+import { formatDate, formatMoney } from "@/lib/portal/format";
 import {
 	type GroupedQuoteRow,
 	groupRecurringAgreementQuotes,
 	rowMatchesStatus,
 } from "./quote-list-grouping";
-import { describeRecurringChange, type PortalRecurringAgreement } from "./recurring-change";
+import {
+	describeRecurringChange,
+	type PortalRecurringAgreement,
+} from "./recurring-change";
 
 export { groupRecurringAgreementQuotes } from "./quote-list-grouping";
 
@@ -107,7 +109,9 @@ function createColumns(
 				<span className="font-semibold text-primary tabular-nums">
 					{(row.original.coveredVisits?.length
 						? row.original.recurringAgreement?.reference
-						: undefined) ?? row.original.quoteNumber ?? "—"}
+						: undefined) ??
+						row.original.quoteNumber ??
+						"—"}
 				</span>
 			),
 		},
@@ -129,7 +133,8 @@ function createColumns(
 				return (
 					<div>
 						<span className="font-medium text-foreground">
-							{row.original.title ?? (visits?.length ? "Recurring agreement" : "Quote")}
+							{row.original.title ??
+								(visits?.length ? "Recurring agreement" : "Quote")}
 						</span>
 						{change ? (
 							<div className="mt-1 space-y-1">
@@ -141,25 +146,38 @@ function createColumns(
 						) : null}
 						{visits?.length ? (
 							<div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-								<p>{visits.length} covered {visits.length === 1 ? "visit" : "visits"}</p>
+								<p>
+									{visits.length} covered{" "}
+									{visits.length === 1 ? "visit" : "visits"}
+								</p>
 								{visits.slice(0, 3).map((visit) => (
-									<p key={visit._id} className="flex flex-wrap items-center gap-1.5">
+									<p
+										key={visit._id}
+										className="flex flex-wrap items-center gap-1.5"
+									>
 										<Link
 											href={quoteHref(visit._id)}
 											onClick={(e) => e.stopPropagation()}
 											onKeyDown={(e) => e.stopPropagation()}
 											className="rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 										>
-											{formatDate(visit.recurringAgreement?.serviceDate)}{visit.title ? `, ${visit.title}` : ""}
+											{formatDate(visit.recurringAgreement?.serviceDate)}
+											{visit.title ? `, ${visit.title}` : ""}
 										</Link>
 										{visit.status !== "approved" ? (
-											<StatusBadge status={visit.status} appearance="soft" size="sm">
+											<StatusBadge
+												status={visit.status}
+												appearance="soft"
+												size="sm"
+											>
 												{STATUS_LABEL[visit.status]}
 											</StatusBadge>
 										) : null}
 									</p>
 								))}
-								{visits.length > 3 ? <p>And {visits.length - 3} more covered visits</p> : null}
+								{visits.length > 3 ? (
+									<p>And {visits.length - 3} more covered visits</p>
+								) : null}
 							</div>
 						) : null}
 					</div>
@@ -191,7 +209,9 @@ function createColumns(
 			header: () => <div className="text-right">Total</div>,
 			cell: ({ row }) => (
 				<div className="text-right">
-					<div className="font-semibold tabular-nums">{formatMoney(row.original.total)}</div>
+					<div className="font-semibold tabular-nums">
+						{formatMoney(row.original.total)}
+					</div>
 					{isAgreementRow(row.original) ? (
 						<div className="text-xs text-muted-foreground">per visit</div>
 					) : null}
@@ -245,13 +265,21 @@ export function QuoteList({ businessName, quotes }: QuoteListProps) {
 	const [search, setSearch] = useState("");
 	const [filter, setFilter] = useState<Filter>("all");
 
-	const groupedQuotes = useMemo(() => groupRecurringAgreementQuotes(quotes), [quotes]);
+	const groupedQuotes = useMemo(
+		() => groupRecurringAgreementQuotes(quotes),
+		[quotes],
+	);
 	const filtered = useMemo(() => {
 		const q = search.trim().toLowerCase();
 		return groupedQuotes.filter((row) => {
 			if (filter !== "all" && !rowMatchesStatus(row, filter)) return false;
 			if (!q) return true;
-			const haystack = [row.title ?? "", row.quoteNumber ?? "", row.recurringAgreement?.reference ?? "", ...(row.coveredVisits ?? []).map((visit) => visit.title ?? "")]
+			const haystack = [
+				row.title ?? "",
+				row.quoteNumber ?? "",
+				row.recurringAgreement?.reference ?? "",
+				...(row.coveredVisits ?? []).map((visit) => visit.title ?? ""),
+			]
 				.join(" ")
 				.toLowerCase();
 			return haystack.includes(q);
@@ -263,7 +291,10 @@ export function QuoteList({ businessName, quotes }: QuoteListProps) {
 	const pendingChanges = useMemo(
 		() =>
 			groupedQuotes.flatMap((row) => {
-				const change = row.status === "sent" && !row.synthetic ? describeRecurringChange(row.recurringAgreement) : null;
+				const change =
+					row.status === "sent" && !row.synthetic
+						? describeRecurringChange(row.recurringAgreement)
+						: null;
 				return change ? [{ row, change }] : [];
 			}),
 		[groupedQuotes],
@@ -307,7 +338,11 @@ export function QuoteList({ businessName, quotes }: QuoteListProps) {
 						<ul className="space-y-1">
 							{pendingChanges.map(({ row, change }) => (
 								<li key={row._id}>
-									<Link href={`/portal/c/${clientPortalId}/quotes/${row._id}` as Route}>
+									<Link
+										href={
+											`/portal/c/${clientPortalId}/quotes/${row._id}` as Route
+										}
+									>
 										{row.quoteNumber ?? "Quote"}: {change.label}
 									</Link>
 								</li>
@@ -321,9 +356,7 @@ export function QuoteList({ businessName, quotes }: QuoteListProps) {
 				<FrameHeader className="flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
 					<div className="flex flex-col gap-0.5">
 						<FrameTitle className="text-base">Quotes</FrameTitle>
-						<FrameDescription>
-							Search and filter your quotes
-						</FrameDescription>
+						<FrameDescription>Search and filter your quotes</FrameDescription>
 					</div>
 					<div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
 						<div className="relative w-full sm:w-64">

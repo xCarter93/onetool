@@ -6,7 +6,9 @@ import {
 
 import { formatDate, formatMoney } from "@/lib/portal/format";
 
-type RecurringAgreementTerms = NonNullable<Doc<"quotes">["recurringAgreementTerms"]>;
+type RecurringAgreementTerms = NonNullable<
+	Doc<"quotes">["recurringAgreementTerms"]
+>;
 
 // Mirror of the api.portal.quotes recurringAgreement metadata.
 export interface PortalRecurringAgreement {

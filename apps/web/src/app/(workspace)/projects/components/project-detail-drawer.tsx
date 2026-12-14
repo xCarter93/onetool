@@ -1,10 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import {
 	CalendarClock,
 	ExternalLink,
@@ -17,15 +15,14 @@ import {
 	Receipt,
 	Users,
 } from "lucide-react";
-
-import { StatusBadge } from "@/components/domain/status-badge";
-import { ProjectSeriesLink } from "@/components/domain/project-series-link";
+import { useRouter } from "next/navigation";
+import * as React from "react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
 } from "@/components/domain/action-button-group";
-import { Badge } from "@/components/ui/badge";
-import { usePermissions } from "@/hooks/use-permissions";
+import { ProjectSeriesLink } from "@/components/domain/project-series-link";
+import { StatusBadge } from "@/components/domain/status-badge";
 import {
 	Timeline,
 	TimelineContent,
@@ -34,9 +31,20 @@ import {
 	TimelineSeparator,
 	TimelineTitle,
 } from "@/components/reui/timeline";
+import {
+	DetailDrawer,
+	DrawerField,
+	DrawerFieldGrid,
+	DrawerSection,
+	DrawerSkeleton,
+	formatActivityTime,
+	RelatedRow,
+} from "@/components/shared/detail-drawer";
+import { TaskSheet } from "@/components/shared/task-sheet";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
 	Select,
 	SelectContent,
@@ -44,19 +52,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { TaskSheet } from "@/components/shared/task-sheet";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
-import {
-	DetailDrawer,
-	DrawerField,
-	DrawerFieldGrid,
-	DrawerSection,
-	DrawerSkeleton,
-	RelatedRow,
-	formatActivityTime,
-} from "@/components/shared/detail-drawer";
-import { formatCurrency } from "@/lib/money";
 import { utcMidnightMsToLocalDate } from "@/lib/dates";
+import { formatCurrency } from "@/lib/money";
 
 type ProjectStatus = Doc<"projects">["status"];
 
@@ -93,7 +92,7 @@ function formatCalendarDate(ts: number | null | undefined): string {
 // Reads the clock inside a module helper so the component render stays pure.
 function getScheduleElapsedPct(
 	startDate: number | null,
-	endDate: number | null
+	endDate: number | null,
 ): number | null {
 	if (!startDate || !endDate) return null;
 	if (endDate <= startDate) return 100;
@@ -130,7 +129,7 @@ export function ProjectDetailDrawer({
 	const showReadOnly = !permissionsLoading && !canModify;
 	const preview = useQuery(
 		api.projects.getPreview,
-		projectId ? { id: projectId } : "skip"
+		projectId ? { id: projectId } : "skip",
 	);
 
 	const loading = projectId !== null && preview === undefined;
@@ -147,7 +146,7 @@ export function ProjectDetailDrawer({
 	// Share of the start→due window that has elapsed (schedule hero).
 	const schedulePct = getScheduleElapsedPct(
 		project?.startDate ?? null,
-		project?.endDate ?? null
+		project?.endDate ?? null,
 	);
 
 	const title = project?.title ?? (loading ? "Loading…" : "Project");
@@ -294,7 +293,9 @@ export function ProjectDetailDrawer({
 							</DrawerField>
 							<DrawerField label="Type">
 								<span className="flex items-center justify-between gap-2">
-									{project.projectType === "recurring" ? "Recurring" : "One-off"}
+									{project.projectType === "recurring"
+										? "Recurring"
+										: "One-off"}
 									<ProjectSeriesLink project={project} className="shrink-0" />
 								</span>
 							</DrawerField>

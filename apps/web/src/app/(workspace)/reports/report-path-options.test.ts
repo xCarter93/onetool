@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
 	filterFieldOptions,
 	groupByPathOptions,
-	pathLabel,
 	type PathOption,
+	pathLabel,
 } from "./report-path-options";
 
 const values = (options: PathOption[]) => options.map((o) => o.value);
@@ -42,7 +42,9 @@ describe("filterFieldOptions", () => {
 		const options = filterFieldOptions("quoteLineItems");
 		expect(find(options, "quoteId._creationTime")?.isTimestamp).toBe(true);
 		expect(find(options, "quoteId.status")?.isTimestamp).toBeUndefined();
-		expect(values(options).some((v) => /_(day|week|month)$/.test(v))).toBe(false);
+		expect(values(options).some((v) => /_(day|week|month)$/.test(v))).toBe(
+			false,
+		);
 	});
 
 	it("excludes fk terminals — filters need a field to compare", () => {
@@ -69,7 +71,7 @@ describe("filterFieldOptions", () => {
 			expect.objectContaining({
 				value: "invoiceId.quoteId.projectId.clientId.status",
 				label: "Invoice › Quote › Project › Client › Status",
-			})
+			}),
 		);
 		const groups = [...new Set(options.map((o) => o.group))];
 		expect(groups).toEqual([
@@ -93,17 +95,17 @@ describe("filterFieldOptions", () => {
 
 	it("orders by hop depth, then registry order", () => {
 		const depths = filterFieldOptions("invoiceLineItems").map(
-			(o) => o.value.split(".").length
+			(o) => o.value.split(".").length,
 		);
 		expect(depths).toEqual([...depths].sort((a, b) => a - b));
 	});
 
 	it("emits Fields only for entities with no outbound relations", () => {
 		expect(
-			filterFieldOptions("clients").every((o) => o.group === "Fields")
+			filterFieldOptions("clients").every((o) => o.group === "Fields"),
 		).toBe(true);
 		expect(
-			filterFieldOptions("activities").every((o) => o.group === "Fields")
+			filterFieldOptions("activities").every((o) => o.group === "Fields"),
 		).toBe(true);
 	});
 });
@@ -128,20 +130,26 @@ describe("groupByPathOptions", () => {
 	});
 
 	it("includes parent timestamp fields unsuffixed and flagged", () => {
-		const created = find(groupByPathOptions("quoteLineItems"), "quoteId._creationTime");
-		expect(created).toMatchObject({ label: "Quote › Created", isTimestamp: true });
+		const created = find(
+			groupByPathOptions("quoteLineItems"),
+			"quoteId._creationTime",
+		);
+		expect(created).toMatchObject({
+			label: "Quote › Created",
+			isTimestamp: true,
+		});
 	});
 
 	it("never traverses through users/skus", () => {
 		expect(
 			values(groupByPathOptions("quoteLineItems")).every(
-				(v) => !v.startsWith("skuId.")
-			)
+				(v) => !v.startsWith("skuId."),
+			),
 		).toBe(true);
 		expect(
 			values(groupByPathOptions("tasks")).every(
-				(v) => !v.startsWith("assigneeUserId.")
-			)
+				(v) => !v.startsWith("assigneeUserId."),
+			),
 		).toBe(true);
 	});
 
@@ -154,13 +162,17 @@ describe("groupByPathOptions", () => {
 describe("pathLabel", () => {
 	it("labels direct fields, dotted paths, and fk terminals", () => {
 		expect(pathLabel("quotes", "status")).toBe("Status");
-		expect(pathLabel("quoteLineItems", "quoteId.status")).toBe("Quote › Status");
-		expect(pathLabel("quoteLineItems", "quoteId.projectId")).toBe("Quote › Project");
+		expect(pathLabel("quoteLineItems", "quoteId.status")).toBe(
+			"Quote › Status",
+		);
+		expect(pathLabel("quoteLineItems", "quoteId.projectId")).toBe(
+			"Quote › Project",
+		);
 	});
 
 	it("ignores the granularity suffix a saved group-by carries", () => {
 		expect(pathLabel("quoteLineItems", "quoteId._creationTime_month")).toBe(
-			"Quote › Created"
+			"Quote › Created",
 		);
 	});
 

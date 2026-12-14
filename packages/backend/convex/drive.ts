@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { QueryCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
+import { QueryCtx } from "./_generated/server";
 import { optionalUserQuery } from "./lib/factories";
 import { StorageHelpers } from "./lib/storage";
 
@@ -21,7 +21,7 @@ type GeneratedParent = Doc<"quotes"> | Doc<"invoices">;
  */
 async function getGeneratedParent(
 	ctx: QueryCtx,
-	doc: { documentType: "quote" | "invoice"; documentId: string }
+	doc: { documentType: "quote" | "invoice"; documentId: string },
 ): Promise<GeneratedParent | null> {
 	if (doc.documentType === "quote") {
 		const id = ctx.db.normalizeId("quotes", doc.documentId);
@@ -33,7 +33,9 @@ async function getGeneratedParent(
 
 /** A generated PDF counts as signed only when BoldSign actually completed it. */
 function isSignedDocument(doc: Doc<"documents">): boolean {
-	return doc.signedStorageId !== undefined && doc.boldsign?.status === "Completed";
+	return (
+		doc.signedStorageId !== undefined && doc.boldsign?.status === "Completed"
+	);
 }
 
 /** House ordering key: legacy rows predate `version` and fall back to generatedAt. */
@@ -44,7 +46,7 @@ function versionKey(doc: Doc<"documents">): number {
 function generatedDisplayName(
 	doc: Doc<"documents">,
 	parent: GeneratedParent,
-	signed: boolean
+	signed: boolean,
 ): string {
 	const suffix = signed ? " (Signed)" : "";
 	if (doc.documentType === "quote") {
@@ -73,7 +75,7 @@ export const listClientsTree = optionalUserQuery({
 
 		const limit = Math.min(
 			Math.max(Math.floor(args.limit ?? DEFAULT_PAGE), 1),
-			MAX_PAGE
+			MAX_PAGE,
 		);
 
 		// Paging happens before read-scoping, so a scoped member's visible rows
@@ -114,12 +116,12 @@ export const listClientsTree = optionalUserQuery({
 		const scopedClientDocs = await ctx.applyReadScope(
 			"documents",
 			allClientDocs,
-			(doc, scope) => scope.clientIds.has(doc.clientId)
+			(doc, scope) => scope.clientIds.has(doc.clientId),
 		);
 		const scopedProjectDocs = await ctx.applyReadScope(
 			"documents",
 			allProjectDocs,
-			(doc, scope) => scope.projectIds.has(doc.projectId)
+			(doc, scope) => scope.projectIds.has(doc.projectId),
 		);
 
 		// One display row per (documentType, documentId): the signed version wins,
@@ -139,7 +141,7 @@ export const listClientsTree = optionalUserQuery({
 		await Promise.all(
 			[...groups.entries()].map(async ([key, docs]) => {
 				parents.set(key, await getGeneratedParent(ctx, docs[0]));
-			})
+			}),
 		);
 
 		const candidates: {
@@ -154,7 +156,7 @@ export const listClientsTree = optionalUserQuery({
 			const signedVersions = docs.filter(isSignedDocument);
 			const pool = signedVersions.length > 0 ? signedVersions : docs;
 			const chosen = pool.reduce((best, doc) =>
-				versionKey(doc) > versionKey(best) ? doc : best
+				versionKey(doc) > versionKey(best) ? doc : best,
 			);
 			candidates.push({
 				doc: chosen,
@@ -169,7 +171,7 @@ export const listClientsTree = optionalUserQuery({
 			({ parent }, scope) =>
 				parent.projectId
 					? scope.projectIds.has(parent.projectId)
-					: scope.clientIds.has(parent.clientId)
+					: scope.clientIds.has(parent.clientId),
 		);
 
 		const generatedDocs = await Promise.all(
@@ -187,14 +189,14 @@ export const listClientsTree = optionalUserQuery({
 					name: generatedDisplayName(doc, parent, signed),
 					fileSize: metadata?.size ?? null,
 				};
-			})
+			}),
 		);
 		generatedDocs.sort((a, b) => b.generatedAt - a.generatedAt);
 
 		// Batch-load the distinct uploaders once, not once per attachment.
 		const uploaderIds = [
 			...new Set(
-				[...scopedClientDocs, ...scopedProjectDocs].map((d) => d.uploadedBy)
+				[...scopedClientDocs, ...scopedProjectDocs].map((d) => d.uploadedBy),
 			),
 		];
 		const uploaders = new Map<
@@ -208,7 +210,7 @@ export const listClientsTree = optionalUserQuery({
 					name: uploader?.name ?? uploader?.email ?? null,
 					image: uploader?.image || null,
 				});
-			})
+			}),
 		);
 
 		const clientDocs = scopedClientDocs
@@ -248,10 +250,13 @@ export const listClientsTree = optionalUserQuery({
 		}
 
 		const projectRows = await Promise.all(
-			[...projectIds].map((id) => ctx.db.get(id))
+			[...projectIds].map((id) => ctx.db.get(id)),
 		);
-		const projects: { _id: Id<"projects">; name: string; clientId: Id<"clients"> }[] =
-			[];
+		const projects: {
+			_id: Id<"projects">;
+			name: string;
+			clientId: Id<"clients">;
+		}[] = [];
 		const clientIds = new Set<Id<"clients">>();
 		for (const project of projectRows) {
 			if (!project || project.orgId !== userOrgId) continue;
@@ -267,7 +272,7 @@ export const listClientsTree = optionalUserQuery({
 		for (const doc of generatedDocs) clientIds.add(doc.clientId);
 
 		const clientRows = await Promise.all(
-			[...clientIds].map((id) => ctx.db.get(id))
+			[...clientIds].map((id) => ctx.db.get(id)),
 		);
 		const clients: { _id: Id<"clients">; name: string }[] = [];
 		for (const client of clientRows) {
@@ -275,7 +280,14 @@ export const listClientsTree = optionalUserQuery({
 			clients.push({ _id: client._id, name: client.companyName });
 		}
 
-		return { clients, projects, clientDocs, projectDocs, generatedDocs, hasMore };
+		return {
+			clients,
+			projects,
+			clientDocs,
+			projectDocs,
+			generatedDocs,
+			hasMore,
+		};
 	},
 });
 
@@ -289,10 +301,10 @@ export const getFileUrls = optionalUserQuery({
 				kind: v.union(
 					v.literal("client"),
 					v.literal("project"),
-					v.literal("generated")
+					v.literal("generated"),
 				),
 				id: v.string(),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args) => {
@@ -313,7 +325,7 @@ export const getFileUrls = optionalUserQuery({
 			if (file.kind === "client") {
 				const id: Id<"clientDocuments"> | null = ctx.db.normalizeId(
 					"clientDocuments",
-					file.id
+					file.id,
 				);
 				const doc: Doc<"clientDocuments"> | null = id
 					? await ctx.db.get(id)
@@ -322,7 +334,7 @@ export const getFileUrls = optionalUserQuery({
 					const allowed = await ctx.applyReadScope(
 						"documents",
 						[doc],
-						(row, scope) => scope.clientIds.has(row.clientId)
+						(row, scope) => scope.clientIds.has(row.clientId),
 					);
 					if (allowed.length > 0) {
 						url = await StorageHelpers.getStorageUrl(ctx, doc.storageId);
@@ -331,7 +343,7 @@ export const getFileUrls = optionalUserQuery({
 			} else if (file.kind === "project") {
 				const id: Id<"projectDocuments"> | null = ctx.db.normalizeId(
 					"projectDocuments",
-					file.id
+					file.id,
 				);
 				const doc: Doc<"projectDocuments"> | null = id
 					? await ctx.db.get(id)
@@ -340,7 +352,7 @@ export const getFileUrls = optionalUserQuery({
 					const allowed = await ctx.applyReadScope(
 						"documents",
 						[doc],
-						(row, scope) => scope.projectIds.has(row.projectId)
+						(row, scope) => scope.projectIds.has(row.projectId),
 					);
 					if (allowed.length > 0) {
 						url = await StorageHelpers.getStorageUrl(ctx, doc.storageId);
@@ -349,7 +361,7 @@ export const getFileUrls = optionalUserQuery({
 			} else {
 				const id: Id<"documents"> | null = ctx.db.normalizeId(
 					"documents",
-					file.id
+					file.id,
 				);
 				const doc: Doc<"documents"> | null = id ? await ctx.db.get(id) : null;
 				if (doc && doc.orgId === userOrgId) {
@@ -361,7 +373,7 @@ export const getFileUrls = optionalUserQuery({
 							(row, scope) =>
 								row.projectId
 									? scope.projectIds.has(row.projectId)
-									: scope.clientIds.has(row.clientId)
+									: scope.clientIds.has(row.clientId),
 						);
 						if (allowed.length > 0) {
 							const signed = isSignedDocument(doc);
@@ -369,7 +381,7 @@ export const getFileUrls = optionalUserQuery({
 								ctx,
 								signed && doc.signedStorageId
 									? doc.signedStorageId
-									: doc.storageId
+									: doc.storageId,
 							);
 						}
 					}

@@ -1,9 +1,9 @@
 "use node";
 
 import { v } from "convex/values";
-import { internalAction } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { internalAction } from "../_generated/server";
 import { createStripeSdkClient } from "../lib/stripeSdk";
 
 interface ConnectOrgRow {
@@ -38,7 +38,7 @@ export const run = internalAction({
 
 		const orgs: ConnectOrgRow[] = await ctx.runQuery(
 			internal.organizations.listAllWithConnectAccountInternal,
-			{}
+			{},
 		);
 
 		let ok = 0;
@@ -50,14 +50,14 @@ export const run = internalAction({
 			if (!org.stripeConnectAccountId) continue;
 			try {
 				const account = await stripe.accounts.retrieve(
-					org.stripeConnectAccountId
+					org.stripeConnectAccountId,
 				);
 				const stripeEmail = account.email ?? "";
 				const orgEmail = org.email ?? "";
 				if (stripeEmail.toLowerCase() !== orgEmail.toLowerCase()) {
 					console.warn(
 						`[revalidate] Org ${org._id} (${org.name}) email mismatch: ` +
-							`org="${orgEmail}", stripe="${stripeEmail}"`
+							`org="${orgEmail}", stripe="${stripeEmail}"`,
 					);
 					mismatched++;
 				} else {
@@ -68,7 +68,7 @@ export const run = internalAction({
 				if (code === "resource_missing") {
 					console.warn(
 						`[revalidate] Org ${org._id} (${org.name}) Connect account ${org.stripeConnectAccountId} ` +
-							`does not exist on Stripe - manual review required`
+							`does not exist on Stripe - manual review required`,
 					);
 					notFound++;
 				} else {

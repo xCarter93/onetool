@@ -11,10 +11,7 @@ export function HelpHeader() {
 			<div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
 				<div className="flex min-w-0 items-center gap-3">
 					{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load: the landing ships its own Tailwind sheet */}
-					<a
-						href="/"
-						className="shrink-0 transition-opacity hover:opacity-80"
-					>
+					<a href="/" className="shrink-0 transition-opacity hover:opacity-80">
 						<Image
 							src="/OneTool.png"
 							alt="OneTool"
@@ -23,7 +20,10 @@ export function HelpHeader() {
 							className="w-[120px] rounded-md dark:brightness-0 dark:invert sm:w-[140px]"
 						/>
 					</a>
-					<span aria-hidden="true" className="hidden h-5 w-px bg-border sm:block" />
+					<span
+						aria-hidden="true"
+						className="hidden h-5 w-px bg-border sm:block"
+					/>
 					<Link
 						href="/help"
 						className="hidden text-sm font-medium text-muted-foreground transition-colors hover:text-foreground sm:block"
@@ -43,7 +43,12 @@ export function HelpHeader() {
 						Sign in
 					</Link>
 					<span className="hidden md:block">
-						<Button nativeButton={false} render={<Link href={"/sign-up" as Route} />} size="lg" style={{ height: 40, fontSize: 14 }}>
+						<Button
+							nativeButton={false}
+							render={<Link href={"/sign-up" as Route} />}
+							size="lg"
+							style={{ height: 40, fontSize: 14 }}
+						>
 							Get started
 						</Button>
 					</span>

@@ -105,7 +105,8 @@ export const EMAIL_BODY_STYLES: Readonly<Record<string, string>> = {
 };
 
 /** Matches a start/end tag, tolerating quoted attribute values containing `>`. */
-const TAG_RE = /^<(\/?)([a-zA-Z][a-zA-Z0-9:_.-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/;
+const TAG_RE =
+	/^<(\/?)([a-zA-Z][a-zA-Z0-9:_.-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/;
 
 const ATTR_RE =
 	/([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>=`]+)))?/g;
@@ -126,10 +127,7 @@ const NAMED_ENTITIES: Record<string, string> = {
  */
 function escapeText(text: string): string {
 	return text
-		.replace(
-			/&(?![a-zA-Z][a-zA-Z0-9]*;|#[0-9]+;|#[xX][0-9a-fA-F]+;)/g,
-			"&amp;"
-		)
+		.replace(/&(?![a-zA-Z][a-zA-Z0-9]*;|#[0-9]+;|#[xX][0-9a-fA-F]+;)/g, "&amp;")
 		.replace(/</g, "&lt;")
 		.replace(/>/g, "&gt;");
 }
@@ -144,21 +142,27 @@ function escapeAttrValue(value: string): string {
 
 /** Decode the entity subset a composer can realistically emit. */
 export function decodeEntities(text: string): string {
-	return text.replace(/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g, (m, e) => {
-		const entity = String(e);
-		if (entity[0] === "#") {
-			const isHex = entity[1] === "x" || entity[1] === "X";
-			const code = parseInt(isHex ? entity.slice(2) : entity.slice(1), isHex ? 16 : 10);
-			if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return "";
-			try {
-				return String.fromCodePoint(code);
-			} catch {
-				return "";
+	return text.replace(
+		/&(#[xX]?[0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/g,
+		(m, e) => {
+			const entity = String(e);
+			if (entity[0] === "#") {
+				const isHex = entity[1] === "x" || entity[1] === "X";
+				const code = parseInt(
+					isHex ? entity.slice(2) : entity.slice(1),
+					isHex ? 16 : 10,
+				);
+				if (!Number.isFinite(code) || code <= 0 || code > 0x10ffff) return "";
+				try {
+					return String.fromCodePoint(code);
+				} catch {
+					return "";
+				}
 			}
-		}
-		const named = NAMED_ENTITIES[entity.toLowerCase()];
-		return named !== undefined ? named : m;
-	});
+			const named = NAMED_ENTITIES[entity.toLowerCase()];
+			return named !== undefined ? named : m;
+		},
+	);
 }
 
 /**
@@ -204,7 +208,7 @@ export interface SanitizeHtmlOptions {
  */
 export function sanitizeHtml(
 	html: string,
-	options: SanitizeHtmlOptions = {}
+	options: SanitizeHtmlOptions = {},
 ): string {
 	if (!html) return "";
 	const styles = options.styles ?? {};

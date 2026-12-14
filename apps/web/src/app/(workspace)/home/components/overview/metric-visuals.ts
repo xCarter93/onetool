@@ -3,9 +3,9 @@ import {
 	DollarSign,
 	FileText,
 	ListChecks,
+	type LucideIcon,
 	Receipt,
 	Users,
-	type LucideIcon,
 } from "lucide-react";
 import type { MetricDatum } from "@/app/(workspace)/home/components/overview/metric-types";
 
@@ -49,7 +49,7 @@ export type SeriesStats = {
 /** High / Low / net Change across a metric's plotted series. */
 export function getSeriesStats(
 	data: MetricDatum[] | undefined,
-	key: string
+	key: string,
 ): SeriesStats {
 	if (!data || data.length === 0) {
 		return { high: 0, low: 0, first: 0, last: 0, change: 0 };

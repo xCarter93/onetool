@@ -1,6 +1,6 @@
 import { StyleSheet, Text } from "react-native";
-import { fontFamily, useTokens } from "@/lib/theme";
 import { formatCurrency } from "@/lib/format";
+import { fontFamily, useTokens } from "@/lib/theme";
 
 // Document-grade money numeral (frames 1d/1h/1i): big bold tabular dollars
 // with the cents dropped to a muted two-thirds size. The single signature
@@ -25,10 +25,7 @@ export function MoneyAmount({
 	const cents = dot === -1 ? "" : formatted.slice(dot);
 	return (
 		<Text
-			style={[
-				styles.amount,
-				{ fontSize: size, color: color ?? t.ink },
-			]}
+			style={[styles.amount, { fontSize: size, color: color ?? t.ink }]}
 			accessibilityLabel={formatted}
 		>
 			{dollars}

@@ -16,14 +16,10 @@
  * When Plan 13-02 has not yet shipped, the dynamic import will throw and the test will
  * skip cleanly with a warning rather than red the suite.
  */
-import { describe, it, expect, beforeAll, vi } from "vitest";
-import {
-	generateKeyPair,
-	exportPKCS8,
-	exportJWK,
-	type JWK,
-} from "jose";
+
 import { randomUUID } from "crypto";
+import { exportJWK, exportPKCS8, generateKeyPair, type JWK } from "jose";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 let pkcs8Pem: string;
 let jwksJson: string;
@@ -65,12 +61,10 @@ describe("portal jwks smoke", () => {
 			if (process.env.CI === "true" && !process.env.SKIP_PORTAL_SMOKE) {
 				throw new Error(
 					"NEXT_PUBLIC_CONVEX_URL must be set in CI for the portal JWKS " +
-						"smoke test (set SKIP_PORTAL_SMOKE=1 to bypass intentionally)."
+						"smoke test (set SKIP_PORTAL_SMOKE=1 to bypass intentionally).",
 				);
 			}
-			console.warn(
-				"NEXT_PUBLIC_CONVEX_URL not set — skipping JWKS smoke test",
-			);
+			console.warn("NEXT_PUBLIC_CONVEX_URL not set — skipping JWKS smoke test");
 			return;
 		}
 

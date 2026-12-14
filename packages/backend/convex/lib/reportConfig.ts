@@ -2,14 +2,14 @@
  * Saved report config: canonical v2 types and validators. Every stored report
  * is v2 — the builder, presets and the AI all write it natively.
  */
-import { v, type Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { literals } from "convex-helpers/validators";
 import {
 	RATIO_KEYS,
-	reportEntityTypeValidator,
 	type ReportEntityType,
+	reportEntityTypeValidator,
 } from "./reportFields";
-import { reportFiltersValidator, type ReportFilters } from "./reportFilters";
+import { type ReportFilters, reportFiltersValidator } from "./reportFilters";
 
 export const DATE_RANGE_PRESETS = [
 	"all_time",
@@ -42,7 +42,16 @@ export type VisualizationOptions = Infer<typeof visualizationOptionsValidator>;
 
 export const reportVisualizationValidator = v.object({
 	// "number" (R8b) renders the ungrouped aggregate as a KPI figure.
-	type: literals("table", "number", "bar", "column", "line", "pie", "radar", "radial"),
+	type: literals(
+		"table",
+		"number",
+		"bar",
+		"column",
+		"line",
+		"pie",
+		"radar",
+		"radial",
+	),
 	options: v.optional(visualizationOptionsValidator),
 });
 
@@ -65,13 +74,17 @@ export const reportDateValidator = v.object({
 			kind: v.literal("absolute"),
 			start: v.optional(v.number()),
 			end: v.optional(v.number()),
-		})
+		}),
 	),
 	comparison: v.optional(
 		v.union(
 			v.object({ kind: literals("previous_period", "previous_year") }),
-			v.object({ kind: v.literal("absolute"), start: v.number(), end: v.number() })
-		)
+			v.object({
+				kind: v.literal("absolute"),
+				start: v.number(),
+				end: v.number(),
+			}),
+		),
 	),
 });
 
@@ -95,7 +108,11 @@ export const reportConfigV2Validator = v.object({
 export type ReportConfigV2 = Infer<typeof reportConfigV2Validator>;
 
 /** Revenue group-by keys mean "paid invoices only" (report-fields §8 d3). */
-const PAID_RULE = { field: "status", operator: "equals" as const, value: "paid" };
+const PAID_RULE = {
+	field: "status",
+	operator: "equals" as const,
+	value: "paid",
+};
 
 function andPaidRule(filters: ReportFilters | undefined): ReportFilters {
 	if (!filters || filters.groups.length === 0) {
@@ -119,7 +136,7 @@ function andPaidRule(filters: ReportFilters | undefined): ReportFilters {
 		};
 	}
 	throw new Error(
-		"Cannot expand revenue report: top-level OR over multi-rule OR groups has no filter representation"
+		"Cannot expand revenue report: top-level OR over multi-rule OR groups has no filter representation",
 	);
 }
 
@@ -142,7 +159,7 @@ export interface GroupByKeyOptions {
 export function configForGroupByKey(
 	entityType: ReportEntityType,
 	groupBy: string | undefined,
-	options: GroupByKeyOptions
+	options: GroupByKeyOptions,
 ): { config: ReportConfigV2; visualization: ReportVisualization } {
 	const { filters, range, columns, visualization } = options;
 	const base = {
@@ -153,13 +170,19 @@ export function configForGroupByKey(
 		...(columns ? { columns } : {}),
 	};
 
-	if (entityType === "invoices" && (groupBy === "month" || groupBy === "client")) {
+	if (
+		entityType === "invoices" &&
+		(groupBy === "month" || groupBy === "client")
+	) {
 		const revenue = {
 			...base,
 			filters: andPaidRule(filters),
 			date: {
 				field: "paidAt",
-				range: range ?? { kind: "preset" as const, preset: "all_time" as const },
+				range: range ?? {
+					kind: "preset" as const,
+					preset: "all_time" as const,
+				},
 			},
 			metric: { op: "sum" as const, field: "total" },
 		};
@@ -208,4 +231,3 @@ export function configForGroupByKey(
 		visualization,
 	};
 }
-

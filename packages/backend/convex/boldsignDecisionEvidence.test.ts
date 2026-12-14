@@ -1,14 +1,14 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { externalIoPool } from "./externalIoPool";
+import { buildQuoteContentSnapshot } from "./lib/quoteContentSnapshot";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import { externalIoPool } from "./externalIoPool";
-import { buildQuoteContentSnapshot } from "./lib/quoteContentSnapshot";
+import { setupConvexTest } from "./test.setup";
 
 type TestDb = ReturnType<typeof setupConvexTest>;
 type SeedCtx = Parameters<Parameters<TestDb["run"]>[0]>[0];
@@ -87,7 +87,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 	async function webhook(
 		boldsignDocumentId: string,
 		eventType: string,
-		eventTimestamp: number
+		eventTimestamp: number,
 	) {
 		await t.mutation(internal.boldsign.handleWebhook, {
 			boldsignDocumentId,
@@ -101,11 +101,13 @@ describe("BoldSign decision evidence lifecycle", () => {
 			ctx.db
 				.query("quoteDecisionEvidence")
 				.withIndex("by_quote", (q) => q.eq("quoteId", quoteId))
-				.collect()
+				.collect(),
 		);
 	}
 
-	async function prepareReferencedDocument(fixture: Awaited<ReturnType<typeof seed>>) {
+	async function prepareReferencedDocument(
+		fixture: Awaited<ReturnType<typeof seed>>,
+	) {
 		const { snapshot, storageId } = await t.run(async (ctx) => {
 			const quote = await ctx.db.get(fixture.quoteId);
 			if (!quote) throw new Error("Missing quote");
@@ -119,7 +121,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 			};
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(fixture.clerkUserId, fixture.clerkOrgId)
+			createTestIdentity(fixture.clerkUserId, fixture.clerkOrgId),
 		);
 		const documentId = await asUser.mutation(api.documents.create, {
 			documentType: "quote",
@@ -144,7 +146,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 					sentTo: [],
 					sentAt: 1_100,
 				},
-			})
+			}),
 		);
 		return { documentId, boldsignDocumentId };
 	}
@@ -154,18 +156,20 @@ describe("BoldSign decision evidence lifecycle", () => {
 		await webhook("bs_evidence", "Completed", 2_000);
 		await webhook("bs_evidence", "Completed", 3_000);
 
-		const { quote, document, activities, events } = await t.run(async (ctx) => ({
-			quote: await ctx.db.get(fixture.quoteId),
-			document: await ctx.db.get(fixture.documentId),
-			activities: (await ctx.db.query("activities").collect()).filter(
-				(row) => row.activityType === "quote_approved"
-			),
-			events: (await ctx.db.query("domainEvents").collect()).filter(
-				(row) =>
-					row.eventSource === "boldsign.handleWebhook" &&
-					row.payload.entityId === fixture.quoteId
-			),
-		}));
+		const { quote, document, activities, events } = await t.run(
+			async (ctx) => ({
+				quote: await ctx.db.get(fixture.quoteId),
+				document: await ctx.db.get(fixture.documentId),
+				activities: (await ctx.db.query("activities").collect()).filter(
+					(row) => row.activityType === "quote_approved",
+				),
+				events: (await ctx.db.query("domainEvents").collect()).filter(
+					(row) =>
+						row.eventSource === "boldsign.handleWebhook" &&
+						row.payload.entityId === fixture.quoteId,
+				),
+			}),
+		);
 		const rows = await evidence(fixture.quoteId);
 
 		expect(rows).toHaveLength(1);
@@ -186,7 +190,10 @@ describe("BoldSign decision evidence lifecycle", () => {
 			quote: await ctx.db.get(fixture.quoteId),
 			document: await ctx.db.get(fixture.documentId),
 		}));
-		expect(document?.boldsign).toMatchObject({ status: "Declined", declinedAt: 2_000 });
+		expect(document?.boldsign).toMatchObject({
+			status: "Declined",
+			declinedAt: 2_000,
+		});
 		expect(document?.boldsign?.completedAt).toBeUndefined();
 		expect(quote).toMatchObject({ status: "declined", declinedAt: 2_000 });
 		expect((await evidence(fixture.quoteId)).map((row) => row.action)).toEqual([
@@ -240,7 +247,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 			ctx.db.patch(fixture.quoteId, {
 				title: "Edited after render",
 				contentUpdatedAt: 1_500,
-			})
+			}),
 		);
 		await webhook("bs_evidence", "Completed", 2_000);
 		const quote = await t.run((ctx) => ctx.db.get(fixture.quoteId));
@@ -269,7 +276,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 			ctx.db.patch(fixture.quoteId, {
 				title: "Changed after referenced render",
 				contentUpdatedAt: 1_500,
-			})
+			}),
 		);
 		await webhook(prepared.boldsignDocumentId, "Completed", 2_000);
 
@@ -281,7 +288,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 	it("does not apply an old request after a same-content approval cycle restart", async () => {
 		const fixture = await seed({ boundSnapshot: true });
 		await t.run((ctx) =>
-			ctx.db.patch(fixture.quoteId, { status: "draft", approvalCycle: 1 })
+			ctx.db.patch(fixture.quoteId, { status: "draft", approvalCycle: 1 }),
 		);
 		await webhook("bs_evidence", "Completed", 2_000);
 		const quote = await t.run((ctx) => ctx.db.get(fixture.quoteId));
@@ -298,7 +305,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 					status: "Draft",
 					sentTo: [],
 				},
-			})
+			}),
 		);
 		await webhook("bs_evidence", "Viewed", 2_000);
 		await webhook("bs_evidence", "Sent", 1_500);
@@ -306,7 +313,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 			usage: await ctx.db
 				.query("planUsage")
 				.withIndex("by_org_meter_period", (q) =>
-					q.eq("orgId", fixture.orgId).eq("meter", "esignatures")
+					q.eq("orgId", fixture.orgId).eq("meter", "esignatures"),
 				)
 				.collect(),
 			quote: await ctx.db.get(fixture.quoteId),
@@ -314,7 +321,10 @@ describe("BoldSign decision evidence lifecycle", () => {
 		}));
 		expect(usage.map((row) => row.used)).toEqual([1]);
 		expect(quote?.status).toBe("sent");
-		expect(document?.boldsign).toMatchObject({ status: "Viewed", sentAt: 1_500 });
+		expect(document?.boldsign).toMatchObject({
+			status: "Viewed",
+			sentAt: 1_500,
+		});
 	});
 
 	it("accepts Completed when the Sent event was not delivered", async () => {
@@ -326,7 +336,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 					status: "Draft",
 					sentTo: [],
 				},
-			})
+			}),
 		);
 		await webhook("bs_evidence", "Completed", 2_000);
 		const quote = await t.run((ctx) => ctx.db.get(fixture.quoteId));
@@ -343,7 +353,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 					status: "Draft",
 					sentTo: [],
 				},
-			})
+			}),
 		);
 
 		await webhook("bs_evidence", "Completed", 2_000);
@@ -357,18 +367,18 @@ describe("BoldSign decision evidence lifecycle", () => {
 				usage: await ctx.db
 					.query("planUsage")
 					.withIndex("by_org_meter_period", (q) =>
-						q.eq("orgId", fixture.orgId).eq("meter", "esignatures")
+						q.eq("orgId", fixture.orgId).eq("meter", "esignatures"),
 					)
 					.collect(),
 				activities: (await ctx.db.query("activities").collect()).filter(
-					(row) => row.entityId === fixture.quoteId
+					(row) => row.entityId === fixture.quoteId,
 				),
 				events: (await ctx.db.query("domainEvents").collect()).filter(
 					(row) =>
 						row.eventSource === "boldsign.handleWebhook" &&
-						row.payload.entityId === fixture.quoteId
+						row.payload.entityId === fixture.quoteId,
 				),
-			})
+			}),
 		);
 
 		expect(document?.boldsign).toMatchObject({
@@ -386,7 +396,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 	it("rejects an old completion after an authenticated reopen and resend", async () => {
 		const fixture = await seed({ boundSnapshot: true });
 		const asUser = t.withIdentity(
-			createTestIdentity(fixture.clerkUserId, fixture.clerkOrgId)
+			createTestIdentity(fixture.clerkUserId, fixture.clerkOrgId),
 		);
 		await asUser.mutation(api.quotes.update, {
 			id: fixture.quoteId,
@@ -420,7 +430,7 @@ describe("BoldSign decision evidence lifecycle", () => {
 			t.mutation(internal.boldsign.updateDocumentWithEmbeddedRequest, {
 				...args,
 				boldsignDocumentId: "bs_replacement",
-			})
+			}),
 		).rejects.toThrow(/already has a BoldSign request/i);
 		const document = await t.run((ctx) => ctx.db.get(fixture.documentId));
 		expect(document?.boldsignDocumentId).toBe("bs_evidence");

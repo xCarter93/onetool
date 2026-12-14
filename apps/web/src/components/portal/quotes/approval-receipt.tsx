@@ -11,8 +11,8 @@
  * Respects prefers-reduced-motion for the Collapsible animation.
  */
 
-import { useState, useSyncExternalStore } from "react";
 import { CheckCircle2, ChevronDown } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 
 import { formatMoney } from "@/lib/portal/format";
 
@@ -130,9 +130,7 @@ export function ApprovalReceipt({
 					className={`h-3.5 w-3.5 ${
 						reduceMotion ? "" : "transition-transform"
 					} ${expanded ? "rotate-180" : ""}`}
-					style={
-						reduceMotion ? { transition: "none" } : undefined
-					}
+					style={reduceMotion ? { transition: "none" } : undefined}
 					aria-hidden="true"
 				/>
 			</button>
@@ -163,9 +161,7 @@ export function ApprovalReceipt({
 						</>
 					) : null}
 					<dt className="text-muted-foreground">Items approved</dt>
-					<dd className="font-medium tabular-nums">
-						{receipt.lineItemsCount}
-					</dd>
+					<dd className="font-medium tabular-nums">{receipt.lineItemsCount}</dd>
 					<dt className="text-muted-foreground">Total</dt>
 					<dd className="font-medium tabular-nums">
 						{formatMoney(receipt.total)}

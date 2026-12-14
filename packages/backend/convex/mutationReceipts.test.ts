@@ -1,7 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
+import {
+	createTestClient,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
 import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestClient, createTestIdentity } from "./test.helpers";
 
 // Idempotency-key replay protection (PRD-mobile-offline §4.6). notifications.createMention
 // is append-only, so its receipt test only needs to prove the SECOND queued
@@ -34,7 +38,9 @@ describe("mutationReceipts", () => {
 		const second = await asUser.mutation(api.notifications.createMention, args);
 		expect(second).toBe(first);
 
-		const messages = await t.run((ctx) => ctx.db.query("teamMessages").collect());
+		const messages = await t.run((ctx) =>
+			ctx.db.query("teamMessages").collect(),
+		);
 		expect(messages).toHaveLength(1);
 	});
 
@@ -55,7 +61,7 @@ describe("mutationReceipts", () => {
 				entityId: clientId,
 				entityName: "Acme",
 				idempotencyKey: "mention-2",
-			})
+			}),
 		).rejects.toThrow(/IDEMPOTENCY_KEY_REUSED/);
 	});
 
@@ -71,7 +77,9 @@ describe("mutationReceipts", () => {
 		await asUser.mutation(api.notifications.createMention, args);
 		await asUser.mutation(api.notifications.createMention, args);
 
-		const messages = await t.run((ctx) => ctx.db.query("teamMessages").collect());
+		const messages = await t.run((ctx) =>
+			ctx.db.query("teamMessages").collect(),
+		);
 		expect(messages).toHaveLength(2);
 	});
 
@@ -107,7 +115,9 @@ describe("mutationReceipts", () => {
 
 		await t.mutation(internal.mutationReceipts.cleanupExpired, {});
 
-		const remaining = await t.run((ctx) => ctx.db.query("mutationReceipts").collect());
+		const remaining = await t.run((ctx) =>
+			ctx.db.query("mutationReceipts").collect(),
+		);
 		const ids = remaining.map((r) => r._id);
 		expect(ids).not.toContain(oldId);
 		expect(ids).toContain(recentId);

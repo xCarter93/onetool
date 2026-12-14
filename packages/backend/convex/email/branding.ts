@@ -1,11 +1,7 @@
 // Org-branded email shell, shared by manual client emails (resend.ts) and the
 // automation send_email action. Pure string builders — no ctx, no env vars.
 
-import {
-	sanitizeHref,
-	sanitizeHtml,
-	EMAIL_BODY_STYLES,
-} from "./sanitizeHtml";
+import { EMAIL_BODY_STYLES, sanitizeHref, sanitizeHtml } from "./sanitizeHtml";
 
 // Fallback sender when an org has no receiving address configured (rare
 // post-migration). Never throws — a missing address must not block sends.

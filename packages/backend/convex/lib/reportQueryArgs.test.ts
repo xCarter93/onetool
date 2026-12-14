@@ -1,6 +1,6 @@
-import { describe, it, expect } from "vitest";
-import { resolveReportQueryArgs } from "./reportQueryArgs";
+import { describe, expect, it } from "vitest";
 import type { ReportConfigV2, ReportVisualization } from "./reportConfig";
+import { resolveReportQueryArgs } from "./reportQueryArgs";
 
 /**
  * The comparison gating table (PRD-reports-redesign R11). A saved
@@ -23,7 +23,7 @@ const BASE: ReportConfigV2 = {
 
 function comparisonOf(
 	config: ReportConfigV2,
-	visualization: ReportVisualization = { type: "column" }
+	visualization: ReportVisualization = { type: "column" },
 ) {
 	return resolveReportQueryArgs(config, visualization).config.date?.comparison;
 }
@@ -40,7 +40,7 @@ describe("resolveReportQueryArgs comparison gating", () => {
 		const { groupBy: _dropped, ...noGroupBy } = BASE;
 		expect(comparisonOf(noGroupBy, { type: "table" })).toBeUndefined();
 		expect(
-			comparisonOf({ ...BASE, columns: ["total"] }, { type: "table" })
+			comparisonOf({ ...BASE, columns: ["total"] }, { type: "table" }),
 		).toBeUndefined();
 	});
 
@@ -55,19 +55,22 @@ describe("resolveReportQueryArgs comparison gating", () => {
 			comparisonOf({ ...BASE, date });
 		expect(withRange(undefined)).toBeUndefined();
 		expect(
-			withRange({ range: { kind: "preset", preset: "all_time" }, comparison: { kind: "previous_year" } })
+			withRange({
+				range: { kind: "preset", preset: "all_time" },
+				comparison: { kind: "previous_year" },
+			}),
 		).toBeUndefined();
 		expect(
 			withRange({
 				range: { kind: "absolute", start: Date.UTC(2026, 0, 1) },
 				comparison: { kind: "previous_period" },
-			})
+			}),
 		).toBeUndefined();
 		expect(
 			withRange({
 				range: { kind: "absolute", end: Date.UTC(2026, 0, 31) },
 				comparison: { kind: "previous_period" },
-			})
+			}),
 		).toBeUndefined();
 		expect(
 			withRange({
@@ -77,7 +80,7 @@ describe("resolveReportQueryArgs comparison gating", () => {
 					end: Date.UTC(2026, 0, 31),
 				},
 				comparison: { kind: "previous_period" },
-			})
+			}),
 		).toEqual({ kind: "previous_period" });
 	});
 
@@ -86,9 +89,12 @@ describe("resolveReportQueryArgs comparison gating", () => {
 	});
 
 	it("leaves the rest of the config untouched when stripping", () => {
-		const args = resolveReportQueryArgs({ ...BASE, segmentBy: "status" }, {
-			type: "column",
-		});
+		const args = resolveReportQueryArgs(
+			{ ...BASE, segmentBy: "status" },
+			{
+				type: "column",
+			},
+		);
 		expect(args.config.date).toEqual({
 			field: "issuedDate",
 			range: { kind: "preset", preset: "this_month" },

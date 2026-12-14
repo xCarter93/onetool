@@ -1,26 +1,29 @@
 "use client";
 
-import { useId, useMemo } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { useId, useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
 import { EmptyState } from "@/components/domain/empty-state";
 import { Frame, FramePanel } from "@/components/reui/frame";
 import {
+	type ChartConfig,
 	ChartContainer,
 	ChartTooltip,
-	type ChartConfig,
 } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
+	type DashboardPeriod,
 	periodLabel,
 	usePeriodRange,
-	type DashboardPeriod,
 } from "./dashboard-period";
 
 const VISIBLE_CLIENTS = 5;
@@ -48,7 +51,7 @@ function bucketLabel(date: string, period: DashboardPeriod): string {
 		const [year, month] = date.split("-");
 		return new Date(Number(year), Number(month) - 1, 1).toLocaleDateString(
 			"en-US",
-			{ month: "short" }
+			{ month: "short" },
 		);
 	}
 	return new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
@@ -127,10 +130,14 @@ export function TopClientsCard({
 
 	const { names, colors, data } = useMemo(() => {
 		if (!result || result.clients.length === 0)
-			return { names: [] as string[], colors: [] as string[], data: [] as StackRow[] };
+			return {
+				names: [] as string[],
+				colors: [] as string[],
+				data: [] as StackRow[],
+			};
 		const names = result.clients.map((c) => c.name);
 		const colors = result.clients.map(
-			(_, i) => SLOT_COLORS[i % SLOT_COLORS.length]
+			(_, i) => SLOT_COLORS[i % SLOT_COLORS.length],
 		);
 		if (result.otherTotal > 0) {
 			names.push("All others");
@@ -149,9 +156,9 @@ export function TopClientsCard({
 	const chartConfig: ChartConfig = useMemo(
 		() =>
 			Object.fromEntries(
-				names.map((name, i) => [`s${i}`, { label: name, color: colors[i] }])
+				names.map((name, i) => [`s${i}`, { label: name, color: colors[i] }]),
 			),
-		[names, colors]
+		[names, colors],
 	);
 
 	return (
@@ -204,7 +211,10 @@ export function TopClientsCard({
 					<>
 						<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
 							{names.map((name, i) => (
-								<span key={`s${i}`} className="flex min-w-0 items-center gap-1.5">
+								<span
+									key={`s${i}`}
+									className="flex min-w-0 items-center gap-1.5"
+								>
 									<span
 										aria-hidden
 										className="size-1.5 shrink-0 rounded-full"
@@ -270,9 +280,7 @@ export function TopClientsCard({
 										fill={`url(#${stripeId(patternPrefix, i)})`}
 										stroke={colors[i]}
 										strokeWidth={0}
-										radius={
-											i === names.length - 1 ? [4, 4, 0, 0] : undefined
-										}
+										radius={i === names.length - 1 ? [4, 4, 0, 0] : undefined}
 										isAnimationActive={false}
 									/>
 								))}

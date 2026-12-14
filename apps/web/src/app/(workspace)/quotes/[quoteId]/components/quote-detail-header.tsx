@@ -1,26 +1,25 @@
 "use client";
 
 import { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { StatusProgressBar } from "@/components/shared/status-progress-bar";
-import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
 import {
-	Mail,
-	FileText,
-	Trash2,
 	Check,
-	Send,
-	RotateCcw,
-	Receipt,
 	CopyPlus,
 	FileSignature,
+	FileText,
+	Mail,
+	Receipt,
 	Repeat,
+	RotateCcw,
+	Send,
+	Trash2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useState } from "react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
 } from "@/components/domain/action-button-group";
-import { useState } from "react";
+import { StatusProgressBar } from "@/components/shared/status-progress-bar";
+import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -31,6 +30,7 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/use-permissions";
 import { todayUtcMidnightMs } from "@/lib/dates";
 import type { AgreementDeliveryState } from "./recurring-quote-copy-gate";
@@ -277,9 +277,10 @@ export function QuoteDetailHeader({
 			// Stays visible on approved quotes, where email is refused but the
 			// e-signature route is still the right next step.
 			key: "send-to-client",
-			label: quote.firstSentAt || quote.sentAt
-				? "Resend to Client"
-				: "Send to Client",
+			label:
+				quote.firstSentAt || quote.sentAt
+					? "Resend to Client"
+					: "Send to Client",
 			icon: <Mail className="h-4 w-4" />,
 			slot: "secondary",
 			variant: "outline",
@@ -349,9 +350,7 @@ export function QuoteDetailHeader({
 						failureStatuses={["declined", "expired", "revoked", "withdrawn"]}
 						successStatuses={["approved"]}
 						variantOverride={
-							agreementDeliveryState === "not_activated"
-								? "warning"
-								: undefined
+							agreementDeliveryState === "not_activated" ? "warning" : undefined
 						}
 					/>
 				</div>
@@ -364,12 +363,9 @@ export function QuoteDetailHeader({
 				>
 					<AlertDialogContent size="sm">
 						<AlertDialogHeader>
-							<AlertDialogTitle>
-								Revert this quote to draft?
-							</AlertDialogTitle>
+							<AlertDialogTitle>Revert this quote to draft?</AlertDialogTitle>
 							<AlertDialogDescription>
-								The client&apos;s link will stop working until you
-								resend.
+								The client&apos;s link will stop working until you resend.
 							</AlertDialogDescription>
 						</AlertDialogHeader>
 						<AlertDialogFooter>

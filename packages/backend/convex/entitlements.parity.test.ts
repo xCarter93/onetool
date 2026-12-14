@@ -1,22 +1,22 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
-	createTestIdentity,
-	createPremiumTestIdentity,
-} from "./test.helpers";
-import { PREMIUM_PLAN_SLUG } from "./lib/permissions";
-import {
-	PLAN_GRACE_MS,
-	PLAN_LIMIT_ERROR_CODE,
 	consumeMeter,
 	getMeterUsage,
 	grantMeterBonus,
+	PLAN_GRACE_MS,
+	PLAN_LIMIT_ERROR_CODE,
 	requireMeter,
 } from "./lib/entitlements";
+import { PREMIUM_PLAN_SLUG } from "./lib/permissions";
+import {
+	createPremiumTestIdentity,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Behavior-parity suite (PRD §5.2): before any packaging value changes, the
@@ -37,7 +37,7 @@ describe("entitlement parity across org/identity states", () => {
 
 	async function patchOrg(
 		orgId: Id<"organizations">,
-		patch: Partial<Doc<"organizations">>
+		patch: Partial<Doc<"organizations">>,
 	) {
 		await t.run(async (ctx) => {
 			await ctx.db.patch(orgId, patch);
@@ -46,7 +46,7 @@ describe("entitlement parity across org/identity states", () => {
 
 	async function assertParity(
 		asUser: ReturnType<typeof t.withIdentity>,
-		label: string
+		label: string,
 	) {
 		const legacy = await asUser.query(api.permissions.hasPremiumAccess, {});
 		const mine = await asUser.query(api.entitlements.getMine, {});
@@ -103,7 +103,7 @@ describe("entitlement parity across org/identity states", () => {
 				subscriptionStatus,
 			});
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const mine = await assertParity(asUser, subscriptionStatus);
 			expect(mine.plan).toBe("free");
@@ -121,7 +121,7 @@ describe("entitlement parity across org/identity states", () => {
 	it("state 7: JWT user-level override (fast path, no org doc change)", async () => {
 		const { clerkUserId, clerkOrgId } = await seedOrg();
 		const asUser = t.withIdentity(
-			createPremiumTestIdentity(clerkUserId, clerkOrgId)
+			createPremiumTestIdentity(clerkUserId, clerkOrgId),
 		);
 		const mine = await assertParity(asUser, "JWT user override");
 		expect(mine).toMatchObject({ plan: "business", source: "actorOverride" });
@@ -186,7 +186,12 @@ describe("entitlement parity across org/identity states", () => {
 		const esig = mine.meters.find((m) => m.key === "esignatures");
 		expect(esig).toMatchObject({ used: 0, limit: 5, remaining: 5 });
 		// Mobile-pinned shape: keys are frozen for shipped binaries.
-		expect(Object.keys(mine).sort()).toEqual(["features", "meters", "plan", "source"]);
+		expect(Object.keys(mine).sort()).toEqual([
+			"features",
+			"meters",
+			"plan",
+			"source",
+		]);
 		for (const meter of mine.meters) {
 			expect(Object.keys(meter).sort()).toEqual([
 				"key",
@@ -255,7 +260,9 @@ describe("meter store behavior", () => {
 				await requireMeter(ctx, orgId, "esignatures", "free", { now: NOW });
 				await consumeMeter(ctx, orgId, "esignatures", { now: NOW });
 			}
-			const usage = await getMeterUsage(ctx, orgId, "esignatures", "free", { now: NOW });
+			const usage = await getMeterUsage(ctx, orgId, "esignatures", "free", {
+				now: NOW,
+			});
 			expect(usage).toMatchObject({ used: 5, limit: 5, remaining: 0 });
 			try {
 				await requireMeter(ctx, orgId, "esignatures", "free", { now: NOW });
@@ -315,7 +322,9 @@ describe("meter store behavior", () => {
 			}
 			await grantMeterBonus(ctx, orgId, "esignatures", 10, { now: NOW });
 			await requireMeter(ctx, orgId, "esignatures", "free", { now: NOW });
-			const usage = await getMeterUsage(ctx, orgId, "esignatures", "free", { now: NOW });
+			const usage = await getMeterUsage(ctx, orgId, "esignatures", "free", {
+				now: NOW,
+			});
 			expect(usage).toMatchObject({ used: 5, limit: 15, remaining: 10 });
 			// Next month: base limit again.
 			const next = await getMeterUsage(ctx, orgId, "esignatures", "free", {
@@ -333,7 +342,7 @@ describe("meter store behavior", () => {
 				await consumeMeter(ctx, orgId, "clientSends", { now: NOW });
 			}
 			await expect(
-				requireMeter(ctx, orgId, "clientSends", "free", { now: NOW })
+				requireMeter(ctx, orgId, "clientSends", "free", { now: NOW }),
 			).rejects.toThrow();
 		});
 	});
@@ -341,18 +350,33 @@ describe("meter store behavior", () => {
 	it("a once-guarded bonus grants a single +10 per period", async () => {
 		const orgId = await seedOrgId();
 		await t.run(async (ctx) => {
-			await grantMeterBonus(ctx, orgId, "clientSends", 10, { now: NOW, once: true });
-			await grantMeterBonus(ctx, orgId, "clientSends", 10, { now: NOW, once: true });
-			const usage = await getMeterUsage(ctx, orgId, "clientSends", "free", { now: NOW });
+			await grantMeterBonus(ctx, orgId, "clientSends", 10, {
+				now: NOW,
+				once: true,
+			});
+			await grantMeterBonus(ctx, orgId, "clientSends", 10, {
+				now: NOW,
+				once: true,
+			});
+			const usage = await getMeterUsage(ctx, orgId, "clientSends", "free", {
+				now: NOW,
+			});
 			expect(usage.limit).toBe(30);
 			// A new month starts back at the base limit; the bonus can grant again.
 			// Pin the base BEFORE re-granting — 30 alone can't tell a re-armed
 			// grant apart from a bonus that wrongly carried over.
 			const NEXT = Date.UTC(2026, 8, 2);
-			const rolled = await getMeterUsage(ctx, orgId, "clientSends", "free", { now: NEXT });
+			const rolled = await getMeterUsage(ctx, orgId, "clientSends", "free", {
+				now: NEXT,
+			});
 			expect(rolled.limit).toBe(20);
-			await grantMeterBonus(ctx, orgId, "clientSends", 10, { now: NEXT, once: true });
-			const next = await getMeterUsage(ctx, orgId, "clientSends", "free", { now: NEXT });
+			await grantMeterBonus(ctx, orgId, "clientSends", 10, {
+				now: NEXT,
+				once: true,
+			});
+			const next = await getMeterUsage(ctx, orgId, "clientSends", "free", {
+				now: NEXT,
+			});
 			expect(next.limit).toBe(30);
 		});
 	});
@@ -360,8 +384,13 @@ describe("meter store behavior", () => {
 	it("consumeMeter debits N at once for batch meters", async () => {
 		const orgId = await seedOrgId();
 		await t.run(async (ctx) => {
-			await consumeMeter(ctx, orgId, "importedRows", { now: NOW, amount: 1995 });
-			const usage = await getMeterUsage(ctx, orgId, "importedRows", "free", { now: NOW });
+			await consumeMeter(ctx, orgId, "importedRows", {
+				now: NOW,
+				amount: 1995,
+			});
+			const usage = await getMeterUsage(ctx, orgId, "importedRows", "free", {
+				now: NOW,
+			});
 			expect(usage).toMatchObject({ used: 1995, limit: 2000, remaining: 5 });
 		});
 	});

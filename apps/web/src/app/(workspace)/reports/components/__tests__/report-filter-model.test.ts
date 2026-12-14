@@ -1,12 +1,12 @@
-import { describe, it, expect } from "vitest";
 import type {
 	ReportFilterGroup,
 	ReportFilters,
 } from "@onetool/backend/convex/lib/reportFilters";
+import { describe, expect, it } from "vitest";
 import {
-	MAX_RULES_PER_GROUP,
 	countFilterRules,
 	isDraftComplete,
+	MAX_RULES_PER_GROUP,
 	moveRuleBetweenGroups,
 	reorderGroups,
 	sanitizeReportFilters,
@@ -65,7 +65,10 @@ describe("sanitizeReportFilters", () => {
 		const filters: ReportFilters = {
 			logic: "and",
 			groups: [
-				{ logic: "and", rules: [{ field: "companyName", operator: "is_empty" }] },
+				{
+					logic: "and",
+					rules: [{ field: "companyName", operator: "is_empty" }],
+				},
 			],
 		};
 		expect(sanitizeReportFilters(filters)).toEqual(filters);
@@ -75,7 +78,10 @@ describe("sanitizeReportFilters", () => {
 		const filters: ReportFilters = {
 			logic: "and",
 			groups: [
-				{ logic: "and", rules: [{ field: "", operator: "equals", value: "x" }] },
+				{
+					logic: "and",
+					rules: [{ field: "", operator: "equals", value: "x" }],
+				},
 			],
 		};
 		expect(sanitizeReportFilters(filters)).toBeUndefined();
@@ -123,7 +129,7 @@ describe("sanitizeReportFilters", () => {
 describe("countFilterRules", () => {
 	it("counts complete rules across every group", () => {
 		expect(
-			countFilterRules({ logic: "or", groups: [group("a", "b"), group("c")] })
+			countFilterRules({ logic: "or", groups: [group("a", "b"), group("c")] }),
 		).toBe(3);
 	});
 
@@ -135,7 +141,7 @@ describe("countFilterRules", () => {
 					{ logic: "and", rules: [{ field: "", operator: "equals" }] },
 					{ logic: "and", rules: [] },
 				],
-			})
+			}),
 		).toBe(0);
 	});
 });
@@ -143,15 +149,21 @@ describe("countFilterRules", () => {
 describe("isDraftComplete", () => {
 	it("is false without a field and false without a value", () => {
 		expect(isDraftComplete({ field: "", operator: "equals", value: "x" })).toBe(
-			false
+			false,
 		);
 		expect(
-			isDraftComplete({ field: "status", operator: "equals", value: undefined })
+			isDraftComplete({
+				field: "status",
+				operator: "equals",
+				value: undefined,
+			}),
 		).toBe(false);
 	});
 
 	it("is true for a valueless operator", () => {
-		expect(isDraftComplete({ field: "status", operator: "is_empty" })).toBe(true);
+		expect(isDraftComplete({ field: "status", operator: "is_empty" })).toBe(
+			true,
+		);
 	});
 });
 
@@ -163,8 +175,8 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 			moveRuleBetweenGroups(
 				groups,
 				{ groupIndex: 0, ruleIndex: 1 },
-				{ groupIndex: 1, ruleIndex: 0 }
-			)
+				{ groupIndex: 1, ruleIndex: 0 },
+			),
 		).toEqual([
 			{ logic: "and", rules: [rule("a", "x")] },
 			{ logic: "and", rules: [rule("b", "x"), rule("c", "x"), rule("d", "x")] },
@@ -175,7 +187,11 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 		const groups = [group("a", "b"), group("c")];
 
 		expect(
-			moveRuleBetweenGroups(groups, { groupIndex: 0, ruleIndex: 0 }, { groupIndex: 1 })
+			moveRuleBetweenGroups(
+				groups,
+				{ groupIndex: 0, ruleIndex: 0 },
+				{ groupIndex: 1 },
+			),
 		).toEqual([
 			{ logic: "and", rules: [rule("b", "x")] },
 			{ logic: "and", rules: [rule("c", "x"), rule("a", "x")] },
@@ -189,8 +205,8 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 			moveRuleBetweenGroups(
 				groups,
 				{ groupIndex: 0, ruleIndex: 0 },
-				{ groupIndex: 0, ruleIndex: 2 }
-			)
+				{ groupIndex: 0, ruleIndex: 2 },
+			),
 		).toEqual([
 			{ logic: "and", rules: [rule("b", "x"), rule("c", "x"), rule("a", "x")] },
 		]);
@@ -203,8 +219,8 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 			moveRuleBetweenGroups(
 				groups,
 				{ groupIndex: 0, ruleIndex: 0 },
-				{ groupIndex: 1, ruleIndex: 1 }
-			)
+				{ groupIndex: 1, ruleIndex: 1 },
+			),
 		).toEqual([
 			{ logic: "and", rules: [rule("b", "x"), rule("a", "x"), rule("c", "x")] },
 		]);
@@ -221,8 +237,8 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 			moveRuleBetweenGroups(
 				groups,
 				{ groupIndex: 0, ruleIndex: 0 },
-				{ groupIndex: 2 }
-			)
+				{ groupIndex: 2 },
+			),
 		).toEqual([
 			{ logic: "and", rules: [rule("b", "x")] },
 			{ logic: "and", rules: [] },
@@ -232,12 +248,16 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 
 	it("rejects a move into a group already at the rule cap", () => {
 		const full = group(
-			...Array.from({ length: MAX_RULES_PER_GROUP }, (_, i) => `f${i}`)
+			...Array.from({ length: MAX_RULES_PER_GROUP }, (_, i) => `f${i}`),
 		);
 		const groups = [group("a"), full];
 
 		expect(
-			moveRuleBetweenGroups(groups, { groupIndex: 0, ruleIndex: 0 }, { groupIndex: 1 })
+			moveRuleBetweenGroups(
+				groups,
+				{ groupIndex: 0, ruleIndex: 0 },
+				{ groupIndex: 1 },
+			),
 		).toEqual(groups);
 	});
 
@@ -245,10 +265,18 @@ describe("moveRuleBetweenGroups (drag outcome)", () => {
 		const groups = [group("a")];
 
 		expect(
-			moveRuleBetweenGroups(groups, { groupIndex: 0, ruleIndex: 5 }, { groupIndex: 0 })
+			moveRuleBetweenGroups(
+				groups,
+				{ groupIndex: 0, ruleIndex: 5 },
+				{ groupIndex: 0 },
+			),
 		).toEqual(groups);
 		expect(
-			moveRuleBetweenGroups(groups, { groupIndex: 0, ruleIndex: 0 }, { groupIndex: 3 })
+			moveRuleBetweenGroups(
+				groups,
+				{ groupIndex: 0, ruleIndex: 0 },
+				{ groupIndex: 3 },
+			),
 		).toEqual(groups);
 	});
 });

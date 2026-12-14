@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+	type AuthRoutingState,
 	resolveAuthDestination,
 	SETUP_ROUTE,
-	type AuthRoutingState,
 } from "./postAuthRouting";
 
 const base: AuthRoutingState = {
@@ -18,14 +18,14 @@ const base: AuthRoutingState = {
 describe("resolveAuthDestination", () => {
 	it("returns 'loading' while auth is not loaded", () => {
 		expect(resolveAuthDestination({ ...base, authLoaded: false })).toBe(
-			"loading"
+			"loading",
 		);
 	});
 
 	it("routes signed-out users to sign-in", () => {
-		expect(
-			resolveAuthDestination({ ...base, isSignedIn: false })
-		).toBe("/(auth)");
+		expect(resolveAuthDestination({ ...base, isSignedIn: false })).toBe(
+			"/(auth)",
+		);
 	});
 
 	// Regression: Clerk's org hooks never reach isLoaded:true without an active
@@ -37,14 +37,14 @@ describe("resolveAuthDestination", () => {
 				...base,
 				isSignedIn: false,
 				orgLoaded: false,
-			})
+			}),
 		).toBe("/(auth)");
 	});
 
 	it("returns 'loading' for a signed-in user while org context resolves", () => {
-		expect(
-			resolveAuthDestination({ ...base, orgLoaded: false })
-		).toBe("loading");
+		expect(resolveAuthDestination({ ...base, orgLoaded: false })).toBe(
+			"loading",
+		);
 	});
 
 	// Metadata no longer gates entry — an active org always resolves to tabs
@@ -59,20 +59,20 @@ describe("resolveAuthDestination", () => {
 				hasActiveOrg: true,
 				membershipCount: 1,
 				needsMetadata: true,
-			})
+			}),
 		).toBe("/(tabs)");
 	});
 
 	it("routes a complete active-org user to tabs", () => {
-		expect(
-			resolveAuthDestination({ ...base, needsMetadata: false })
-		).toBe("/(tabs)");
+		expect(resolveAuthDestination({ ...base, needsMetadata: false })).toBe(
+			"/(tabs)",
+		);
 	});
 
 	it("routes an active-org user to tabs while metadata is still resolving", () => {
-		expect(
-			resolveAuthDestination({ ...base, needsMetadata: undefined })
-		).toBe("/(tabs)");
+		expect(resolveAuthDestination({ ...base, needsMetadata: undefined })).toBe(
+			"/(tabs)",
+		);
 	});
 
 	it("routes a member with no active org to setup (has-memberships)", () => {
@@ -85,7 +85,7 @@ describe("resolveAuthDestination", () => {
 				hasActiveOrg: false,
 				membershipCount: 2,
 				needsMetadata: undefined,
-			})
+			}),
 		).toBe(SETUP_ROUTE);
 	});
 
@@ -99,16 +99,16 @@ describe("resolveAuthDestination", () => {
 				hasActiveOrg: false,
 				membershipCount: 0,
 				needsMetadata: undefined,
-			})
+			}),
 		).toBe(SETUP_ROUTE);
 	});
 
 	// Offline cold start: the cached active org must reach tabs even when the
 	// membership list can't load.
 	it("routes an active-org user to tabs before the membership list loads", () => {
-		expect(
-			resolveAuthDestination({ ...base, membershipsLoaded: false })
-		).toBe("/(tabs)");
+		expect(resolveAuthDestination({ ...base, membershipsLoaded: false })).toBe(
+			"/(tabs)",
+		);
 	});
 
 	it("waits on the membership list before sending a no-org user to setup", () => {
@@ -117,7 +117,7 @@ describe("resolveAuthDestination", () => {
 				...base,
 				hasActiveOrg: false,
 				membershipsLoaded: false,
-			})
+			}),
 		).toBe("loading");
 	});
 });

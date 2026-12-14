@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-	sameRef,
-	selectionReducer,
 	type SelectionAction,
 	type SelectionState,
+	sameRef,
+	selectionReducer,
 } from "./selection-context";
 
 // Pure unit test of the iPad selectionReducer. Locks the per-pane selection

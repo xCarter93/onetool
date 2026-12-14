@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { generatePublicToken } from "./lib/shared";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { generatePublicToken } from "./lib/shared";
+import { setupConvexTest } from "./test.setup";
 
 // When an invoice is marked paid outside the portal (cash/check), the workspace
 // mutations must settle its outstanding installment rows so the portal reflects
@@ -30,7 +30,7 @@ describe("invoices mark-paid reconciliation", () => {
 					email: "client@example.com",
 				});
 				return { orgId, clientId, contactId, clerkUserId, clerkOrgId };
-			}
+			},
 		);
 
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
@@ -57,7 +57,7 @@ describe("invoices mark-paid reconciliation", () => {
 				sortOrder: 0,
 				status: "pending",
 				publicToken: generatePublicToken(),
-			})
+			}),
 		);
 
 		return { asUser, orgId, clientId, contactId, invoiceId, paymentId };
@@ -100,7 +100,7 @@ describe("invoices mark-paid reconciliation", () => {
 				invoiceId,
 				sessionClientContactId: contactId,
 				sessionOrgId: orgId,
-			}
+			},
 		);
 		expect(target.payment.paymentAmount).toBe(1000);
 
@@ -112,7 +112,7 @@ describe("invoices mark-paid reconciliation", () => {
 				invoiceId,
 				sessionClientContactId: contactId,
 				sessionOrgId: orgId,
-			})
+			}),
 		).rejects.toThrow(/NO_ACTIVE_PAYMENT/);
 	});
 });

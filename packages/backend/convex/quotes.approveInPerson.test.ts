@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { buildQuoteContentSnapshot } from "./lib/quoteContentSnapshot";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { buildQuoteContentSnapshot } from "./lib/quoteContentSnapshot";
+import { setupConvexTest } from "./test.setup";
 
 // quotes.approveInPerson writes a FULL quoteApprovals audit row (channel
 // "in_person") and applies portal-parity status effects. These tests assert
@@ -31,10 +31,10 @@ describe("quotes.approveInPerson", () => {
 				email: "signer@example.com",
 			});
 			const signatureStorageId = await ctx.storage.store(
-				new Blob(["<svg/>"], { type: "image/svg+xml" })
+				new Blob(["<svg/>"], { type: "image/svg+xml" }),
 			);
 			const pdfStorageId = await ctx.storage.store(
-				new Blob(["%PDF-fake"], { type: "application/pdf" })
+				new Blob(["%PDF-fake"], { type: "application/pdf" }),
 			);
 			return {
 				orgId,
@@ -47,7 +47,7 @@ describe("quotes.approveInPerson", () => {
 			};
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId)
+			createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId),
 		);
 		// Content lands while the quote is a draft (approved quotes lock line
 		// items), then the quote transitions to the target status.
@@ -96,7 +96,7 @@ describe("quotes.approveInPerson", () => {
 		const s = await seed();
 		const receipt = await s.asUser.mutation(
 			api.quotes.approveInPerson,
-			approveArgs(s)
+			approveArgs(s),
 		);
 		expect(receipt.auditId).toBeTruthy();
 
@@ -143,10 +143,10 @@ describe("quotes.approveInPerson", () => {
 			events: (await ctx.db.query("domainEvents").collect()).filter(
 				(row) =>
 					row.eventType === "entity.status_changed" &&
-					row.eventSource === "quotes.approveInPerson"
+					row.eventSource === "quotes.approveInPerson",
 			),
 			activities: (await ctx.db.query("activities").collect()).filter(
-				(row) => row.activityType === "quote_approved"
+				(row) => row.activityType === "quote_approved",
 			),
 			notifications: await ctx.db.query("notifications").collect(),
 		}));
@@ -168,7 +168,7 @@ describe("quotes.approveInPerson", () => {
 		const s = await seed();
 		const otherDocId = await t.run(async (ctx) => {
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-v2"], { type: "application/pdf" })
+				new Blob(["%PDF-v2"], { type: "application/pdf" }),
 			);
 			const id = await ctx.db.insert("documents", {
 				orgId: s.orgId,
@@ -182,7 +182,7 @@ describe("quotes.approveInPerson", () => {
 			return id;
 		});
 		await expect(
-			s.asUser.mutation(api.quotes.approveInPerson, approveArgs(s))
+			s.asUser.mutation(api.quotes.approveInPerson, approveArgs(s)),
 		).rejects.toThrow(/QUOTE_VERSION_STALE/);
 		// The pinned v2 satisfies OCC.
 		await s.asUser.mutation(api.quotes.approveInPerson, {
@@ -206,7 +206,7 @@ describe("quotes.approveInPerson", () => {
 				contentUpdatedAt: 5000,
 			});
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-fresh"], { type: "application/pdf" })
+				new Blob(["%PDF-fresh"], { type: "application/pdf" }),
 			);
 			return await ctx.db.insert("documents", {
 				orgId: s.orgId,
@@ -232,7 +232,7 @@ describe("quotes.approveInPerson", () => {
 		const s = await seed();
 		const foreignDocId = await t.run(async (ctx) => {
 			const storageId = await ctx.storage.store(
-				new Blob(["%PDF-other"], { type: "application/pdf" })
+				new Blob(["%PDF-other"], { type: "application/pdf" }),
 			);
 			return await ctx.db.insert("documents", {
 				orgId: s.orgId,
@@ -247,7 +247,7 @@ describe("quotes.approveInPerson", () => {
 			s.asUser.mutation(api.quotes.approveInPerson, {
 				...approveArgs(s),
 				expectedDocumentId: foreignDocId as Id<"documents">,
-			})
+			}),
 		).rejects.toThrow(/QUOTE_VERSION_STALE/);
 	});
 
@@ -255,7 +255,7 @@ describe("quotes.approveInPerson", () => {
 		for (const status of ["draft", "approved"] as const) {
 			const s = await seed({ status });
 			await expect(
-				s.asUser.mutation(api.quotes.approveInPerson, approveArgs(s))
+				s.asUser.mutation(api.quotes.approveInPerson, approveArgs(s)),
 			).rejects.toThrow(/QUOTE_NOT_PENDING/);
 		}
 	});
@@ -275,7 +275,7 @@ describe("quotes.approveInPerson", () => {
 			s.asUser.mutation(api.quotes.approveInPerson, {
 				...approveArgs(s),
 				clientContactId: strangerContactId,
-			})
+			}),
 		).rejects.toThrow(/FORBIDDEN/);
 	});
 
@@ -305,7 +305,9 @@ describe("quotes.approveInPerson", () => {
 		});
 		expect(second).toEqual(first);
 
-		const audits = await t.run((ctx) => ctx.db.query("quoteApprovals").collect());
+		const audits = await t.run((ctx) =>
+			ctx.db.query("quoteApprovals").collect(),
+		);
 		expect(audits).toHaveLength(1);
 	});
 
@@ -316,8 +318,8 @@ describe("quotes.approveInPerson", () => {
 			...approveArgs(s),
 			capturedAt,
 		});
-		const row = await t.run(async (ctx) =>
-			(await ctx.db.query("quoteApprovals").collect())[0]
+		const row = await t.run(
+			async (ctx) => (await ctx.db.query("quoteApprovals").collect())[0],
 		);
 		expect(row?.capturedAt).toBe(capturedAt);
 		expect(row?.createdAt).not.toBe(capturedAt);
@@ -344,7 +346,7 @@ describe("quotes.approveInPerson", () => {
 
 		const receipt = await s.asUser.mutation(
 			api.quotes.approveInPerson,
-			approveArgs(s)
+			approveArgs(s),
 		);
 		const row = await t.run(async (ctx) => ctx.db.get(receipt.auditId));
 		expect(row?.lineItemsSnapshot[0]?.amount).toBe(150); // recomputed, not the corrupted 999

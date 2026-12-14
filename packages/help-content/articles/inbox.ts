@@ -4,11 +4,23 @@ export const inboxArticles: HelpArticle[] = [
 	{
 		slug: "unified-inbox",
 		title: "The unified inbox",
-		subtitle: "Work every client conversation from one shared inbox for your whole team.",
+		subtitle:
+			"Work every client conversation from one shared inbox for your whole team.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to the inbox.",
-		keywords: ["email", "messages", "threads", "reply", "unread", "archive", "unlinked", "cc", "bcc", "attachments"],
+		keywords: [
+			"email",
+			"messages",
+			"threads",
+			"reply",
+			"unread",
+			"archive",
+			"unlinked",
+			"cc",
+			"bcc",
+			"attachments",
+		],
 		sections: [
 			{
 				heading: "One inbox for the whole team",
@@ -42,7 +54,8 @@ export const inboxArticles: HelpArticle[] = [
 					{
 						type: "media",
 						media: "image",
-						caption: "The inbox, with conversations on the left and an open thread on the right",
+						caption:
+							"The inbox, with conversations on the left and an open thread on the right",
 						asset: "inbox/unified-inbox/inbox-with-conversations-on-the-left",
 					},
 					{
@@ -153,23 +166,28 @@ export const inboxArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Do my teammates see the same conversations?",
-				answer: "Yes. The inbox is shared across your organization. Everyone with inbox access sees the same threads, including replies sent by teammates.",
+				answer:
+					"Yes. The inbox is shared across your organization. Everyone with inbox access sees the same threads, including replies sent by teammates.",
 			},
 			{
 				question: "Why can't I type a reply?",
-				answer: "The conversation is not linked to a client yet. Link it to a client and the reply box appears.",
+				answer:
+					"The conversation is not linked to a client yet. Link it to a client and the reply box appears.",
 			},
 			{
 				question: "Who receives my reply?",
-				answer: "The client's primary contact. If a client has several contacts, the reply goes to whoever is marked primary, not necessarily the person who wrote last.",
+				answer:
+					"The client's primary contact. If a client has several contacts, the reply goes to whoever is marked primary, not necessarily the person who wrote last.",
 			},
 			{
 				question: "Can I attach a file to a reply?",
-				answer: "Yes. Use Attach file below the message box. Everything on one email can total 20MB, and program files are refused. Files that clients email you appear on their messages in the inbox and on the client's Email Threads tab, ready to download.",
+				answer:
+					"Yes. Use Attach file below the message box. Everything on one email can total 20MB, and program files are refused. Files that clients email you appear on their messages in the inbox and on the client's Email Threads tab, ready to download.",
 			},
 			{
 				question: "What address do my emails come from?",
-				answer: "Your organization's OneTool email address, which ends in @inbound.onetool.biz. The organization owner can customize the part before the @ in [organization settings](/help/settings-and-team/organization-profile).",
+				answer:
+					"Your organization's OneTool email address, which ends in @inbound.onetool.biz. The organization owner can customize the part before the @ in [organization settings](/help/settings-and-team/organization-profile).",
 			},
 		],
 		related: [
@@ -181,11 +199,22 @@ export const inboxArticles: HelpArticle[] = [
 	{
 		slug: "emailing-from-a-client-record",
 		title: "Emailing from a client record",
-		subtitle: "Send and answer email for one client without leaving their page.",
+		subtitle:
+			"Send and answer email for one client without leaving their page.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to the inbox.",
-		keywords: ["attachments", "downloads", "compose", "reply", "messages", "threads", "files", "cc", "bcc"],
+		keywords: [
+			"attachments",
+			"downloads",
+			"compose",
+			"reply",
+			"messages",
+			"threads",
+			"files",
+			"cc",
+			"bcc",
+		],
 		sections: [
 			{
 				heading: "The Email Threads tab",
@@ -218,7 +247,8 @@ export const inboxArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Composing an email from a client's page",
-						asset: "inbox/emailing-from-a-client-record/composing-an-email-from-a-clients",
+						asset:
+							"inbox/emailing-from-a-client-record/composing-an-email-from-a-clients",
 					},
 				],
 			},
@@ -250,7 +280,8 @@ export const inboxArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "An incoming message with a downloadable attachment",
-						asset: "inbox/emailing-from-a-client-record/incoming-message-with-a-downloadable-attachment",
+						asset:
+							"inbox/emailing-from-a-client-record/incoming-message-with-a-downloadable-attachment",
 					},
 					{
 						type: "paragraph",
@@ -266,15 +297,18 @@ export const inboxArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Is this a different inbox from the Inbox page?",
-				answer: "No. The Email Threads tab and the shared inbox show the same conversations. The tab is filtered to one client, while the inbox shows every client. Replies from either place go into the same thread.",
+				answer:
+					"No. The Email Threads tab and the shared inbox show the same conversations. The tab is filtered to one client, while the inbox shows every client. Replies from either place go into the same thread.",
 			},
 			{
 				question: "Who receives the email?",
-				answer: "A new email goes to the contact on the To line, which defaults to the primary contact. Anyone you add on Cc or Bcc gets a copy. Replies always go to the client's primary contact.",
+				answer:
+					"A new email goes to the contact on the To line, which defaults to the primary contact. Anyone you add on Cc or Bcc gets a copy. Replies always go to the client's primary contact.",
 			},
 			{
 				question: "Why don't I see the Email Threads tab?",
-				answer: "Email access is granted per member through the inbox permission. Ask an admin to turn it on for you.",
+				answer:
+					"Email access is granted per member through the inbox permission. Ask an admin to turn it on for you.",
 			},
 		],
 		related: [

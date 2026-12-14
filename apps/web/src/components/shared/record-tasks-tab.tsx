@@ -1,42 +1,42 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { ColumnDef, useTable } from "@tanstack/react-table";
 import { useMutation } from "convex/react";
 import { useQuery } from "convex-helpers/react/cache/hooks";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { usePermissions } from "@/hooks/use-permissions";
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { cn } from "@/lib/utils";
-import { Input } from "@/components/ui/input";
-import { TaskSheet } from "@/components/shared/task-sheet";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import {
+	Building2,
+	Calendar,
+	CheckCircle2,
+	Circle,
+	CopyPlus,
+	Edit,
+	FolderOpen,
+	Plus,
+	Search,
+	Trash2,
+	User,
+	XCircle,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
 import {
 	DataGrid,
 	DataGridContainer,
-	dataGridFeatures,
 	type DataGridFeatures,
+	dataGridFeatures,
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
-import { ColumnDef, useTable } from "@tanstack/react-table";
-import {
-	Calendar,
-	User,
-	Plus,
-	CheckCircle2,
-	Circle,
-	XCircle,
-	Search,
-	Building2,
-	FolderOpen,
-	Edit,
-	Trash2,
-	CopyPlus,
-} from "lucide-react";
-import { Task } from "@/types/task";
+import { TaskSheet } from "@/components/shared/task-sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import { Input } from "@/components/ui/input";
+import { usePermissions } from "@/hooks/use-permissions";
 import { isTerminalStatus } from "@/lib/tasks";
+import { cn } from "@/lib/utils";
+import { Task } from "@/types/task";
 
 // --- Grouping logic (matches tasks page) ---
 
@@ -127,15 +127,13 @@ function createColumns(
 	canDelete: boolean,
 	clients: { _id: Id<"clients">; companyName: string }[] | undefined,
 	projects: { _id: Id<"projects">; title: string }[] | undefined,
-	users:
-		| { _id: Id<"users">; name?: string; email: string }[]
-		| undefined,
+	users: { _id: Id<"users">; name?: string; email: string }[] | undefined,
 	onToggleComplete: (task: Task) => void,
 	onEdit: (task: Task) => void,
 	onDelete: (task: Task) => void,
 	onCopyToFuture: ((task: Task) => void) | undefined,
 	canCopyToFuture: boolean,
-	updatingTasks: Set<Id<"tasks">>
+	updatingTasks: Set<Id<"tasks">>,
 ): ColumnDef<DataGridFeatures, Task>[] {
 	const cols: ColumnDef<DataGridFeatures, Task>[] = [
 		{
@@ -152,7 +150,7 @@ function createColumns(
 						className={cn(
 							"p-0.5 rounded-full transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
 							"hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-							isUpdating && "opacity-50 cursor-not-allowed"
+							isUpdating && "opacity-50 cursor-not-allowed",
 						)}
 					>
 						{task.status === "completed" ? (
@@ -178,7 +176,7 @@ function createColumns(
 								className={cn(
 									"font-medium text-foreground truncate",
 									isTerminalStatus(task.status) &&
-										"line-through text-muted-foreground"
+										"line-through text-muted-foreground",
 								)}
 							>
 								{task.title}
@@ -205,7 +203,7 @@ function createColumns(
 							"flex items-center gap-1.5 text-sm",
 							overdue
 								? "text-red-600 dark:text-red-400"
-								: "text-muted-foreground"
+								: "text-muted-foreground",
 						)}
 					>
 						<Calendar className="h-3.5 w-3.5 shrink-0" />
@@ -228,10 +226,7 @@ function createColumns(
 					return <span className="text-sm text-muted-foreground">—</span>;
 				}
 				return (
-					<Badge
-						variant="outline"
-						className="gap-1.5 font-normal text-xs"
-					>
+					<Badge variant="outline" className="gap-1.5 font-normal text-xs">
 						<FolderOpen className="h-3 w-3 text-primary" />
 						<span className="truncate max-w-[120px]">{project.title}</span>
 					</Badge>
@@ -252,14 +247,9 @@ function createColumns(
 					return <span className="text-sm text-muted-foreground">—</span>;
 				}
 				return (
-					<Badge
-						variant="outline"
-						className="gap-1.5 font-normal text-xs"
-					>
+					<Badge variant="outline" className="gap-1.5 font-normal text-xs">
 						<Building2 className="h-3 w-3 text-primary" />
-						<span className="truncate max-w-[120px]">
-							{client.companyName}
-						</span>
+						<span className="truncate max-w-[120px]">{client.companyName}</span>
 					</Badge>
 				);
 			},
@@ -279,10 +269,7 @@ function createColumns(
 				);
 			}
 			return (
-				<Badge
-					variant="outline"
-					className="gap-1.5 font-normal text-xs"
-				>
+				<Badge variant="outline" className="gap-1.5 font-normal text-xs">
 					<User className="h-3 w-3 text-primary" />
 					<span className="truncate max-w-[100px]">
 						{assignee.name || assignee.email}
@@ -406,7 +393,7 @@ export function RecordTasksTab({
 	const [searchQuery, setSearchQuery] = useState("");
 	const [editingTask, setEditingTask] = useState<Task | null>(null);
 	const [updatingTasks, setUpdatingTasks] = useState<Set<Id<"tasks">>>(
-		new Set()
+		new Set(),
 	);
 	const [deleteModalOpen, setDeleteModalOpen] = useState(false);
 	const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
@@ -416,7 +403,10 @@ export function RecordTasksTab({
 
 	// Queries for related data — skip without the view grant, gated endpoints
 	// throw FORBIDDEN otherwise. This component is shared across record types.
-	const clients = useQuery(api.clients.listNamesForOrg, can("clients") ? {} : "skip");
+	const clients = useQuery(
+		api.clients.listNamesForOrg,
+		can("clients") ? {} : "skip",
+	);
 	const projects = useQuery(api.projects.list, can("projects") ? {} : "skip");
 	const users = useQuery(api.users.listByOrg, {});
 
@@ -436,7 +426,7 @@ export function RecordTasksTab({
 			filtered = filtered.filter(
 				(task) =>
 					task.title.toLowerCase().includes(query) ||
-					task.description?.toLowerCase().includes(query)
+					task.description?.toLowerCase().includes(query),
 			);
 		}
 
@@ -505,9 +495,7 @@ export function RecordTasksTab({
 				canModifyTasks,
 				canDeleteTasks,
 				clients,
-				projects as
-					| { _id: Id<"projects">; title: string }[]
-					| undefined,
+				projects as { _id: Id<"projects">; title: string }[] | undefined,
 				users as
 					| { _id: Id<"users">; name?: string; email: string }[]
 					| undefined,
@@ -516,10 +504,20 @@ export function RecordTasksTab({
 				handleDeleteRequest,
 				onCopyToFuture,
 				canCopyToFuture,
-				updatingTasks
+				updatingTasks,
 			),
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[clients, projects, users, updatingTasks, entityType, canModifyTasks, canDeleteTasks, onCopyToFuture, canCopyToFuture]
+		[
+			clients,
+			projects,
+			users,
+			updatingTasks,
+			entityType,
+			canModifyTasks,
+			canDeleteTasks,
+			onCopyToFuture,
+			canCopyToFuture,
+		],
 	);
 
 	const totalTasks = tasks?.length ?? 0;
@@ -531,7 +529,12 @@ export function RecordTasksTab({
 				<h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Tasks ({totalTasks})
 				</h3>
-				<Button variant="outline" size="sm" onClick={onAddTask} disabled={!canModifyTasks}>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={onAddTask}
+					disabled={!canModifyTasks}
+				>
 					<Plus className="h-4 w-4" />
 					Add Task
 				</Button>
@@ -555,11 +558,7 @@ export function RecordTasksTab({
 			{groups.length > 0 ? (
 				<div className="space-y-2">
 					{groups.map((group) => (
-						<GroupTable
-							key={group.label}
-							group={group}
-							columns={columns}
-						/>
+						<GroupTable key={group.label} group={group} columns={columns} />
 					))}
 				</div>
 			) : (

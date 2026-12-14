@@ -1,9 +1,9 @@
-import type { IllustrationVariants } from "./types";
-import * as Records from "./art/scenes/records";
 import * as Browse from "./art/scenes/browse";
-import * as Objects from "./art/scenes/objects";
-import * as Flow from "./art/scenes/flow";
 import * as Celebration from "./art/scenes/celebration";
+import * as Flow from "./art/scenes/flow";
+import * as Objects from "./art/scenes/objects";
+import * as Records from "./art/scenes/records";
+import type { IllustrationVariants } from "./types";
 
 /**
  * V2 registry — every scene is drawn in the shared isometric language

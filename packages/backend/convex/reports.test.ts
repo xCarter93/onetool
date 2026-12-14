@@ -1,13 +1,10 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import type {
-	ReportConfigV2,
-	ReportVisualization,
-} from "./lib/reportConfig";
+import type { ReportConfigV2, ReportVisualization } from "./lib/reportConfig";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * `reports.by_creator` is keyed on the author alone. A user can belong to
@@ -25,7 +22,7 @@ describe("reports.getMyReports", () => {
 		ctx: { db: MutationCtx["db"] },
 		orgId: Id<"organizations">,
 		createdBy: Id<"users">,
-		name: string
+		name: string,
 	) {
 		const now = Date.now();
 		return await ctx.db.insert("reports", {
@@ -104,7 +101,7 @@ describe("reports config v2 round-trip", () => {
 	it("creates, reads back, and duplicates a v2 report unchanged", async () => {
 		const t = setupConvexTest();
 		const { clerkUserId, clerkOrgId } = await t.run(
-			async (ctx) => await createTestOrg(ctx, {})
+			async (ctx) => await createTestOrg(ctx, {}),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 

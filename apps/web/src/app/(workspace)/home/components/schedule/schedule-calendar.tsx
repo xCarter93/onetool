@@ -1,11 +1,9 @@
 "use client";
 
-import { type ComponentProps, type HTMLAttributes } from "react";
 import { format, isToday } from "date-fns";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { DayButton, type CalendarWeek } from "react-day-picker";
-
-import { cn } from "@/lib/utils";
+import { type ComponentProps, type HTMLAttributes } from "react";
+import { type CalendarWeek, DayButton } from "react-day-picker";
 import { Calendar, CalendarDayButton } from "@/components/ui/calendar";
 import {
 	Select,
@@ -14,6 +12,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { MONTHS, YEARS } from "./schedule-data";
 
 export function ScheduleCalendar({
@@ -129,7 +128,7 @@ export function ScheduleCalendar({
 					day: "flex-1 aspect-square p-0 flex items-center justify-center",
 					day_button: cn(
 						"bg-muted/40 hover:bg-muted rounded-md items-center justify-center",
-						"data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary data-[selected-single=true]:hover:text-primary-foreground!"
+						"data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground data-[selected-single=true]:hover:bg-primary data-[selected-single=true]:hover:text-primary-foreground!",
 					),
 					outside: "opacity-40",
 					disabled: "opacity-40",
@@ -147,7 +146,7 @@ export function ScheduleCalendar({
 								className={cn(
 									weekClassName,
 									isCurrentWeek &&
-										"rounded-lg bg-primary/[0.04] ring-1 ring-primary/60"
+										"rounded-lg bg-primary/[0.04] ring-1 ring-primary/60",
 								)}
 								{...weekProps}
 							/>
@@ -161,7 +160,8 @@ export function ScheduleCalendar({
 						...props
 					}: ComponentProps<typeof DayButton>) => {
 						const dateKey = format(day.date, "yyyy-MM-dd");
-						const hasEvents = !modifiers.outside && datesWithEvents.has(dateKey);
+						const hasEvents =
+							!modifiers.outside && datesWithEvents.has(dateKey);
 						return (
 							<CalendarDayButton
 								day={day}
@@ -170,7 +170,7 @@ export function ScheduleCalendar({
 									dayClassName,
 									modifiers.today &&
 										!modifiers.selected &&
-										"ring-1 ring-inset ring-primary/50"
+										"ring-1 ring-inset ring-primary/50",
 								)}
 								{...props}
 							>

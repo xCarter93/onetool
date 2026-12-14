@@ -2,9 +2,9 @@ import { ConvexError } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
+	entitlementsFromIdentity,
 	METERS,
 	PLAN_LIMIT_ERROR_CODE,
-	entitlementsFromIdentity,
 } from "./entitlements";
 import {
 	FREE_MAX_ACTIVE_PROJECTS_PER_CLIENT,
@@ -43,7 +43,7 @@ const COUNTED_CLIENT_STATUSES = ["lead", "active", "inactive"] as const;
 export async function countCountedClients(
 	ctx: QueryCtx | MutationCtx,
 	orgId: Id<"organizations">,
-	limit: number
+	limit: number,
 ): Promise<number> {
 	let total = 0;
 	for (const status of COUNTED_CLIENT_STATUSES) {
@@ -65,7 +65,7 @@ export async function countCountedClients(
 export async function checkClientCapacity(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	newStatus: string | undefined
+	newStatus: string | undefined,
 ): Promise<string | null> {
 	// The map row is the kill switch: P2 deletes the cap by flipping it there.
 	const cap = METERS.clients.enforce ? METERS.clients.free : null;
@@ -84,7 +84,7 @@ export async function checkClientCapacity(
 export async function checkProjectCapacity(
 	ctx: MutationCtx,
 	clientId: Id<"clients"> | undefined,
-	newStatus: string | undefined
+	newStatus: string | undefined,
 ): Promise<string | null> {
 	const cap = METERS.activeProjectsPerClient.enforce
 		? METERS.activeProjectsPerClient.free
@@ -113,7 +113,7 @@ function planLimitError(message: string): ConvexError<{
 export async function assertClientCapacity(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	newStatus: string | undefined
+	newStatus: string | undefined,
 ): Promise<void> {
 	if ((await entitlementsFromIdentity(ctx)).plan === "business") return;
 	const error = await checkClientCapacity(ctx, orgId, newStatus);
@@ -127,7 +127,7 @@ export async function assertClientCapacity(
 export async function assertProjectCapacity(
 	ctx: MutationCtx,
 	clientId: Id<"clients">,
-	newStatus: string | undefined
+	newStatus: string | undefined,
 ): Promise<void> {
 	if ((await entitlementsFromIdentity(ctx)).plan === "business") return;
 	const error = await checkProjectCapacity(ctx, clientId, newStatus);
@@ -143,7 +143,7 @@ export async function assertClientCapacityForTransition(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
 	prevStatus: string | undefined,
-	nextStatus: string | undefined
+	nextStatus: string | undefined,
 ): Promise<void> {
 	if (prevStatus !== "archived") return;
 	await assertClientCapacity(ctx, orgId, nextStatus);
@@ -158,7 +158,7 @@ export async function assertClientCapacityForTransition(
 export async function assertProjectCapacityForTransition(
 	ctx: MutationCtx,
 	prev: { clientId: Id<"clients">; status: string | undefined },
-	next: { clientId: Id<"clients">; status: string | undefined }
+	next: { clientId: Id<"clients">; status: string | undefined },
 ): Promise<void> {
 	const keepsItsSlot =
 		isActiveProjectStatus(prev.status) && prev.clientId === next.clientId;

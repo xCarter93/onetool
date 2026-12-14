@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
 		if (!ctx.stripeConnectAccountId) {
 			return NextResponse.json(
 				{ error: "Stripe account not yet onboarded" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
 					error:
 						"Origin is missing. Provide an Origin header or configure NEXT_PUBLIC_APP_URL.",
 				},
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
 				},
 			},
 			// Fresh UUID per request — short-lived resource (~5min) must NOT reuse keys.
-			{ idempotencyKey: crypto.randomUUID() }
+			{ idempotencyKey: crypto.randomUUID() },
 		);
 
 		return NextResponse.json({

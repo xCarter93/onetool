@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Combobox,
@@ -52,13 +51,13 @@ export function ImportClientPicker({
 		const term = search.trim().toLowerCase();
 		if (!term) return clients;
 		return clients.filter((client) =>
-			client.companyName.toLowerCase().includes(term)
+			client.companyName.toLowerCase().includes(term),
 		);
 	}, [clients, search]);
 
 	const itemIds = useMemo(
 		() => filtered.map((client) => client._id as string),
-		[filtered]
+		[filtered],
 	);
 
 	const label =

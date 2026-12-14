@@ -21,10 +21,7 @@ export function PortalContactPanel({
 				logoInvertInDarkMode={logoInvertInDarkMode}
 			/>
 			<div className="flex items-start gap-2.5 text-[13px] leading-relaxed text-muted-foreground">
-				<Mail
-					className="mt-0.5 h-3.5 w-3.5 shrink-0"
-					aria-hidden="true"
-				/>
+				<Mail className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
 				<p>
 					Need something now? Reply to the email this portal link came from to
 					reach {businessName} directly.

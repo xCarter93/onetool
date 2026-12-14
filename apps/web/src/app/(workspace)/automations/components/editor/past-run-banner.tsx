@@ -1,7 +1,7 @@
 "use client";
 
-import { History, TriangleAlert, X } from "lucide-react";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { History, TriangleAlert, X } from "lucide-react";
 import {
 	Alert,
 	AlertAction,
@@ -19,7 +19,11 @@ interface PastRunBannerProps {
 }
 
 /** Floats over the canvas, in the unpublished banner's slot, while a past run is painted on it. */
-export function PastRunBanner({ execution, outdated, onClose }: PastRunBannerProps) {
+export function PastRunBanner({
+	execution,
+	outdated,
+	onClose,
+}: PastRunBannerProps) {
 	const started = new Date(execution.triggeredAt).toLocaleString(undefined, {
 		dateStyle: "medium",
 		timeStyle: "short",
@@ -35,7 +39,9 @@ export function PastRunBanner({ execution, outdated, onClose }: PastRunBannerPro
 					<Alert role="status" className="border-0 shadow-none">
 						<History />
 						<AlertTitle className="flex flex-wrap items-center gap-2">
-							{execution.mode === "test" ? "Viewing a test run" : "Viewing a past run"}
+							{execution.mode === "test"
+								? "Viewing a test run"
+								: "Viewing a past run"}
 							<RunStatusBadge status={execution.status} />
 						</AlertTitle>
 						<AlertAction>
@@ -53,8 +59,12 @@ export function PastRunBanner({ execution, outdated, onClose }: PastRunBannerPro
 							<span className="tabular-nums">Started {started}</span>
 							{outdated && (
 								<span className="mt-1 flex items-start gap-1.5 text-warning-foreground">
-									<TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-									This workflow has changed since this run; some steps may not match.
+									<TriangleAlert
+										className="mt-0.5 size-3.5 shrink-0"
+										aria-hidden
+									/>
+									This workflow has changed since this run; some steps may not
+									match.
 								</span>
 							)}
 						</AlertDescription>

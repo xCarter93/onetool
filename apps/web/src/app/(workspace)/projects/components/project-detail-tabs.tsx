@@ -4,14 +4,14 @@ import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { ActivityWithUser } from "@/app/(workspace)/home/components/activity-item";
 import {
 	PillTabs,
+	PillTabsContent,
 	PillTabsList,
 	PillTabsTrigger,
-	PillTabsContent,
 } from "@/components/shared/pill-tabs";
-import { OverviewTab } from "./tabs/overview-tab";
-import { ActivityTab } from "./tabs/activity-tab";
-import { RecurringTaskSetup } from "./tabs/recurring-task-setup";
 import { ProjectDetailSidebar } from "./project-detail-sidebar";
+import { ActivityTab } from "./tabs/activity-tab";
+import { OverviewTab } from "./tabs/overview-tab";
+import { RecurringTaskSetup } from "./tabs/recurring-task-setup";
 
 interface ProjectDetailTabsProps {
 	activeTab: string;

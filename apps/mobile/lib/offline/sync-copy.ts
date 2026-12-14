@@ -1,9 +1,10 @@
-import { DEFAULT_LIMITS, isOpen, needsReplayConfirmation } from "./queue";
-import type { QueueLimits, QueueSummary } from "./queue";
 import type { StoredOp } from "./db";
+import type { QueueLimits, QueueSummary } from "./queue";
+import { DEFAULT_LIMITS, isOpen, needsReplayConfirmation } from "./queue";
 
 /** Token key on `useTokens()` that carries the line's color. */
-export type SyncLineTone = "sub" | "frostedInk" | "success" | "warning" | "danger" | "faint";
+export type SyncLineTone =
+	"sub" | "frostedInk" | "success" | "warning" | "danger" | "faint";
 
 export type SyncLine = { text: string; tone: SyncLineTone; tappable: boolean };
 
@@ -41,15 +42,31 @@ export type SyncLineInput = {
  */
 export function syncStatusLine(input: SyncLineInput): SyncLine | null {
 	const { online, summary, oldestCachedReadAgeMs, now } = input;
-	const { pending, syncing, failed, conflict, authPaused, needsConfirmation, lastSyncedAt } = summary;
+	const {
+		pending,
+		syncing,
+		failed,
+		conflict,
+		authPaused,
+		needsConfirmation,
+		lastSyncedAt,
+	} = summary;
 
 	if (authPaused) {
-		return { text: "Sign in to finish syncing", tone: "danger", tappable: true };
+		return {
+			text: "Sign in to finish syncing",
+			tone: "danger",
+			tappable: true,
+		};
 	}
 
 	const blocked = conflict + failed;
 	if (blocked > 0) {
-		return { text: `${plural(blocked, "change")} need${blocked === 1 ? "s" : ""} attention`, tone: "danger", tappable: true };
+		return {
+			text: `${plural(blocked, "change")} need${blocked === 1 ? "s" : ""} attention`,
+			tone: "danger",
+			tappable: true,
+		};
 	}
 
 	if (needsConfirmation > 0) {
@@ -61,7 +78,11 @@ export function syncStatusLine(input: SyncLineInput): SyncLine | null {
 	}
 
 	if (syncing > 0) {
-		return { text: `Syncing ${plural(syncing, "change")}…`, tone: "frostedInk", tappable: false };
+		return {
+			text: `Syncing ${plural(syncing, "change")}…`,
+			tone: "frostedInk",
+			tappable: false,
+		};
 	}
 
 	if (pending > 0) {
@@ -105,7 +126,9 @@ export function summarizePendingOps(ops: StoredOp[]): PendingWorkSummary {
 	const open = ops.filter(isOpen);
 	return {
 		count: open.length,
-		paymentCount: open.filter((op) => op.operation === "payments.recordManualPayment").length,
+		paymentCount: open.filter(
+			(op) => op.operation === "payments.recordManualPayment",
+		).length,
 	};
 }
 
@@ -124,7 +147,9 @@ export function discardPaymentWarning(paymentCount: number): string {
 }
 
 /** Org-switch notice when the org being left has unsynced work. Null when there's none. */
-export function orgSwitchPendingMessage(summary: PendingWorkSummary): string | null {
+export function orgSwitchPendingMessage(
+	summary: PendingWorkSummary,
+): string | null {
 	if (summary.count === 0) return null;
 	return `This organization has ${plural(summary.count, "unsynced change")}. They'll sync automatically next time you're back here and online.`;
 }
@@ -132,9 +157,14 @@ export function orgSwitchPendingMessage(summary: PendingWorkSummary): string | n
 const PAYMENT_OPERATION = "payments.recordManualPayment";
 
 /** Lower sorts first: payment conflicts/failures are unmissable at the top. */
-export function issueSeverityRank(op: StoredOp, now: number, limits: QueueLimits = DEFAULT_LIMITS): number {
+export function issueSeverityRank(
+	op: StoredOp,
+	now: number,
+	limits: QueueLimits = DEFAULT_LIMITS,
+): number {
 	const isPayment = op.operation === PAYMENT_OPERATION;
-	if ((op.status === "conflict" || op.status === "failed") && isPayment) return 0;
+	if ((op.status === "conflict" || op.status === "failed") && isPayment)
+		return 0;
 	if (op.status === "conflict" || op.status === "failed") return 1;
 	if (op.status === "auth_paused") return 2;
 	if (needsReplayConfirmation(op, now, limits)) return 3;
@@ -143,9 +173,14 @@ export function issueSeverityRank(op: StoredOp, now: number, limits: QueueLimits
 }
 
 /** Sync issues screen order: most severe (payment conflicts) first, oldest within a tier first. */
-export function sortSyncIssues(ops: StoredOp[], now: number, limits: QueueLimits = DEFAULT_LIMITS): StoredOp[] {
+export function sortSyncIssues(
+	ops: StoredOp[],
+	now: number,
+	limits: QueueLimits = DEFAULT_LIMITS,
+): StoredOp[] {
 	return [...ops].sort((a, b) => {
-		const rank = issueSeverityRank(a, now, limits) - issueSeverityRank(b, now, limits);
+		const rank =
+			issueSeverityRank(a, now, limits) - issueSeverityRank(b, now, limits);
 		return rank !== 0 ? rank : a.capturedAt - b.capturedAt;
 	});
 }
@@ -153,17 +188,31 @@ export function sortSyncIssues(ops: StoredOp[], now: number, limits: QueueLimits
 export type OpStatusText = { text: string; tone: SyncLineTone };
 
 /** Per-row status line for the sync issues screen. */
-export function opStatusText(op: StoredOp, now: number, limits: QueueLimits = DEFAULT_LIMITS): OpStatusText {
-	if (op.status === "auth_paused") return { text: "Paused — sign in to continue", tone: "danger" };
+export function opStatusText(
+	op: StoredOp,
+	now: number,
+	limits: QueueLimits = DEFAULT_LIMITS,
+): OpStatusText {
+	if (op.status === "auth_paused")
+		return { text: "Paused — sign in to continue", tone: "danger" };
 	if (op.status === "conflict") {
-		return { text: op.lastError?.message ?? "This record changed on the server", tone: "danger" };
+		return {
+			text: op.lastError?.message ?? "This record changed on the server",
+			tone: "danger",
+		};
 	}
 	if (op.status === "failed") {
-		return { text: op.lastError?.message ?? "The server rejected this change", tone: "danger" };
+		return {
+			text: op.lastError?.message ?? "The server rejected this change",
+			tone: "danger",
+		};
 	}
 	if (op.status === "syncing") return { text: "Syncing…", tone: "frostedInk" };
 	if (needsReplayConfirmation(op, now, limits)) {
-		return { text: "Captured a while ago — needs your OK before it sends", tone: "warning" };
+		return {
+			text: "Captured a while ago — needs your OK before it sends",
+			tone: "warning",
+		};
 	}
 	return { text: "Waiting to sync", tone: "sub" };
 }

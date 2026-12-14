@@ -1,5 +1,21 @@
 "use client";
 
+import { useOrganization } from "@clerk/nextjs";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import {
+	Check,
+	ExternalLink,
+	Globe,
+	ImageIcon,
+	Loader2,
+	Pencil,
+	QrCode,
+	Send,
+	Sparkles,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
 import React, {
 	useCallback,
 	useEffect,
@@ -7,31 +23,14 @@ import React, {
 	useState,
 	useTransition,
 } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
-import {
-	Globe,
-	ImageIcon,
-	Send,
-	Loader2,
-	ExternalLink,
-	Check,
-	Pencil,
-	Sparkles,
-	QrCode,
-} from "lucide-react";
-
-import { hasRichTextContent } from "@/lib/community-sections";
-import { copyToClipboard } from "@/lib/clipboard";
-import {
-	PAGE_LAYOUT_LABELS,
-	resolvePageLayout,
-} from "@/lib/community-layouts";
 import { PermissionGate } from "@/components/domain/permission-gate";
 import { LearnMoreLink } from "@/components/help/learn-more";
+import { Illustration } from "@/components/illustrations";
+import { Frame, FramePanel } from "@/components/reui/frame";
 import { Button } from "@/components/ui/button";
+import { DotField } from "@/components/ui/dot-field";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -39,23 +38,19 @@ import {
 	InputGroupText,
 } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Frame, FramePanel } from "@/components/reui/frame";
-import { DotField } from "@/components/ui/dot-field";
-import { Illustration } from "@/components/illustrations";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
 import { useOrgToday } from "@/hooks/use-org-today";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { useOrganization } from "@clerk/nextjs";
-
-import { ShareKitDialog } from "./components/share-kit-dialog";
-import { RequestsTable, type RequestFilter } from "./components/requests-table";
+import { useToast } from "@/hooks/use-toast";
+import { copyToClipboard } from "@/lib/clipboard";
+import { PAGE_LAYOUT_LABELS, resolvePageLayout } from "@/lib/community-layouts";
+import { hasRichTextContent } from "@/lib/community-sections";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { PageCard, type SetupStep } from "./components/page-card";
 import {
 	PerformancePanel,
 	type RangeDays,
 } from "./components/performance-panel";
+import { type RequestFilter, RequestsTable } from "./components/requests-table";
+import { ShareKitDialog } from "./components/share-kit-dialog";
 
 const COPY_FEEDBACK_DURATION_MS = 2000;
 
@@ -151,8 +146,8 @@ function PageHeader({
 	return (
 		<div className="workspace-page-header flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 			<div>
-					<h1 className="text-xl font-semibold text-foreground">Community</h1>
-					<p className="text-sm text-muted-foreground">{subtitle}</p>
+				<h1 className="text-xl font-semibold text-foreground">Community</h1>
+				<p className="text-sm text-muted-foreground">{subtitle}</p>
 			</div>
 			{children}
 		</div>
@@ -259,7 +254,8 @@ function CommunityPageContent() {
 	// Pending state for the editor navigation buttons — without it the first
 	// click gives no feedback until the /community/edit route resolves.
 	const [isOpeningEditor, startOpeningEditor] = useTransition();
-	const openEditor = () => startOpeningEditor(() => router.push("/community/edit"));
+	const openEditor = () =>
+		startOpeningEditor(() => router.push("/community/edit"));
 	const { organization: clerkOrganization } = useOrganization();
 
 	// Queries
@@ -576,10 +572,17 @@ function CommunityPageContent() {
 				<div className="grid gap-6 border-t border-border pt-6 sm:grid-cols-3">
 					{CREATE_PROOF_POINTS.map(({ icon: Icon, title, description }) => (
 						<div key={title} className="flex items-start gap-3">
-							<Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+							<Icon
+								className="mt-0.5 size-4 shrink-0 text-primary"
+								aria-hidden
+							/>
 							<div>
-								<h3 className="text-sm font-semibold text-foreground">{title}</h3>
-								<p className="mt-1 text-sm text-muted-foreground">{description}</p>
+								<h3 className="text-sm font-semibold text-foreground">
+									{title}
+								</h3>
+								<p className="mt-1 text-sm text-muted-foreground">
+									{description}
+								</p>
 							</div>
 						</div>
 					))}

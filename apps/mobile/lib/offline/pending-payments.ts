@@ -18,10 +18,17 @@ type RecordManualPaymentArgs = {
 };
 
 /** Open `payments.recordManualPayment` ops queued for one invoice, oldest first. */
-export function pendingPaymentsForInvoice(ops: StoredOp[], invoiceId: string): PendingPayment[] {
+export function pendingPaymentsForInvoice(
+	ops: StoredOp[],
+	invoiceId: string,
+): PendingPayment[] {
 	return ops
-		.filter((op) => isOpen(op) && op.operation === "payments.recordManualPayment")
-		.filter((op) => (op.args as RecordManualPaymentArgs).invoiceId === invoiceId)
+		.filter(
+			(op) => isOpen(op) && op.operation === "payments.recordManualPayment",
+		)
+		.filter(
+			(op) => (op.args as RecordManualPaymentArgs).invoiceId === invoiceId,
+		)
 		.sort((a, b) => a.id - b.id)
 		.map((op) => {
 			const args = op.args as RecordManualPaymentArgs;
@@ -37,10 +44,17 @@ export function pendingPaymentsForInvoice(ops: StoredOp[], invoiceId: string): P
 }
 
 // Failed or conflicted payments won't apply as queued, so they don't reduce the balance.
-const WILL_APPLY = new Set<StoredOp["status"]>(["pending", "syncing", "auth_paused"]);
+const WILL_APPLY = new Set<StoredOp["status"]>([
+	"pending",
+	"syncing",
+	"auth_paused",
+]);
 
 /** Balance left after payments still waiting to sync; whole cents, never below zero. */
-export function remainingAfterPending(remaining: number, pending: PendingPayment[]): number {
+export function remainingAfterPending(
+	remaining: number,
+	pending: PendingPayment[],
+): number {
 	const pendingCents = pending
 		.filter((p) => WILL_APPLY.has(p.status))
 		.reduce((sum, p) => sum + Math.round(p.amount * 100), 0);
