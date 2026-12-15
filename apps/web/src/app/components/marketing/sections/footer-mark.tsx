@@ -4,7 +4,9 @@ import dynamic from "next/dynamic";
 import { useLandingTokens } from "../landing-tokens";
 import { useMotionPaused } from "../motion-pause";
 
-const TechText = dynamic(() => import("@/components/react-bits/tech-text"), { ssr: false });
+const TechText = dynamic(() => import("@/components/react-bits/tech-text"), {
+	ssr: false,
+});
 
 const withAlpha = (hex: string, alpha: number) => {
 	const value = parseInt(hex.replace("#", ""), 16);

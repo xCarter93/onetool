@@ -47,15 +47,9 @@ export function ResolvedStatusPanel({
 		>
 			<div className="flex items-center gap-2">
 				{isApproved ? (
-					<Check
-						className="h-4 w-4 text-green-700"
-						aria-hidden="true"
-					/>
+					<Check className="h-4 w-4 text-green-700" aria-hidden="true" />
 				) : (
-					<X
-						className="h-4 w-4 text-muted-foreground"
-						aria-hidden="true"
-					/>
+					<X className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
 				)}
 				<p
 					className={`text-[14px] font-semibold ${

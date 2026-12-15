@@ -26,7 +26,7 @@ export type GeocodeResult = {
  */
 export async function geocodeAddress(
 	address: string,
-	mapboxToken: string
+	mapboxToken: string,
 ): Promise<GeocodeResult | null> {
 	const encodedAddress = encodeURIComponent(address);
 	const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodedAddress}.json?access_token=${mapboxToken}&limit=1&country=US`;
@@ -56,7 +56,7 @@ export async function geocodeAddress(
 		// Message only — the raw error can embed the request URL, which carries
 		// the Mapbox access token.
 		console.error(
-			`Geocoding error: ${error instanceof Error ? error.message : "unknown"}`
+			`Geocoding error: ${error instanceof Error ? error.message : "unknown"}`,
 		);
 		return null;
 	}

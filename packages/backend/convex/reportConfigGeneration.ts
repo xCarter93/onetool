@@ -17,13 +17,20 @@ import { api, components, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalQuery } from "./_generated/server";
 import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
-import { getOrgTimezoneById } from "./lib/organization";
-import { resolveDayAnchors } from "./lib/reportDates";
 import {
 	entitlementsFromIdentity,
 	isFeatureAllowed,
 	type PlanTier,
 } from "./lib/entitlements";
+import { getOrgTimezoneById } from "./lib/organization";
+import {
+	configForGroupByKey,
+	DATE_RANGE_PRESETS,
+	type ReportConfigV2,
+	type ReportMetric,
+	type ReportVisualization,
+} from "./lib/reportConfig";
+import { resolveDayAnchors } from "./lib/reportDates";
 import {
 	GROUP_BY_OPTIONS,
 	getReportField,
@@ -35,27 +42,17 @@ import {
 	type ReportEntityType,
 	type ReportFieldDef,
 } from "./lib/reportFields";
+import type { ReportFilterRule, ReportFilters } from "./lib/reportFilters";
 import {
-	DATE_RANGE_PRESETS,
-	configForGroupByKey,
-	type ReportConfigV2,
-	type ReportMetric,
-	type ReportVisualization,
-} from "./lib/reportConfig";
+	comparisonIsExecutable,
+	type ExecuteReportArgs,
+	resolveReportQueryArgs,
+} from "./lib/reportQueryArgs";
 import {
 	isRelatedPath,
 	REPORT_RELATIONS,
 	resolveReportPath,
 } from "./lib/reportRelations";
-import {
-	comparisonIsExecutable,
-	resolveReportQueryArgs,
-	type ExecuteReportArgs,
-} from "./lib/reportQueryArgs";
-import type {
-	ReportFilterRule,
-	ReportFilters,
-} from "./lib/reportFilters";
 import { rateLimiter } from "./rateLimits";
 
 const REQUEST_MAX_LENGTH = 2000;
@@ -102,7 +99,7 @@ export const generatedReportSchema = z.object({
 		.string()
 		.nullable()
 		.describe(
-			"One of the listed Group-by values for the entity, or null for no grouping (raw rows on a table, single total on a chart)."
+			"One of the listed Group-by values for the entity, or null for no grouping (raw rows on a table, single total on a chart).",
 		),
 	measure: z
 		.object({
@@ -128,12 +125,10 @@ export const generatedReportSchema = z.object({
 						z.object({
 							field: z.string(),
 							operator: z.enum(FILTER_OPERATORS),
-							value: z
-								.union([z.string(), z.number(), z.boolean()])
-								.nullable(),
-						})
+							value: z.union([z.string(), z.number(), z.boolean()]).nullable(),
+						}),
 					),
-				})
+				}),
 			),
 		})
 		.nullable(),
@@ -150,13 +145,13 @@ export const generatedReportSchema = z.object({
 		.enum(DATE_RANGE_PRESETS)
 		.nullable()
 		.describe(
-			"Named period for the date range. Preferred over startDate/endDate when the request names one; never both."
+			"Named period for the date range. Preferred over startDate/endDate when the request names one; never both.",
 		),
 	comparison: z
 		.enum(["previous_period", "previous_year"])
 		.nullable()
 		.describe(
-			"Compare the date range against the period before it or the same period a year earlier; null for no comparison."
+			"Compare the date range against the period before it or the same period a year earlier; null for no comparison.",
 		),
 	visualization: z.enum([
 		"bar",
@@ -216,8 +211,8 @@ function describeEntity(entityType: ReportEntityType): string {
 /** Every FK edge in the registry, so the path grammar can't drift from it. */
 const RELATION_EDGES = ENTITY_TYPES.flatMap((entity) =>
 	Object.entries(REPORT_RELATIONS[entity]).map(
-		([field, edge]) => `${entity}.${field} → ${edge.refType}`
-	)
+		([field, edge]) => `${entity}.${field} → ${edge.refType}`,
+	),
 );
 
 export const REPORT_CONFIG_SYSTEM_PROMPT = [
@@ -233,13 +228,13 @@ export const REPORT_CONFIG_SYSTEM_PROMPT = [
 	"A path may end on a link field itself (groups by that related record) — groupBy only; filter paths must end on a field. Never traverse through users or skus, and never invent a link.",
 	"",
 	"Rules:",
-	'- groupBy must be exactly one of the listed Group-by values for the chosen entity, a dotted path, or null. Never invent values.',
+	"- groupBy must be exactly one of the listed Group-by values for the chosen entity, a dotted path, or null. Never invent values.",
 	'- A list of individual records ("show me all overdue invoices") is visualization "table" with groupBy null and 3-5 relevant columns.',
 	'- Charts (bar/column/line/pie/radar/radial) render above the aggregated data table and require a groupBy. "table" means no chart — groupBy null there is fine for raw rows.',
 	'- Visualization choice: "column" for time-bucketed groupBy (month/week/day); "bar" for named categories (status, client, lead source, etc.); "line" for a trend over time; "pie" for share-of-total; "table" for exact values or raw rows; "number" for a single headline figure ("how much did we invoice this month") — groupBy must be null. Only use "radar" or "radial" when the user explicitly asks for that chart type.',
 	"- measure: null (count of records) unless the user asks about amounts — then sum/avg/min/max of a number or currency field. A non-count measure only combines with the measure-compatible Group-by values listed per entity, or groupBy null.",
 	`- measure {op: "ratio", ratioKey}: a built-in percentage. Available: ${RATIO_KEYS.map(
-		(key) => `"${key}" on ${RATIO_METRICS[key].entityType}`
+		(key) => `"${key}" on ${RATIO_METRICS[key].entityType}`,
 	).join(", ")}. groupBy must be null.`,
 	'- To roll a linked entity up per record, report on the child entity and group by the link: "total invoiced per client" is entityType "invoices" with measure {op: "sum", field: "total"} and groupBy "clientId"; "count of line items per quote" is entityType "quoteLineItems" with measure null and groupBy "quoteId" (a parent path like "quoteId.quoteNumber" labels the buckets by that field instead).',
 	'- A ratio measure renders as one figure, so the visualization you pick is ignored — use "number".',
@@ -267,7 +262,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Drop incomplete rules and empty groups; null when nothing survives. */
 export function sanitizeGeneratedFilters(
-	filters: GeneratedReport["filters"]
+	filters: GeneratedReport["filters"],
 ): ReportFilters | null {
 	if (!filters) return null;
 	const groups = filters.groups
@@ -278,17 +273,16 @@ export function sanitizeGeneratedFilters(
 					(rule) =>
 						rule.operator === "is_empty" ||
 						rule.operator === "is_not_empty" ||
-						(rule.value !== null && rule.value !== "")
+						(rule.value !== null && rule.value !== ""),
 				)
 				.map(
 					(rule): ReportFilterRule => ({
 						field: rule.field,
 						operator: rule.operator,
-						...(rule.operator === "is_empty" ||
-						rule.operator === "is_not_empty"
+						...(rule.operator === "is_empty" || rule.operator === "is_not_empty"
 							? {}
 							: { value: rule.value as string | number | boolean }),
-					})
+					}),
 				),
 		}))
 		.filter((group) => group.rules.length > 0);
@@ -301,7 +295,7 @@ function countFilterRules(filters: ReportFilters | null | undefined): number {
 	if (!filters || !Array.isArray(filters.groups)) return 0;
 	return filters.groups.reduce(
 		(n, group) => n + (Array.isArray(group?.rules) ? group.rules.length : 0),
-		0
+		0,
 	);
 }
 
@@ -316,7 +310,7 @@ function pathErrorMessage(error: unknown): string {
 /** Field def a filter rule ends on — direct or through a dotted path. */
 function resolveFilterFieldDef(
 	entityType: ReportEntityType,
-	field: string
+	field: string,
 ): { def: ReportFieldDef } | { error: string } {
 	if (!isRelatedPath(field)) {
 		const def = getReportField(entityType, field);
@@ -332,7 +326,9 @@ function resolveFilterFieldDef(
 			};
 		}
 		if (terminal.granularity) {
-			return { error: `filter field "${field}" is a time bucket, not a filterable value` };
+			return {
+				error: `filter field "${field}" is a time bucket, not a filterable value`,
+			};
 		}
 		return { def: terminal.def };
 	} catch (error) {
@@ -356,7 +352,7 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 			const allowed = GROUP_BY_OPTIONS[entityType].map((o) => o.value);
 			if (!allowed.includes(gen.groupBy)) {
 				errors.push(
-					`groupBy "${gen.groupBy}" is not valid for ${entityType}; use one of ${allowed.join(", ")} or null`
+					`groupBy "${gen.groupBy}" is not valid for ${entityType}; use one of ${allowed.join(", ")} or null`,
 				);
 			}
 		}
@@ -365,14 +361,16 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 	const measure = gen.measure;
 	if (measure?.op === "ratio" && gen.groupBy !== null) {
 		// A ratio buckets without a dimension — reportData rejects any grouping.
-		errors.push("a ratio measure cannot combine with a groupBy — use groupBy null");
+		errors.push(
+			"a ratio measure cannot combine with a groupBy — use groupBy null",
+		);
 	}
 	if (measure?.op === "ratio") {
 		if (!measure.ratioKey) {
 			errors.push("measure ratio requires a ratioKey");
 		} else if (RATIO_METRICS[measure.ratioKey].entityType !== entityType) {
 			errors.push(
-				`ratio "${measure.ratioKey}" is only available for ${RATIO_METRICS[measure.ratioKey].entityType}, not ${entityType}`
+				`ratio "${measure.ratioKey}" is only available for ${RATIO_METRICS[measure.ratioKey].entityType}, not ${entityType}`,
 			);
 		}
 	} else if (measure && measure.op !== "count") {
@@ -382,13 +380,13 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 			const def = getReportField(entityType, measure.field);
 			if (!def || (def.type !== "number" && def.type !== "currency")) {
 				errors.push(
-					`measure field "${measure.field}" must be a number or currency field of ${entityType}`
+					`measure field "${measure.field}" must be a number or currency field of ${entityType}`,
 				);
 			}
 		}
 		if (gen.groupBy !== null && !isGenericGroupBy(entityType, gen.groupBy)) {
 			errors.push(
-				`a ${measure.op} measure cannot combine with groupBy "${gen.groupBy}" — use a measure-compatible grouping or none`
+				`a ${measure.op} measure cannot combine with groupBy "${gen.groupBy}" — use a measure-compatible grouping or none`,
 			);
 		}
 	}
@@ -404,7 +402,7 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 		filters.groups.some((g) => g.logic === "or" && g.rules.length > 1)
 	) {
 		errors.push(
-			`groupBy "${gen.groupBy}" adds a paid-status filter, which cannot combine with a top-level OR over multi-rule OR groups — restructure the filters using "and" groups`
+			`groupBy "${gen.groupBy}" adds a paid-status filter, which cannot combine with a top-level OR over multi-rule OR groups — restructure the filters using "and" groups`,
 		);
 	}
 	for (const group of filters?.groups ?? []) {
@@ -418,25 +416,32 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 			if (def.type === "timestamp") {
 				if (!isDateOperator(rule.operator)) {
 					errors.push(
-						`filter field "${rule.field}" is a date — use before/after/on with a YYYY-MM-DD value`
+						`filter field "${rule.field}" is a date — use before/after/on with a YYYY-MM-DD value`,
 					);
-				} else if (typeof rule.value !== "string" || !ISO_DATE.test(rule.value)) {
-					errors.push(`"${rule.operator}" on "${rule.field}" needs a YYYY-MM-DD value`);
+				} else if (
+					typeof rule.value !== "string" ||
+					!ISO_DATE.test(rule.value)
+				) {
+					errors.push(
+						`"${rule.operator}" on "${rule.field}" needs a YYYY-MM-DD value`,
+					);
 				} else if (!isRealCalendarDate(rule.value)) {
 					errors.push(
-						`"${rule.operator}" on "${rule.field}" needs a real calendar date`
+						`"${rule.operator}" on "${rule.field}" needs a real calendar date`,
 					);
 				}
 				continue;
 			}
 			if (isDateOperator(rule.operator)) {
 				errors.push(
-					`"${rule.operator}" only applies to date fields, not "${rule.field}"`
+					`"${rule.operator}" only applies to date fields, not "${rule.field}"`,
 				);
 				continue;
 			}
 			if (rule.operator === "contains" && def.type !== "string") {
-				errors.push(`"contains" only applies to text fields, not "${rule.field}"`);
+				errors.push(
+					`"contains" only applies to text fields, not "${rule.field}"`,
+				);
 			}
 			if (
 				(rule.operator === "greater_than" ||
@@ -447,7 +452,7 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 				def.type !== "currency"
 			) {
 				errors.push(
-					`"${rule.operator}" only applies to numeric fields, not "${rule.field}"`
+					`"${rule.operator}" only applies to numeric fields, not "${rule.field}"`,
 				);
 			}
 			if (
@@ -457,7 +462,7 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 				!def.options.includes(rule.value)
 			) {
 				errors.push(
-					`"${rule.value}" is not a valid ${rule.field} value; use one of ${def.options.join(", ")}`
+					`"${rule.value}" is not a valid ${rule.field} value; use one of ${def.options.join(", ")}`,
 				);
 			}
 		}
@@ -493,7 +498,7 @@ export function validateGeneratedReport(gen: GeneratedReport): string[] {
 	}
 	if (gen.datePreset && (gen.startDate || gen.endDate)) {
 		errors.push(
-			"datePreset and startDate/endDate are mutually exclusive — use one or the other"
+			"datePreset and startDate/endDate are mutually exclusive — use one or the other",
 		);
 	}
 
@@ -511,20 +516,24 @@ function isRealCalendarDate(date: string): boolean {
 	const [y, m, d] = date.split("-").map(Number);
 	const dt = new Date(Date.UTC(y, m - 1, d));
 	return (
-		dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d
+		dt.getUTCFullYear() === y &&
+		dt.getUTCMonth() === m - 1 &&
+		dt.getUTCDate() === d
 	);
 }
 
 function toDateRange(
 	gen: GeneratedReport,
-	timezone?: string
+	timezone?: string,
 ): { start?: number; end?: number } | undefined {
 	if (!gen.startDate && !gen.endDate) return undefined;
 	return {
 		...(gen.startDate
 			? { start: resolveDayAnchors(gen.startDate, timezone).start }
 			: {}),
-		...(gen.endDate ? { end: resolveDayAnchors(gen.endDate, timezone).end } : {}),
+		...(gen.endDate
+			? { end: resolveDayAnchors(gen.endDate, timezone).end }
+			: {}),
 	};
 }
 
@@ -537,7 +546,7 @@ function toDateRange(
 function dateOperatorInstant(
 	operator: DateOperator,
 	date: string,
-	timezone?: string
+	timezone?: string,
 ): number {
 	const anchors = resolveDayAnchors(date, timezone);
 	if (operator === "before") return anchors.start;
@@ -547,7 +556,7 @@ function dateOperatorInstant(
 
 function toExecutableFilters(
 	filters: ReportFilters | null,
-	timezone?: string
+	timezone?: string,
 ): ReportFilters | null {
 	if (!filters) return null;
 	return {
@@ -560,7 +569,7 @@ function toExecutableFilters(
 							...rule,
 							value: dateOperatorInstant(rule.operator, rule.value, timezone),
 						}
-					: rule
+					: rule,
 			),
 		})),
 	};
@@ -588,13 +597,15 @@ function toNativeMetric(gen: GeneratedReport): ReportMetric | undefined {
  * renders a table (see toExecuteReportArgs' matching detailMode fallback).
  */
 function resolveVisualization(
-	gen: GeneratedReport
+	gen: GeneratedReport,
 ): ReportVisualization["type"] {
 	// One value, no dimension — the KPI figure is the only rendering with data.
 	if (isMetricOnlyMeasure(gen.measure) || gen.visualization === "number") {
 		return "number";
 	}
-	return gen.groupBy === null && gen.visualization !== "table" ? "table" : gen.visualization;
+	return gen.groupBy === null && gen.visualization !== "table"
+		? "table"
+		: gen.visualization;
 }
 
 /** A number report is one figure, so it carries no grouping — the builder clears it too. */
@@ -613,14 +624,14 @@ function isMetricOnlyMeasure(measure: GeneratedReport["measure"]): boolean {
  */
 function toGeneratedConfig(
 	gen: GeneratedReport,
-	timezone?: string
+	timezone?: string,
 ): {
 	config: ReportConfigV2;
 	visualization: ReportVisualization;
 } {
 	const filters = toExecutableFilters(
 		sanitizeGeneratedFilters(gen.filters),
-		timezone
+		timezone,
 	);
 	const dateRange = toDateRange(gen, timezone);
 	const visualization = resolveVisualization(gen);
@@ -629,7 +640,9 @@ function toGeneratedConfig(
 	const built = configForGroupByKey(gen.entityType, groupBy ?? undefined, {
 		...(metric ? { metric } : {}),
 		...(filters ? { filters } : {}),
-		...(dateRange ? { range: { kind: "absolute" as const, ...dateRange } } : {}),
+		...(dateRange
+			? { range: { kind: "absolute" as const, ...dateRange } }
+			: {}),
 		...(visualization === "table" && gen.columns?.length
 			? { columns: gen.columns }
 			: {}),
@@ -649,7 +662,10 @@ function toGeneratedConfig(
 	// A comparison the gating would strip is never saved in the first place.
 	const compared: ReportConfigV2 =
 		gen.comparison && config.date
-			? { ...config, date: { ...config.date, comparison: { kind: gen.comparison } } }
+			? {
+					...config,
+					date: { ...config.date, comparison: { kind: gen.comparison } },
+				}
 			: config;
 	return {
 		config: comparisonIsExecutable(compared, visualization) ? compared : config,
@@ -673,7 +689,7 @@ export type BuilderReportConfig = {
 /** Saved shape for reports.create. */
 export function toSavedReport(
 	gen: GeneratedReport,
-	timezone?: string
+	timezone?: string,
 ): BuilderReportConfig {
 	const { config, visualization } = toGeneratedConfig(gen, timezone);
 	return {
@@ -689,7 +705,7 @@ export function toSavedReport(
  * this path can never drift. */
 export function toExecuteReportArgs(
 	gen: GeneratedReport,
-	timezone?: string
+	timezone?: string,
 ): ExecuteReportArgs {
 	const { config, visualization } = toGeneratedConfig(gen, timezone);
 	return resolveReportQueryArgs(config, visualization);
@@ -705,7 +721,7 @@ export function summarizeGeneratedReport(gen: GeneratedReport): string {
 	const parts: string[] = [gen.entityType];
 	if (groupBy) {
 		const label = GROUP_BY_OPTIONS[gen.entityType].find(
-			(o) => o.value === groupBy
+			(o) => o.value === groupBy,
 		)?.label;
 		parts.push(`grouped by ${label ?? groupBy}`);
 	} else if (visualization === "table" && !isMetricOnlyMeasure(measure)) {
@@ -717,12 +733,13 @@ export function summarizeGeneratedReport(gen: GeneratedReport): string {
 		parts.push(`measuring ${measure.op} of ${measure.field}`);
 	}
 	const ruleCount = countFilterRules(sanitizeGeneratedFilters(gen.filters));
-	if (ruleCount > 0) parts.push(`with ${ruleCount} filter${ruleCount === 1 ? "" : "s"}`);
+	if (ruleCount > 0)
+		parts.push(`with ${ruleCount} filter${ruleCount === 1 ? "" : "s"}`);
 	if (gen.datePreset) {
 		parts.push(`over ${gen.datePreset}`);
 	} else if (gen.startDate || gen.endDate) {
 		parts.push(
-			`from ${gen.startDate ?? "the beginning"} to ${gen.endDate ?? "now"}`
+			`from ${gen.startDate ?? "the beginning"} to ${gen.endDate ?? "now"}`,
 		);
 	}
 	if (visualization === "number") {
@@ -752,7 +769,7 @@ export const reportConfigAgent = new Agent(components.agent, {
 export const authContext = internalQuery({
 	args: {},
 	handler: async (
-		ctx
+		ctx,
 	): Promise<{
 		userId: Id<"users">;
 		orgId: Id<"organizations">;
@@ -801,7 +818,7 @@ export type CurrentReportConfig = {
  * validated.
  */
 export function parseCurrentConfig(
-	currentConfig: string | null | undefined
+	currentConfig: string | null | undefined,
 ): CurrentReportConfig | null {
 	if (!currentConfig || currentConfig.length > CURRENT_CONFIG_MAX_LENGTH) {
 		return null;
@@ -816,7 +833,8 @@ export function parseCurrentConfig(
 	const config = asRecord(root?.config);
 	const metric = asRecord(config?.metric);
 	if (!config || !metric || config.version !== 2) return null;
-	if (!ENTITY_TYPES.includes(config.entityType as ReportEntityType)) return null;
+	if (!ENTITY_TYPES.includes(config.entityType as ReportEntityType))
+		return null;
 	if (!METRIC_OPS.includes(metric.op as ReportMetric["op"])) return null;
 	const visualization = asRecord(root?.visualization);
 	return {
@@ -894,16 +912,22 @@ type GenerationOutcome =
 async function runReportGeneration(
 	ctx: ToolCtx,
 	request: string,
-	currentConfig?: string | null
+	currentConfig?: string | null,
 ): Promise<GenerationOutcome> {
 	if (!request.trim()) {
 		return { ok: false, error: "Describe the report you want." };
 	}
 	if (request.length > REQUEST_MAX_LENGTH) {
-		return { ok: false, error: "That request is too long — please shorten it." };
+		return {
+			ok: false,
+			error: "That request is too long — please shorten it.",
+		};
 	}
 
-	const auth = await ctx.runQuery(internal.reportConfigGeneration.authContext, {});
+	const auth = await ctx.runQuery(
+		internal.reportConfigGeneration.authContext,
+		{},
+	);
 	if (!auth) {
 		return { ok: false, error: "No organization found for this user." };
 	}
@@ -923,7 +947,7 @@ async function runReportGeneration(
 	const { ok: allowed, retryAfter } = await rateLimiter.limit(
 		ctx,
 		"reportConfigGeneration",
-		{ key: auth.userId }
+		{ key: auth.userId },
 	);
 	if (!allowed) {
 		const minutes = Math.max(1, Math.ceil((retryAfter ?? 0) / 60_000));
@@ -939,7 +963,7 @@ async function runReportGeneration(
 	];
 	if (current) {
 		promptParts.push(
-			`The user currently has this report configuration open:\n${describeCurrentConfig(current)}\nApply the requested change to it — keep every setting the request doesn't mention.`
+			`The user currently has this report configuration open:\n${describeCurrentConfig(current)}\nApply the requested change to it — keep every setting the request doesn't mention.`,
 		);
 	}
 	promptParts.push(`Request: ${request}`);
@@ -970,7 +994,7 @@ async function runReportGeneration(
 						totalTokens: args.usage.totalTokens ?? 0,
 					});
 				},
-			}
+			},
 		);
 		generated = result.object;
 	} catch (error) {
@@ -983,14 +1007,17 @@ async function runReportGeneration(
 
 	const errors = validateGeneratedReport(generated);
 	if (errors.length > 0) {
-		return { ok: false, error: `The generated configuration was invalid: ${errors.join("; ")}` };
+		return {
+			ok: false,
+			error: `The generated configuration was invalid: ${errors.join("; ")}`,
+		};
 	}
 
 	// Dry run proves the config executes before anything is saved/applied.
 	try {
 		const result = await ctx.runQuery(
 			api.reportData.executeReport,
-			toExecuteReportArgs(generated, auth.timezone)
+			toExecuteReportArgs(generated, auth.timezone),
 		);
 		return {
 			ok: true,
@@ -1011,7 +1038,7 @@ async function runReportGeneration(
 /** createReport flow: shared core, then persist as a new saved report. */
 export async function generateAndSaveReport(
 	ctx: ToolCtx,
-	request: string
+	request: string,
 ): Promise<CreateReportResult> {
 	const outcome = await runReportGeneration(ctx, request);
 	if (!outcome.ok) return outcome;
@@ -1044,7 +1071,7 @@ export type ConfigureReportResult =
 /** Generated config → the shape the builder applies (exported for tests). */
 export function toBuilderConfig(
 	gen: GeneratedReport,
-	timezone?: string
+	timezone?: string,
 ): BuilderReportConfig {
 	return toSavedReport(gen, timezone);
 }
@@ -1056,7 +1083,7 @@ export function toBuilderConfig(
 export async function generateConfigForBuilder(
 	ctx: ToolCtx,
 	request: string,
-	currentConfig?: string | null
+	currentConfig?: string | null,
 ): Promise<ConfigureReportResult> {
 	const outcome = await runReportGeneration(ctx, request, currentConfig);
 	if (!outcome.ok) return outcome;

@@ -1,3 +1,4 @@
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { differenceInCalendarDays, format, subDays } from "date-fns";
 import {
 	Building2Icon,
@@ -9,11 +10,10 @@ import {
 	UsersIcon,
 	XIcon,
 } from "lucide-react";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import type { EventCalendarOccurrence } from "@/components/reui/event-calendar/event-calendar-types";
-import { StatusBadge } from "@/components/domain/status-badge";
 import { ProjectSeriesLink } from "@/components/domain/project-series-link";
+import { StatusBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/reui/badge";
+import type { EventCalendarOccurrence } from "@/components/reui/event-calendar/event-calendar-types";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -23,7 +23,7 @@ import {
 	SheetTitle,
 } from "@/components/ui/sheet";
 import { AssigneeStack, type OrgUser } from "./assignee-stack";
-import { KIND_BY_ID, type HomeEventData } from "./calendar-events";
+import { type HomeEventData, KIND_BY_ID } from "./calendar-events";
 
 export type HomeOccurrence = EventCalendarOccurrence<HomeEventData>;
 
@@ -88,7 +88,10 @@ function WhenDetail({ occurrence }: { occurrence: HomeOccurrence }) {
 }
 
 function durationLabel(start: Date, end: Date): string {
-	const mins = Math.max(0, Math.round((end.getTime() - start.getTime()) / 60_000));
+	const mins = Math.max(
+		0,
+		Math.round((end.getTime() - start.getTime()) / 60_000),
+	);
 	const hours = Math.floor(mins / 60);
 	const rest = mins % 60;
 	if (hours && rest) return `${hours}h ${rest}m`;

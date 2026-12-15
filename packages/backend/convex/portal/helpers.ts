@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
-import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { PORTAL_JWT_AUDIENCES } from "./audiences";
 
 /**
@@ -41,7 +41,7 @@ type IdentityWithPortalClaims = {
  * the signed token alone is not the source of truth for revocation.
  */
 export async function getPortalSessionOrThrow(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<PortalSession> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) throw new ConvexError({ code: "UNAUTHENTICATED" });

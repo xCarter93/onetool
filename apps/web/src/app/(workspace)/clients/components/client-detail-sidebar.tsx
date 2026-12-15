@@ -1,46 +1,46 @@
 "use client";
 
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
 import {
-	Select,
-	SelectTrigger,
-	SelectContent,
-	SelectValue,
-	SelectItem,
-} from "@/components/ui/select";
-import { QuickBooksSyncRow } from "@/components/quickbooks/sync-status-row";
-import { TagsInput } from "@/components/shared/tags-input";
-import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { useState, useRef, useEffect } from "react";
-import {
-	Building2,
-	CircleDot,
-	Target,
-	FileText,
-	MessageSquare,
-	Tag,
-	Calendar,
-	User,
-	Briefcase,
-	Mail,
-	Phone,
-	MapPin,
-	Receipt,
-	DollarSign,
 	AlertCircle,
-	Pencil,
-	Lock,
+	Briefcase,
+	Building2,
+	Calendar,
 	Check,
+	CircleDot,
+	DollarSign,
+	FileText,
+	Lock,
+	Mail,
+	MapPin,
+	MessageSquare,
+	Pencil,
+	Phone,
+	Receipt,
+	Tag,
+	Target,
+	User,
 	X,
 } from "lucide-react";
-import { usePermissions } from "@/hooks/use-permissions";
+import { useEffect, useRef, useState } from "react";
+import { QuickBooksSyncRow } from "@/components/quickbooks/sync-status-row";
+import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
+import { TagsInput } from "@/components/shared/tags-input";
 import { Badge } from "@/components/ui/badge";
-import { ClientDocumentsSection } from "./client-documents-section";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { formatCurrency } from "@/lib/money";
+import { ClientDocumentsSection } from "./client-documents-section";
 
 function formatLeadSource(leadSource?: string): string {
 	if (!leadSource) return "Not specified";

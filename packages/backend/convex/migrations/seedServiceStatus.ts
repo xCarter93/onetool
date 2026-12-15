@@ -15,7 +15,7 @@ export const seedServiceStatus = internalMutation({
 			const existing = await ctx.db
 				.query("serviceStatus")
 				.withIndex("by_service", (q) =>
-					q.eq("serviceName", service.serviceName)
+					q.eq("serviceName", service.serviceName),
 				)
 				.first();
 

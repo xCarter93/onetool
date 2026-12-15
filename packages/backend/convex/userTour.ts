@@ -1,7 +1,7 @@
 import { query } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { getCurrentUser } from "./lib/auth";
 import { optionalUserQuery, userMutation } from "./lib/factories";
+import { mutation } from "./lib/triggers";
 
 /**
  * Mark the product tour as completed for the current user
@@ -65,4 +65,3 @@ export const resetTourStatus = userMutation({
 		return { success: true };
 	},
 });
-

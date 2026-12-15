@@ -27,7 +27,7 @@ export const env = createEnv({
 					s.includes("-----BEGIN") &&
 					s.includes("PRIVATE KEY") &&
 					s.includes("-----END"),
-				{ message: "PORTAL_JWT_PRIVATE_KEY must be a PEM-encoded private key" }
+				{ message: "PORTAL_JWT_PRIVATE_KEY must be a PEM-encoded private key" },
 			),
 		PORTAL_JWT_JWKS: z.string().refine(
 			(s) => {
@@ -41,14 +41,17 @@ export const env = createEnv({
 							(k: unknown) =>
 								typeof k === "object" &&
 								k !== null &&
-								typeof (k as { kty?: unknown }).kty === "string"
+								typeof (k as { kty?: unknown }).kty === "string",
 						)
 					);
 				} catch {
 					return false;
 				}
 			},
-			{ message: "PORTAL_JWT_JWKS must be a JSON JWKS with a non-empty keys array" }
+			{
+				message:
+					"PORTAL_JWT_JWKS must be a JSON JWKS with a non-empty keys array",
+			},
 		),
 		PORTAL_JWT_ISSUER: z.string().url(),
 		// Shared secret for proxied Convex OTP rate-limit actions.

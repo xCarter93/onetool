@@ -4,13 +4,14 @@
 // tracking and the onEmailEvent -> resendWebhook pipeline intact) while the
 // callback calls the raw SDK with the blobs. Default runtime — the SDK and
 // btoa both work there (see resendReceiving.ts).
-import { internalAction, internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
+
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { resend } from "./durableResend";
+import { internalAction, internalQuery } from "../_generated/server";
 import { getResendClient } from "../lib/resendClient";
+import { internalMutation } from "../lib/triggers";
 import { MAX_ATTACHMENT_BYTES } from "./attachments";
+import { resend } from "./durableResend";
 import { isSuppressed } from "./suppressions";
 
 /** Chunked so a multi-MB blob can't blow the argument limit of `apply`. */
@@ -18,9 +19,7 @@ function toBase64(bytes: Uint8Array): string {
 	const CHUNK = 0x8000;
 	let binary = "";
 	for (let offset = 0; offset < bytes.length; offset += CHUNK) {
-		binary += String.fromCharCode(
-			...bytes.subarray(offset, offset + CHUNK)
-		);
+		binary += String.fromCharCode(...bytes.subarray(offset, offset + CHUNK));
 	}
 	return btoa(binary);
 }
@@ -33,14 +32,12 @@ export const _loadAttachments = internalQuery({
 			filename: v.string(),
 			contentType: v.string(),
 			size: v.number(),
-		})
+		}),
 	),
 	handler: async (ctx, args) => {
 		const rows = await ctx.db
 			.query("emailAttachments")
-			.withIndex("by_email", (q) =>
-				q.eq("emailMessageId", args.emailMessageId)
-			)
+			.withIndex("by_email", (q) => q.eq("emailMessageId", args.emailMessageId))
 			.collect();
 		return rows
 			.filter((row) => row.direction === "outbound" && row.storageId)
@@ -62,7 +59,11 @@ export const _hasSuppressedRecipient = internalQuery({
 	},
 	returns: v.boolean(),
 	handler: async (ctx, args) => {
-		for (const address of [...args.to, ...(args.cc ?? []), ...(args.bcc ?? [])]) {
+		for (const address of [
+			...args.to,
+			...(args.cc ?? []),
+			...(args.bcc ?? []),
+		]) {
 			if (await isSuppressed(ctx, args.orgId, address)) return true;
 		}
 		return false;
@@ -129,7 +130,7 @@ export const deliver = internalAction({
 				throw new Error(
 					"RESEND_API_KEY is set to 'test-key' outside a test runner — " +
 						"refusing to silently drop attachment emails. Set a real key " +
-						"or unset RESEND_API_KEY in this environment."
+						"or unset RESEND_API_KEY in this environment.",
 				);
 			}
 			return null;
@@ -138,7 +139,7 @@ export const deliver = internalAction({
 		try {
 			const rows = await ctx.runQuery(
 				internal.email.attachmentSend._loadAttachments,
-				{ emailMessageId: args.emailMessageId }
+				{ emailMessageId: args.emailMessageId },
 			);
 			if (rows.length === 0) {
 				throw new Error("No stored attachments for this message");
@@ -147,7 +148,7 @@ export const deliver = internalAction({
 			const total = rows.reduce((sum, row) => sum + row.size, 0);
 			if (total > MAX_ATTACHMENT_BYTES) {
 				throw new Error(
-					`Attachments total ${total} bytes, over the ${MAX_ATTACHMENT_BYTES} byte limit`
+					`Attachments total ${total} bytes, over the ${MAX_ATTACHMENT_BYTES} byte limit`,
 				);
 			}
 
@@ -199,7 +200,7 @@ export const deliver = internalAction({
 							to: args.to,
 							cc: args.cc,
 							bcc: args.bcc,
-						}
+						},
 					);
 					if (suppressed) {
 						throw new Error("A recipient was suppressed before delivery.");
@@ -221,13 +222,13 @@ export const deliver = internalAction({
 						},
 						// The component-issued id doubles as the provider idempotency
 						// key, so a replay of this action can't double-send.
-						{ idempotencyKey: emailId }
+						{ idempotencyKey: emailId },
 					);
 					if (error || !data) {
 						throw new Error(error?.message ?? "Resend returned no email id");
 					}
 					return data.id;
-				}
+				},
 			);
 
 			// The delivery webhook correlates on the COMPONENT id, not Resend's.
@@ -238,7 +239,7 @@ export const deliver = internalAction({
 		} catch (error) {
 			console.error(
 				`email.attachmentSend.deliver failed for ${args.emailMessageId}:`,
-				error
+				error,
 			);
 			await ctx.runMutation(internal.email.attachmentSend._markFailed, {
 				emailMessageId: args.emailMessageId,

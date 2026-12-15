@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	conditionSentence,
 	conditionSentenceParts,
@@ -8,7 +8,7 @@ import type { ConditionGroup } from "./node-types";
 function rule(
 	field: string,
 	operator: string,
-	value?: string | number | boolean
+	value?: string | number | boolean,
 ): ConditionGroup["rules"][number] {
 	return {
 		field,
@@ -33,7 +33,7 @@ describe("conditionSentence", () => {
 			},
 		];
 		expect(conditionSentence("and", groups, "quote")).toBe(
-			'Status equals Sent and (Title contains "Kitchen" or Total is at least 500)'
+			'Status equals Sent and (Title contains "Kitchen" or Total is at least 500)',
 		);
 	});
 
@@ -41,14 +41,11 @@ describe("conditionSentence", () => {
 		const groups: ConditionGroup[] = [
 			{
 				logic: "and",
-				rules: [
-					rule("status", "equals", "sent"),
-					rule("total", "gte", 500),
-				],
+				rules: [rule("status", "equals", "sent"), rule("total", "gte", 500)],
 			},
 		];
 		expect(conditionSentence("and", groups, "quote")).toBe(
-			"Status equals Sent and Total is at least 500"
+			"Status equals Sent and Total is at least 500",
 		);
 	});
 
@@ -57,7 +54,7 @@ describe("conditionSentence", () => {
 			{ logic: "and", rules: [rule("title", "is_not_empty")] },
 		];
 		expect(conditionSentence("and", groups, "quote")).toBe(
-			"Title is not empty"
+			"Title is not empty",
 		);
 	});
 
@@ -66,7 +63,7 @@ describe("conditionSentence", () => {
 			{ logic: "and", rules: [rule("customThing", "equals", "x")] },
 		];
 		expect(conditionSentence("and", groups, null)).toBe(
-			'customThing equals "x"'
+			'customThing equals "x"',
 		);
 	});
 
@@ -84,7 +81,7 @@ describe("conditionSentence", () => {
 			},
 		];
 		expect(conditionSentence("and", groups, "task")).toBe(
-			"Client equals Trigger record ID"
+			"Client equals Trigger record ID",
 		);
 	});
 
@@ -95,9 +92,7 @@ describe("conditionSentence", () => {
 			{ logic: "and", rules: [] },
 		];
 		// Only one group survives, so no parentheses appear.
-		expect(conditionSentence("or", groups, "quote")).toBe(
-			"Status equals Sent"
-		);
+		expect(conditionSentence("or", groups, "quote")).toBe("Status equals Sent");
 	});
 
 	it("returns no parts when nothing is complete", () => {
@@ -111,10 +106,7 @@ describe("conditionSentence", () => {
 		const groups: ConditionGroup[] = [
 			{
 				logic: "and",
-				rules: [
-					rule("status", "equals", "sent"),
-					rule("total", "gte", 500),
-				],
+				rules: [rule("status", "equals", "sent"), rule("total", "gte", 500)],
 			},
 		];
 		const parts = conditionSentenceParts("and", groups, "quote");
@@ -138,7 +130,7 @@ describe("conditionSentence", () => {
 		];
 		const varLabels = new Map([["node.agg1.result", "Aggregate result"]]);
 		expect(conditionSentence("and", groups, null, varLabels)).toBe(
-			"Aggregate result is greater than 10000"
+			"Aggregate result is greater than 10000",
 		);
 	});
 
@@ -170,7 +162,7 @@ describe("conditionSentence", () => {
 		];
 		// No varLabels map (the canvas card path) — generic descriptions, no {path}.
 		expect(conditionSentence("and", groups, null)).toBe(
-			"Computed result is greater than 10000 and Formula result equals Current time and Found records count is at least 3"
+			"Computed result is greater than 10000 and Formula result equals Current time and Found records count is at least 3",
 		);
 	});
 });

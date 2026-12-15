@@ -1,8 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
 import { MenuView } from "@expo/ui/community/menu";
 import { Plus, Sparkles } from "lucide-react-native";
-import { fontFamily, radii, useTokens } from "@/lib/theme";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { CreateMenuItem } from "@/components/frame/context-tier";
+import { fontFamily, radii, useTokens } from "@/lib/theme";
 
 /** Web's assistant dock at the foot of the iPad canvas, with the create menu beside it. */
 export function IpadDock({
@@ -14,7 +14,9 @@ export function IpadDock({
 }) {
 	const t = useTokens();
 	return (
-		<View style={[styles.bar, { borderTopColor: t.line, backgroundColor: t.bg }]}>
+		<View
+			style={[styles.bar, { borderTopColor: t.line, backgroundColor: t.bg }]}
+		>
 			<Pressable
 				onPress={onAssistant}
 				accessibilityRole="button"
@@ -43,10 +45,17 @@ export function IpadDock({
 					onPressAction={({ nativeEvent }) =>
 						createItems.find((i) => i.key === nativeEvent.event)?.run()
 					}
-					actions={createItems.map((i) => ({ id: i.key, title: i.label, image: i.symbol }))}
+					actions={createItems.map((i) => ({
+						id: i.key,
+						title: i.label,
+						image: i.symbol,
+					}))}
 				>
 					<View
-						style={[styles.plus, { backgroundColor: t.card, borderColor: t.line }]}
+						style={[
+							styles.plus,
+							{ backgroundColor: t.card, borderColor: t.line },
+						]}
 						accessible
 						accessibilityRole="button"
 						accessibilityLabel="Create"

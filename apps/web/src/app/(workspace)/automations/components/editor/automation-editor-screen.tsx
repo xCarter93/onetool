@@ -1,42 +1,42 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ReactFlowProvider } from "@xyflow/react";
-import { AutomationFlow, useCanvasReserve } from "../flow/automation-flow";
-import { FlowZoomControls } from "../flow/flow-zoom-controls";
-import { AutomationSidebar } from "../sidebar/automation-sidebar";
-import { WorkflowDrawer, type DrawerTab } from "./workflow-drawer";
-import type { DebugFocus } from "./debug-timeline";
-import { PastRunBanner } from "./past-run-banner";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { cn } from "@/lib/utils";
 import { useAutomationEditor } from "../../hooks/use-automation-editor";
 import {
-	useKeyboardShortcuts,
 	type KeyboardShortcutOptions,
+	useKeyboardShortcuts,
 } from "../../hooks/use-keyboard-shortcuts";
 import { useSidebarState } from "../../hooks/use-sidebar-state";
 import {
-	MERGE_PREFIX,
-	TERMINAL_PREFIX,
-	TRIGGER_NODE_ID,
-	TRIGGER_PLACEHOLDER_ID,
 	isContainerId,
 	isGhostId,
 	isMergeId,
 	isTerminalId,
+	MERGE_PREFIX,
+	TERMINAL_PREFIX,
+	TRIGGER_NODE_ID,
+	TRIGGER_PLACEHOLDER_ID,
 } from "../../lib/flow-adapter";
+import { runEdgeClass, runStatusRingClass } from "../../lib/run-status";
+import { validateWorkflowForSave } from "../../lib/validation";
+import { AutomationFlow, useCanvasReserve } from "../flow/automation-flow";
+import { FlowZoomControls } from "../flow/flow-zoom-controls";
+import { RunStatusContext } from "../flow/run-status-context";
+import { AutomationSidebar } from "../sidebar/automation-sidebar";
+import { ClearWorkflowDialog } from "./clear-workflow-dialog";
+import type { DebugFocus } from "./debug-timeline";
 import { EditorTopBar } from "./editor-top-bar";
+import { PastRunBanner } from "./past-run-banner";
 import { UndoBanner } from "./undo-banner";
 import { UnpublishedBanner } from "./unpublished-banner";
-import { ClearWorkflowDialog } from "./clear-workflow-dialog";
-import { runEdgeClass, runStatusRingClass } from "../../lib/run-status";
-import { RunStatusContext } from "../flow/run-status-context";
-import { validateWorkflowForSave } from "../../lib/validation";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/domain/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useEntitlements } from "@/hooks/use-entitlements";
+import { type DrawerTab, WorkflowDrawer } from "./workflow-drawer";
 
 type NodeConfigType =
 	| "condition"
@@ -52,12 +52,20 @@ type NodeConfigType =
 
 /** Canvas-only nodes that never run, so they're never dimmed as "not reached". */
 function isCanvasOnlyNode(id: string): boolean {
-	return id === TRIGGER_NODE_ID || isContainerId(id) || isMergeId(id) || isTerminalId(id) || isGhostId(id);
+	return (
+		id === TRIGGER_NODE_ID ||
+		isContainerId(id) ||
+		isMergeId(id) ||
+		isTerminalId(id) ||
+		isGhostId(id)
+	);
 }
 
 /** Map sub-action types to their sidebar config type */
 function toSidebarType(t: string): NodeConfigType {
-	return t === "send_notification" || t === "create_record" ? "action" : (t as NodeConfigType);
+	return t === "send_notification" || t === "create_record"
+		? "action"
+		: (t as NodeConfigType);
 }
 
 // The hook needs React Flow, so it runs inside the provider.
@@ -79,15 +87,18 @@ export function AutomationEditorScreen({
 	const canPublish = allows("automationPublish");
 	const sidebar = useSidebarState();
 	const [drawerOpen, setDrawerOpen] = useState(true);
-	const [drawerTab, setDrawerTab] = useState<DrawerTab>(runId ? "debug" : "resources");
+	const [drawerTab, setDrawerTab] = useState<DrawerTab>(
+		runId ? "debug" : "resources",
+	);
 	const [debugFocus, setDebugFocus] = useState<DebugFocus | null>(null);
 	const canvasReserve = useCanvasReserve(drawerOpen, sidebar.isOpen);
 	const navigateFnRef = useRef<((nodeId: string) => void) | null>(null);
 	// The count re-keys the text so a repeated message is announced again.
 	const [announcement, setAnnouncement] = useState({ text: "", count: 0 });
 	const announce = useCallback(
-		(text: string) => setAnnouncement((prev) => ({ text, count: prev.count + 1 })),
-		[]
+		(text: string) =>
+			setAnnouncement((prev) => ({ text, count: prev.count + 1 })),
+		[],
 	);
 
 	const handleNavigateReady = useCallback((fn: (nodeId: string) => void) => {
@@ -115,7 +126,12 @@ export function AutomationEditorScreen({
 		if (!editor.isLoading && !editor.isNotFound && !editor.trigger) {
 			sidebar.openTriggerPicker();
 		}
-	}, [editor.isLoading, editor.isNotFound, editor.trigger, sidebar.openTriggerPicker]);
+	}, [
+		editor.isLoading,
+		editor.isNotFound,
+		editor.trigger,
+		sidebar.openTriggerPicker,
+	]);
 
 	// Wrap edge insert to wire sidebar transitions
 	const handleEdgeInsert = useCallback(
@@ -129,7 +145,7 @@ export function AutomationEditorScreen({
 				sidebar.openNodeConfig(toSidebarType(nodeType), insertedId);
 			}
 		},
-		[announce, editor, sidebar]
+		[announce, editor, sidebar],
 	);
 
 	// Inject onInsertNode into every edge and paint the run state onto edges
@@ -143,15 +159,22 @@ export function AutomationEditorScreen({
 		const realId = (id: string) => {
 			let real = id;
 			if (real.startsWith(TERMINAL_PREFIX)) {
-				real = real.slice(TERMINAL_PREFIX.length).replace(/-(after|yes|no)$/, "");
+				real = real
+					.slice(TERMINAL_PREFIX.length)
+					.replace(/-(after|yes|no)$/, "");
 			}
 			if (real.startsWith(MERGE_PREFIX)) real = real.slice(MERGE_PREFIX.length);
 			return real;
 		};
 		const statusFor = (real: string) =>
-			real === TRIGGER_NODE_ID ? ("success" as const) : editor.liveTraversalStatuses[real];
+			real === TRIGGER_NODE_ID
+				? ("success" as const)
+				: editor.liveTraversalStatuses[real];
 		return editor.layoutedEdges.map((e) => {
-			const withInsert = { ...e, data: { ...e.data, onInsertNode: handleEdgeInsert } };
+			const withInsert = {
+				...e,
+				data: { ...e.data, onInsertNode: handleEdgeInsert },
+			};
 			if (!editor.hasActiveRun) return withInsert;
 			const source = realId(e.source);
 			const target = realId(e.target);
@@ -162,7 +185,12 @@ export function AutomationEditorScreen({
 				? { ...withInsert, className: cn(withInsert.className, runClass) }
 				: withInsert;
 		});
-	}, [editor.layoutedEdges, editor.liveTraversalStatuses, editor.hasActiveRun, handleEdgeInsert]);
+	}, [
+		editor.layoutedEdges,
+		editor.liveTraversalStatuses,
+		editor.hasActiveRun,
+		handleEdgeInsert,
+	]);
 
 	// Paint each node's run status onto its React Flow wrapper (ring/halo) and,
 	// while the run is live, dim steps it hasn't reached. The transition class
@@ -176,11 +204,16 @@ export function AutomationEditorScreen({
 		const nodeWarnings = new Map<string, string>();
 		const formulaWarnings = new Map<string, string>();
 		if (!editor.trigger) return { nodeWarnings, formulaWarnings };
-		const { errors } = validateWorkflowForSave(editor.trigger, editor.nodes, editor.formulas);
+		const { errors } = validateWorkflowForSave(
+			editor.trigger,
+			editor.nodes,
+			editor.formulas,
+		);
 		for (const error of errors) {
 			if (error.type === "placeholder_present") continue;
 			if (error.formulaId) {
-				if (!formulaWarnings.has(error.formulaId)) formulaWarnings.set(error.formulaId, error.message);
+				if (!formulaWarnings.has(error.formulaId))
+					formulaWarnings.set(error.formulaId, error.message);
 				continue;
 			}
 			const id = error.nodeId ?? TRIGGER_NODE_ID;
@@ -199,7 +232,9 @@ export function AutomationEditorScreen({
 								...node,
 								data: {
 									...node.data,
-									...(isGhostId(node.id) ? { onInsertNode: handleEdgeInsert } : {}),
+									...(isGhostId(node.id)
+										? { onInsertNode: handleEdgeInsert }
+										: {}),
 									...(warning ? { warning } : {}),
 								},
 							}
@@ -216,11 +251,18 @@ export function AutomationEditorScreen({
 						withInsert.className,
 						"rounded-lg transition-[box-shadow,opacity] duration-200 ease-(--ease-out-quint) motion-reduce:transition-none",
 						runStatusRingClass(status),
-						dimmed && "opacity-40"
+						dimmed && "opacity-40",
 					),
 				};
 			}),
-		[editor.layoutedNodes, editor.runStatuses, editor.hasActiveRun, isLiveRun, handleEdgeInsert, nodeWarnings]
+		[
+			editor.layoutedNodes,
+			editor.runStatuses,
+			editor.hasActiveRun,
+			isLiveRun,
+			handleEdgeInsert,
+			nodeWarnings,
+		],
 	);
 
 	const handleDuplicateNode = useCallback(
@@ -233,24 +275,33 @@ export function AutomationEditorScreen({
 				sidebar.openNodeConfig(toSidebarType(source.type), newId);
 			}
 		},
-		[announce, editor, sidebar]
+		[announce, editor, sidebar],
 	);
 
 	const handleNodeClick = useCallback(
 		(nodeId: string) => {
 			if (isTerminalId(nodeId)) return;
 			if (nodeId === TRIGGER_NODE_ID || nodeId === TRIGGER_PLACEHOLDER_ID) {
-				editor.trigger ? sidebar.openNodeConfig("trigger") : sidebar.openTriggerPicker();
+				editor.trigger
+					? sidebar.openNodeConfig("trigger")
+					: sidebar.openTriggerPicker();
 				return;
 			}
 			const node = editor.layoutedNodes.find((n) => n.id === nodeId);
-			const nt = (node?.data as Record<string, unknown> | undefined)?.nodeType as string | undefined;
+			const nt = (node?.data as Record<string, unknown> | undefined)
+				?.nodeType as string | undefined;
 			if (!nt) return;
-			if (nt === "placeholder") { sidebar.openStepPicker(nodeId); return; }
-			if (nt === "trigger") { sidebar.openNodeConfig("trigger"); return; }
+			if (nt === "placeholder") {
+				sidebar.openStepPicker(nodeId);
+				return;
+			}
+			if (nt === "trigger") {
+				sidebar.openNodeConfig("trigger");
+				return;
+			}
 			sidebar.openNodeConfig(nt as NodeConfigType, nodeId);
 		},
-		[editor.layoutedNodes, editor.trigger, sidebar]
+		[editor.layoutedNodes, editor.trigger, sidebar],
 	);
 
 	const handlePaneClick = useCallback(() => {
@@ -259,16 +310,22 @@ export function AutomationEditorScreen({
 	}, [editor, sidebar]);
 
 	const handleTriggerTypeSelect = useCallback(
-		(triggerType: string) => { editor.handleTriggerTypeSelect(triggerType); sidebar.handleTriggerTypeSelect(); },
-		[editor, sidebar]
+		(triggerType: string) => {
+			editor.handleTriggerTypeSelect(triggerType);
+			sidebar.handleTriggerTypeSelect();
+		},
+		[editor, sidebar],
 	);
 
 	const handleStepTypeSelect = useCallback(
 		(stepType: string, placeholderNodeId: string, actionType?: string) => {
 			editor.handleSelectStepType(placeholderNodeId, stepType, actionType);
-			sidebar.handleStepTypeSelect(toSidebarType(stepType) as NodeConfigType, placeholderNodeId);
+			sidebar.handleStepTypeSelect(
+				toSidebarType(stepType) as NodeConfigType,
+				placeholderNodeId,
+			);
 		},
-		[editor, sidebar]
+		[editor, sidebar],
 	);
 
 	const handleDeleteNode = useCallback(
@@ -276,13 +333,14 @@ export function AutomationEditorScreen({
 			sidebar.closeSidebar();
 			if (editor.handleDeleteNode(nodeId)) announce("Step deleted");
 		},
-		[announce, editor, sidebar]
+		[announce, editor, sidebar],
 	);
 
-	const handleDeleteTrigger = useCallback(
-		() => { sidebar.closeSidebar(); editor.handleDeleteTrigger(); announce("Trigger deleted"); },
-		[announce, editor, sidebar]
-	);
+	const handleDeleteTrigger = useCallback(() => {
+		sidebar.closeSidebar();
+		editor.handleDeleteTrigger();
+		announce("Trigger deleted");
+	}, [announce, editor, sidebar]);
 
 	const handleUndo = useCallback(() => {
 		if (!editor.canUndo) return;
@@ -299,9 +357,13 @@ export function AutomationEditorScreen({
 	const canvasRun = useMemo(
 		() =>
 			editor.hasActiveRun
-				? { statuses: editor.runStatuses, results: editor.nodeResults, live: isLiveRun }
+				? {
+						statuses: editor.runStatuses,
+						results: editor.nodeResults,
+						live: isLiveRun,
+					}
 				: null,
-		[editor.hasActiveRun, editor.runStatuses, editor.nodeResults, isLiveRun]
+		[editor.hasActiveRun, editor.runStatuses, editor.nodeResults, isLiveRun],
 	);
 
 	const selectedNode = useMemo(() => {
@@ -356,124 +418,143 @@ export function AutomationEditorScreen({
 
 	return (
 		<ReactFlowProvider>
-		<EditorKeyboardShortcuts
-			selectedNode={selectedNode}
-			reserve={canvasReserve}
-			onDeleteNode={handleDeleteNode}
-			onDeleteTrigger={handleDeleteTrigger}
-			onUndo={handleUndo}
-			onRedo={handleRedo}
-			onCloseSidebar={sidebar.closeSidebar}
-			canUndo={editor.canUndo}
-			canRedo={editor.canRedo}
-		/>
-		<RunStatusContext.Provider value={canvasRun}>
-		<div className="workspace-detail flex h-[100dvh] min-h-0 flex-col md:h-full md:flex-1">
-			<EditorTopBar
-				automationId={editor.automation?._id ?? null}
-				name={editor.name}
-				description={editor.description}
-				status={editor.status}
-				isSaving={editor.isSaving}
-				hasUnsavedChanges={editor.hasUnsavedChanges}
-				canSave={editor.canSave}
-				canUndo={editor.canUndo}
-				canRedo={editor.canRedo}
-				canClear={editor.nodes.length > 0}
-				onBack={() => router.push("/automations")}
-				onNameChange={editor.setName}
-				onDescriptionChange={editor.setDescription}
-				onSave={editor.handleSave}
+			<EditorKeyboardShortcuts
+				selectedNode={selectedNode}
+				reserve={canvasReserve}
+				onDeleteNode={handleDeleteNode}
+				onDeleteTrigger={handleDeleteTrigger}
 				onUndo={handleUndo}
 				onRedo={handleRedo}
-				onClearWorkflow={editor.handleRequestClear}
-				controls={<FlowZoomControls reserve={canvasReserve} className="hidden md:flex" />}
+				onCloseSidebar={sidebar.closeSidebar}
+				canUndo={editor.canUndo}
+				canRedo={editor.canRedo}
 			/>
-			<div className="flex min-h-0 flex-1 overflow-hidden">
-				<div className="relative min-h-0 min-w-0 flex-1 bg-(--workspace-ground)">
-					<AutomationFlow
-						nodes={flowNodes}
-						edges={flowEdges}
-						reserve={canvasReserve}
-						onNodeClick={handleNodeClick}
-						onPaneClick={handlePaneClick}
-						onNavigateReady={handleNavigateReady}
-						onDeleteNode={handleDeleteNode}
-						onDuplicateNode={handleDuplicateNode}
-						runId={editor.execution?._id}
-						followNodeId={isLiveRun ? editor.execution?.currentNodeId : undefined}
+			<RunStatusContext.Provider value={canvasRun}>
+				<div className="workspace-detail flex h-[100dvh] min-h-0 flex-col md:h-full md:flex-1">
+					<EditorTopBar
+						automationId={editor.automation?._id ?? null}
+						name={editor.name}
+						description={editor.description}
+						status={editor.status}
+						isSaving={editor.isSaving}
+						hasUnsavedChanges={editor.hasUnsavedChanges}
+						canSave={editor.canSave}
+						canUndo={editor.canUndo}
+						canRedo={editor.canRedo}
+						canClear={editor.nodes.length > 0}
+						onBack={() => router.push("/automations")}
+						onNameChange={editor.setName}
+						onDescriptionChange={editor.setDescription}
+						onSave={editor.handleSave}
+						onUndo={handleUndo}
+						onRedo={handleRedo}
+						onClearWorkflow={editor.handleRequestClear}
+						controls={
+							<FlowZoomControls
+								reserve={canvasReserve}
+								className="hidden md:flex"
+							/>
+						}
 					/>
-					{/* Floats over the canvas so the dotted background runs behind it. */}
-					<WorkflowDrawer
-						trigger={editor.trigger}
-						nodes={editor.nodes}
-						rfNodes={editor.layoutedNodes}
-						onNavigateToNode={handleNavigateToNode}
-						open={drawerOpen}
-						onToggle={() => {
-							setDrawerOpen((o) => !o);
-							setDebugFocus(null);
-						}}
-						tab={drawerTab}
-						onTabChange={handleDrawerTabChange}
-						debugFocus={debugFocus}
-						formulas={editor.formulas}
-						onFormulasChange={editor.onFormulasChange}
-						formulaWarnings={formulaWarnings}
-						sampleRecords={editor.sampleRecords}
-						execution={editor.execution}
-						// Stop cancels test runs only; a viewed production run can't be stopped here.
-						isRunning={editor.isRunning && editor.execution?.dryRun === true}
-						isStartingTest={editor.isStartingTest}
-						hasActiveRun={editor.hasActiveRun}
-						onStartTest={editor.handleStartTest}
-						onCancelTest={editor.handleCancelTest}
-					/>
-					{editor.viewingPastRun && editor.execution ? (
-						<PastRunBanner
-							execution={editor.execution}
-							outdated={editor.runOutdated}
-							onClose={editor.clearRun}
-						/>
-					) : editor.needsPublish && (
-						<UnpublishedBanner
-							isPublished={editor.isPublished}
-							publishLabel={editor.publishLabel}
-							isPublishing={editor.isPublishing}
-							canPublish={canPublish}
-							onPublish={editor.handlePublish}
-						/>
-					)}
-					{editor.undoBanner && (
-						<UndoBanner title={editor.undoBanner.title} message={editor.undoBanner.message} onUndo={handleUndo} />
-					)}
-					{/* Floating config panel — right-side twin of the WorkflowDrawer, over the canvas. */}
-					<AutomationSidebar
-						isOpen={sidebar.isOpen}
-						mode={sidebar.mode}
-						trigger={editor.trigger}
-						nodes={editor.nodes}
-						formulas={editor.formulas}
-						nodeWarnings={nodeWarnings}
-						runResults={editor.hasActiveRun ? editor.nodeResults : null}
-						onViewInDebug={handleViewInDebug}
-						onClose={sidebar.closeSidebar}
-						onTriggerTypeSelect={handleTriggerTypeSelect}
-						onStepTypeSelect={handleStepTypeSelect}
-						onTriggerChange={editor.handleTriggerChange}
-						onNodeChange={editor.handleNodeChange}
-						onDeleteNode={handleDeleteNode}
-						onDeleteTrigger={handleDeleteTrigger}
-						onDuplicateNode={handleDuplicateNode}
+					<div className="flex min-h-0 flex-1 overflow-hidden">
+						<div className="relative min-h-0 min-w-0 flex-1 bg-(--workspace-ground)">
+							<AutomationFlow
+								nodes={flowNodes}
+								edges={flowEdges}
+								reserve={canvasReserve}
+								onNodeClick={handleNodeClick}
+								onPaneClick={handlePaneClick}
+								onNavigateReady={handleNavigateReady}
+								onDeleteNode={handleDeleteNode}
+								onDuplicateNode={handleDuplicateNode}
+								runId={editor.execution?._id}
+								followNodeId={
+									isLiveRun ? editor.execution?.currentNodeId : undefined
+								}
+							/>
+							{/* Floats over the canvas so the dotted background runs behind it. */}
+							<WorkflowDrawer
+								trigger={editor.trigger}
+								nodes={editor.nodes}
+								rfNodes={editor.layoutedNodes}
+								onNavigateToNode={handleNavigateToNode}
+								open={drawerOpen}
+								onToggle={() => {
+									setDrawerOpen((o) => !o);
+									setDebugFocus(null);
+								}}
+								tab={drawerTab}
+								onTabChange={handleDrawerTabChange}
+								debugFocus={debugFocus}
+								formulas={editor.formulas}
+								onFormulasChange={editor.onFormulasChange}
+								formulaWarnings={formulaWarnings}
+								sampleRecords={editor.sampleRecords}
+								execution={editor.execution}
+								// Stop cancels test runs only; a viewed production run can't be stopped here.
+								isRunning={
+									editor.isRunning && editor.execution?.dryRun === true
+								}
+								isStartingTest={editor.isStartingTest}
+								hasActiveRun={editor.hasActiveRun}
+								onStartTest={editor.handleStartTest}
+								onCancelTest={editor.handleCancelTest}
+							/>
+							{editor.viewingPastRun && editor.execution ? (
+								<PastRunBanner
+									execution={editor.execution}
+									outdated={editor.runOutdated}
+									onClose={editor.clearRun}
+								/>
+							) : (
+								editor.needsPublish && (
+									<UnpublishedBanner
+										isPublished={editor.isPublished}
+										publishLabel={editor.publishLabel}
+										isPublishing={editor.isPublishing}
+										canPublish={canPublish}
+										onPublish={editor.handlePublish}
+									/>
+								)
+							)}
+							{editor.undoBanner && (
+								<UndoBanner
+									title={editor.undoBanner.title}
+									message={editor.undoBanner.message}
+									onUndo={handleUndo}
+								/>
+							)}
+							{/* Floating config panel — right-side twin of the WorkflowDrawer, over the canvas. */}
+							<AutomationSidebar
+								isOpen={sidebar.isOpen}
+								mode={sidebar.mode}
+								trigger={editor.trigger}
+								nodes={editor.nodes}
+								formulas={editor.formulas}
+								nodeWarnings={nodeWarnings}
+								runResults={editor.hasActiveRun ? editor.nodeResults : null}
+								onViewInDebug={handleViewInDebug}
+								onClose={sidebar.closeSidebar}
+								onTriggerTypeSelect={handleTriggerTypeSelect}
+								onStepTypeSelect={handleStepTypeSelect}
+								onTriggerChange={editor.handleTriggerChange}
+								onNodeChange={editor.handleNodeChange}
+								onDeleteNode={handleDeleteNode}
+								onDeleteTrigger={handleDeleteTrigger}
+								onDuplicateNode={handleDuplicateNode}
+							/>
+						</div>
+					</div>
+					<p role="status" aria-live="polite" className="sr-only">
+						<span key={announcement.count}>{announcement.text}</span>
+					</p>
+					<ClearWorkflowDialog
+						open={editor.showClearConfirm}
+						onCancel={editor.handleCancelClear}
+						onConfirm={editor.handleConfirmClear}
 					/>
 				</div>
-			</div>
-			<p role="status" aria-live="polite" className="sr-only">
-				<span key={announcement.count}>{announcement.text}</span>
-			</p>
-			<ClearWorkflowDialog open={editor.showClearConfirm} onCancel={editor.handleCancelClear} onConfirm={editor.handleConfirmClear} />
-		</div>
-		</RunStatusContext.Provider>
+			</RunStatusContext.Provider>
 		</ReactFlowProvider>
 	);
 }

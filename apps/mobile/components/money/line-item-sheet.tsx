@@ -1,4 +1,4 @@
-import { OfflineBlockedError } from "@/lib/offline/hooks";
+import { X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
 	Alert,
@@ -9,12 +9,12 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-import { X } from "lucide-react-native";
-import { fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { FormSheet } from "@/components/sheets/form-sheet";
 import { Button } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
-import { FormSheet } from "@/components/sheets/form-sheet";
-import { SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { OfflineBlockedError } from "@/lib/offline/hooks";
+import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 
 export interface LineItemDraft {
 	description: string;
@@ -120,14 +120,10 @@ export function LineItemSheet({
 			onClose();
 			return;
 		}
-		Alert.alert(
-			"Discard this line item?",
-			"Your changes haven't been saved.",
-			[
-				{ text: "Keep editing", style: "cancel" },
-				{ text: "Discard", style: "destructive", onPress: onClose },
-			]
-		);
+		Alert.alert("Discard this line item?", "Your changes haven't been saved.", [
+			{ text: "Keep editing", style: "cancel" },
+			{ text: "Discard", style: "destructive", onPress: onClose },
+		]);
 	}, [saving, dirty, onClose]);
 
 	const confirmDelete = () => {
@@ -147,18 +143,26 @@ export function LineItemSheet({
 							onClose();
 						} catch (err) {
 							if (!(err instanceof OfflineBlockedError)) {
-								Alert.alert("Couldn't delete that line item", "Please try again.");
+								Alert.alert(
+									"Couldn't delete that line item",
+									"Please try again.",
+								);
 							}
 							setSaving(false);
 						}
 					},
 				},
-			]
+			],
 		);
 	};
 
 	return (
-		<FormSheet visible={visible} onDismiss={attemptClose} dirty={dirty} snapPoint="78%">
+		<FormSheet
+			visible={visible}
+			onDismiss={attemptClose}
+			dirty={dirty}
+			snapPoint="78%"
+		>
 			<View style={[styles.root, { backgroundColor: t.bg }]}>
 				<View style={styles.topBar}>
 					<Text style={[styles.topTitle, { color: t.ink }]}>
@@ -242,9 +246,7 @@ export function LineItemSheet({
 					>
 						<Text style={[styles.amountLabel, { color: t.sub }]}>Amount</Text>
 						<Text style={[styles.amountValue, { color: t.ink }]}>
-							{amount !== null
-								? formatCurrency(amount, { exact: true })
-								: "—"}
+							{amount !== null ? formatCurrency(amount, { exact: true }) : "—"}
 						</Text>
 					</View>
 

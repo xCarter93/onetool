@@ -1,14 +1,14 @@
-import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { DEFAULT_MEMBER_PERMISSIONS } from "./lib/permissionKeys";
 import {
 	addMemberToOrg,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import { DEFAULT_MEMBER_PERMISSIONS } from "./lib/permissionKeys";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Phase-3 grant management plane (convex/permissions.ts). The admin plane is
@@ -31,7 +31,7 @@ describe("permissions grant management", () => {
 
 	async function expectConvexError(
 		fn: () => Promise<unknown>,
-		match: Record<string, unknown>
+		match: Record<string, unknown>,
 	) {
 		let caught: unknown;
 		try {
@@ -48,19 +48,19 @@ describe("permissions grant management", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `${tag}_owner`,
 				clerkOrgId: `${tag}_org`,
-			})
+			}),
 		);
 		const member = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: `${tag}_member` })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: `${tag}_member` }),
 		);
 		const secondMember = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: `${tag}_member2` })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: `${tag}_member2` }),
 		);
 		const asOwner = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const asMember = t.withIdentity(
-			createTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 		return { org, member, secondMember, asOwner, asMember };
 	}
@@ -75,7 +75,7 @@ describe("permissions grant management", () => {
 					userId: secondMember.userId,
 					permissions: { clients: { level: "view" } },
 				}),
-			{ code: "FORBIDDEN" }
+			{ code: "FORBIDDEN" },
 		);
 	});
 
@@ -87,7 +87,7 @@ describe("permissions grant management", () => {
 					userId: org.userId,
 					permissions: { clients: { level: "view" } },
 				}),
-			{ code: "FORBIDDEN", detail: "Owner permissions are immutable" }
+			{ code: "FORBIDDEN", detail: "Owner permissions are immutable" },
 		);
 	});
 
@@ -99,7 +99,7 @@ describe("permissions grant management", () => {
 					userId: member.userId,
 					permissions: { widgets: { level: "view" } },
 				}),
-			{ code: "BAD_REQUEST" }
+			{ code: "BAD_REQUEST" },
 		);
 	});
 
@@ -112,7 +112,7 @@ describe("permissions grant management", () => {
 					userId: member.userId,
 					permissions: { community: { level: "delete" } },
 				}),
-			{ code: "BAD_REQUEST" }
+			{ code: "BAD_REQUEST" },
 		);
 	});
 
@@ -124,7 +124,7 @@ describe("permissions grant management", () => {
 					userId: member.userId,
 					permissions: { skus: { level: "view", allRecords: true } },
 				}),
-			{ code: "BAD_REQUEST" }
+			{ code: "BAD_REQUEST" },
 		);
 	});
 
@@ -160,9 +160,11 @@ describe("permissions grant management", () => {
 			permissions: { clients: { level: "view" } },
 		});
 
-		const activities = await t.run(async (ctx) => ctx.db.query("activities").collect());
+		const activities = await t.run(async (ctx) =>
+			ctx.db.query("activities").collect(),
+		);
 		const activity = activities.find(
-			(a) => a.activityType === "member_permissions_updated"
+			(a) => a.activityType === "member_permissions_updated",
 		);
 		expect(activity).toMatchObject({
 			activityType: "member_permissions_updated",
@@ -179,10 +181,10 @@ describe("permissions grant management", () => {
 			addMemberToOrg(ctx, org.orgId, {
 				clerkUserId: "my_admin_admin",
 				role: "admin",
-			})
+			}),
 		);
 		const asAdmin = t.withIdentity(
-			createTestIdentity(admin.clerkUserId, org.clerkOrgId)
+			createTestIdentity(admin.clerkUserId, org.clerkOrgId),
 		);
 
 		expect(await asOwner.query(api.permissions.myPermissions, {})).toEqual({
@@ -216,11 +218,11 @@ describe("permissions grant management", () => {
 				asMember.query(api.permissions.memberPermissions, {
 					userId: secondMember.userId,
 				}),
-			{ code: "FORBIDDEN" }
+			{ code: "FORBIDDEN" },
 		);
 		await expectConvexError(
 			() => asMember.query(api.permissions.orgMemberAccess, {}),
-			{ code: "FORBIDDEN" }
+			{ code: "FORBIDDEN" },
 		);
 	});
 
@@ -262,10 +264,10 @@ describe("permissions grant management", () => {
 
 		rows = await asOwner.query(api.permissions.orgMemberAccess, {});
 		expect(
-			rows.find((r) => r.userId === member.userId)?.hasCustomPermissions
+			rows.find((r) => r.userId === member.userId)?.hasCustomPermissions,
 		).toBe(false);
 		expect(
-			rows.find((r) => r.userId === secondMember.userId)?.hasCustomPermissions
+			rows.find((r) => r.userId === secondMember.userId)?.hasCustomPermissions,
 		).toBe(true);
 	});
 });

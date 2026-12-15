@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
 import type { ReportEntityType } from "@onetool/backend/convex/lib/reportFields";
 import type {
 	ReportFilterOperator,
 	ReportFilterRule,
 } from "@onetool/backend/convex/lib/reportFilters";
+import { ChevronDown } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import type { FilterAdapter } from "@/components/shared/filter-adapter";
 import {
 	Popover,
@@ -31,7 +31,7 @@ import { ReportFieldPicker } from "./report-field-picker";
 /** A field pick re-derives the operator and value the adapter defaults to. */
 export function ruleForField(
 	adapter: FilterAdapter,
-	field: string
+	field: string,
 ): ReportFilterRule {
 	const operator = adapter.defaultOperatorFor(field);
 	return {
@@ -46,7 +46,7 @@ export function ruleForField(
 function ruleForOperator(
 	adapter: FilterAdapter,
 	rule: ReportFilterRule,
-	operator: string
+	operator: string,
 ): ReportFilterRule {
 	// A timestamp value encodes the OLD operator's day boundary — force a re-pick.
 	const staleValue = adapter.valueDependsOnOperator(rule.field);
@@ -97,7 +97,7 @@ export function FilterRuleControls({
 		<div
 			className={cn(
 				"rounded-lg border border-border/60 bg-card/40 p-1.5",
-				className
+				className,
 			)}
 		>
 			<div className="flex items-center gap-1">
@@ -117,7 +117,7 @@ export function FilterRuleControls({
 												<span
 													className={cn(
 														"truncate",
-														!rule.field && "font-normal text-muted-foreground"
+														!rule.field && "font-normal text-muted-foreground",
 													)}
 												>
 													{label}
@@ -159,7 +159,10 @@ export function FilterRuleControls({
 						}}
 						disabled={!rule.field}
 					>
-						<SelectTrigger aria-label="Operator" className="h-8 shrink-0 text-xs">
+						<SelectTrigger
+							aria-label="Operator"
+							className="h-8 shrink-0 text-xs"
+						>
 							<SelectValue placeholder="Operator" />
 						</SelectTrigger>
 						<SelectContent>

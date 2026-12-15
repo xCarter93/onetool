@@ -1,13 +1,13 @@
-import type { ComponentType } from "react";
-import { Badge } from "@/components/reui/badge";
 import {
+	AlertTriangle,
+	Ban,
 	CheckCircle2,
-	XCircle,
 	Loader2,
 	MinusCircle,
-	Ban,
-	AlertTriangle,
+	XCircle,
 } from "lucide-react";
+import type { ComponentType } from "react";
+import { Badge } from "@/components/reui/badge";
 import { RUN_STATUS_META, type RunStatus } from "../lib/run-format";
 
 const STATUS_ICON: Record<RunStatus, ComponentType<{ className?: string }>> = {

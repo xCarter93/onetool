@@ -1,21 +1,21 @@
+import { isNonRetryableError } from "@convex-dev/workpool";
+import { type FunctionReference, getFunctionName } from "convex/server";
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
-import { isNonRetryableError } from "@convex-dev/workpool";
-import { getFunctionName, type FunctionReference } from "convex/server";
-import { setupConvexTest } from "./test.setup";
 import { shouldDownloadSignedPdf } from "./boldsign";
 import { externalIoPool } from "./externalIoPool";
-import { PUSHABLE_TYPES } from "./push";
 import { consumeMeter } from "./lib/entitlements";
+import { PUSHABLE_TYPES } from "./push";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /** The mutation ctx handed to a `t.run(...)` callback (includes storage.store). */
 type SeedCtx = Parameters<
@@ -75,7 +75,7 @@ describe("BoldSign embedded sending", () => {
 			countersignerId?: Id<"users">;
 			signingOrder?: "client_first" | "org_first";
 			quoteNumber?: string;
-		} = {}
+		} = {},
 	): Promise<Id<"quotes">> {
 		return await ctx.db.insert("quotes", {
 			orgId,
@@ -100,10 +100,10 @@ describe("BoldSign embedded sending", () => {
 		orgId: Id<"organizations">,
 		quoteId: Id<"quotes">,
 		version: number,
-		boldsign?: SeedBoldsign
+		boldsign?: SeedBoldsign,
 	): Promise<Id<"documents">> {
 		const storageId = await ctx.storage.store(
-			new Blob(["pdf"], { type: "application/pdf" })
+			new Blob(["pdf"], { type: "application/pdf" }),
 		);
 		return await ctx.db.insert("documents", {
 			orgId,
@@ -123,7 +123,7 @@ describe("BoldSign embedded sending", () => {
 
 	/** Narrow the context union to the ready variant (i.e. a PDF exists). */
 	function expectReady<T extends { ok: boolean }>(
-		result: T
+		result: T,
 	): Extract<T, { ok: true }> {
 		expect(result.ok).toBe(true);
 		return result as Extract<T, { ok: true }>;
@@ -154,17 +154,17 @@ describe("BoldSign embedded sending", () => {
 						callerClerkOrg: orgA.clerkOrgId,
 						foreignQuoteId,
 					};
-				}
+				},
 			);
 
 			const asUser = t.withIdentity(
-				createTestIdentity(callerClerkUser, callerClerkOrg)
+				createTestIdentity(callerClerkUser, callerClerkOrg),
 			);
 
 			await expect(
 				asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 					quoteId: foreignQuoteId,
-				})
+				}),
 			).rejects.toThrowError("Quote does not belong to your organization");
 		});
 
@@ -176,11 +176,13 @@ describe("BoldSign embedded sending", () => {
 				return { ...org, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = await asUser.query(
 				internal.boldsign.getEmbeddedRequestContext,
-				{ quoteId }
+				{ quoteId },
 			);
 
 			expect(result).toEqual({ ok: false, reason: "no_pdf" });
@@ -201,12 +203,14 @@ describe("BoldSign embedded sending", () => {
 				return { ...org, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = expectReady(
 				await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 					quoteId,
-				})
+				}),
 			);
 
 			expect(result.signers).toHaveLength(1);
@@ -238,20 +242,22 @@ describe("BoldSign embedded sending", () => {
 				return { ...org, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = expectReady(
 				await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 					quoteId,
-				})
+				}),
 			);
 
 			expect(result.signers).toHaveLength(2);
 			const clientSigner = result.signers.find(
-				(s) => s.email === "jane@client.com"
+				(s) => s.email === "jane@client.com",
 			);
 			const counterSigner = result.signers.find(
-				(s) => s.email === "test@example.com"
+				(s) => s.email === "test@example.com",
 			);
 			expect(clientSigner?.signerOrder).toBe(1);
 			expect(counterSigner?.signerOrder).toBe(2);
@@ -278,20 +284,22 @@ describe("BoldSign embedded sending", () => {
 				return { ...org, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = expectReady(
 				await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 					quoteId,
-				})
+				}),
 			);
 
 			expect(result.signers).toHaveLength(2);
 			const clientSigner = result.signers.find(
-				(s) => s.email === "jane@client.com"
+				(s) => s.email === "jane@client.com",
 			);
 			const counterSigner = result.signers.find(
-				(s) => s.email === "test@example.com"
+				(s) => s.email === "test@example.com",
 			);
 			expect(clientSigner?.signerOrder).toBe(2);
 			expect(counterSigner?.signerOrder).toBe(1);
@@ -316,12 +324,14 @@ describe("BoldSign embedded sending", () => {
 				return { ...org, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = expectReady(
 				await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 					quoteId,
-				})
+				}),
 			);
 
 			expect(result.signers).toHaveLength(0);
@@ -342,21 +352,21 @@ describe("BoldSign embedded sending", () => {
 								sentAt: Date.now(),
 								sentTo: [],
 							});
-								await consumeMeter(ctx, org.orgId, "esignatures");
-							}
-							await seedDocument(ctx, org.orgId, quoteId, 6);
-							return { ...org, quoteId };
-					}
+							await consumeMeter(ctx, org.orgId, "esignatures");
+						}
+						await seedDocument(ctx, org.orgId, quoteId, 6);
+						return { ...org, quoteId };
+					},
 				);
 
 				const asUser = t.withIdentity(
-					createTestIdentity(clerkUserId, clerkOrgId)
+					createTestIdentity(clerkUserId, clerkOrgId),
 				);
 
 				const result = expectReady(
 					await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 						quoteId,
-					})
+					}),
 				);
 
 				expect(result.usage.limit).toBe(5);
@@ -377,21 +387,21 @@ describe("BoldSign embedded sending", () => {
 								sentAt: Date.now(),
 								sentTo: [],
 							});
-								await consumeMeter(ctx, org.orgId, "esignatures");
-							}
-							await seedDocument(ctx, org.orgId, quoteId, 5);
-							return { ...org, quoteId };
-					}
+							await consumeMeter(ctx, org.orgId, "esignatures");
+						}
+						await seedDocument(ctx, org.orgId, quoteId, 5);
+						return { ...org, quoteId };
+					},
 				);
 
 				const asUser = t.withIdentity(
-					createTestIdentity(clerkUserId, clerkOrgId)
+					createTestIdentity(clerkUserId, clerkOrgId),
 				);
 
 				const result = expectReady(
 					await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 						quoteId,
-					})
+					}),
 				);
 
 				expect(result.usage.limit).toBe(5);
@@ -416,17 +426,17 @@ describe("BoldSign embedded sending", () => {
 							sentTo: [],
 						});
 						return { ...org, quoteId };
-					}
+					},
 				);
 
 				const asUser = t.withIdentity(
-					createTestIdentity(clerkUserId, clerkOrgId)
+					createTestIdentity(clerkUserId, clerkOrgId),
 				);
 
 				const result = expectReady(
 					await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 						quoteId,
-					})
+					}),
 				);
 
 				expect(result.existing).toEqual({
@@ -448,17 +458,17 @@ describe("BoldSign embedded sending", () => {
 							sentTo: [],
 						});
 						return { ...org, quoteId };
-					}
+					},
 				);
 
 				const asUser = t.withIdentity(
-					createTestIdentity(clerkUserId, clerkOrgId)
+					createTestIdentity(clerkUserId, clerkOrgId),
 				);
 
 				const result = expectReady(
 					await asUser.query(internal.boldsign.getEmbeddedRequestContext, {
 						quoteId,
-					})
+					}),
 				);
 
 				// A lapsed link no longer strands the draft: the action mints a
@@ -482,16 +492,16 @@ describe("BoldSign embedded sending", () => {
 							sentTo: [],
 						});
 						return { ...org, quoteId };
-					}
+					},
 				);
 
 				const asUser = t.withIdentity(
-					createTestIdentity(clerkUserId, clerkOrgId)
+					createTestIdentity(clerkUserId, clerkOrgId),
 				);
 
 				const result = await asUser.query(
 					internal.boldsign.getEmbeddedRequestContext,
-					{ quoteId }
+					{ quoteId },
 				);
 
 				expect(result).toEqual({ ok: false, reason: "no_pdf" });
@@ -564,7 +574,7 @@ describe("BoldSign embedded sending", () => {
 					status: "Completed",
 				});
 				const storageId = await ctx.storage.store(
-					new Blob(["signed"], { type: "application/pdf" })
+					new Blob(["signed"], { type: "application/pdf" }),
 				);
 				return { documentId, storageId };
 			});
@@ -584,12 +594,18 @@ describe("BoldSign embedded sending", () => {
 				const org = await createTestOrg(ctx);
 				const clientId = await createTestClient(ctx, org.orgId);
 				const quoteId = await seedQuote(ctx, org.orgId, clientId);
-				const victimDocumentId = await seedDocument(ctx, org.orgId, quoteId, 1, {
-					documentId: "bs_victim",
-					status: "Completed",
-				});
+				const victimDocumentId = await seedDocument(
+					ctx,
+					org.orgId,
+					quoteId,
+					1,
+					{
+						documentId: "bs_victim",
+						status: "Completed",
+					},
+				);
 				const storageId = await ctx.storage.store(
-					new Blob(["attacker"], { type: "application/pdf" })
+					new Blob(["attacker"], { type: "application/pdf" }),
 				);
 				return { victimDocumentId, storageId };
 			});
@@ -599,10 +615,12 @@ describe("BoldSign embedded sending", () => {
 					documentId: victimDocumentId,
 					boldsignDocumentId: "bs_someone_elses",
 					signedStorageId: storageId,
-				})
+				}),
 			).rejects.toThrow(/not linked to BoldSign document/);
 
-			const doc = await t.run(async (ctx) => await ctx.db.get(victimDocumentId));
+			const doc = await t.run(
+				async (ctx) => await ctx.db.get(victimDocumentId),
+			);
 			expect(doc?.signedStorageId).toBeUndefined();
 		});
 	});
@@ -631,7 +649,7 @@ describe("BoldSign embedded sending", () => {
 
 		async function completeQuote(
 			boldsignDocumentId: string,
-			options: { alreadySigned?: boolean } = {}
+			options: { alreadySigned?: boolean } = {},
 		) {
 			await t.run(async (ctx) => {
 				const org = await createTestOrg(ctx);
@@ -645,7 +663,7 @@ describe("BoldSign embedded sending", () => {
 				if (options.alreadySigned) {
 					await ctx.db.patch(documentId, {
 						signedStorageId: await ctx.storage.store(
-							new Blob(["signed"], { type: "application/pdf" })
+							new Blob(["signed"], { type: "application/pdf" }),
 						),
 					});
 				}
@@ -664,7 +682,7 @@ describe("BoldSign embedded sending", () => {
 			const [, fn, args] = enqueue.mock.calls[0]!;
 			// Function references are proxies, so compare names, not identities.
 			expect(getFunctionName(fn as FunctionReference<"action">)).toBe(
-				getFunctionName(internal.boldsignActions.downloadCompletedDocument)
+				getFunctionName(internal.boldsignActions.downloadCompletedDocument),
 			);
 			expect(args).toMatchObject({ boldsignDocumentId: "bs_no_project" });
 		});
@@ -691,7 +709,7 @@ describe("BoldSign embedded sending", () => {
 				context: { documentId: Id<"documents"> };
 			};
 			expect(getFunctionName(onComplete)).toBe(
-				getFunctionName(internal.boldsign.onSignedPdfDownloadComplete)
+				getFunctionName(internal.boldsign.onSignedPdfDownloadComplete),
 			);
 			// onComplete never receives the action's args, so the row to mark has
 			// to arrive via context or the hook has nothing to patch.
@@ -741,7 +759,7 @@ describe("BoldSign embedded sending", () => {
 						inFlight: (await ctx.db.get(inFlightId))!,
 						failed: (await ctx.db.get(failedId))!,
 					};
-				}
+				},
 			);
 
 			expect(shouldDownloadSignedPdf(unsigned)).toBe(true);
@@ -774,7 +792,7 @@ describe("BoldSign embedded sending", () => {
 
 		async function notifications() {
 			return await t.run(async (ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
 		}
 
@@ -837,7 +855,7 @@ describe("BoldSign embedded sending", () => {
 
 			await t.mutation(
 				internal.externalFetchReconcile.reconcileFailedSignedPdfs,
-				{}
+				{},
 			);
 
 			expect(await notifications()).toHaveLength(1);
@@ -862,12 +880,12 @@ describe("BoldSign embedded sending", () => {
 			await t.run(async (ctx) =>
 				ctx.db.patch(documentId, {
 					signedPdfDownload: { failedAt: Date.now(), error: "orphaned" },
-				})
+				}),
 			);
 
 			await t.mutation(
 				internal.externalFetchReconcile.reconcileFailedSignedPdfs,
-				{}
+				{},
 			);
 
 			expect(await notifications()).toHaveLength(1);
@@ -879,12 +897,12 @@ describe("BoldSign embedded sending", () => {
 				ctx.db.patch(documentId, {
 					signedPdfDownload: { failedAt: Date.now(), error: "transient" },
 					signedStorageId: await ctx.storage.store(new Blob(["signed"])),
-				})
+				}),
 			);
 
 			await t.mutation(
 				internal.externalFetchReconcile.reconcileFailedSignedPdfs,
-				{}
+				{},
 			);
 
 			expect(await notifications()).toHaveLength(0);
@@ -916,12 +934,12 @@ describe("BoldSign embedded sending", () => {
 			await t.run(async (ctx) =>
 				ctx.db.patch(documentId, {
 					signedPdfDownload: { failedAt: Date.now(), error: "orphaned" },
-				})
+				}),
 			);
 
 			await t.mutation(
 				internal.externalFetchReconcile.reconcileFailedSignedPdfs,
-				{}
+				{},
 			);
 
 			expect(await notifications()).toHaveLength(1);
@@ -942,7 +960,7 @@ describe("BoldSign embedded sending", () => {
 			vi.stubEnv("BOLDSIGN_API_KEY", "test_key");
 			vi.stubGlobal(
 				"fetch",
-				vi.fn(async () => new Response("signed pdf", { status: 200 }))
+				vi.fn(async () => new Response("signed pdf", { status: 200 })),
 			);
 
 			const { documentId, baselineCount } = await t.run(async (ctx) => {
@@ -953,9 +971,8 @@ describe("BoldSign embedded sending", () => {
 					documentId: "bs_current",
 					status: "Completed",
 				});
-				const baselineCount = (
-					await ctx.db.system.query("_storage").collect()
-				).length;
+				const baselineCount = (await ctx.db.system.query("_storage").collect())
+					.length;
 				return { documentId, baselineCount };
 			});
 
@@ -975,7 +992,7 @@ describe("BoldSign embedded sending", () => {
 
 			// The blob stored for the rejected delivery must have been reclaimed.
 			const finalCount = await t.run(
-				async (ctx) => (await ctx.db.system.query("_storage").collect()).length
+				async (ctx) => (await ctx.db.system.query("_storage").collect()).length,
 			);
 			expect(finalCount).toBe(baselineCount);
 		});
@@ -997,10 +1014,12 @@ describe("BoldSign embedded sending", () => {
 						status: "Draft",
 					});
 					return { ...org, quoteId, documentId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = await asUser.query(internal.boldsign.getEmbeddedDraft, {
 				quoteId,
@@ -1028,7 +1047,9 @@ describe("BoldSign embedded sending", () => {
 				return { ...org, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = await asUser.query(internal.boldsign.getEmbeddedDraft, {
 				quoteId,
@@ -1056,7 +1077,7 @@ describe("BoldSign embedded sending", () => {
 						sentTo: [],
 					});
 					return { ...org, quoteId, documentId };
-				}
+				},
 			);
 
 			const before = Date.now();
@@ -1083,7 +1104,7 @@ describe("BoldSign embedded sending", () => {
 						sentTo: [],
 					});
 					return { ...org, quoteId, documentId };
-				}
+				},
 			);
 
 			await t
@@ -1096,8 +1117,8 @@ describe("BoldSign embedded sending", () => {
 		});
 
 		it("denies a view-only member (org membership is not the boundary)", async () => {
-			const { clerkOrgId, memberClerkUserId, quoteId, documentId } = await t.run(
-				async (ctx) => {
+			const { clerkOrgId, memberClerkUserId, quoteId, documentId } =
+				await t.run(async (ctx) => {
 					const org = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, org.orgId);
 					const quoteId = await seedQuote(ctx, org.orgId, clientId);
@@ -1125,13 +1146,12 @@ describe("BoldSign embedded sending", () => {
 					});
 
 					return { ...org, memberClerkUserId, quoteId, documentId };
-				}
-			);
+				});
 
 			await expect(
 				t
 					.withIdentity(createTestIdentity(memberClerkUserId, clerkOrgId))
-					.mutation(api.boldsign.markEmbeddedDraftSaved, { quoteId })
+					.mutation(api.boldsign.markEmbeddedDraftSaved, { quoteId }),
 			).rejects.toThrow();
 
 			const doc = await t.run(async (ctx) => await ctx.db.get(documentId));
@@ -1285,9 +1305,9 @@ describe("BoldSign embedded sending", () => {
 				ctx.db
 					.query("planUsage")
 					.withIndex("by_org_meter_period", (q) =>
-						q.eq("orgId", orgId).eq("meter", "esignatures")
+						q.eq("orgId", orgId).eq("meter", "esignatures"),
 					)
-					.collect()
+					.collect(),
 			);
 			// Only the genuine Draft→Sent transition counts; the replay is ignored.
 			expect(usage.map((row) => row.used)).toEqual([1]);
@@ -1346,14 +1366,16 @@ describe("BoldSign embedded sending", () => {
 					const doc = await ctx.db.get(documentId);
 					await ctx.storage.delete(doc!.storageId!);
 					return { ...org, quoteId, documentId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const result = await asUser.action(
 				api.boldsignActions.createEmbeddedSignatureRequest,
-				{ quoteId }
+				{ quoteId },
 			);
 
 			expect(result).toEqual({ ok: false, reason: "no_pdf" });

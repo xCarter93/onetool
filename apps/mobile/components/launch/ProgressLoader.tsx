@@ -1,7 +1,6 @@
+import { LinearGradient } from "expo-linear-gradient";
 import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, {
 	Easing,
 	useAnimatedStyle,
@@ -10,6 +9,7 @@ import Animated, {
 	withDelay,
 	withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { fontFamily, tokens } from "@/lib/theme";
 
 // Progress loader ~46px above the safe-area bottom: a 120x4 pill track with a
@@ -28,11 +28,11 @@ export function ProgressLoader() {
 		if (reduceMotion) return;
 		fill.value = withDelay(
 			1250,
-			withTiming(1, { duration: 2100, easing: Easing.bezier(0.5, 0, 0.2, 1) })
+			withTiming(1, { duration: 2100, easing: Easing.bezier(0.5, 0, 0.2, 1) }),
 		);
 		appear.value = withDelay(
 			1150,
-			withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) })
+			withTiming(1, { duration: 700, easing: Easing.out(Easing.quad) }),
 		);
 	}, [reduceMotion, fill, appear]);
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useAuth } from "@clerk/nextjs";
+import type { MeterUsage } from "@onetool/backend";
 import {
 	ArrowUpRight,
 	BarChart3,
@@ -9,17 +10,16 @@ import {
 	Send,
 	Upload,
 } from "lucide-react";
-import type { MeterUsage } from "@onetool/backend";
+import { useRouter } from "next/navigation";
 import {
 	Frame,
 	FrameHeader,
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { SidebarGroup } from "@/components/ui/sidebar";
-import { useAuth } from "@clerk/nextjs";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LAUNCH_PROMO, useLaunchPromoActive } from "@/lib/promo";
@@ -122,7 +122,7 @@ function UsageMeter({
 					aria-label={label}
 					className={cn(
 						"absolute inset-0 gap-0 **:data-[slot=progress-indicator]:rounded-none **:data-[slot=progress-track]:h-full **:data-[slot=progress-track]:rounded-none **:data-[slot=progress-track]:bg-transparent",
-						indicatorClass
+						indicatorClass,
 					)}
 				/>
 			</div>
@@ -178,9 +178,7 @@ export function PlanUsageCard() {
 							<Button
 								size="sm"
 								className="w-full justify-center"
-								onClick={() =>
-									router.push("/organization/profile?tab=billing")
-								}
+								onClick={() => router.push("/organization/profile?tab=billing")}
 							>
 								<ArrowUpRight className="size-4" />
 								Upgrade

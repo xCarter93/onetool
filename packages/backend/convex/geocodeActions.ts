@@ -1,10 +1,10 @@
 import { v } from "convex/values";
-import { internalAction, internalQuery } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+import { internalAction, internalQuery } from "./_generated/server";
 import { buildPropertyAddress, geocodeAddress } from "./lib/geocode";
 import { SERVER_EVENTS, trackServerEvent } from "./lib/posthog";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * Geocode a single client property, out of band.
@@ -77,11 +77,11 @@ export const geocodeClientProperty = internalAction({
 	args: { propertyId: v.id("clientProperties") },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ latitude: number; longitude: number } | null> => {
 		const property: Doc<"clientProperties"> | null = await ctx.runQuery(
 			internal.geocodeActions.getPropertyForGeocode,
-			{ propertyId: args.propertyId }
+			{ propertyId: args.propertyId },
 		);
 		if (!property) return null;
 		// Already placed (autofill, an earlier run, or the backfill migration).

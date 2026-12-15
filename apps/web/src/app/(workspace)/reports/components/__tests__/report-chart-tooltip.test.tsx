@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
+
 import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import React from "react";
 import {
@@ -19,13 +20,20 @@ import {
 	XAxis,
 	YAxis,
 } from "recharts";
-import { ChartContainer, ChartTooltip, type ChartConfig } from "@/components/ui/chart";
-import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
 import {
-	ReportChartTooltip,
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
+import {
+	type ChartConfig,
+	ChartContainer,
+	ChartTooltip,
+} from "@/components/ui/chart";
+import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
+import {
 	chartConfigKeys,
 	measureLabel,
+	ReportChartTooltip,
 	reportChartConfig,
 } from "../report-chart-tooltip";
 import { ReportPieChart } from "../report-pie-chart";
@@ -43,14 +51,26 @@ let originalOffsetHeight: PropertyDescriptor | undefined;
 let originalGetBoundingClientRect: PropertyDescriptor | undefined;
 beforeAll(() => {
 	globalThis.ResizeObserver = ResizeObserverStub;
-	originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
-	originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+	originalOffsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	originalOffsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
 	originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
 		HTMLElement.prototype,
-		"getBoundingClientRect"
+		"getBoundingClientRect",
 	);
-	Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, value: 600 });
-	Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, value: 400 });
+	Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+		configurable: true,
+		value: 600,
+	});
+	Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+		configurable: true,
+		value: 400,
+	});
 	Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", {
 		configurable: true,
 		value: () => ({
@@ -68,14 +88,29 @@ beforeAll(() => {
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
-	if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
-	if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalOffsetHeight);
+	if (originalOffsetWidth)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetWidth",
+			originalOffsetWidth,
+		);
+	if (originalOffsetHeight)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetHeight",
+			originalOffsetHeight,
+		);
 	// getBoundingClientRect is inherited from Element.prototype, so there is no
 	// HTMLElement descriptor to restore — deleting the stub restores inheritance.
 	if (originalGetBoundingClientRect) {
-		Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalGetBoundingClientRect);
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"getBoundingClientRect",
+			originalGetBoundingClientRect,
+		);
 	} else {
-		delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
+		delete (HTMLElement.prototype as Partial<HTMLElement>)
+			.getBoundingClientRect;
 	}
 });
 
@@ -97,7 +132,9 @@ function tooltip(container: HTMLElement) {
 		text: root?.textContent ?? "",
 		heading: root?.querySelector(".font-medium")?.textContent ?? "",
 		chipColor: chip?.style.getPropertyValue("--color-bg").trim(),
-		values: Array.from(root?.querySelectorAll(".font-mono") ?? []).map((n) => n.textContent),
+		values: Array.from(root?.querySelectorAll(".font-mono") ?? []).map(
+			(n) => n.textContent,
+		),
 	};
 }
 
@@ -107,15 +144,38 @@ function tooltip(container: HTMLElement) {
 function PieReplica({ isCurrency }: { isCurrency: boolean }) {
 	const prefix = React.useId();
 	return (
-		<ChartContainer config={reportChartConfig(DATA.map((d) => d.name), isCurrency)}>
+		<ChartContainer
+			config={reportChartConfig(
+				DATA.map((d) => d.name),
+				isCurrency,
+			)}
+		>
 			<PieChart>
-				<ChartStripeDefs idPrefix={prefix} colors={DATA.map((_, i) => getChartColor(i, CHART_CATEGORICAL))} />
-				<Pie data={DATA} dataKey="value" nameKey="name" isAnimationActive={false}>
+				<ChartStripeDefs
+					idPrefix={prefix}
+					colors={DATA.map((_, i) => getChartColor(i, CHART_CATEGORICAL))}
+				/>
+				<Pie
+					data={DATA}
+					dataKey="value"
+					nameKey="name"
+					isAnimationActive={false}
+				>
 					{DATA.map((_, i) => (
-						<Cell key={i} fill={`url(#${stripeId(prefix, i)})`} stroke={getChartColor(i, CHART_CATEGORICAL)} strokeWidth={1} />
+						<Cell
+							key={i}
+							fill={`url(#${stripeId(prefix, i)})`}
+							stroke={getChartColor(i, CHART_CATEGORICAL)}
+							strokeWidth={1}
+						/>
 					))}
 				</Pie>
-				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip nameKey="value" isCurrency={isCurrency} />} />
+				<ChartTooltip
+					defaultIndex={HOVERED}
+					content={
+						<ReportChartTooltip nameKey="value" isCurrency={isCurrency} />
+					}
+				/>
 			</PieChart>
 		</ChartContainer>
 	);
@@ -131,15 +191,36 @@ const SPACED = [
 function SpacedPieReplica() {
 	const prefix = React.useId();
 	return (
-		<ChartContainer config={reportChartConfig(SPACED.map((d) => d.name), true)}>
+		<ChartContainer
+			config={reportChartConfig(
+				SPACED.map((d) => d.name),
+				true,
+			)}
+		>
 			<PieChart>
-				<ChartStripeDefs idPrefix={prefix} colors={SPACED.map((_, i) => getChartColor(i, CHART_CATEGORICAL))} />
-				<Pie data={SPACED} dataKey="value" nameKey="name" isAnimationActive={false}>
+				<ChartStripeDefs
+					idPrefix={prefix}
+					colors={SPACED.map((_, i) => getChartColor(i, CHART_CATEGORICAL))}
+				/>
+				<Pie
+					data={SPACED}
+					dataKey="value"
+					nameKey="name"
+					isAnimationActive={false}
+				>
 					{SPACED.map((_, i) => (
-						<Cell key={i} fill={`url(#${stripeId(prefix, i)})`} stroke={getChartColor(i, CHART_CATEGORICAL)} strokeWidth={1} />
+						<Cell
+							key={i}
+							fill={`url(#${stripeId(prefix, i)})`}
+							stroke={getChartColor(i, CHART_CATEGORICAL)}
+							strokeWidth={1}
+						/>
 					))}
 				</Pie>
-				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip nameKey="value" isCurrency />} />
+				<ChartTooltip
+					defaultIndex={HOVERED}
+					content={<ReportChartTooltip nameKey="value" isCurrency />}
+				/>
 			</PieChart>
 		</ChartContainer>
 	);
@@ -147,15 +228,34 @@ function SpacedPieReplica() {
 
 function RadialReplica({ isCurrency }: { isCurrency: boolean }) {
 	const prefix = React.useId();
-	const chartData = DATA.map((item, i) => ({ ...item, fill: `url(#${stripeId(prefix, i)})` }));
+	const chartData = DATA.map((item, i) => ({
+		...item,
+		fill: `url(#${stripeId(prefix, i)})`,
+	}));
 	return (
-		<ChartContainer config={reportChartConfig(DATA.map((d) => d.name), isCurrency)}>
+		<ChartContainer
+			config={reportChartConfig(
+				DATA.map((d) => d.name),
+				isCurrency,
+			)}
+		>
 			<RadialBarChart data={chartData}>
-				<ChartStripeDefs idPrefix={prefix} colors={DATA.map((_, i) => getChartColor(i, CHART_CATEGORICAL))} />
-				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip isCurrency={isCurrency} />} />
+				<ChartStripeDefs
+					idPrefix={prefix}
+					colors={DATA.map((_, i) => getChartColor(i, CHART_CATEGORICAL))}
+				/>
+				<ChartTooltip
+					defaultIndex={HOVERED}
+					content={<ReportChartTooltip isCurrency={isCurrency} />}
+				/>
 				<RadialBar dataKey="value" isAnimationActive={false}>
 					{chartData.map((entry, i) => (
-						<Cell key={i} fill={entry.fill} stroke={getChartColor(i, CHART_CATEGORICAL)} strokeWidth={1} />
+						<Cell
+							key={i}
+							fill={entry.fill}
+							stroke={getChartColor(i, CHART_CATEGORICAL)}
+							strokeWidth={1}
+						/>
 					))}
 				</RadialBar>
 			</RadialBarChart>
@@ -166,15 +266,31 @@ function RadialReplica({ isCurrency }: { isCurrency: boolean }) {
 function ColumnReplica({ isCurrency }: { isCurrency: boolean }) {
 	const prefix = React.useId();
 	return (
-		<ChartContainer config={reportChartConfig(DATA.map((d) => d.name), isCurrency)}>
+		<ChartContainer
+			config={reportChartConfig(
+				DATA.map((d) => d.name),
+				isCurrency,
+			)}
+		>
 			<BarChart data={DATA}>
-				<ChartStripeDefs idPrefix={prefix} colors={DATA.map((_, i) => getChartColor(i, CHART_CATEGORICAL))} />
+				<ChartStripeDefs
+					idPrefix={prefix}
+					colors={DATA.map((_, i) => getChartColor(i, CHART_CATEGORICAL))}
+				/>
 				<XAxis dataKey="name" />
 				<YAxis />
-				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip isCurrency={isCurrency} />} />
+				<ChartTooltip
+					defaultIndex={HOVERED}
+					content={<ReportChartTooltip isCurrency={isCurrency} />}
+				/>
 				<Bar dataKey="value">
 					{DATA.map((_, i) => (
-						<Cell key={i} fill={`url(#${stripeId(prefix, i)})`} stroke={getChartColor(i, CHART_CATEGORICAL)} strokeWidth={1} />
+						<Cell
+							key={i}
+							fill={`url(#${stripeId(prefix, i)})`}
+							stroke={getChartColor(i, CHART_CATEGORICAL)}
+							strokeWidth={1}
+						/>
 					))}
 				</Bar>
 			</BarChart>
@@ -210,20 +326,37 @@ function StackedReplica({
 	const prefix = React.useId();
 	const keys = chartConfigKeys(segments.map((s) => s.key));
 	const config = segments.reduce((acc, segment, index) => {
-		acc[keys[index]] = { label: segment.label, color: getChartColor(index, CHART_CATEGORICAL) };
+		acc[keys[index]] = {
+			label: segment.label,
+			color: getChartColor(index, CHART_CATEGORICAL),
+		};
 		return acc;
 	}, {} as ChartConfig);
 	return (
 		<ChartContainer config={config}>
 			<BarChart data={rows}>
-				<ChartStripeDefs idPrefix={prefix} colors={segments.map((_, i) => getChartColor(i, CHART_CATEGORICAL))} />
+				<ChartStripeDefs
+					idPrefix={prefix}
+					colors={segments.map((_, i) => getChartColor(i, CHART_CATEGORICAL))}
+				/>
 				<XAxis dataKey="name" />
 				<YAxis />
 				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip />} />
 				{segments.map((segment, index) => (
-					<Bar key={segment.key} dataKey={segment.key} name={keys[index]} stackId="segments" fill={getChartColor(index, CHART_CATEGORICAL)}>
+					<Bar
+						key={segment.key}
+						dataKey={segment.key}
+						name={keys[index]}
+						stackId="segments"
+						fill={getChartColor(index, CHART_CATEGORICAL)}
+					>
 						{rows.map((_, bucket) => (
-							<Cell key={bucket} fill={`url(#${stripeId(prefix, index)})`} stroke={getChartColor(index, CHART_CATEGORICAL)} strokeWidth={1} />
+							<Cell
+								key={bucket}
+								fill={`url(#${stripeId(prefix, index)})`}
+								stroke={getChartColor(index, CHART_CATEGORICAL)}
+								strokeWidth={1}
+							/>
 						))}
 					</Bar>
 				))}
@@ -235,12 +368,23 @@ function StackedReplica({
 function RadarReplica({ isCurrency }: { isCurrency: boolean }) {
 	const prefix = React.useId();
 	return (
-		<ChartContainer config={{ value: { label: measureLabel(isCurrency), color: COLOR_0 } }}>
+		<ChartContainer
+			config={{ value: { label: measureLabel(isCurrency), color: COLOR_0 } }}
+		>
 			<RadarChart data={DATA}>
 				<ChartStripeDefs idPrefix={prefix} colors={[COLOR_0]} />
 				<PolarAngleAxis dataKey="name" />
-				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip isCurrency={isCurrency} />} />
-				<Radar dataKey="value" fill={`url(#${stripeId(prefix, 0)})`} stroke={COLOR_0} strokeWidth={2} fillOpacity={1} />
+				<ChartTooltip
+					defaultIndex={HOVERED}
+					content={<ReportChartTooltip isCurrency={isCurrency} />}
+				/>
+				<Radar
+					dataKey="value"
+					fill={`url(#${stripeId(prefix, 0)})`}
+					stroke={COLOR_0}
+					strokeWidth={2}
+					fillOpacity={1}
+				/>
 			</RadarChart>
 		</ChartContainer>
 	);
@@ -249,13 +393,24 @@ function RadarReplica({ isCurrency }: { isCurrency: boolean }) {
 function AreaReplica({ isCurrency }: { isCurrency: boolean }) {
 	const prefix = React.useId();
 	return (
-		<ChartContainer config={{ value: { label: measureLabel(isCurrency), color: COLOR_0 } }}>
+		<ChartContainer
+			config={{ value: { label: measureLabel(isCurrency), color: COLOR_0 } }}
+		>
 			<AreaChart data={DATA}>
 				<ChartStripeDefs idPrefix={prefix} colors={[COLOR_0]} />
 				<XAxis dataKey="name" />
 				<YAxis />
-				<ChartTooltip defaultIndex={HOVERED} content={<ReportChartTooltip isCurrency={isCurrency} />} />
-				<Area type="monotone" dataKey="value" stroke={COLOR_0} strokeWidth={2} fill={`url(#${stripeId(prefix, 0)})`} />
+				<ChartTooltip
+					defaultIndex={HOVERED}
+					content={<ReportChartTooltip isCurrency={isCurrency} />}
+				/>
+				<Area
+					type="monotone"
+					dataKey="value"
+					stroke={COLOR_0}
+					strokeWidth={2}
+					fill={`url(#${stripeId(prefix, 0)})`}
+				/>
 			</AreaChart>
 		</ChartContainer>
 	);
@@ -278,7 +433,10 @@ describe("reportChartConfig", () => {
 
 	it("slugs a bucket label with spaces, keeping the label human", () => {
 		const config = reportChartConfig(["Google Ads"], true);
-		expect(config["Google-Ads"]).toEqual({ label: "Google Ads", color: COLOR_0 });
+		expect(config["Google-Ads"]).toEqual({
+			label: "Google Ads",
+			color: COLOR_0,
+		});
 	});
 
 	it("keeps two labels that slug the same from collapsing into one entry", () => {
@@ -352,7 +510,8 @@ describe("ReportChartTooltip", () => {
 
 	it("stacked: segment keys with spaces still label their rows", () => {
 		const t = tooltip(
-			render(<StackedReplica segments={SPACED_SEGMENTS} rows={SPACED_WIDE} />).container
+			render(<StackedReplica segments={SPACED_SEGMENTS} rows={SPACED_WIDE} />)
+				.container,
 		);
 		expect(t.heading).toBe("Feb");
 		expect(t.text).toBe("FebGoogle Ads20Word of mouth30");
@@ -363,12 +522,20 @@ describe("ReportChartTooltip", () => {
 	// (bar, column, area, radar) need real layout, so replicas cover those.
 	it("wires into ReportPieChart itself, not just a replica", () => {
 		const { container } = render(
-			<ReportPieChart data={DATA} total={2400} entityType="invoices" itemValueIsCurrency />
+			<ReportPieChart
+				data={DATA}
+				total={2400}
+				entityType="invoices"
+				itemValueIsCurrency
+			/>,
 		);
-		fireEvent.mouseOver(container.querySelectorAll(".recharts-pie-sector")[HOVERED], {
-			clientX: 300,
-			clientY: 200,
-		});
+		fireEvent.mouseOver(
+			container.querySelectorAll(".recharts-pie-sector")[HOVERED],
+			{
+				clientX: 300,
+				clientY: 200,
+			},
+		);
 		expect(tooltip(container).text).toBe("SentAmount$800");
 	});
 });

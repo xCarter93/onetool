@@ -1,21 +1,27 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
-import { stepIdentity } from "../../lib/step-family";
 import type { LoopNodeConfig } from "../../lib/node-types";
+import { stepIdentity } from "../../lib/step-family";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
 export const LoopNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as LoopNodeConfig | undefined;
+	const config = (data as Record<string, unknown>)?.config as
+		| LoopNodeConfig
+		| undefined;
 	const sourceStepLabel = (data as Record<string, unknown>)?.sourceStepLabel as
 		| string
 		| undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("loop");
-	const source = config?.sourceNodeId ? (sourceStepLabel ?? "the previous step") : null;
+	const source = config?.sourceNodeId
+		? (sourceStepLabel ?? "the previous step")
+		: null;
 
 	return (
 		<FlowNodeCard

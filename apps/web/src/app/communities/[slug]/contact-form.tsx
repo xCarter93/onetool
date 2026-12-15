@@ -1,17 +1,17 @@
 "use client";
 
+import { AlertCircle, CheckCircle, Loader2, Send } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import { Send, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/reui/phone-input";
 import {
 	GlassCard,
+	GlassCardContent,
+	GlassCardDescription,
 	GlassCardHeader,
 	GlassCardTitle,
-	GlassCardDescription,
-	GlassCardContent,
 } from "@/components/shared/glass-card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -33,7 +33,7 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 		website: "", // PUB-18: honeypot — humans never see or fill this
 	});
 	const [selectedService, setSelectedService] = useState<string | undefined>(
-		undefined
+		undefined,
 	);
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [submitSuccess, setSubmitSuccess] = useState(false);
@@ -90,7 +90,7 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 			setSelectedService(undefined);
 		} catch (err) {
 			setSubmitError(
-				err instanceof Error ? err.message : "Something went wrong"
+				err instanceof Error ? err.message : "Something went wrong",
 			);
 		} finally {
 			setIsSubmitting(false);
@@ -104,8 +104,8 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 					Get a free quote
 				</GlassCardTitle>
 				<GlassCardDescription>
-					Tell us about your project and we&apos;ll get back to you
-					within one business day.
+					Tell us about your project and we&apos;ll get back to you within one
+					business day.
 				</GlassCardDescription>
 			</GlassCardHeader>
 
@@ -120,14 +120,17 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 						className="flex flex-col items-center py-8 text-center focus:outline-none"
 					>
 						<div className="size-16 rounded-full bg-success/10 flex items-center justify-center mb-4">
-							<CheckCircle className="size-8 text-success-foreground" aria-hidden="true" />
+							<CheckCircle
+								className="size-8 text-success-foreground"
+								aria-hidden="true"
+							/>
 						</div>
 						<h3 className="text-xl font-semibold text-foreground mb-2">
 							Request sent
 						</h3>
 						<p className="text-muted-foreground text-sm">
-							Thanks for reaching out. We&apos;ll get back to you
-							within one business day.
+							Thanks for reaching out. We&apos;ll get back to you within one
+							business day.
 						</p>
 					</div>
 				) : (
@@ -203,22 +206,15 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 								<div className="flex flex-wrap gap-2">
 									{serviceOptions.map((tag) => {
 										const isSomethingElse = tag === SOMETHING_ELSE;
-										const label = isSomethingElse
-											? "Something else"
-											: tag;
+										const label = isSomethingElse ? "Something else" : tag;
 										return (
-											<label
-												key={tag}
-												className="relative inline-flex"
-											>
+											<label key={tag} className="relative inline-flex">
 												<input
 													type="radio"
 													name="service-tag"
 													value={tag}
 													checked={selectedService === tag}
-													onChange={() =>
-														setSelectedService(tag)
-													}
+													onChange={() => setSelectedService(tag)}
 													onClick={() => {
 														if (selectedService === tag) {
 															setSelectedService(undefined);
@@ -231,7 +227,7 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 														"cursor-pointer select-none rounded-full border border-input bg-background px-3 py-1.5 text-sm text-foreground transition-colors",
 														"hover:bg-muted",
 														"peer-checked:border-primary peer-checked:bg-primary peer-checked:text-primary-foreground",
-														"peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50"
+														"peer-focus-visible:border-ring peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50",
 													)}
 												>
 													{label}
@@ -266,7 +262,10 @@ export function ContactForm({ slug, serviceTags }: ContactFormProps) {
 								role="alert"
 								className="flex items-start gap-2 p-3 rounded-lg bg-danger/10 border border-danger/20 text-danger-foreground"
 							>
-								<AlertCircle className="size-4 shrink-0 mt-0.5" aria-hidden="true" />
+								<AlertCircle
+									className="size-4 shrink-0 mt-0.5"
+									aria-hidden="true"
+								/>
 								<span className="text-sm">{submitError}</span>
 							</div>
 						)}

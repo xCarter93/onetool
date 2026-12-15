@@ -1,9 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
 import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
+import type { ReactNode } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
-import { usePermissions, type RequiredLevel } from "@/hooks/use-permissions";
+import { type RequiredLevel, usePermissions } from "@/hooks/use-permissions";
 
 interface PermissionGateProps {
 	object: PermissionObject;

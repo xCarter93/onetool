@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "./_generated/api";
+import type { ReportConfigV2 } from "./lib/reportConfig";
+import { resolveDayAnchors } from "./lib/reportDates";
 import {
-	createTestOrg,
-	createTestIdentity,
 	createTestClient,
+	createTestIdentity,
 	createTestInvoice,
+	createTestOrg,
 	createTestTask,
 } from "./test.helpers";
-import { api } from "./_generated/api";
-import { resolveDayAnchors } from "./lib/reportDates";
-import type { ReportConfigV2 } from "./lib/reportConfig";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Comparison-range execution (PRD-reports-redesign R11): a second scan over the
@@ -45,12 +45,16 @@ describe("executeReport comparison ranges", () => {
 			if (timezone) await ctx.db.patch(setup.orgId, { timezone });
 			return setup;
 		});
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		return { org, asOrg };
 	}
 
 	/** Bucket key → (value, compareValue), the pairing this slice is about. */
-	function pairs(data: { bucketKey?: string; value: number; compareValue?: number }[]) {
+	function pairs(
+		data: { bucketKey?: string; value: number; compareValue?: number }[],
+	) {
 		return data.map((point) => ({
 			bucketKey: point.bucketKey,
 			value: point.value,
@@ -245,7 +249,7 @@ describe("executeReport comparison ranges", () => {
 			const at = async (
 				date: number,
 				status: "pending" | "completed" | "cancelled",
-				count: number
+				count: number,
 			) => {
 				for (let i = 0; i < count; i++) {
 					await createTestTask(ctx, org.orgId, { date, status });
@@ -359,7 +363,7 @@ describe("executeReport comparison ranges", () => {
 			const at = async (
 				date: number,
 				status: "pending" | "completed",
-				count: number
+				count: number,
 			) => {
 				for (let i = 0; i < count; i++) {
 					await createTestTask(ctx, org.orgId, { date, status });
@@ -395,7 +399,9 @@ describe("executeReport comparison ranges", () => {
 	});
 
 	describe("backstops (reachable only if the query-args gating was skipped)", () => {
-		const comparedConfig = (extra: Partial<ReportConfigV2> = {}): ReportConfigV2 => ({
+		const comparedConfig = (
+			extra: Partial<ReportConfigV2> = {},
+		): ReportConfigV2 => ({
 			version: 2,
 			entityType: "tasks",
 			metric: { op: "count" },
@@ -414,7 +420,7 @@ describe("executeReport comparison ranges", () => {
 				asOrg.query(api.reportData.executeReport, {
 					entityType: "tasks",
 					config: comparedConfig({ segmentBy: "type" }),
-				})
+				}),
 			).rejects.toThrow(/segmentBy/);
 		});
 
@@ -430,7 +436,7 @@ describe("executeReport comparison ranges", () => {
 							comparison: { kind: "previous_period" },
 						},
 					}),
-				})
+				}),
 			).rejects.toThrow(/both bounds/);
 			await expect(
 				asOrg.query(api.reportData.executeReport, {
@@ -442,14 +448,14 @@ describe("executeReport comparison ranges", () => {
 							comparison: { kind: "previous_period" },
 						},
 					}),
-				})
+				}),
 			).rejects.toThrow(/both bounds/);
 		});
 
 		it("ignores the comparison on a detail request instead of failing", async () => {
 			const { org, asOrg } = await seedOrg();
 			await t.run((ctx) =>
-				createTestTask(ctx, org.orgId, { date: Date.UTC(2026, 2, 10) })
+				createTestTask(ctx, org.orgId, { date: Date.UTC(2026, 2, 10) }),
 			);
 
 			const result = await asOrg.query(api.reportData.executeReport, {
@@ -479,77 +485,77 @@ describe("executeReport comparison scan ceiling", () => {
 		vi.useRealTimers();
 	});
 
-	it(
-		"flags compareTruncated on its own when only the comparison scan hits the ceiling",
-		{ timeout: 120_000 },
-		async () => {
-			const org = await t.run((ctx) =>
-				createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
-			);
-			const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+	it("flags compareTruncated on its own when only the comparison scan hits the ceiling", {
+		timeout: 120_000,
+	}, async () => {
+		const org = await t.run((ctx) =>
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
+		);
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 
-			// REPORT_SCAN_CEILING + 1 rows created inside the comparison window.
-			const TOTAL = 10_001;
-			const BATCH = 500;
-			let clock = Date.UTC(2026, 0, 1);
-			for (let start = 0; start < TOTAL; start += BATCH) {
-				const count = Math.min(BATCH, TOTAL - start);
-				clock += 1000;
-				vi.setSystemTime(clock);
-				await t.run(async (ctx) => {
-					for (let i = 0; i < count; i++) {
-						await ctx.db.insert("tasks", {
-							orgId: org.orgId,
-							title: "T",
-							date: clock,
-							status: "pending",
-							type: "internal",
-						});
-					}
-				});
-			}
-
-			vi.setSystemTime(CURRENT_T0);
+		// REPORT_SCAN_CEILING + 1 rows created inside the comparison window.
+		const TOTAL = 10_001;
+		const BATCH = 500;
+		let clock = Date.UTC(2026, 0, 1);
+		for (let start = 0; start < TOTAL; start += BATCH) {
+			const count = Math.min(BATCH, TOTAL - start);
+			clock += 1000;
+			vi.setSystemTime(clock);
 			await t.run(async (ctx) => {
-				for (let i = 0; i < 3; i++) {
+				for (let i = 0; i < count; i++) {
 					await ctx.db.insert("tasks", {
 						orgId: org.orgId,
 						title: "T",
-						date: CURRENT_T0,
+						date: clock,
 						status: "pending",
 						type: "internal",
 					});
 				}
 			});
+		}
 
-			const result = await asOrg.query(api.reportData.executeReport, {
+		vi.setSystemTime(CURRENT_T0);
+		await t.run(async (ctx) => {
+			for (let i = 0; i < 3; i++) {
+				await ctx.db.insert("tasks", {
+					orgId: org.orgId,
+					title: "T",
+					date: CURRENT_T0,
+					status: "pending",
+					type: "internal",
+				});
+			}
+		});
+
+		const result = await asOrg.query(api.reportData.executeReport, {
+			entityType: "tasks",
+			config: {
+				version: 2,
 				entityType: "tasks",
-				config: {
-					version: 2,
-					entityType: "tasks",
-					metric: { op: "count" },
-					date: {
-						// Bucketing on _creationTime lets the newest-first scan stop early
-						// for the current window while the older one runs to the ceiling.
-						field: "_creationTime",
-						range: {
-							kind: "absolute",
-							start: CURRENT_T0,
-							end: Date.UTC(2026, 5, 30, 23, 59, 59, 999),
-						},
-						comparison: {
-							kind: "absolute",
-							start: Date.UTC(2026, 0, 1),
-							end: Date.UTC(2026, 0, 31, 23, 59, 59, 999),
-						},
+				metric: { op: "count" },
+				date: {
+					// Bucketing on _creationTime lets the newest-first scan stop early
+					// for the current window while the older one runs to the ceiling.
+					field: "_creationTime",
+					range: {
+						kind: "absolute",
+						start: CURRENT_T0,
+						end: Date.UTC(2026, 5, 30, 23, 59, 59, 999),
+					},
+					comparison: {
+						kind: "absolute",
+						start: Date.UTC(2026, 0, 1),
+						end: Date.UTC(2026, 0, 31, 23, 59, 59, 999),
 					},
 				},
-			});
+			},
+		});
 
-			expect(result.total).toBe(3);
-			expect(result.metadata?.truncated).toBe(false);
-			expect(result.metadata?.compareTruncated).toBe(true);
-			expect(result.metadata?.compareTotal).toBeLessThan(TOTAL);
-		}
-	);
+		expect(result.total).toBe(3);
+		expect(result.metadata?.truncated).toBe(false);
+		expect(result.metadata?.compareTruncated).toBe(true);
+		expect(result.metadata?.compareTotal).toBeLessThan(TOTAL);
+	});
 });

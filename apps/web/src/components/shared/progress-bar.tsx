@@ -16,7 +16,7 @@ export default function ProgressBar({ steps, className }: ProgressBarProps) {
 		<div
 			className={classNames(
 				"lg:border-t lg:border-b lg:border-border/60 dark:lg:border-border/40",
-				className
+				className,
 			)}
 		>
 			<nav

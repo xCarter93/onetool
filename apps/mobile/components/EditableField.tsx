@@ -1,15 +1,22 @@
-import React, { useState, useEffect, useRef } from "react";
+import { Check, Pencil, X } from "lucide-react-native";
+import React, { useEffect, useRef, useState } from "react";
 import {
-	View,
-	Text,
-	TextInput,
-	Pressable,
-	StyleSheet,
 	ActivityIndicator,
 	KeyboardTypeOptions,
+	Pressable,
+	StyleSheet,
+	Text,
+	TextInput,
+	View,
 } from "react-native";
-import { Check, Pencil, X } from "lucide-react-native";
-import { fontFamily, radii, spacing, touch, type, useTokens } from "@/lib/theme";
+import {
+	fontFamily,
+	radii,
+	spacing,
+	touch,
+	type,
+	useTokens,
+} from "@/lib/theme";
 
 interface EditableFieldProps {
 	label: string;
@@ -123,7 +130,10 @@ export function EditableField({
 									accessibilityLabel="Save changes"
 									style={({ pressed }) => [
 										styles.actionButton,
-										{ borderColor: t.frostedBorder, backgroundColor: t.frostedBg },
+										{
+											borderColor: t.frostedBorder,
+											backgroundColor: t.frostedBg,
+										},
 										pressed && styles.actionPressed,
 									]}
 								>

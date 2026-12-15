@@ -1,22 +1,22 @@
+import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { Navigation } from "lucide-react-native";
 import React, { useEffect, useRef } from "react";
 import {
 	ScrollView,
 	StyleSheet,
 	Text,
-	View,
 	useWindowDimensions,
+	View,
 } from "react-native";
 import { SafeAreaView } from "react-native-screens/experimental";
-import { Navigation } from "lucide-react-native";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import { Badge, Button, Card, Eyebrow } from "@/components/ui";
 import {
 	formatDistance,
 	formatDuration,
 	legForStop,
+	type RouteStop,
 	runProgress,
 	stopsInOrder,
-	type RouteStop,
 } from "@/lib/route-run";
 import { fontFamily, type, useTokens } from "@/lib/theme";
 
@@ -42,7 +42,10 @@ export type StopCarouselProps = {
 	onUseToday: () => void;
 	onCompute: () => void;
 	onEdit: () => void;
-	onSetStatus: (order: number, status: "visited" | "skipped" | "pending") => void;
+	onSetStatus: (
+		order: number,
+		status: "visited" | "skipped" | "pending",
+	) => void;
 	onNavigate: (stop: RouteStop, app: "apple" | "google") => void;
 	/** Whole-route Google Maps handoff; undefined hides the action. */
 	onSendGoogle?: () => void;
@@ -82,10 +85,7 @@ export function StopCarousel(props: StopCarouselProps) {
 				snapToInterval={snap}
 				snapToAlignment="start"
 				decelerationRate="fast"
-				contentContainerStyle={[
-					styles.strip,
-					{ paddingHorizontal: H_INSET },
-				]}
+				contentContainerStyle={[styles.strip, { paddingHorizontal: H_INSET }]}
 				onMomentumScrollEnd={(e) => {
 					const page = Math.round(e.nativeEvent.contentOffset.x / snap);
 					const clamped = Math.max(0, Math.min(page, stops.length));
@@ -97,7 +97,12 @@ export function StopCarousel(props: StopCarouselProps) {
 				</Card>
 				{stops.map((stop, i) => (
 					<Card key={stop.order} flush style={{ width: cardWidth }}>
-						<StopCard {...props} stop={stop} position={i} total={stops.length} />
+						<StopCard
+							{...props}
+							stop={stop}
+							position={i}
+							total={stops.length}
+						/>
 					</Card>
 				))}
 			</ScrollView>
@@ -134,9 +139,7 @@ function OverviewCard(props: StopCarouselProps) {
 				{running ? `${progress.done}/${progress.total} done · ${meta}` : meta}
 			</Text>
 			{props.error ? (
-				<Text style={[styles.error, { color: t.danger }]}>
-					{props.error}
-				</Text>
+				<Text style={[styles.error, { color: t.danger }]}>{props.error}</Text>
 			) : null}
 			{props.premium === false ? (
 				// Neutral copy only — no upsell (Apple anti-steering).
@@ -214,7 +217,7 @@ function StopCard(
 		stop: RouteStop;
 		position: number;
 		total: number;
-	}
+	},
 ) {
 	const t = useTokens();
 	const { stop, position, total } = props;
@@ -234,7 +237,8 @@ function StopCard(
 				<Badge status={status} />
 				{status === "pending" && leg ? (
 					<Text style={[styles.meta, { color: t.sub }]}>
-						{formatDistance(leg.distanceMeters)} · {formatDuration(leg.durationSeconds)} from previous
+						{formatDistance(leg.distanceMeters)} ·{" "}
+						{formatDuration(leg.durationSeconds)} from previous
 					</Text>
 				) : null}
 			</View>
@@ -244,13 +248,7 @@ function StopCard(
 						<Button
 							title="Navigate"
 							size="sm"
-							icon={
-								<Navigation
-									size={13}
-									color="#ffffff"
-									strokeWidth={2.25}
-								/>
-							}
+							icon={<Navigation size={13} color="#ffffff" strokeWidth={2.25} />}
 							onPress={() => props.onNavigate(stop, "apple")}
 						/>
 						{props.googleMaps ? (
@@ -267,18 +265,14 @@ function StopCard(
 									title="Arrived"
 									variant="secondary"
 									size="sm"
-									onPress={() =>
-										props.onSetStatus(stop.order, "visited")
-									}
+									onPress={() => props.onSetStatus(stop.order, "visited")}
 									disabled={!canAct}
 								/>
 								<Button
 									title="Skip"
 									variant="ghost"
 									size="sm"
-									onPress={() =>
-										props.onSetStatus(stop.order, "skipped")
-									}
+									onPress={() => props.onSetStatus(stop.order, "skipped")}
 									disabled={!canAct}
 								/>
 							</>

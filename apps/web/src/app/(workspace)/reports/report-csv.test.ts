@@ -7,9 +7,17 @@ describe("reportResultToCsv — detail mode", () => {
 		total: 2,
 		detail: {
 			columns: [
-				{ field: "invoiceNumber", label: "Invoice Number", type: "string" as const },
+				{
+					field: "invoiceNumber",
+					label: "Invoice Number",
+					type: "string" as const,
+				},
 				{ field: "total", label: "Total", type: "currency" as const },
-				{ field: "issuedDate", label: "Issued Date", type: "timestamp" as const },
+				{
+					field: "issuedDate",
+					label: "Issued Date",
+					type: "timestamp" as const,
+				},
 				{ field: "isActive", label: "Active", type: "boolean" as const },
 			],
 			rows: [
@@ -34,8 +42,15 @@ describe("reportResultToCsv — detail mode", () => {
 	};
 
 	it("uses column labels as headers and mirrors on-screen formatting", () => {
-		const { headers, rows } = reportResultToCsv(result, { entityType: "invoices" });
-		expect(headers).toEqual(["Invoice Number", "Total", "Issued Date", "Active"]);
+		const { headers, rows } = reportResultToCsv(result, {
+			entityType: "invoices",
+		});
+		expect(headers).toEqual([
+			"Invoice Number",
+			"Total",
+			"Issued Date",
+			"Active",
+		]);
 		// Record-level currency exports exact cents (grouped aggregates stay whole-dollar).
 		expect(rows[0]).toEqual(["INV-1", "$1,234.50", "Jan 15, 2026", "Yes"]);
 	});
@@ -49,9 +64,15 @@ describe("reportResultToCsv — detail mode", () => {
 describe("reportResultToCsv — grouped mode", () => {
 	it("absent currency flags export counts, not dollars (invoices issuedDate_month)", () => {
 		const result = {
-			data: [{ label: "Jan 2026", value: 12, metadata: { dateKey: "2026-01" } }],
+			data: [
+				{ label: "Jan 2026", value: 12, metadata: { dateKey: "2026-01" } },
+			],
 			total: 12,
-			metadata: { entityType: "invoices", groupBy: "issuedDate_month", truncated: false },
+			metadata: {
+				entityType: "invoices",
+				groupBy: "issuedDate_month",
+				truncated: false,
+			},
 		};
 		const { headers, rows } = reportResultToCsv(result, {
 			entityType: "invoices",
@@ -112,11 +133,13 @@ describe("reportResultToCsv — grouped mode", () => {
 		};
 
 		expect(
-			reportResultToCsv(result, { entityType: "quotes", groupByLabel: "Status" })
-				.headers[0]
+			reportResultToCsv(result, {
+				entityType: "quotes",
+				groupByLabel: "Status",
+			}).headers[0],
 		).toBe("Status");
 		expect(reportResultToCsv(result, { entityType: "quotes" }).headers[0]).toBe(
-			"Category"
+			"Category",
 		);
 	});
 
@@ -166,7 +189,7 @@ describe("reportResultToCsv — comparison ranges (R11)", () => {
 					{ label: "Lead", value: 5, compareValue: 0 },
 				],
 			},
-			{ entityType: "clients", groupBy: "status", groupByLabel: "Status" }
+			{ entityType: "clients", groupBy: "status", groupByLabel: "Status" },
 		);
 
 		expect(headers).toEqual(["Status", "Count", "Previous", "Change %"]);
@@ -202,7 +225,7 @@ describe("reportResultToCsv — comparison ranges (R11)", () => {
 					compareTotal: 32000,
 				},
 			},
-			{ entityType: "invoices" }
+			{ entityType: "invoices" },
 		);
 
 		expect(headers).toEqual(["Category", "Value", "Previous", "Change %"]);
@@ -223,7 +246,7 @@ describe("reportResultToCsv — the metadata.compareTotal backfill is ungrouped-
 					compareTotal: 30,
 				},
 			},
-			{ entityType: "clients", groupBy: "status", groupByLabel: "Status" }
+			{ entityType: "clients", groupBy: "status", groupByLabel: "Status" },
 		);
 
 		expect(headers).toEqual(["Status", "Count"]);

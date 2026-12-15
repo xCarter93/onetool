@@ -1,20 +1,13 @@
 "use client";
 
 import { Check, Moon, Palette, Sun } from "lucide-react";
-
+import { SegmentedControl } from "@/components/domain/segmented-control";
 import {
 	PillTabs,
 	PillTabsContent,
 	PillTabsList,
 	PillTabsTrigger,
 } from "@/components/shared/pill-tabs";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import {
-	COMMUNITY_COLOR_MODE_DESCRIPTIONS,
-	COMMUNITY_COLOR_MODE_LABELS,
-	COMMUNITY_COLOR_MODES,
-	type CommunityColorMode,
-} from "@/lib/community-theme";
 import {
 	PAGE_LAYOUT_BEST_FOR,
 	PAGE_LAYOUT_DESCRIPTIONS,
@@ -22,7 +15,16 @@ import {
 	PAGE_LAYOUTS,
 	type PageLayout,
 } from "@/lib/community-layouts";
-import type { CommunitySectionId, CommunitySectionSetting } from "@/lib/community-sections";
+import type {
+	CommunitySectionId,
+	CommunitySectionSetting,
+} from "@/lib/community-sections";
+import {
+	COMMUNITY_COLOR_MODE_DESCRIPTIONS,
+	COMMUNITY_COLOR_MODE_LABELS,
+	COMMUNITY_COLOR_MODES,
+	type CommunityColorMode,
+} from "@/lib/community-theme";
 import { cn } from "@/lib/utils";
 import { AccentPicker } from "./accent-picker";
 import { PageSectionsSection } from "./page-sections-section";
@@ -73,7 +75,9 @@ function LayoutThumbnail({ layout }: { layout: PageLayout }) {
 					<div className={cn(block, "h-4 bg-primary/30")} />
 					<div className={cn(block, "h-4")} />
 				</div>
-				<div className={cn(block, "h-6 border border-primary/30 bg-primary/10")} />
+				<div
+					className={cn(block, "h-6 border border-primary/30 bg-primary/10")}
+				/>
 				<div className={cn(bar, "h-1 w-2/3")} />
 			</div>
 		);
@@ -102,7 +106,9 @@ function LayoutThumbnail({ layout }: { layout: PageLayout }) {
 				<div className={cn(bar, "h-1 w-full")} />
 				<div className={cn(bar, "h-1 w-4/5")} />
 			</div>
-			<div className={cn(block, "w-1/3 border border-primary/30 bg-primary/10")} />
+			<div
+				className={cn(block, "w-1/3 border border-primary/30 bg-primary/10")}
+			/>
 		</div>
 	);
 }
@@ -184,8 +190,8 @@ export function DesignSection({
 						</div>
 					</fieldset>
 					<p className="mt-3 text-xs text-muted-foreground">
-						{PAGE_LAYOUT_BEST_FOR[layout]} Your content stays where it is —
-						only the shape of the page changes.
+						{PAGE_LAYOUT_BEST_FOR[layout]} Your content stays where it is — only
+						the shape of the page changes.
 					</p>
 				</PillTabsContent>
 

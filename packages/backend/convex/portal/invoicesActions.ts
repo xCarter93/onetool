@@ -1,16 +1,16 @@
 "use node";
+import { ConvexError, v } from "convex/values";
 // PaymentIntent minter for the portal. An installment has at most one live
 // intent: a cached one is resumed, reported (processing / succeeded), or
 // canceled on Stripe before a replacement is minted. The
 // checkoutAttemptCounter advances ONLY after a successful Stripe call so a
 // transient failure does not burn the next idempotency key.
 import Stripe from "stripe";
-import { action } from "../_generated/server";
 import { internal } from "../_generated/api";
-import { ConvexError, v } from "convex/values";
+import { action } from "../_generated/server";
 import { dollarsToCents } from "../lib/money";
-import { createStripeSdkClient } from "../lib/stripeSdk";
 import { platformFeeCents } from "../lib/platformFee";
+import { createStripeSdkClient } from "../lib/stripeSdk";
 
 // Test seam: vi.mock("stripe") wires this in tests so SDK calls never network out.
 let stripeFactoryOverride: (() => Stripe) | null = null;
@@ -30,9 +30,7 @@ function buildStripeClient(): Stripe {
  * secret so the client can poll the intent in the latter two states.
  */
 type PaymentIntentStatus =
-	| "ready"
-	| "processing"
-	| "succeeded_pending_confirmation";
+	"ready" | "processing" | "succeeded_pending_confirmation";
 
 type CreatePaymentIntentResult = {
 	status: PaymentIntentStatus;
@@ -204,10 +202,9 @@ export const createPaymentIntent = action({
 			},
 		);
 		// Counter only advances after a successful Stripe mint.
-		await ctx.runMutation(
-			internal.payments.incrementCheckoutAttemptCounter,
-			{ paymentId: resolved.payment._id },
-		);
+		await ctx.runMutation(internal.payments.incrementCheckoutAttemptCounter, {
+			paymentId: resolved.payment._id,
+		});
 
 		return { ...base, status: "ready", clientSecret: pi.client_secret };
 	},

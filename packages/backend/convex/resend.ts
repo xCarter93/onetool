@@ -1,27 +1,27 @@
 import { ConvexError, v } from "convex/values";
-import { getCurrentUserOrThrow, getCurrentUserOrgId } from "./lib/auth";
-import { resolveRecipients } from "./email/entitySend";
 import {
 	outboundAttachmentValidator,
 	recordOutboundAttachments,
 	resolveOutboundAttachments,
 } from "./email/attachments";
-import { userMutation } from "./lib/factories";
-import { sendOutbound } from "./email/outbound";
-import type { OutboundMessage } from "./email/types";
-import {
-	getOrCreateOutboundThread,
-	bumpThread,
-	plusTagAddress,
-} from "./email/threads";
-import { SERVER_EVENTS, trackServerEvent } from "./lib/posthog";
 import {
 	buildEmailHtml,
 	resolveFromEmail,
 	resolveReplyToEmail,
 } from "./email/branding";
-import { formatEmailFrom } from "./lib/emailFrom";
+import { resolveRecipients } from "./email/entitySend";
+import { sendOutbound } from "./email/outbound";
 import { sanitizeHtml } from "./email/sanitizeHtml";
+import {
+	bumpThread,
+	getOrCreateOutboundThread,
+	plusTagAddress,
+} from "./email/threads";
+import type { OutboundMessage } from "./email/types";
+import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
+import { formatEmailFrom } from "./lib/emailFrom";
+import { userMutation } from "./lib/factories";
+import { SERVER_EVENTS, trackServerEvent } from "./lib/posthog";
 
 /**
  * Rich-text composer bodies arrive as HTML alongside the plain-text version.
@@ -79,7 +79,7 @@ export const sendClientEmail = userMutation({
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", args.clientId).eq("isPrimary", true)
+				q.eq("clientId", args.clientId).eq("isPrimary", true),
 			)
 			.first();
 
@@ -129,7 +129,7 @@ export const sendClientEmail = userMutation({
 		const attachments = await resolveOutboundAttachments(
 			ctx,
 			orgId,
-			args.attachments
+			args.attachments,
 		);
 
 		const message: OutboundMessage = {
@@ -304,7 +304,7 @@ export const replyToEmail = userMutation({
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", clientId).eq("isPrimary", true)
+				q.eq("clientId", clientId).eq("isPrimary", true),
 			)
 			.first();
 
@@ -357,7 +357,7 @@ export const replyToEmail = userMutation({
 		const attachments = await resolveOutboundAttachments(
 			ctx,
 			orgId,
-			args.attachments
+			args.attachments,
 		);
 
 		const message: OutboundMessage = {
@@ -481,4 +481,3 @@ export const replyToEmail = userMutation({
 		};
 	},
 });
-

@@ -1,10 +1,10 @@
 "use client";
 
-import { memo } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
+import { type NodeProps, Position } from "@xyflow/react";
 import { Plus } from "lucide-react";
-import { BaseNode, BaseNodeContent } from "@/components/base-node";
+import { memo } from "react";
 import { BaseHandle } from "@/components/base-handle";
+import { BaseNode, BaseNodeContent } from "@/components/base-node";
 import type { BranchGhostRFNode } from "../../lib/node-types";
 
 /**
@@ -13,27 +13,33 @@ import type { BranchGhostRFNode } from "../../lib/node-types";
  * whether or not an insert has started. Clicking inserts a placeholder via
  * the incoming branch edge (same flow as the "+" buttons).
  */
-export const BranchGhostNodeRF = memo(({ data }: NodeProps<BranchGhostRFNode>) => {
-	return (
-		<BaseNode
-			className="w-[300px] cursor-pointer border-dashed border-muted-foreground/30 hover:border-primary/50"
-			aria-label="Empty branch: add a step"
-			onClick={(e) => {
-				e.stopPropagation();
-				data.onInsertNode?.(data.edgeId, "placeholder");
-			}}
-		>
-			<BaseHandle type="target" position={Position.Top} />
-			<BaseNodeContent className="p-3">
-				<div className="flex items-center gap-3">
-					<div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
-						<Plus className="h-4 w-4 text-muted-foreground" />
+export const BranchGhostNodeRF = memo(
+	({ data }: NodeProps<BranchGhostRFNode>) => {
+		return (
+			<BaseNode
+				className="w-[300px] cursor-pointer border-dashed border-muted-foreground/30 hover:border-primary/50"
+				aria-label="Empty branch: add a step"
+				onClick={(e) => {
+					e.stopPropagation();
+					data.onInsertNode?.(data.edgeId, "placeholder");
+				}}
+			>
+				<BaseHandle type="target" position={Position.Top} />
+				<BaseNodeContent className="p-3">
+					<div className="flex items-center gap-3">
+						<div className="w-8 h-8 rounded-lg bg-muted/50 flex items-center justify-center shrink-0">
+							<Plus className="h-4 w-4 text-muted-foreground" />
+						</div>
+						<span className="text-sm text-muted-foreground">Choose a step</span>
 					</div>
-					<span className="text-sm text-muted-foreground">Choose a step</span>
-				</div>
-			</BaseNodeContent>
-			<BaseHandle type="source" position={Position.Bottom} className="opacity-0!" />
-		</BaseNode>
-	);
-});
+				</BaseNodeContent>
+				<BaseHandle
+					type="source"
+					position={Position.Bottom}
+					className="opacity-0!"
+				/>
+			</BaseNode>
+		);
+	},
+);
 BranchGhostNodeRF.displayName = "BranchGhostNodeRF";

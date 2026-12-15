@@ -1,13 +1,13 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
-	REPORT_RELATIONS,
 	buildPathHydrator,
 	getRelationEdge,
 	isDrillableTarget,
 	isRelatedPath,
 	pathTables,
-	resolveReportPath,
+	REPORT_RELATIONS,
 	type ResolvedPath,
+	resolveReportPath,
 } from "./reportRelations";
 
 describe("REPORT_RELATIONS", () => {
@@ -80,12 +80,14 @@ describe("resolveReportPath", () => {
 	});
 
 	it("honors the creationDate alias, with and without granularity", () => {
-		expect(resolveReportPath("projects", "creationDate").terminal).toMatchObject({
+		expect(
+			resolveReportPath("projects", "creationDate").terminal,
+		).toMatchObject({
 			kind: "field",
 			sourceField: "_creationTime",
 		});
 		expect(
-			resolveReportPath("projects", "creationDate_week").terminal
+			resolveReportPath("projects", "creationDate_week").terminal,
 		).toMatchObject({
 			kind: "field",
 			entityType: "projects",
@@ -95,8 +97,13 @@ describe("resolveReportPath", () => {
 	});
 
 	it("resolves the alias across a hop", () => {
-		const resolved = resolveReportPath("payments", "invoiceId.creationDate_day");
-		expect(resolved.hops).toEqual([{ field: "invoiceId", refType: "invoices" }]);
+		const resolved = resolveReportPath(
+			"payments",
+			"invoiceId.creationDate_day",
+		);
+		expect(resolved.hops).toEqual([
+			{ field: "invoiceId", refType: "invoices" },
+		]);
 		expect(resolved.terminal).toMatchObject({
 			kind: "field",
 			entityType: "invoices",
@@ -126,7 +133,9 @@ describe("resolveReportPath", () => {
 
 	it("resolves a single-hop field path", () => {
 		const resolved = resolveReportPath("payments", "invoiceId.status");
-		expect(resolved.hops).toEqual([{ field: "invoiceId", refType: "invoices" }]);
+		expect(resolved.hops).toEqual([
+			{ field: "invoiceId", refType: "invoices" },
+		]);
 		expect(resolved.terminal).toMatchObject({
 			kind: "field",
 			entityType: "invoices",
@@ -150,7 +159,7 @@ describe("resolveReportPath", () => {
 	it("resolves a three-segment path ending on an FK edge", () => {
 		const resolved = resolveReportPath(
 			"invoiceLineItems",
-			"invoiceId.quoteId.projectId"
+			"invoiceId.quoteId.projectId",
 		);
 		expect(resolved.hops).toEqual([
 			{ field: "invoiceId", refType: "invoices" },
@@ -165,7 +174,7 @@ describe("resolveReportPath", () => {
 
 	it("allows ending on a non-drillable edge", () => {
 		expect(
-			resolveReportPath("invoiceLineItems", "invoiceId.projectId").terminal
+			resolveReportPath("invoiceLineItems", "invoiceId.projectId").terminal,
 		).toEqual({ kind: "fk", field: "projectId", refType: "projects" });
 		expect(resolveReportPath("quoteLineItems", "skuId").terminal).toEqual({
 			kind: "fk",
@@ -176,30 +185,30 @@ describe("resolveReportPath", () => {
 
 	it("throws on an unknown FK segment", () => {
 		expect(() => resolveReportPath("invoices", "bogusId.status")).toThrow(
-			/bogusId/
+			/bogusId/,
 		);
 	});
 
 	it("throws when drilling through a non-drillable target", () => {
 		expect(() => resolveReportPath("quoteLineItems", "skuId.name")).toThrow(
-			/skus/
+			/skus/,
 		);
 		expect(() => resolveReportPath("tasks", "assigneeUserId.email")).toThrow(
-			/users/
+			/users/,
 		);
 	});
 
 	it("throws on an unknown terminal field", () => {
 		expect(() => resolveReportPath("invoices", "clientId.bogus")).toThrow(
-			/bogus/
+			/bogus/,
 		);
 		expect(() => resolveReportPath("invoices", "bogus")).toThrow(/bogus/);
 	});
 
 	it("throws when a granularity suffix lands on a non-timestamp field", () => {
-		expect(() => resolveReportPath("invoices", "clientId.status_month")).toThrow(
-			/status/
-		);
+		expect(() =>
+			resolveReportPath("invoices", "clientId.status_month"),
+		).toThrow(/status/);
 	});
 
 	it("throws on empty segments", () => {
@@ -212,16 +221,22 @@ describe("resolveReportPath", () => {
 describe("pathTables", () => {
 	it("lists the drillable report tables a path crosses, in order", () => {
 		expect(
-			pathTables(resolveReportPath("invoiceLineItems", "invoiceId.quoteId.projectId"))
+			pathTables(
+				resolveReportPath("invoiceLineItems", "invoiceId.quoteId.projectId"),
+			),
 		).toEqual(["invoices", "quotes", "projects"]);
-		expect(pathTables(resolveReportPath("invoices", "clientId.status"))).toEqual([
-			"clients",
-		]);
+		expect(
+			pathTables(resolveReportPath("invoices", "clientId.status")),
+		).toEqual(["clients"]);
 	});
 
 	it("excludes users and skus and the scanned entity itself", () => {
-		expect(pathTables(resolveReportPath("tasks", "assigneeUserId"))).toEqual([]);
-		expect(pathTables(resolveReportPath("quoteLineItems", "skuId"))).toEqual([]);
+		expect(pathTables(resolveReportPath("tasks", "assigneeUserId"))).toEqual(
+			[],
+		);
+		expect(pathTables(resolveReportPath("quoteLineItems", "skuId"))).toEqual(
+			[],
+		);
 		expect(pathTables(resolveReportPath("clients", "status"))).toEqual([]);
 	});
 });

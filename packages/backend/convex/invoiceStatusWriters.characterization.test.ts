@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { consumeMeter } from "./lib/entitlements";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { consumeMeter } from "./lib/entitlements";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * CHARACTERIZATION suite for every writer that flips an invoice's status.
@@ -44,11 +44,13 @@ describe("invoice status writers (characterization)", () => {
 
 	// ---------------------------------------------------------------- helpers
 
-	async function seedOrg(overrides: {
-		clerkUserId?: string;
-		clerkOrgId?: string;
-		premium?: boolean;
-	} = {}) {
+	async function seedOrg(
+		overrides: {
+			clerkUserId?: string;
+			clerkOrgId?: string;
+			premium?: boolean;
+		} = {},
+	) {
 		const seeded = await t.run(async (ctx) => {
 			const org = await createTestOrg(ctx, {
 				clerkUserId: overrides.clerkUserId,
@@ -61,7 +63,7 @@ describe("invoice status writers (characterization)", () => {
 			return { ...org, clientId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId)
+			createTestIdentity(seeded.clerkUserId, seeded.clerkOrgId),
 		);
 		return { ...seeded, asUser };
 	}
@@ -70,7 +72,7 @@ describe("invoice status writers (characterization)", () => {
 	async function createDraftInvoice(
 		asUser: ReturnType<TestInstance["withIdentity"]>,
 		clientId: Id<"clients">,
-		total = 1000
+		total = 1000,
 	) {
 		const now = Date.now();
 		return await asUser.mutation(api.invoices.create, {
@@ -85,7 +87,7 @@ describe("invoice status writers (characterization)", () => {
 	}
 
 	async function paymentRows(
-		invoiceId: Id<"invoices">
+		invoiceId: Id<"invoices">,
 	): Promise<Doc<"payments">[]> {
 		return await t.run(async (ctx) => {
 			const rows = await ctx.db
@@ -102,7 +104,7 @@ describe("invoice status writers (characterization)", () => {
 			return rows.filter(
 				(row) =>
 					row.eventType === "entity.status_changed" &&
-					row.payload.entityId === entityId
+					row.payload.entityId === entityId,
 			);
 		});
 	}
@@ -111,7 +113,7 @@ describe("invoice status writers (characterization)", () => {
 		return await t.run(async (ctx) => {
 			const rows = await ctx.db.query("activities").collect();
 			return rows.filter(
-				(row) => row.entityId === entityId && row.activityType === activityType
+				(row) => row.entityId === entityId && row.activityType === activityType,
 			);
 		});
 	}
@@ -121,7 +123,7 @@ describe("invoice status writers (characterization)", () => {
 			const rows = await ctx.db
 				.query("planUsage")
 				.withIndex("by_org_meter_period", (q) =>
-					q.eq("orgId", orgId).eq("meter", "clientSends")
+					q.eq("orgId", orgId).eq("meter", "clientSends"),
 				)
 				.collect();
 			return rows[0] ?? null;
@@ -181,7 +183,7 @@ describe("invoice status writers (characterization)", () => {
 			// executor's raw insert in E, which carries cascade metadata instead.
 			expect(
 				(events[0]!.payload.metadata as { actorUserId?: string } | undefined)
-					?.actorUserId
+					?.actorUserId,
 			).toBeDefined();
 		});
 
@@ -206,7 +208,8 @@ describe("invoice status writers (characterization)", () => {
 				status: "paid",
 			});
 			await drain();
-			const paidAt = (await t.run(async (ctx) => ctx.db.get(invoiceId)))?.paidAt;
+			const paidAt = (await t.run(async (ctx) => ctx.db.get(invoiceId)))
+				?.paidAt;
 			expect(paidAt).toBeTypeOf("number");
 
 			// DELIBERATE: the seam has no transition matrix and no compensation.
@@ -315,7 +318,7 @@ describe("invoice status writers (characterization)", () => {
 			await drain();
 
 			await expect(
-				asUser.mutation(api.invoices.markPaid, { id: invoiceId })
+				asUser.mutation(api.invoices.markPaid, { id: invoiceId }),
 			).rejects.toThrow(/already paid/i);
 		});
 
@@ -329,7 +332,7 @@ describe("invoice status writers (characterization)", () => {
 			await drain();
 
 			await expect(
-				asUser.mutation(api.invoices.markPaid, { id: invoiceId })
+				asUser.mutation(api.invoices.markPaid, { id: invoiceId }),
 			).rejects.toThrow(/cancelled/i);
 
 			const invoice = await t.run(async (ctx) => ctx.db.get(invoiceId));
@@ -345,7 +348,7 @@ describe("invoice status writers (characterization)", () => {
 		it("flips !paid→paid, settles rows, writes an owner-attributed activity and emits", async () => {
 			const { asUser, clientId, orgId } = await seedOrg();
 			const ownerUserId = await t.run(
-				async (ctx) => (await ctx.db.get(orgId))!.ownerUserId
+				async (ctx) => (await ctx.db.get(orgId))!.ownerUserId,
 			);
 			const invoiceId = await createDraftInvoice(asUser, clientId, 1000);
 			await asUser.mutation(api.payments.configurePayments, {
@@ -394,7 +397,7 @@ describe("invoice status writers (characterization)", () => {
 			const events = await statusEvents(invoiceId);
 			expect(events).toHaveLength(1);
 			expect(events[0]!.eventSource).toBe(
-				"invoices.markInvoicePaidFromWebhookInternal"
+				"invoices.markInvoicePaidFromWebhookInternal",
 			);
 			expect(events[0]!.payload.newValue).toBe("paid");
 		});
@@ -406,7 +409,8 @@ describe("invoice status writers (characterization)", () => {
 			await t.run(async (ctx) => ctx.db.patch(invoiceId, { publicToken }));
 			await asUser.mutation(api.invoices.markPaid, { id: invoiceId });
 			await drain();
-			const paidAt = (await t.run(async (ctx) => ctx.db.get(invoiceId)))?.paidAt;
+			const paidAt = (await t.run(async (ctx) => ctx.db.get(invoiceId)))
+				?.paidAt;
 
 			await t.mutation(internal.invoices.markInvoicePaidFromWebhookInternal, {
 				orgId,
@@ -484,7 +488,7 @@ describe("invoice status writers (characterization)", () => {
 			expect(rows.map((r) => r.status)).toEqual(["paid", "paid"]);
 			// Portal settlement is not "recorded outside the portal".
 			expect(rows.every((r) => r.recordedOutsidePortal === undefined)).toBe(
-				true
+				true,
 			);
 
 			// The second collection in the same period does not re-grant the bonus.
@@ -533,7 +537,7 @@ describe("invoice status writers (characterization)", () => {
 					ctx.db
 						.query("domainEvents")
 						.withIndex("by_status", (q) => q.eq("status", "pending"))
-						.first()
+						.first(),
 				);
 				if (!pending) break;
 			}
@@ -541,7 +545,7 @@ describe("invoice status writers (characterization)", () => {
 
 		async function executions() {
 			return await t.run(async (ctx) =>
-				ctx.db.query("workflowExecutions").collect()
+				ctx.db.query("workflowExecutions").collect(),
 			);
 		}
 
@@ -592,9 +596,9 @@ describe("invoice status writers (characterization)", () => {
 			expect(rows).toHaveLength(1);
 			expect(rows[0]!.status).toBe("failed");
 			expect(
-				rows[0]!.nodesExecuted.find((n) => n.nodeId === "act-1")?.error
+				rows[0]!.nodesExecuted.find((n) => n.nodeId === "act-1")?.error,
 			).toBe(
-				"Send limit reached for this month. The record was not moved to sent."
+				"Send limit reached for this month. The record was not moved to sent.",
 			);
 		});
 
@@ -634,7 +638,7 @@ describe("invoice status writers (characterization)", () => {
 			const events = await statusEvents(invoiceId);
 			expect(events).toHaveLength(1);
 			expect(events[0]!.eventSource).toBe(
-				"automationExecutor.applyStatusUpdate"
+				"automationExecutor.applyStatusUpdate",
 			);
 			expect(events[0]!.payload.oldValue).toBe("draft");
 			expect(events[0]!.payload.newValue).toBe("paid");
@@ -683,7 +687,7 @@ describe("invoice status writers (characterization)", () => {
 
 		async function invoiceJobs(
 			orgId: Id<"organizations">,
-			invoiceId: Id<"invoices">
+			invoiceId: Id<"invoices">,
 		) {
 			return await t.run(async (ctx) => {
 				const rows = await ctx.db
@@ -771,7 +775,7 @@ describe("invoice status writers (characterization)", () => {
 				return rows.filter(
 					(row) =>
 						row.notificationType === "payment_received" &&
-						row.entityId === invoiceId
+						row.entityId === invoiceId,
 				);
 			});
 		}
@@ -882,7 +886,7 @@ describe("invoice status writers (characterization)", () => {
 			await drain();
 
 			expect((await t.run(async (ctx) => ctx.db.get(invoiceId)))?.status).toBe(
-				"paid"
+				"paid",
 			);
 			expect((await sendUsage(orgId))?.used).toBe(1);
 		});

@@ -130,7 +130,10 @@ export function extractVisibleText(body: string): string {
 		if (QUOTE_STARTERS.some((isStarter) => isStarter(line))) break;
 		kept.push(line);
 	}
-	return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+	return kept
+		.join("\n")
+		.replace(/\n{3,}/g, "\n\n")
+		.trim();
 }
 
 /**

@@ -9,14 +9,21 @@ declare module "next/navigation" {
 	export function usePathname(): string;
 	export function useRouter(): AppRouterInstance;
 	export function useParams<T extends Params = Params>(): T;
-	export function useSelectedLayoutSegments(parallelRouteKey?: string): string[];
-	export function useSelectedLayoutSegment(parallelRouteKey?: string): string | null;
+	export function useSelectedLayoutSegments(
+		parallelRouteKey?: string,
+	): string[];
+	export function useSelectedLayoutSegment(
+		parallelRouteKey?: string,
+	): string | null;
 
-	// Server functions (react-server exports)
-	export { redirect, permanentRedirect } from "next/dist/client/components/redirect";
-	export { RedirectType } from "next/dist/client/components/redirect-error";
-	export { notFound } from "next/dist/client/components/not-found";
 	export { forbidden } from "next/dist/client/components/forbidden";
+	export { notFound } from "next/dist/client/components/not-found";
+	// Server functions (react-server exports)
+	export {
+		permanentRedirect,
+		redirect,
+	} from "next/dist/client/components/redirect";
+	export { RedirectType } from "next/dist/client/components/redirect-error";
 	export { unauthorized } from "next/dist/client/components/unauthorized";
 	export { unstable_rethrow } from "next/dist/client/components/unstable-rethrow";
 

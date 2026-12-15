@@ -1,18 +1,21 @@
-import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
-import { useRouter, type Href } from "expo-router";
 import { useOrganization, useUser } from "@clerk/expo";
+import { Image } from "expo-image";
+import { type Href, useRouter } from "expo-router";
 import {
 	Activity as ActivityIcon,
 	ArrowLeft,
 	Bell,
 	ChevronsUpDown,
 } from "lucide-react-native";
+import React, { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fontFamily, frame } from "@/lib/theme";
 import { useNotificationData } from "@/lib/use-notification-data";
 
-export function initialsFrom(name?: string | null, email?: string | null): string {
+export function initialsFrom(
+	name?: string | null,
+	email?: string | null,
+): string {
 	const source = name?.trim() || email || "?";
 	const words = source.split(/\s+/).filter(Boolean);
 	if (words.length >= 2) {
@@ -65,7 +68,10 @@ export function RailOrgChip() {
 			onPress={() => router.push("/org-switch" as Href)}
 			accessibilityRole="button"
 			accessibilityLabel={`${orgName}, switch organization`}
-			style={({ pressed }) => [styles.orgChip, pressed && { backgroundColor: frame.railRaised }]}
+			style={({ pressed }) => [
+				styles.orgChip,
+				pressed && { backgroundColor: frame.railRaised },
+			]}
 		>
 			{organization?.imageUrl && !logoFailed ? (
 				<Image
@@ -102,7 +108,10 @@ export function RailActions() {
 
 	return (
 		<>
-			<RailIconButton label="Activity" onPress={() => router.push("/activity" as Href)}>
+			<RailIconButton
+				label="Activity"
+				onPress={() => router.push("/activity" as Href)}
+			>
 				<ActivityIcon size={18} color={frame.railMuted} strokeWidth={2} />
 			</RailIconButton>
 			<RailIconButton
@@ -112,7 +121,10 @@ export function RailActions() {
 			>
 				<Bell size={18} color={frame.railMuted} strokeWidth={2} />
 			</RailIconButton>
-			<RailIconButton label="Profile" onPress={() => router.push("/profile" as Href)}>
+			<RailIconButton
+				label="Profile"
+				onPress={() => router.push("/profile" as Href)}
+			>
 				<View style={styles.avatar}>
 					<Text style={styles.avatarText}>{initials}</Text>
 				</View>

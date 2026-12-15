@@ -1,37 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { ArrowLeft, Archive, MailMinus } from "lucide-react";
+import { useMutation, useQuery } from "convex/react";
+import { Archive, ArrowLeft, MailMinus } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Button } from "@/components/ui/button";
-import { useToast } from "@/hooks/use-toast";
+import {
+	type ComposerAttachment,
+	toOutboundAttachments,
+} from "@/components/shared/email/attachment-types";
+import { EmailAttachmentList } from "@/components/shared/email/email-attachment-list";
 import {
 	EmailComposer,
 	type EmailComposerPayload,
 } from "@/components/shared/email/email-composer";
 import {
-	toOutboundAttachments,
-	type ComposerAttachment,
-} from "@/components/shared/email/attachment-types";
-import { emailSendErrorMessage } from "@/components/shared/email/send-error";
-import { EmailMessageBody } from "@/components/shared/email/email-message-body";
-import { EmailAttachmentList } from "@/components/shared/email/email-attachment-list";
-import {
 	EmailDeliveryIndicator,
 	formatMessageTimestamp,
 } from "@/components/shared/email/email-delivery-indicator";
-import { initialsOf, type InboxThread } from "../lib/inbox-utils";
+import { EmailMessageBody } from "@/components/shared/email/email-message-body";
+import { emailSendErrorMessage } from "@/components/shared/email/send-error";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
+import { type InboxThread, initialsOf } from "../lib/inbox-utils";
 import { LinkClientPopover } from "./link-client-popover";
 
-type ThreadMessage = NonNullable<
-	ReturnType<typeof useThreadMessages>
->[number];
+type ThreadMessage = NonNullable<ReturnType<typeof useThreadMessages>>[number];
 
 function useThreadMessages(threadDocId: Id<"emailThreads">) {
 	return useQuery(api.emailMessages.getEmailThread, { threadDocId });
@@ -119,12 +117,12 @@ export function ThreadView({
 	};
 
 	const handleSend = async (
-		payload: EmailComposerPayload
+		payload: EmailComposerPayload,
 	): Promise<boolean> => {
 		if (!lastMessageId) {
 			toast.error(
 				"Couldn't send reply",
-				"Thread isn't ready yet. Try again in a moment."
+				"Thread isn't ready yet. Try again in a moment.",
 			);
 			return false;
 		}
@@ -141,7 +139,7 @@ export function ThreadView({
 		} catch (error) {
 			toast.error(
 				"Couldn't send reply",
-				emailSendErrorMessage(error, "Please try again.")
+				emailSendErrorMessage(error, "Please try again."),
 			);
 			return false;
 		} finally {

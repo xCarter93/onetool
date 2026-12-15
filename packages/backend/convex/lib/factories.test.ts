@@ -1,16 +1,16 @@
-import { convexTest } from "convex-test";
 import { v } from "convex/values";
+import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it } from "vitest";
-import { setupConvexTest } from "../test.setup";
+import { api } from "../_generated/api";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import {
 	addMemberToOrg,
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "../test.helpers";
-import { api } from "../_generated/api";
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import { setupConvexTest } from "../test.setup";
 
 describe("org-scoped function factories", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -22,10 +22,11 @@ describe("org-scoped function factories", () => {
 	async function invokeRegisteredFunction<T>(
 		fn: unknown,
 		ctx: unknown,
-		args: Record<string, unknown> = {}
+		args: Record<string, unknown> = {},
 	): Promise<T> {
-		return await (fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> })
-			._handler(ctx, args);
+		return await (
+			fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> }
+		)._handler(ctx, args);
 	}
 
 	it("userQuery injects the authenticated user, active org, orgEntity, and scopedToActor", async () => {
@@ -35,7 +36,7 @@ describe("org-scoped function factories", () => {
 					clerkUserId: "user_factory_admin",
 					clerkOrgId: "org_factory_admin",
 				});
-			}
+			},
 		);
 
 		const result = await t.run(async (ctx) => {
@@ -83,7 +84,7 @@ describe("org-scoped function factories", () => {
 				});
 
 				return await invokeRegisteredFunction(fn, ctx);
-			})
+			}),
 		).rejects.toThrow("User not authenticated");
 	});
 
@@ -159,7 +160,7 @@ describe("org-scoped function factories", () => {
 				return await invokeRegisteredFunction(fn, ctx, {
 					orgId: "missing" as unknown,
 				});
-			})
+			}),
 		).rejects.toThrow("Organization not found");
 	});
 
@@ -191,30 +192,25 @@ describe("org-scoped function factories", () => {
 			const fn = userQuery({
 				args: {},
 				handler: async (factoryCtx) => {
-					const client = await factoryCtx.orgEntity(
-						"clients",
-						setup.clientA
-					);
-					const skipped = await factoryCtx.orgEntity(
-						"clients",
-						setup.clientB,
-						{ onMismatch: "skip" }
-					);
+					const client = await factoryCtx.orgEntity("clients", setup.clientA);
+					const skipped = await factoryCtx.orgEntity("clients", setup.clientB, {
+						onMismatch: "skip",
+					});
 
 					await expect(
 						factoryCtx.orgEntity("clients", "missing" as never, {
 							onMismatch: "skip",
-						})
+						}),
 					).rejects.toThrow("Entity not found in clients");
 
 					await expect(
-						factoryCtx.orgEntity("users", setup.orgA.userId)
+						factoryCtx.orgEntity("users", setup.orgA.userId),
 					).rejects.toThrow(
-						"users is not org-scoped - cannot use ctx.orgEntity"
+						"users is not org-scoped - cannot use ctx.orgEntity",
 					);
 
 					await expect(
-						factoryCtx.orgEntity("clients", setup.clientB)
+						factoryCtx.orgEntity("clients", setup.clientB),
 					).rejects.toThrow("does not belong to your organization");
 
 					return {
@@ -277,12 +273,15 @@ describe("org-scoped function factories", () => {
 					return await factoryCtx.scopedToActor(
 						"tasks",
 						makeRows(),
-						(row) => row.assigneeUserId ?? row.assignedUserIds
+						(row) => row.assigneeUserId ?? row.assignedUserIds,
 					);
 				},
 			});
 
-			return await invokeRegisteredFunction<ReturnType<typeof makeRows>>(fn, ctx);
+			return await invokeRegisteredFunction<ReturnType<typeof makeRows>>(
+				fn,
+				ctx,
+			);
 		});
 
 		expect(adminRows).toHaveLength(5);
@@ -300,12 +299,15 @@ describe("org-scoped function factories", () => {
 					return await factoryCtx.scopedToActor(
 						"tasks",
 						makeRows(),
-						(row) => row.assigneeUserId ?? row.assignedUserIds
+						(row) => row.assigneeUserId ?? row.assignedUserIds,
 					);
 				},
 			});
 
-			return await invokeRegisteredFunction<ReturnType<typeof makeRows>>(fn, ctx);
+			return await invokeRegisteredFunction<ReturnType<typeof makeRows>>(
+				fn,
+				ctx,
+			);
 		});
 
 		expect(memberRows.map((row) => row.id)).toEqual([
@@ -330,10 +332,11 @@ describe("record scope by point read", () => {
 	async function invokeRegisteredFunction<T>(
 		fn: unknown,
 		ctx: unknown,
-		args: Record<string, unknown> = {}
+		args: Record<string, unknown> = {},
 	): Promise<T> {
-		return await (fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> })
-			._handler(ctx, args);
+		return await (
+			fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> }
+		)._handler(ctx, args);
 	}
 
 	async function seed() {
@@ -341,20 +344,20 @@ describe("record scope by point read", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_scope_owner",
 				clerkOrgId: "org_scope",
-			})
+			}),
 		);
 		const member = await t.run(async (ctx) =>
 			addMemberToOrg(ctx, owner.orgId, {
 				clerkUserId: "user_scope_member",
 				userEmail: "scope-member@example.com",
-			})
+			}),
 		);
 		// Grants without allRecords — an admin/owner would skip the gate entirely.
 		await t.run(async (ctx: { db: MutationCtx["db"] }) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", owner.orgId).eq("userId", member.userId)
+					q.eq("orgId", owner.orgId).eq("userId", member.userId),
 				)
 				.unique();
 			await ctx.db.patch(membership!._id, {
@@ -366,7 +369,7 @@ describe("record scope by point read", () => {
 		});
 
 		const asOwner = t.withIdentity(
-			createTestIdentity(owner.clerkUserId, owner.clerkOrgId)
+			createTestIdentity(owner.clerkUserId, owner.clerkOrgId),
 		);
 		const newClient = async (companyName: string) =>
 			await asOwner.mutation(api.clients.create, {
@@ -377,7 +380,7 @@ describe("record scope by point read", () => {
 		const newProject = async (
 			clientId: Awaited<ReturnType<typeof newClient>>,
 			title: string,
-			assignedUserIds?: Id<"users">[]
+			assignedUserIds?: Id<"users">[],
 		) =>
 			await asOwner.mutation(api.projects.create, {
 				clientId,
@@ -415,7 +418,7 @@ describe("record scope by point read", () => {
 	async function verdicts(
 		member: { clerkUserId: string },
 		clerkOrgId: string,
-		ref: { projectId?: Id<"projects">; clientId?: Id<"clients"> }
+		ref: { projectId?: Id<"projects">; clientId?: Id<"clients"> },
 	) {
 		return await t.run(async (ctx) => {
 			(ctx.auth as any).getUserIdentity = async () =>
@@ -433,13 +436,13 @@ describe("record scope by point read", () => {
 						factoryCtx,
 						factoryCtx.user._id,
 						factoryCtx.orgId,
-						ref
+						ref,
 					);
 					const gate = await factoryCtx
 						.requireRecordScope("projects", ref)
 						.then(
 							() => "allowed",
-							() => "denied"
+							() => "denied",
 						);
 					return { scanned, pointRead, gate };
 				},
@@ -498,10 +501,10 @@ describe("record scope by point read", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_other_owner",
 				clerkOrgId: "org_other",
-			})
+			}),
 		);
 		const otherClientId = await t.run(async (ctx) =>
-			createTestClient(ctx, other.orgId, { companyName: "Other Org Co" })
+			createTestClient(ctx, other.orgId, { companyName: "Other Org Co" }),
 		);
 		const otherProjectId = await t.run(async (ctx: { db: MutationCtx["db"] }) =>
 			ctx.db.insert("projects", {
@@ -511,16 +514,16 @@ describe("record scope by point read", () => {
 				status: "planned",
 				projectType: "one-off",
 				assignedUserIds: [s.member.userId],
-			})
+			}),
 		);
 
 		expect(
 			await verdicts(s.member, s.owner.clerkOrgId, {
 				projectId: otherProjectId,
-			})
+			}),
 		).toEqual({ scanned: false, pointRead: false, gate: "denied" });
 		expect(
-			await verdicts(s.member, s.owner.clerkOrgId, { clientId: otherClientId })
+			await verdicts(s.member, s.owner.clerkOrgId, { clientId: otherClientId }),
 		).toEqual({ scanned: false, pointRead: false, gate: "denied" });
 	});
 });

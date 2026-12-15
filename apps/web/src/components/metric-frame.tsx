@@ -18,20 +18,39 @@ export interface MetricFrameProps {
 	className?: string;
 }
 
-export function MetricFrame({ metrics, summary, loading = false, className }: MetricFrameProps) {
+export function MetricFrame({
+	metrics,
+	summary,
+	loading = false,
+	className,
+}: MetricFrameProps) {
 	return (
 		<div className={cn("workspace-metrics", className)}>
-			<div className="workspace-metrics-grid" style={{ "--metric-columns": metrics.length } as React.CSSProperties}>
+			<div
+				className="workspace-metrics-grid"
+				style={{ "--metric-columns": metrics.length } as React.CSSProperties}
+			>
 				{metrics.map((metric) => (
 					<div key={metric.label} className="workspace-metric">
 						<div className="workspace-metric-label">
-							<span aria-hidden="true" style={{ color: metric.accent ?? "var(--primary)" }}>{metric.icon}</span>
+							<span
+								aria-hidden="true"
+								style={{ color: metric.accent ?? "var(--primary)" }}
+							>
+								{metric.icon}
+							</span>
 							<span>{metric.label}</span>
 						</div>
 						<div className="workspace-metric-value">
-							{loading ? <span className="inline-block h-8 w-20 animate-pulse rounded-sm bg-secondary" /> : metric.value}
+							{loading ? (
+								<span className="inline-block h-8 w-20 animate-pulse rounded-sm bg-secondary" />
+							) : (
+								metric.value
+							)}
 						</div>
-						{metric.hint && <div className="workspace-metric-hint">{metric.hint}</div>}
+						{metric.hint && (
+							<div className="workspace-metric-hint">{metric.hint}</div>
+						)}
 					</div>
 				))}
 			</div>

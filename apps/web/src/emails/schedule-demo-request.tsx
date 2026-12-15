@@ -1,19 +1,19 @@
-import * as React from "react";
 import {
-	Html,
-	Head,
 	Body,
-	Container,
-	Section,
-	Row,
-	Column,
-	Text,
-	Link,
-	Heading,
 	Button,
+	Column,
+	Container,
+	Head,
+	Heading,
+	Html,
 	Img,
+	Link,
 	Preview,
+	Row,
+	Section,
+	Text,
 } from "@react-email/components";
+import * as React from "react";
 
 interface ScheduleDemoRequestEmailProps {
 	name: string;
@@ -37,7 +37,7 @@ export const ScheduleDemoRequestEmail = ({
 }: ScheduleDemoRequestEmailProps) => {
 	const firstName = name.trim().split(/\s+/)[0] || name;
 	const replyHref = `mailto:${email}?subject=${encodeURIComponent(
-		"Re: Your OneTool demo request"
+		"Re: Your OneTool demo request",
 	)}`;
 
 	return (

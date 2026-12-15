@@ -1,11 +1,11 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
-import { getOptionalOrgId } from "./lib/queries";
-import { StorageHelpers, StorageConfig } from "./lib/storage";
 import { optionalUserQuery, userMutation } from "./lib/factories";
+import { getOptionalOrgId } from "./lib/queries";
+import { StorageConfig, StorageHelpers } from "./lib/storage";
+import { mutation } from "./lib/triggers";
 
 /**
  * Project Document operations
@@ -17,7 +17,7 @@ import { optionalUserQuery, userMutation } from "./lib/factories";
  */
 async function getDocumentWithOrgValidation(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"projectDocuments">
+	id: Id<"projectDocuments">,
 ): Promise<Doc<"projectDocuments"> | null> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	const document = await ctx.db.get(id);
@@ -38,7 +38,7 @@ async function getDocumentWithOrgValidation(
  */
 async function getDocumentOrThrow(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"projectDocuments">
+	id: Id<"projectDocuments">,
 ): Promise<Doc<"projectDocuments">> {
 	const document = await getDocumentWithOrgValidation(ctx, id);
 	if (!document) {
@@ -94,7 +94,7 @@ export const create = userMutation({
 				fileSize: args.fileSize,
 				mimeType: args.mimeType,
 			},
-			StorageConfig.ALLOWED_MESSAGE_ATTACHMENT_TYPES
+			StorageConfig.ALLOWED_MESSAGE_ATTACHMENT_TYPES,
 		);
 		if (!validation.valid) {
 			throw new Error(validation.error);
@@ -140,7 +140,7 @@ export const listByProject = optionalUserQuery({
 			.sort((a, b) => b.uploadedAt - a.uploadedAt);
 
 		filtered = await ctx.applyReadScope("documents", filtered, (_doc, scope) =>
-			scope.projectIds.has(args.projectId)
+			scope.projectIds.has(args.projectId),
 		);
 
 		// Fetch download URLs in parallel
@@ -148,13 +148,13 @@ export const listByProject = optionalUserQuery({
 			filtered.map(async (doc) => {
 				const downloadUrl = await StorageHelpers.getStorageUrl(
 					ctx,
-					doc.storageId
+					doc.storageId,
 				);
 				return {
 					...doc,
 					downloadUrl,
 				};
-			})
+			}),
 		);
 
 		return withUrls;

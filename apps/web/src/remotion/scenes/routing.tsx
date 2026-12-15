@@ -1,10 +1,24 @@
 import React from "react";
-import { AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	Img,
+	interpolate,
+	staticFile,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { fadeUp, pop, progress } from "../lib/anim";
 import { themed } from "../lib/themed";
-import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 import { Panel, StatusBadge, useTheme } from "../ui/primitives";
-import { DRIVE_MIN, MAP_H, MAP_W, ROUTE, ROUTE_MILES, STOPS } from "./routing-map-data";
+import { SceneFrame, type SceneShell } from "../ui/scene-shell";
+import {
+	DRIVE_MIN,
+	MAP_H,
+	MAP_W,
+	ROUTE,
+	ROUTE_MILES,
+	STOPS,
+} from "./routing-map-data";
 
 export { ROUTING_DURATION } from "../durations";
 
@@ -19,11 +33,16 @@ export const ROUTING_SHELL: SceneShell = {
 const CUM: number[] = [0];
 for (let i = 1; i < ROUTE.length; i++) {
 	CUM.push(
-		CUM[i - 1] + Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]),
+		CUM[i - 1] +
+			Math.hypot(ROUTE[i][0] - ROUTE[i - 1][0], ROUTE[i][1] - ROUTE[i - 1][1]),
 	);
 }
 const PATH_LEN = CUM[CUM.length - 1];
-const PATH = `M ${ROUTE[0][0]} ${ROUTE[0][1]} ` + ROUTE.slice(1).map(([x, y]) => `L ${x} ${y}`).join(" ");
+const PATH =
+	`M ${ROUTE[0][0]} ${ROUTE[0][1]} ` +
+	ROUTE.slice(1)
+		.map(([x, y]) => `L ${x} ${y}`)
+		.join(" ");
 
 const pointAt = (u: number): [number, number] => {
 	const target = Math.min(1, Math.max(0, u)) * PATH_LEN;
@@ -67,9 +86,24 @@ export const RoutingContent: React.FC = () => {
 	const [crewX, crewY] = pointAt(drive);
 
 	return (
-		<div style={{ position: "absolute", inset: 0, padding: 32, display: "flex", gap: 26 }}>
+		<div
+			style={{
+				position: "absolute",
+				inset: 0,
+				padding: 32,
+				display: "flex",
+				gap: 26,
+			}}
+		>
 			{/* Map */}
-			<Panel style={{ width: MAP_W, flexShrink: 0, overflow: "hidden", ...fadeUp(frame, 4, 14) }}>
+			<Panel
+				style={{
+					width: MAP_W,
+					flexShrink: 0,
+					overflow: "hidden",
+					...fadeUp(frame, 4, 14),
+				}}
+			>
 				{/* Real OSM base map; the panel may crop a few px at the bottom, so the
 				    image stays top-left anchored to keep the baked pixel space exact.
 				    Dark mode restyles the same tiles instead of shipping a second image. */}
@@ -86,12 +120,21 @@ export const RoutingContent: React.FC = () => {
 							: "saturate(0.88)",
 					}}
 				/>
-				<svg style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+				<svg
+					style={{
+						position: "absolute",
+						inset: 0,
+						width: "100%",
+						height: "100%",
+					}}
+				>
 					{/* Street-following route: soft casing under the brand stroke, nav-app style */}
 					<path
 						d={PATH}
 						fill="none"
-						stroke={dark ? "rgba(10, 14, 20, 0.85)" : "rgba(255, 255, 255, 0.9)"}
+						stroke={
+							dark ? "rgba(10, 14, 20, 0.85)" : "rgba(255, 255, 255, 0.9)"
+						}
 						strokeWidth={11}
 						strokeLinecap="round"
 						strokeLinejoin="round"
@@ -121,8 +164,15 @@ export const RoutingContent: React.FC = () => {
 									opacity={1 - arrive}
 								/>
 							) : null}
-							<g transform={`scale(${interpolate(arrive, [0, 0.25, 1], [1, 0.92, 1])})`}>
-								<circle r={15} fill={t.primary} stroke="white" strokeWidth={5} />
+							<g
+								transform={`scale(${interpolate(arrive, [0, 0.25, 1], [1, 0.92, 1])})`}
+							>
+								<circle
+									r={15}
+									fill={t.primary}
+									stroke="white"
+									strokeWidth={5}
+								/>
 							</g>
 						</g>
 					) : null}
@@ -144,7 +194,14 @@ export const RoutingContent: React.FC = () => {
 										strokeWidth={4}
 									/>
 									<circle cx={0} cy={-36} r={12} fill="white" />
-									<text x={0} y={-30} textAnchor="middle" fontSize={18} fontWeight={700} fill={t.fg}>
+									<text
+										x={0}
+										y={-30}
+										textAnchor="middle"
+										fontSize={18}
+										fontWeight={700}
+										fill={t.fg}
+									>
 										{i + 1}
 									</text>
 								</g>
@@ -172,8 +229,8 @@ export const RoutingContent: React.FC = () => {
 						...fadeUp(frame, 130, 14, 10),
 					}}
 				>
-					<span style={{ color: t.primary }}>●</span> {STOPS.length} stops · {ROUTE_MILES} mi ·{" "}
-					{DRIVE_MIN} min drive
+					<span style={{ color: t.primary }}>●</span> {STOPS.length} stops ·{" "}
+					{ROUTE_MILES} mi · {DRIVE_MIN} min drive
 				</div>
 
 				{/* Tile attribution (required by OSM) */}
@@ -195,7 +252,9 @@ export const RoutingContent: React.FC = () => {
 
 			{/* Stop list */}
 			<Panel style={{ flex: 1, padding: 26, ...fadeUp(frame, 12, 16) }}>
-				<div style={{ fontWeight: 700, fontSize: 24, marginBottom: 8 }}>Tuesday route</div>
+				<div style={{ fontWeight: 700, fontSize: 24, marginBottom: 8 }}>
+					Tuesday route
+				</div>
 				<div style={{ color: t.mutedFg, fontSize: 18, marginBottom: 18 }}>
 					Optimized from client addresses
 				</div>
@@ -231,10 +290,16 @@ export const RoutingContent: React.FC = () => {
 								{i + 1}
 							</span>
 							<div style={{ flex: 1, minWidth: 0 }}>
-								<div style={{ fontWeight: 600, fontSize: 20 }}>{stop.label}</div>
-								<div style={{ color: t.mutedFg, fontSize: 17 }}>ETA {stop.eta}</div>
+								<div style={{ fontWeight: 600, fontSize: 20 }}>
+									{stop.label}
+								</div>
+								<div style={{ color: t.mutedFg, fontSize: 17 }}>
+									ETA {stop.eta}
+								</div>
 							</div>
-							{reached ? <StatusBadge status="completed" label="Done" size={16} /> : null}
+							{reached ? (
+								<StatusBadge status="completed" label="Done" size={16} />
+							) : null}
 						</div>
 					);
 				})}

@@ -1,14 +1,33 @@
-import { queueTaskToggle } from "@/lib/offline/task-toggle";
-import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
+import { FlashList } from "@shopify/flash-list";
 import {
+	type Href,
+	Stack,
+	useFocusEffect,
+	useLocalSearchParams,
+	useRouter,
+} from "expo-router";
+import {
+	Building2,
+	CircleCheck,
+	FileText,
+	Folder,
+	History,
+	Receipt,
+	SearchX,
+	ShieldOff,
+} from "lucide-react-native";
+import {
+	type ComponentProps,
 	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
-	type ComponentProps,
 } from "react";
 import {
+	type AccessibilityActionInfo,
 	ActionSheetIOS,
 	Alert,
 	findNodeHandle,
@@ -17,24 +36,11 @@ import {
 	StyleSheet,
 	Text,
 	View,
-	type AccessibilityActionInfo,
 } from "react-native";
-import { FlashList } from "@shopify/flash-list";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Swipeable, {
 	type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
-import {
-	Stack,
-	useFocusEffect,
-	useLocalSearchParams,
-	useRouter,
-	type Href,
-} from "expo-router";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { Building2, CircleCheck, FileText, Folder, History, Receipt, SearchX, ShieldOff } from "lucide-react-native";
-import { useCachedCan } from "@/lib/use-permissions";
-import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
 import {
 	EmptyPanel,
 	GUTTER,
@@ -44,17 +50,23 @@ import {
 	UnderlineTabs,
 } from "@/components/canvas";
 import { SearchField } from "@/components/work/search-field";
-import { formatCurrency } from "@/lib/format";
-import { getRecents, type RecentRecord } from "@/lib/recents";
-import { useScreenChrome, useReopenTabBarAtTop } from "@/lib/shell-chrome";
-import { useOrgToday } from "@/lib/use-org-today";
-import { sameRef, type RecordRef } from "@/lib/selection-context";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { useOpenOps } from "@/lib/offline/hooks";
 import { isDoneStatus, taskDoneOverlay } from "@/lib/agenda";
+import { formatCurrency } from "@/lib/format";
+import { useOpenOps } from "@/lib/offline/hooks";
+import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { queueTaskToggle } from "@/lib/offline/task-toggle";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { getRecents, type RecentRecord } from "@/lib/recents";
+import {
+	buildRecordMenuActions,
+	type RecordMenuAction,
+} from "@/lib/record-menu";
+import { type RecordRef, sameRef } from "@/lib/selection-context";
+import { useReopenTabBarAtTop, useScreenChrome } from "@/lib/shell-chrome";
 import { useExclusiveSwipe } from "@/lib/swipe-registry";
-import { buildRecordMenuActions, type RecordMenuAction } from "@/lib/record-menu";
 import { fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { useOrgToday } from "@/lib/use-org-today";
+import { useCachedCan } from "@/lib/use-permissions";
 import {
 	buildClientNameMap,
 	CHIP_ORDER,
@@ -135,7 +147,9 @@ function sectionsToRows(sections: Section[]): Row[] {
 // `...remainingProps` onto its root Animated.View, so they still reach it.
 type SwipeableA11yProps = ComponentProps<typeof Swipeable> & {
 	accessibilityActions?: AccessibilityActionInfo[];
-	onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+	onAccessibilityAction?: (event: {
+		nativeEvent: { actionName: string };
+	}) => void;
 };
 
 /** Panel-style borders on a flat FlashList row, so a virtualized section still
@@ -147,7 +161,10 @@ function usePanelWrap(first: boolean, last: boolean) {
 		{ backgroundColor: t.card, borderColor: t.line },
 		first && styles.rowFirst,
 		!first && { borderTopWidth: 1, borderTopColor: t.lineSoft },
-		last && [styles.rowLast, { borderBottomWidth: 1, borderBottomColor: t.line }],
+		last && [
+			styles.rowLast,
+			{ borderBottomWidth: 1, borderBottomColor: t.line },
+		],
 	];
 }
 
@@ -232,7 +249,9 @@ function WorkRow({
 				{ backgroundColor: done ? t.checkbox : t.success },
 			]}
 			accessibilityRole="button"
-			accessibilityLabel={done ? `Mark ${record.title} not done` : `Mark ${record.title} done`}
+			accessibilityLabel={
+				done ? `Mark ${record.title} not done` : `Mark ${record.title} done`
+			}
 		>
 			<Text style={styles.swipeActionText}>{done ? "Not done" : "Done"}</Text>
 		</Pressable>
@@ -433,7 +452,8 @@ export default function WorkScreen({
 		? shownResults === undefined
 		: browseKind !== null
 			? browsable &&
-				(browseList[browseKind] === undefined || (wantsClients !== "skip" && clients === undefined))
+				(browseList[browseKind] === undefined ||
+					(wantsClients !== "skip" && clients === undefined))
 			: !!recentsScope && (recents === null || favorites === undefined);
 
 	const clientNames = useMemo(() => buildClientNameMap(clients), [clients]);
@@ -542,7 +562,14 @@ export default function WorkScreen({
 						? browseSections
 						: [...favoriteSections, ...recentSections],
 			),
-		[searching, browseKind, searchSections, browseSections, favoriteSections, recentSections],
+		[
+			searching,
+			browseKind,
+			searchSections,
+			browseSections,
+			favoriteSections,
+			recentSections,
+		],
 	);
 
 	// On iPad pane: row tap drives the shell selection (no route push — a push
@@ -562,10 +589,14 @@ export default function WorkScreen({
 	// Undefined (not false) when neither the overlay nor `record.status` says —
 	// the recents list carries no status, and a false there would show "Done" on
 	// an already-done task and no-op the swipe/menu toggle silently.
-	const isTaskDone = (record: WorkRecord & { kind: "task" }): boolean | undefined => {
+	const isTaskDone = (
+		record: WorkRecord & { kind: "task" },
+	): boolean | undefined => {
 		const overlay = taskDoneOverlay(taskOps, record.id);
 		if (overlay !== undefined) return overlay;
-		return record.status === undefined ? undefined : isDoneStatus(record.status);
+		return record.status === undefined
+			? undefined
+			: isDoneStatus(record.status);
 	};
 
 	// Same two ops Today's checkbox queues — the swipe action and the long-press
@@ -743,7 +774,13 @@ export default function WorkScreen({
 		<View
 			style={[
 				styles.controls,
-				{ paddingTop: isPane ? 10 : headerMode === "search" ? 12 : NOTCH_CLEARANCE },
+				{
+					paddingTop: isPane
+						? 10
+						: headerMode === "search"
+							? 12
+							: NOTCH_CLEARANCE,
+				},
 				controlsInList && { paddingHorizontal: 0, marginBottom: listTop },
 			]}
 		>
@@ -839,7 +876,11 @@ export default function WorkScreen({
 					keyboardDismissMode="on-drag"
 					ListEmptyComponent={
 						<View style={styles.emptyWrap}>
-							<EmptyPanel icon={empty.icon} title={empty.title} body={empty.body} />
+							<EmptyPanel
+								icon={empty.icon}
+								title={empty.title}
+								body={empty.body}
+							/>
 						</View>
 					}
 					ListFooterComponent={

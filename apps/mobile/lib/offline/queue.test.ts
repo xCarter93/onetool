@@ -6,12 +6,12 @@ import {
 	canEnqueue,
 	DEFAULT_LIMITS,
 	needsReplayConfirmation,
+	type OutboxOp,
+	type QueueLimits,
 	recoverAfterRestart,
 	resumeAuthPaused,
 	selectRunnable,
 	summarize,
-	type OutboxOp,
-	type QueueLimits,
 } from "./queue";
 
 const LIMITS: QueueLimits = DEFAULT_LIMITS;
@@ -58,7 +58,12 @@ describe("selectRunnable", () => {
 		const blockedHead = op({ chainKey: "task:1", status: "failed" });
 		const blockedTail = op({ chainKey: "task:1" });
 		const freeHead = op({ chainKey: "task:2" });
-		const runnable = selectRunnable([blockedHead, blockedTail, freeHead], "p1", 100, LIMITS);
+		const runnable = selectRunnable(
+			[blockedHead, blockedTail, freeHead],
+			"p1",
+			100,
+			LIMITS,
+		);
 		expect(runnable.map((o) => o.id)).toEqual([freeHead.id]);
 	});
 
@@ -72,14 +77,21 @@ describe("selectRunnable", () => {
 	it("pauses the entire partition when any op is auth_paused", () => {
 		const paused = op({ chainKey: "task:1", status: "auth_paused" });
 		const otherwiseRunnable = op({ chainKey: "task:2" });
-		const runnable = selectRunnable([paused, otherwiseRunnable], "p1", 100, LIMITS);
+		const runnable = selectRunnable(
+			[paused, otherwiseRunnable],
+			"p1",
+			100,
+			LIMITS,
+		);
 		expect(runnable).toEqual([]);
 	});
 
 	it("respects nextAttemptAt backoff", () => {
 		const notYet = op({ chainKey: "task:1", nextAttemptAt: 1000 });
 		expect(selectRunnable([notYet], "p1", 500, LIMITS)).toEqual([]);
-		expect(selectRunnable([notYet], "p1", 1000, LIMITS).map((o) => o.id)).toEqual([notYet.id]);
+		expect(
+			selectRunnable([notYet], "p1", 1000, LIMITS).map((o) => o.id),
+		).toEqual([notYet.id]);
 	});
 
 	it("ignores ops from another partition (tenant isolation)", () => {
@@ -88,7 +100,11 @@ describe("selectRunnable", () => {
 	});
 
 	it("does not let an auth_paused op in another partition block this one", () => {
-		const pausedElsewhere = op({ chainKey: "task:1", partition: "p2", status: "auth_paused" });
+		const pausedElsewhere = op({
+			chainKey: "task:1",
+			partition: "p2",
+			status: "auth_paused",
+		});
 		const runnable = op({ chainKey: "task:1", partition: "p1" });
 		const out = selectRunnable([pausedElsewhere, runnable], "p1", 100, LIMITS);
 		expect(out.map((o) => o.id)).toEqual([runnable.id]);
@@ -112,13 +128,21 @@ describe("applyOutcome", () => {
 	});
 
 	it("marks already_applied as synced", () => {
-		const out = applyOutcome(op(), { ok: false, error: err("already_applied") }, 500);
+		const out = applyOutcome(
+			op(),
+			{ ok: false, error: err("already_applied") },
+			500,
+		);
 		expect(out.status).toBe("synced");
 		expect(out.syncedAt).toBe(500);
 	});
 
 	it("retries temporary failures with incremented attempts and backoff", () => {
-		const out = applyOutcome(op({ attempts: 0 }), { ok: false, error: err("temporary") }, 1000);
+		const out = applyOutcome(
+			op({ attempts: 0 }),
+			{ ok: false, error: err("temporary") },
+			1000,
+		);
 		expect(out.status).toBe("pending");
 		expect(out.attempts).toBe(1);
 		expect(out.nextAttemptAt).toBe(1000 + backoffMs(1));
@@ -136,11 +160,14 @@ describe("applyOutcome", () => {
 		expect(out.status).toBe("conflict");
 	});
 
-	it.each(["permission", "permanent"] as const)("moves to failed on %s failures", (cls) => {
-		const out = applyOutcome(op(), { ok: false, error: err(cls) }, 500);
-		expect(out.status).toBe("failed");
-		expect(out.lastError?.class).toBe(cls);
-	});
+	it.each(["permission", "permanent"] as const)(
+		"moves to failed on %s failures",
+		(cls) => {
+			const out = applyOutcome(op(), { ok: false, error: err(cls) }, 500);
+			expect(out.status).toBe("failed");
+			expect(out.lastError?.class).toBe(cls);
+		},
+	);
 
 	it("is pure — never mutates the input op", () => {
 		const o = op();
@@ -174,42 +201,58 @@ describe("canEnqueue", () => {
 	it("rejects when the op count ceiling would be exceeded", () => {
 		const limits: QueueLimits = { ...LIMITS, maxOps: 1 };
 		const existing = op({ partition: "p1" });
-		expect(canEnqueue([existing], "p1", 0, limits)).toEqual({ ok: false, reason: "too_many_ops" });
+		expect(canEnqueue([existing], "p1", 0, limits)).toEqual({
+			ok: false,
+			reason: "too_many_ops",
+		});
 	});
 
 	it("rejects when the byte ceiling would be exceeded", () => {
 		const limits: QueueLimits = { ...LIMITS, maxFileBytes: 100 };
 		const existing = op({ partition: "p1", fileBytes: 60 });
-		expect(canEnqueue([existing], "p1", 60, limits)).toEqual({ ok: false, reason: "too_many_bytes" });
+		expect(canEnqueue([existing], "p1", 60, limits)).toEqual({
+			ok: false,
+			reason: "too_many_bytes",
+		});
 	});
 
 	it("only counts open ops in the target partition", () => {
 		const limits: QueueLimits = { ...LIMITS, maxOps: 1 };
 		const otherPartition = op({ partition: "p2" });
 		const resolved = op({ partition: "p1", status: "synced" });
-		expect(canEnqueue([otherPartition, resolved], "p1", 0, limits)).toEqual({ ok: true });
+		expect(canEnqueue([otherPartition, resolved], "p1", 0, limits)).toEqual({
+			ok: true,
+		});
 	});
 });
 
 describe("needsReplayConfirmation", () => {
 	it("is false when within the replay window", () => {
 		const o = op({ capturedAt: 0 });
-		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs - 1, LIMITS)).toBe(false);
+		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs - 1, LIMITS)).toBe(
+			false,
+		);
 	});
 
 	it("is true once the replay window has elapsed and not yet confirmed", () => {
 		const o = op({ capturedAt: 0 });
-		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs + 1, LIMITS)).toBe(true);
+		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs + 1, LIMITS)).toBe(
+			true,
+		);
 	});
 
 	it("is false once the user has confirmed the replay", () => {
 		const o = op({ capturedAt: 0, replayConfirmed: true });
-		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs + 1, LIMITS)).toBe(false);
+		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs + 1, LIMITS)).toBe(
+			false,
+		);
 	});
 
 	it("is false for a non-pending op", () => {
 		const o = op({ capturedAt: 0, status: "syncing" });
-		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs + 1, LIMITS)).toBe(false);
+		expect(needsReplayConfirmation(o, LIMITS.maxReplayAgeMs + 1, LIMITS)).toBe(
+			false,
+		);
 	});
 });
 
@@ -230,7 +273,11 @@ describe("recoverAfterRestart", () => {
 
 describe("resumeAuthPaused", () => {
 	it("moves auth_paused ops in the target partition to pending with reset backoff", () => {
-		const paused = op({ partition: "p1", status: "auth_paused", nextAttemptAt: 9999 });
+		const paused = op({
+			partition: "p1",
+			status: "auth_paused",
+			nextAttemptAt: 9999,
+		});
 		const [out] = resumeAuthPaused([paused], "p1");
 		expect(out.status).toBe("pending");
 		expect(out.nextAttemptAt).toBe(0);
@@ -253,7 +300,13 @@ describe("summarize", () => {
 			op({ partition: "p2", status: "pending" }),
 		];
 		const s = summarize(ops, "p1", 0, LIMITS);
-		expect(s).toMatchObject({ pending: 1, syncing: 1, failed: 1, conflict: 1, authPaused: false });
+		expect(s).toMatchObject({
+			pending: 1,
+			syncing: 1,
+			failed: 1,
+			conflict: 1,
+			authPaused: false,
+		});
 	});
 
 	it("reports authPaused true when any op in the partition is auth_paused", () => {

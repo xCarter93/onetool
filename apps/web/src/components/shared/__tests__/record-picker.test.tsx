@@ -3,8 +3,9 @@
 // Pins the R7 extraction of RecordPicker out of the automations IdValueControl:
 // the trigger label resolution (selected / loading / unknown / placeholder)
 // must survive the move to a presentational, caller-fed component.
-import { afterEach, describe, expect, it } from "vitest";
+
 import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { RecordPicker } from "../record-picker";
@@ -26,7 +27,7 @@ function renderPicker(props: Partial<Parameters<typeof RecordPicker>[0]> = {}) {
 			placeholder="Select a client"
 			searchPlaceholder="Search clients..."
 			{...props}
-		/>
+		/>,
 	);
 }
 

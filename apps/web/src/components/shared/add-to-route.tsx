@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { PropertyPicker } from "@/components/shared/property-picker";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -14,7 +15,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { PropertyPicker } from "@/components/shared/property-picker";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
@@ -67,7 +67,7 @@ export function useAddToRoute() {
 				toast.success(
 					`Added ${result.label} to today's route`,
 					`${result.stopCount} ${result.stopCount === 1 ? "stop" : "stops"} planned`,
-					{ action: viewRoute }
+					{ action: viewRoute },
 				);
 			} else {
 				toast.info(`${result.label} is already on today's route`, undefined, {
@@ -78,7 +78,7 @@ export function useAddToRoute() {
 		} catch (error) {
 			toast.error(
 				"Couldn't add to route",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 			return false;
 		} finally {

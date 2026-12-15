@@ -1,21 +1,20 @@
 "use client";
 
+import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
 import {
-	DndContext,
-	type DragEndEvent,
-	closestCenter,
-} from "@dnd-kit/core";
+	restrictToParentElement,
+	restrictToVerticalAxis,
+} from "@dnd-kit/modifiers";
 import {
-	SortableContext,
-	verticalListSortingStrategy,
-	useSortable,
 	arrayMove,
+	SortableContext,
+	useSortable,
+	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { restrictToVerticalAxis, restrictToParentElement } from "@dnd-kit/modifiers";
+import { GripVertical } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { GripVertical } from "lucide-react";
 
 export type { DragEndEvent } from "@dnd-kit/core";
 export { arrayMove } from "@dnd-kit/sortable";
@@ -69,7 +68,7 @@ export function ListItem<T extends ListItemData>({
 				"flex items-center gap-3 rounded-lg border bg-background p-3 shadow-sm transition-all",
 				"ring-1 ring-border/30",
 				isDragging && "opacity-50 shadow-lg ring-primary/50 z-50",
-				className
+				className,
 			)}
 		>
 			<button
@@ -78,7 +77,7 @@ export function ListItem<T extends ListItemData>({
 					"flex items-center justify-center p-1 rounded cursor-grab",
 					"text-muted-foreground hover:text-foreground hover:bg-muted/50",
 					"transition-colors",
-					isDragging && "cursor-grabbing"
+					isDragging && "cursor-grabbing",
 				)}
 				{...attributes}
 				{...listeners}

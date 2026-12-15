@@ -1,11 +1,11 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
-import { HELP_CATEGORIES } from "@/lib/help";
 import type { HelpCategory } from "@/lib/help";
+import { HELP_CATEGORIES } from "@/lib/help";
 import { cn } from "@/lib/utils";
 
 function CategoryNavItem({ category }: { category: HelpCategory }) {
@@ -22,13 +22,13 @@ function CategoryNavItem({ category }: { category: HelpCategory }) {
 					"flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors",
 					active
 						? "bg-muted font-medium text-foreground"
-						: "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+						: "text-muted-foreground hover:bg-muted/50 hover:text-foreground",
 				)}
 			>
 				<category.icon
 					className={cn(
 						"size-4 shrink-0",
-						active ? "text-primary" : "text-muted-foreground/80"
+						active ? "text-primary" : "text-muted-foreground/80",
 					)}
 					aria-hidden="true"
 				/>
@@ -47,7 +47,7 @@ function CategoryNavItem({ category }: { category: HelpCategory }) {
 										"block rounded-md px-2 py-1.5 text-[13px] leading-5 transition-colors",
 										articleActive
 											? "font-medium text-primary"
-											: "text-muted-foreground hover:text-foreground"
+											: "text-muted-foreground hover:text-foreground",
 									)}
 								>
 									{article.title}

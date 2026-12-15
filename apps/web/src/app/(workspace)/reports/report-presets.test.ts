@@ -1,7 +1,10 @@
-import { describe, it, expect } from "vitest";
-import { REPORT_PRESETS } from "@onetool/backend/convex/lib/reportPresets";
-import { REPORT_FIELDS, isGenericGroupBy } from "@onetool/backend/convex/lib/reportFields";
 import { DATE_RANGE_PRESETS } from "@onetool/backend/convex/lib/reportConfig";
+import {
+	isGenericGroupBy,
+	REPORT_FIELDS,
+} from "@onetool/backend/convex/lib/reportFields";
+import { REPORT_PRESETS } from "@onetool/backend/convex/lib/reportPresets";
+import { describe, expect, it } from "vitest";
 import { visualizationOptions } from "./report-config";
 import { PRESET_LIST } from "./report-presets";
 
@@ -45,7 +48,7 @@ describe("REPORT_PRESETS — builder validity", () => {
 				expect(metric.field).toBeDefined();
 				expect(fields).toContain(metric.field);
 			}
-		}
+		},
 	);
 
 	it("every preset appears exactly once in PRESET_LIST with a category assigned", () => {

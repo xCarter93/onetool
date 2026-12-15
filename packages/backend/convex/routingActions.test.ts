@@ -1,14 +1,14 @@
-import { convexTest } from "convex-test";
-import { ConvexError } from "convex/values";
 import type { FunctionArgs } from "convex/server";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
-	createTestIdentity,
 	createPremiumTestIdentity,
+	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const START = {
 	kind: "org" as const,
@@ -64,13 +64,13 @@ describe("routingActions", () => {
 			stop(0),
 			stop(1),
 			stop(2),
-		]
+		],
 	) {
 		const { clerkUserId, clerkOrgId } = await t.run(
-			async (ctx) => await createTestOrg(ctx)
+			async (ctx) => await createTestOrg(ctx),
 		);
 		const asUser = t.withIdentity(
-			createPremiumTestIdentity(clerkUserId, clerkOrgId)
+			createPremiumTestIdentity(clerkUserId, clerkOrgId),
 		);
 		const routeId = await asUser.mutation(api.routes.create, {
 			name: "Test route",
@@ -107,7 +107,7 @@ describe("routingActions", () => {
 							],
 						},
 					],
-				})
+				}),
 			);
 
 			const result = await asUser.action(api.routingActions.computeRoute, {
@@ -124,7 +124,7 @@ describe("routingActions", () => {
 			});
 			expect(fetchSpy).toHaveBeenCalledTimes(1);
 			expect(String(fetchSpy.mock.calls[0][0])).toContain(
-				"optimized-trips/v1/mapbox/driving-traffic"
+				"optimized-trips/v1/mapbox/driving-traffic",
 			);
 
 			const route = await asUser.query(api.routes.get, { routeId });
@@ -178,10 +178,7 @@ describe("routingActions", () => {
 
 			expect(result).toMatchObject({ applied: true });
 			const route = await asUser.query(api.routes.get, { routeId });
-			expect(route!.stops.map((s) => s.status)).toEqual([
-				"pending",
-				"visited",
-			]);
+			expect(route!.stops.map((s) => s.status)).toEqual(["pending", "visited"]);
 			expect(route!.stops[1].visitedAt).toBe(123);
 		});
 
@@ -211,7 +208,7 @@ describe("routingActions", () => {
 				.mockResolvedValueOnce(jsonResponse({ code: "NoRoute" }))
 				// Matrix row: [start, stop0, stop1, stop2] — stop1 unreachable.
 				.mockResolvedValueOnce(
-					jsonResponse({ code: "Ok", durations: [[0, 100, null, 200]] })
+					jsonResponse({ code: "Ok", durations: [[0, 100, null, 200]] }),
 				);
 
 			const error = await asUser
@@ -221,7 +218,7 @@ describe("routingActions", () => {
 				})
 				.then(
 					() => null,
-					(e: unknown) => e
+					(e: unknown) => e,
 				);
 
 			expect(error).toBeInstanceOf(ConvexError);
@@ -232,7 +229,7 @@ describe("routingActions", () => {
 				stopIndices: [1],
 			});
 			expect(String(fetchSpy.mock.calls[1][0])).toContain(
-				"directions-matrix/v1/mapbox/driving"
+				"directions-matrix/v1/mapbox/driving",
 			);
 		});
 
@@ -241,28 +238,28 @@ describe("routingActions", () => {
 			fetchSpy
 				.mockResolvedValueOnce(jsonResponse({ code: "NoRoute" }))
 				.mockResolvedValueOnce(
-					jsonResponse({ code: "Ok", durations: [[0, 100, 150, 200]] })
+					jsonResponse({ code: "Ok", durations: [[0, 100, 150, 200]] }),
 				);
 
 			await expect(
 				asUser.action(api.routingActions.computeRoute, {
 					routeId,
 					optimize: false,
-				})
+				}),
 			).rejects.toThrow(/No drivable route/);
 		});
 
 		it("rejects non-premium users", async () => {
 			const { routeId, clerkUserId, clerkOrgId } = await setupRoute();
 			const asFreeUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await expect(
 				asFreeUser.action(api.routingActions.computeRoute, {
 					routeId,
 					optimize: true,
-				})
+				}),
 			).rejects.toThrow(/Business plan/);
 			expect(fetchSpy).not.toHaveBeenCalled();
 		});
@@ -284,7 +281,7 @@ describe("routingActions", () => {
 					totalDistanceMeters: 1,
 					totalDurationSeconds: 1,
 					legs: [{ distanceMeters: 1, durationSeconds: 1 }],
-				}
+				},
 			);
 
 			expect(result).toEqual({ applied: false });
@@ -301,7 +298,7 @@ describe("routingActions", () => {
 				asUser.action(api.routingActions.searchGasAlongRoute, {
 					routeId,
 					timeDeviationMinutes: 5,
-				})
+				}),
 			).rejects.toThrow(/Compute the route/);
 		});
 
@@ -328,12 +325,12 @@ describe("routingActions", () => {
 							properties: { name: "BP" },
 						},
 					],
-				})
+				}),
 			);
 
 			const stations = await asUser.action(
 				api.routingActions.searchGasAlongRoute,
-				{ routeId, timeDeviationMinutes: 10 }
+				{ routeId, timeDeviationMinutes: 10 },
 			);
 
 			expect(stations).toEqual([

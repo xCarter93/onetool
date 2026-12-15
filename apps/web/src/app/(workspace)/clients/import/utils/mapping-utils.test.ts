@@ -1,15 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-	getConfidenceState,
-	detectTypeMismatches,
 	type ConfidenceState,
+	detectTypeMismatches,
+	getConfidenceState,
 } from "./mapping-utils";
 
 describe("getConfidenceState", () => {
 	it('returns "high" when confidence >= 0.7 and not manual/skipped', () => {
 		const result = getConfidenceState(
 			{ schemaField: "companyName", confidence: 0.85 },
-			false
+			false,
 		);
 		expect(result).toBe("high");
 	});
@@ -17,7 +17,7 @@ describe("getConfidenceState", () => {
 	it('returns "high" at exactly 0.7 threshold', () => {
 		const result = getConfidenceState(
 			{ schemaField: "companyName", confidence: 0.7 },
-			false
+			false,
 		);
 		expect(result).toBe("high");
 	});
@@ -25,7 +25,7 @@ describe("getConfidenceState", () => {
 	it('returns "low" when confidence < 0.7 and not manual/skipped', () => {
 		const result = getConfidenceState(
 			{ schemaField: "companyName", confidence: 0.5 },
-			false
+			false,
 		);
 		expect(result).toBe("low");
 	});
@@ -33,7 +33,7 @@ describe("getConfidenceState", () => {
 	it('returns "manual" when isManuallyOverridden is true', () => {
 		const result = getConfidenceState(
 			{ schemaField: "companyName", confidence: 0.3 },
-			true
+			true,
 		);
 		expect(result).toBe("manual");
 	});
@@ -41,7 +41,7 @@ describe("getConfidenceState", () => {
 	it('returns "manual" even with high confidence when manually overridden', () => {
 		const result = getConfidenceState(
 			{ schemaField: "companyName", confidence: 0.9 },
-			true
+			true,
 		);
 		expect(result).toBe("manual");
 	});
@@ -49,7 +49,7 @@ describe("getConfidenceState", () => {
 	it('returns "skipped" when schemaField is "__skip__"', () => {
 		const result = getConfidenceState(
 			{ schemaField: "__skip__", confidence: 0.9 },
-			false
+			false,
 		);
 		expect(result).toBe("skipped");
 	});
@@ -57,7 +57,7 @@ describe("getConfidenceState", () => {
 	it('returns "skipped" over "manual" when schemaField is "__skip__"', () => {
 		const result = getConfidenceState(
 			{ schemaField: "__skip__", confidence: 0.9 },
-			true
+			true,
 		);
 		expect(result).toBe("skipped");
 	});
@@ -104,13 +104,10 @@ describe("detectTypeMismatches", () => {
 	});
 
 	it("deduplicates identical mismatch messages", () => {
-		const result = detectTypeMismatches(
-			["bad-val", "bad-val", "active"],
-			{
-				type: "enum",
-				options: ["lead", "active", "inactive", "archived"],
-			}
-		);
+		const result = detectTypeMismatches(["bad-val", "bad-val", "active"], {
+			type: "enum",
+			options: ["lead", "active", "inactive", "archived"],
+		});
 		expect(result).toHaveLength(1);
 	});
 

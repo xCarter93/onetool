@@ -1,11 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { FlaskConical } from "lucide-react";
+import type { ReactNode } from "react";
 import { StatusBadge, type StatusRole } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
 import { formatDuration } from "../../../lib/run-format";
-import { RUN_STATUS_META, type NodeRunResult } from "../../../lib/run-status";
+import { type NodeRunResult, RUN_STATUS_META } from "../../../lib/run-status";
 
 const STATUS_ROLE: Record<NodeRunResult["status"], StatusRole> = {
 	running: "info",
@@ -18,7 +18,9 @@ function FactRow({ label, value }: { label: string; value: ReactNode }) {
 	return (
 		<div className="flex items-start justify-between gap-4 text-sm">
 			<dt className="min-w-0 text-muted-foreground">{label}</dt>
-			<dd className="min-w-0 text-right font-medium break-words tabular-nums">{value}</dd>
+			<dd className="min-w-0 text-right font-medium break-words tabular-nums">
+				{value}
+			</dd>
 		</div>
 	);
 }
@@ -34,7 +36,10 @@ export function StepLastRun({ result, onViewInDebug }: StepLastRunProps) {
 	const { icon: Icon, label } = RUN_STATUS_META[status];
 
 	return (
-		<section aria-labelledby="step-last-run" className="mb-3 mt-1 flex flex-col gap-3 border-b border-border pb-4">
+		<section
+			aria-labelledby="step-last-run"
+			className="mb-3 mt-1 flex flex-col gap-3 border-b border-border pb-4"
+		>
 			<h3 id="step-last-run" className="text-sm font-semibold">
 				Last run
 			</h3>
@@ -48,16 +53,28 @@ export function StepLastRun({ result, onViewInDebug }: StepLastRunProps) {
 						</StatusBadge>
 					}
 				/>
-				{durationMs !== undefined && <FactRow label="Duration" value={formatDuration(durationMs)} />}
+				{durationMs !== undefined && (
+					<FactRow label="Duration" value={formatDuration(durationMs)} />
+				)}
 				{recordsProcessed !== undefined && (
-					<FactRow label="Records processed" value={recordsProcessed.toLocaleString()} />
+					<FactRow
+						label="Records processed"
+						value={recordsProcessed.toLocaleString()}
+					/>
 				)}
 				{loop && (
 					<>
 						<FactRow label="Items" value={loop.total.toLocaleString()} />
-						<FactRow label="Succeeded" value={loop.succeeded.toLocaleString()} />
-						{loop.failed > 0 && <FactRow label="Failed" value={loop.failed.toLocaleString()} />}
-						{loop.skipped > 0 && <FactRow label="Skipped" value={loop.skipped.toLocaleString()} />}
+						<FactRow
+							label="Succeeded"
+							value={loop.succeeded.toLocaleString()}
+						/>
+						{loop.failed > 0 && (
+							<FactRow label="Failed" value={loop.failed.toLocaleString()} />
+						)}
+						{loop.skipped > 0 && (
+							<FactRow label="Skipped" value={loop.skipped.toLocaleString()} />
+						)}
 					</>
 				)}
 			</dl>
@@ -66,7 +83,12 @@ export function StepLastRun({ result, onViewInDebug }: StepLastRunProps) {
 					{error}
 				</p>
 			)}
-			<Button variant="outline" size="sm" className="self-start" onClick={onViewInDebug}>
+			<Button
+				variant="outline"
+				size="sm"
+				className="self-start"
+				onClick={onViewInDebug}
+			>
 				<FlaskConical />
 				View in debug panel
 			</Button>

@@ -1,7 +1,7 @@
 import { createClerkClient } from "@clerk/backend";
-import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { internalAction } from "./_generated/server";
 
 /**
  * Nightly billing-mirror reconcile. Clerk webhooks are best-effort; an org
@@ -23,7 +23,7 @@ const TRIAL_LAPSE_WINDOW_MS = 48 * 60 * 60 * 1000;
 export const reconcileStaleBillingMirrors = internalAction({
 	args: {},
 	handler: async (
-		ctx
+		ctx,
 	): Promise<{
 		checked: number;
 		repaired: number;
@@ -61,11 +61,11 @@ export const reconcileStaleBillingMirrors = internalAction({
 			try {
 				const subscription =
 					await clerk.billing.getOrganizationBillingSubscription(
-						org.clerkOrganizationId
+						org.clerkOrganizationId,
 					);
 				// The paid item is plan truth; free_* default-plan items ride along.
 				const paidItem = subscription.subscriptionItems.find(
-					(item) => item.plan?.slug && !item.plan.slug.startsWith("free_")
+					(item) => item.plan?.slug && !item.plan.slug.startsWith("free_"),
 				);
 				await ctx.runMutation(
 					internal.billingWebhook.applyReconciledSubscription,
@@ -76,13 +76,13 @@ export const reconcileStaleBillingMirrors = internalAction({
 						planSlug: paidItem?.plan?.slug ?? null,
 						status: paidItem?.status ?? subscription.status,
 						currentPeriodStart: paidItem?.periodStart ?? undefined,
-					}
+					},
 				);
 				repaired += 1;
 			} catch (error) {
 				console.error(
 					`Billing reconcile failed for org ${org.clerkOrganizationId}:`,
-					error
+					error,
 				);
 				await ctx.runMutation(internal.billingWebhook.markBillingSyncAttempt, {
 					orgId: org.orgId,
@@ -113,10 +113,10 @@ export const reconcileStaleBillingMirrors = internalAction({
 			try {
 				const subscription =
 					await clerk.billing.getOrganizationBillingSubscription(
-						org.clerkOrganizationId
+						org.clerkOrganizationId,
 					);
 				const paidItem = subscription.subscriptionItems.find(
-					(item) => item.plan?.slug && !item.plan.slug.startsWith("free_")
+					(item) => item.plan?.slug && !item.plan.slug.startsWith("free_"),
 				);
 				// The mirror write stamps billingSyncedAt and re-schedules the seat
 				// sync + automation reclassify these orgs would otherwise only ever
@@ -132,7 +132,7 @@ export const reconcileStaleBillingMirrors = internalAction({
 						planSlug: paidItem?.plan?.slug ?? null,
 						status: paidItem?.status ?? subscription.status,
 						currentPeriodStart: paidItem?.periodStart ?? undefined,
-					}
+					},
 				);
 				resynced += 1;
 			} catch (error) {
@@ -141,7 +141,7 @@ export const reconcileStaleBillingMirrors = internalAction({
 				// it is still inside the lapse window.
 				console.error(
 					`Trial-lapse reconcile failed for org ${org.clerkOrganizationId}:`,
-					error
+					error,
 				);
 			}
 		}

@@ -105,12 +105,15 @@
 		z-index: 9999 !important;
 	}
 
-	[data-slot="sidebar-container"]:has(.tour-element-wrapper[data-tour-active="true"]) {
+	[data-slot="sidebar-container"]:has(
+		.tour-element-wrapper[data-tour-active="true"]
+	) {
 		z-index: 9999 !important;
 	}
 
 	/* Handle mobile sheet sidebar */
-	body.tour-active [data-mobile="true"]:has(.tour-element-wrapper[data-tour-active="true"]) {
+	body.tour-active
+		[data-mobile="true"]:has(.tour-element-wrapper[data-tour-active="true"]) {
 		z-index: 9999 !important;
 	}
 
@@ -339,16 +342,14 @@
 				hline to 100%,
 				curve to calc(100% - var(--notch-sweep)) 100% with
 					calc(100% - var(--notch-sweep) / 2) 0 /
-						calc(100% - var(--notch-sweep) / 2) 100%,
+				calc(100% - var(--notch-sweep) / 2) 100%,
 				hline to var(--notch-sweep),
 				curve to 0 0 with calc(var(--notch-sweep) / 2) 100% /
-					calc(var(--notch-sweep) / 2) 0,
+				calc(var(--notch-sweep) / 2) 0,
 				close
 			);
 		}
-
 	}
-
 }
 
 @layer utilities {
@@ -677,7 +678,11 @@
 		   still resolves to the untinted --background for exactly that reason.
 		   Dark mode already separates (plates are lighter than paper) — the
 		   .dark block below must NOT pick this up. */
-		background-color: color-mix(in oklch, var(--foreground) 3%, var(--background));
+		background-color: color-mix(
+			in oklch,
+			var(--foreground) 3%,
+			var(--background)
+		);
 		/* --muted (~3.3% gray) matches the tinted canvas; bump it so muted
 		   plates (A-501 clusters, miniature fills, hovers) keep a readable step
 		   above it. */
@@ -713,8 +718,7 @@
 		stroke-dashoffset: 1;
 	}
 	.bp-in .bp-draw {
-		animation: bp-draw 0.7s var(--ease-out-quint) var(--bp-delay, 0s)
-			forwards;
+		animation: bp-draw 0.7s var(--ease-out-quint) var(--bp-delay, 0s) forwards;
 	}
 	@keyframes bp-draw {
 		to {
@@ -739,8 +743,7 @@
 		opacity: 0;
 	}
 	.bp-in .bp-rise {
-		animation: bp-rise 0.42s var(--ease-out-quint) var(--bp-delay, 0s)
-			forwards;
+		animation: bp-rise 0.42s var(--ease-out-quint) var(--bp-delay, 0s) forwards;
 	}
 	@keyframes bp-rise {
 		from {
@@ -760,8 +763,7 @@
 		opacity: 0;
 	}
 	.bp-in .bp-stamp {
-		animation: bp-stamp 0.34s var(--ease-in-out) var(--bp-delay, 0s)
-			forwards;
+		animation: bp-stamp 0.34s var(--ease-in-out) var(--bp-delay, 0s) forwards;
 	}
 	@keyframes bp-stamp {
 		from {

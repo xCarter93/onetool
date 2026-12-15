@@ -1,4 +1,4 @@
-import { Facebook, Instagram, Youtube, Linkedin, Globe } from "lucide-react";
+import { Facebook, Globe, Instagram, Linkedin, Youtube } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface SocialLinksProps {
@@ -87,7 +87,7 @@ export function SocialLinks({ socialLinks }: SocialLinksProps) {
 	if (!socialLinks) return null;
 
 	const activePlatforms = PLATFORM_CONFIG.filter(
-		(p) => socialLinks[p.key] && socialLinks[p.key]!.trim() !== ""
+		(p) => socialLinks[p.key] && socialLinks[p.key]!.trim() !== "",
 	);
 
 	if (activePlatforms.length === 0) return null;
@@ -103,7 +103,7 @@ export function SocialLinks({ socialLinks }: SocialLinksProps) {
 					aria-label={`Follow on ${platform.label}`}
 					className={cn(
 						"opacity-70 hover:opacity-100 transition-opacity duration-200",
-						"text-muted-foreground"
+						"text-muted-foreground",
 					)}
 				>
 					{platform.icon}

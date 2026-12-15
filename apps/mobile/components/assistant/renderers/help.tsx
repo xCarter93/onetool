@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { BookOpen, ChevronDown } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { helpArticleUrl } from "@/lib/assistant-renderers";
 import { fontFamily, type, useTokens } from "@/lib/theme";
 import { Panel } from "./panel";
@@ -55,10 +55,15 @@ export function SearchHelpRenderer({ output }: { output: unknown }) {
 						<Pressable
 							key={hit.ref}
 							accessibilityRole="link"
-							onPress={() => void WebBrowser.openBrowserAsync(helpArticleUrl(hit.ref))}
+							onPress={() =>
+								void WebBrowser.openBrowserAsync(helpArticleUrl(hit.ref))
+							}
 							style={({ pressed }) => pressed && styles.pressed}
 						>
-							<Text style={[styles.link, { color: t.primary }]} numberOfLines={1}>
+							<Text
+								style={[styles.link, { color: t.primary }]}
+								numberOfLines={1}
+							>
 								{hit.title}
 							</Text>
 						</Pressable>

@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
 	addMemberToOrg,
-	createTestOrg,
 	createTestClient,
-	createTestIdentity,
 	createTestClientContact,
+	createTestIdentity,
+	createTestOrg,
 	createTestProject,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("ClientContacts", () => {
 	let t: ReturnType<typeof setupConvexTest>;
@@ -24,10 +24,12 @@ describe("ClientContacts", () => {
 					const testOrg = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, testOrg.orgId);
 					return { ...testOrg, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const contactId = await asUser.mutation(api.clientContacts.create, {
 				clientId,
@@ -63,7 +65,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const contactId = await asUser.mutation(api.clientContacts.create, {
 				clientId,
@@ -93,7 +97,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientContacts.create, {
@@ -102,7 +108,7 @@ describe("ClientContacts", () => {
 					lastName: "Doe",
 					email: "invalid-email",
 					isPrimary: false,
-				})
+				}),
 			).rejects.toThrowError("Invalid email format");
 		});
 	});
@@ -133,19 +139,27 @@ describe("ClientContacts", () => {
 					});
 
 					return { ...testOrg, clientId1, clientId2 };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
-			const client1Contacts = await asUser.query(api.clientContacts.listByClient, {
-				clientId: clientId1,
-			});
+			const client1Contacts = await asUser.query(
+				api.clientContacts.listByClient,
+				{
+					clientId: clientId1,
+				},
+			);
 			expect(client1Contacts).toHaveLength(2);
 
-			const client2Contacts = await asUser.query(api.clientContacts.listByClient, {
-				clientId: clientId2,
-			});
+			const client2Contacts = await asUser.query(
+				api.clientContacts.listByClient,
+				{
+					clientId: clientId2,
+				},
+			);
 			expect(client2Contacts).toHaveLength(1);
 			expect(client2Contacts[0].firstName).toBe("Bob");
 		});
@@ -153,23 +167,27 @@ describe("ClientContacts", () => {
 
 	describe("update", () => {
 		it("should update contact fields", async () => {
-			const { clerkUserId, clerkOrgId, contactId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const contactId = await createTestClientContact(
-					ctx,
-					testOrg.orgId,
-					clientId,
-					{
-						firstName: "Original",
-						lastName: "Name",
-						email: "original@example.com",
-					}
-				);
-				return { ...testOrg, contactId };
-			});
+			const { clerkUserId, clerkOrgId, contactId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const contactId = await createTestClientContact(
+						ctx,
+						testOrg.orgId,
+						clientId,
+						{
+							firstName: "Original",
+							lastName: "Name",
+							email: "original@example.com",
+						},
+					);
+					return { ...testOrg, contactId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.clientContacts.update, {
 				id: contactId,
@@ -191,23 +209,27 @@ describe("ClientContacts", () => {
 		});
 
 		it("should throw error when no updates provided", async () => {
-			const { clerkUserId, clerkOrgId, contactId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const contactId = await createTestClientContact(
-					ctx,
-					testOrg.orgId,
-					clientId
-				);
-				return { ...testOrg, contactId };
-			});
+			const { clerkUserId, clerkOrgId, contactId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const contactId = await createTestClientContact(
+						ctx,
+						testOrg.orgId,
+						clientId,
+					);
+					return { ...testOrg, contactId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientContacts.update, {
 					id: contactId,
-				})
+				}),
 			).rejects.toThrowError("No valid updates provided");
 		});
 	});
@@ -221,13 +243,15 @@ describe("ClientContacts", () => {
 					const contactId = await createTestClientContact(
 						ctx,
 						testOrg.orgId,
-						clientId
+						clientId,
 					);
 					return { ...testOrg, contactId, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Verify contact exists
 			const beforeDelete = await asUser.query(api.clientContacts.get, {
@@ -254,7 +278,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create first primary contact
 			const firstContactId = await asUser.mutation(api.clientContacts.create, {
@@ -300,19 +326,21 @@ describe("ClientContacts", () => {
 						ctx,
 						testOrg.orgId,
 						clientId,
-						{ firstName: "First", isPrimary: true }
+						{ firstName: "First", isPrimary: true },
 					);
 					const contactId2 = await createTestClientContact(
 						ctx,
 						testOrg.orgId,
 						clientId,
-						{ firstName: "Second", isPrimary: false }
+						{ firstName: "Second", isPrimary: false },
 					);
 					return { ...testOrg, contactId1, contactId2 };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Update second contact to be primary
 			await asUser.mutation(api.clientContacts.update, {
@@ -350,7 +378,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const primary = await asUser.query(api.clientContacts.getPrimaryContact, {
 				clientId,
@@ -370,7 +400,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const primary = await asUser.query(api.clientContacts.getPrimaryContact, {
 				clientId,
@@ -381,19 +413,23 @@ describe("ClientContacts", () => {
 
 	describe("setPrimary", () => {
 		it("should set a contact as primary", async () => {
-			const { clerkUserId, clerkOrgId, contactId } = await t.run(async (ctx) => {
-				const testOrg = await createTestOrg(ctx);
-				const clientId = await createTestClient(ctx, testOrg.orgId);
-				const contactId = await createTestClientContact(
-					ctx,
-					testOrg.orgId,
-					clientId,
-					{ isPrimary: false }
-				);
-				return { ...testOrg, contactId };
-			});
+			const { clerkUserId, clerkOrgId, contactId } = await t.run(
+				async (ctx) => {
+					const testOrg = await createTestOrg(ctx);
+					const clientId = await createTestClient(ctx, testOrg.orgId);
+					const contactId = await createTestClientContact(
+						ctx,
+						testOrg.orgId,
+						clientId,
+						{ isPrimary: false },
+					);
+					return { ...testOrg, contactId };
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.clientContacts.setPrimary, { id: contactId });
 
@@ -412,7 +448,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const contactIds = await asUser.mutation(api.clientContacts.bulkCreate, {
 				clientId,
@@ -438,7 +476,9 @@ describe("ClientContacts", () => {
 				return { ...testOrg, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.clientContacts.bulkCreate, {
@@ -447,7 +487,7 @@ describe("ClientContacts", () => {
 						{ firstName: "John", lastName: "Doe", isPrimary: true },
 						{ firstName: "Jane", lastName: "Smith", isPrimary: true },
 					],
-				})
+				}),
 			).rejects.toThrowError("Only one contact can be marked as primary");
 		});
 	});
@@ -497,22 +537,22 @@ describe("ClientContacts", () => {
 
 			// User from org1 should only see org1 contacts
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 			const org1Contacts = await asUser1.query(
 				api.clientContacts.listByClient,
-				{ clientId: clientId1 }
+				{ clientId: clientId1 },
 			);
 			expect(org1Contacts).toHaveLength(1);
 			expect(org1Contacts[0].firstName).toBe("Org1Contact");
 
 			// User from org2 should only see org2 contacts
 			const asUser2 = t.withIdentity(
-				createTestIdentity(clerkUserId2, clerkOrgId2)
+				createTestIdentity(clerkUserId2, clerkOrgId2),
 			);
 			const org2Contacts = await asUser2.query(
 				api.clientContacts.listByClient,
-				{ clientId: clientId2 }
+				{ clientId: clientId2 },
 			);
 			expect(org2Contacts).toHaveLength(1);
 			expect(org2Contacts[0].firstName).toBe("Org2Contact");
@@ -530,7 +570,7 @@ describe("ClientContacts", () => {
 					const contactId1 = await createTestClientContact(
 						ctx,
 						org1.orgId,
-						client1
+						client1,
 					);
 
 					// Create second org
@@ -547,15 +587,15 @@ describe("ClientContacts", () => {
 						clerkOrgId2: org2.clerkOrgId,
 						contactId1,
 					};
-				}
+				},
 			);
 
 			// User from org2 should not be able to get org1's contact
 			const asUser2 = t.withIdentity(
-				createTestIdentity(clerkUserId2, clerkOrgId2)
+				createTestIdentity(clerkUserId2, clerkOrgId2),
 			);
 			await expect(
-				asUser2.query(api.clientContacts.get, { id: contactId1 })
+				asUser2.query(api.clientContacts.get, { id: contactId1 }),
 			).rejects.toThrowError("Contact does not belong to your organization");
 		});
 	});
@@ -569,20 +609,20 @@ describe("ClientContacts", () => {
 					ctx,
 					org.orgId,
 					clientId,
-					{ email: "  Mixed.Case@Example.COM " }
+					{ email: "  Mixed.Case@Example.COM " },
 				);
 				const alreadyNormalizedId = await createTestClientContact(
 					ctx,
 					org.orgId,
 					clientId,
-					{ email: "plain@example.com" }
+					{ email: "plain@example.com" },
 				);
 				return { contactId, alreadyNormalizedId };
 			});
 
 			const first = await t.mutation(
 				internal.clientContacts.normalizeEmailCase,
-				{}
+				{},
 			);
 			expect(first).toMatchObject({ patched: 1, isDone: true });
 
@@ -595,7 +635,7 @@ describe("ClientContacts", () => {
 
 			const second = await t.mutation(
 				internal.clientContacts.normalizeEmailCase,
-				{}
+				{},
 			);
 			expect(second).toMatchObject({ patched: 0, isDone: true });
 		});
@@ -607,7 +647,9 @@ describe("ClientContacts", () => {
 				return { ...org, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const contactId = await asUser.mutation(api.clientContacts.create, {
 				clientId,
 				firstName: "Jane",
@@ -635,7 +677,7 @@ describe("ClientContacts", () => {
 					const membership = await ctx.db
 						.query("organizationMemberships")
 						.withIndex("by_org_user", (q) =>
-							q.eq("orgId", org.orgId).eq("userId", member.userId)
+							q.eq("orgId", org.orgId).eq("userId", member.userId),
 						)
 						.unique();
 					await ctx.db.patch(membership!._id, {
@@ -652,7 +694,7 @@ describe("ClientContacts", () => {
 					const assignedProject = await createTestProject(
 						ctx,
 						org.orgId,
-						inScopeClient
+						inScopeClient,
 					);
 					await ctx.db.patch(assignedProject, {
 						assignedUserIds: [member.userId],
@@ -665,18 +707,18 @@ describe("ClientContacts", () => {
 						inScopeContact: await createTestClientContact(
 							ctx,
 							org.orgId,
-							inScopeClient
+							inScopeClient,
 						),
 						outOfScopeContact: await createTestClientContact(
 							ctx,
 							org.orgId,
-							outOfScopeClient
+							outOfScopeClient,
 						),
 					};
 				});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(memberClerkId, clerkOrgId)
+				createTestIdentity(memberClerkId, clerkOrgId),
 			);
 
 			await asMember.mutation(api.clientContacts.update, {
@@ -688,7 +730,7 @@ describe("ClientContacts", () => {
 				asMember.mutation(api.clientContacts.update, {
 					id: outOfScopeContact,
 					jobTitle: "Denied",
-				})
+				}),
 			).rejects.toThrow(/FORBIDDEN/);
 		});
 	});

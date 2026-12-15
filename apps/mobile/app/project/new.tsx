@@ -1,22 +1,33 @@
-import { useState } from "react";
-import { ActivityIndicator, Animated, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, X } from "lucide-react-native";
-import { colors, fontFamily, radii, useTokens } from "@/lib/theme";
-import { Button } from "@/components/ui";
+import { useState } from "react";
+import {
+	ActivityIndicator,
+	Animated,
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppCalendar } from "@/components/AppCalendar";
-import { useOverlayTransition } from "@/components/useOverlayTransition";
 import { ClientPicker } from "@/components/create/client-picker";
-import { usePermissions } from "@/lib/use-permissions";
+import {
+	CreateSheet,
+	SheetField,
+	SheetInput,
+} from "@/components/sheets/create-sheet";
+import { Button } from "@/components/ui";
+import { useOverlayTransition } from "@/components/useOverlayTransition";
+import { utcMsFromDateId } from "@/lib/date";
 import { hapticSuccess } from "@/lib/haptics";
 import { describeMutationError } from "@/lib/mutation-error";
-import { utcMsFromDateId } from "@/lib/date";
 import { useOnlineAction } from "@/lib/offline/hooks";
-import { CreateSheet, SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { colors, fontFamily, radii, useTokens } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 // Fast-capture project create (Slice 5 speed-dial). Deliberately minimal —
 // client, title, optional start date. Status and type mirror web's minimal
@@ -47,7 +58,7 @@ export default function NewProjectSheet() {
 	// Preselect the client when pushed from a client detail screen
 	// ("/project/new?clientId=…") — initializer form, no setState-in-effect.
 	const [clientId, setClientId] = useState<Id<"clients"> | "">(
-		(params.clientId as Id<"clients">) || ""
+		(params.clientId as Id<"clients">) || "",
 	);
 	// Arriving with a client means the picker has nothing to ask — it renders
 	// read-only and the sheet opens on Title.
@@ -66,7 +77,7 @@ export default function NewProjectSheet() {
 	// prerequisite. Read whatever has arrived at submit time.
 	const properties = useQuery(
 		api.clientProperties.listByClient,
-		clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+		clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 	);
 
 	const canCreate = can("projects", "modify");
@@ -93,8 +104,8 @@ export default function NewProjectSheet() {
 			setError(
 				describeMutationError(
 					err,
-					"Couldn't create that project. Check your connection and try again."
-				)
+					"Couldn't create that project. Check your connection and try again.",
+				),
 			);
 		} finally {
 			setSubmitting(false);
@@ -118,7 +129,10 @@ export default function NewProjectSheet() {
 					disabled={!valid || submitting}
 					icon={
 						submitting ? (
-							<ActivityIndicator size="small" color={colors.primaryForeground} />
+							<ActivityIndicator
+								size="small"
+								color={colors.primaryForeground}
+							/>
 						) : undefined
 					}
 				/>
@@ -160,7 +174,10 @@ export default function NewProjectSheet() {
 					onPress={() => setDatePickerOpen(true)}
 					accessibilityRole="button"
 					accessibilityLabel="Choose a start date"
-					style={[styles.select, { borderColor: t.input, backgroundColor: t.card }]}
+					style={[
+						styles.select,
+						{ borderColor: t.input, backgroundColor: t.card },
+					]}
 				>
 					<Text
 						style={[styles.selectText, { color: startDateId ? t.ink : t.sub }]}
@@ -218,7 +235,10 @@ function CalendarOverlay({
 	});
 	return (
 		<View style={styles.overlay}>
-			<Animated.View style={[styles.backdrop, { opacity: progress }]} pointerEvents="none" />
+			<Animated.View
+				style={[styles.backdrop, { opacity: progress }]}
+				pointerEvents="none"
+			/>
 			<Pressable
 				style={StyleSheet.absoluteFill}
 				onPress={onClose}
@@ -237,7 +257,9 @@ function CalendarOverlay({
 			>
 				<View style={[styles.grabber, { backgroundColor: t.line }]} />
 				<View style={styles.calendarHeader}>
-					<Text style={[styles.calendarTitle, { color: t.ink }]}>Start date</Text>
+					<Text style={[styles.calendarTitle, { color: t.ink }]}>
+						Start date
+					</Text>
 					<Pressable
 						onPress={onClose}
 						hitSlop={8}

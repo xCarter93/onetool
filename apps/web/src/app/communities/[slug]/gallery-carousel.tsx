@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import Image from "next/image";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { cn } from "@/lib/utils";
 
 interface GalleryImage {
 	storageId: string;
@@ -64,7 +64,11 @@ export function GalleryCarousel({
 			}}
 		>
 			<div className="flex items-center justify-between gap-4">
-				<h2 className={headingClassName ?? "text-2xl font-semibold text-foreground"}>
+				<h2
+					className={
+						headingClassName ?? "text-2xl font-semibold text-foreground"
+					}
+				>
 					Our work
 				</h2>
 				{images.length > 1 && (
@@ -74,8 +78,7 @@ export function GalleryCarousel({
 							size="sm"
 							onClick={() =>
 								setActiveSlide(
-									(prev) =>
-										(prev - 1 + images.length) % images.length
+									(prev) => (prev - 1 + images.length) % images.length,
 								)
 							}
 							aria-label="Previous photo"
@@ -139,7 +142,7 @@ export function GalleryCarousel({
 									"h-2 w-6 origin-center rounded-full transition-[transform,background-color] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
 									index === activeSlide
 										? "scale-x-100 bg-primary"
-										: "scale-x-[0.333] bg-muted-foreground/40 group-hover:bg-muted-foreground/70"
+										: "scale-x-[0.333] bg-muted-foreground/40 group-hover:bg-muted-foreground/70",
 								)}
 							/>
 						</button>

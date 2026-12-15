@@ -1,7 +1,7 @@
 "use client";
 
-import React from "react";
 import { Check } from "lucide-react";
+import React from "react";
 
 type Option = {
 	icon: React.ComponentType<{ className?: string }>; // pass component directly
@@ -55,7 +55,7 @@ const SelectService: React.FC<SelectServiceProps> = ({
 						/>
 
 						<div
-						className={`group relative flex flex-col items-center justify-center rounded-lg border bg-card p-6 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring
+							className={`group relative flex flex-col items-center justify-center rounded-lg border bg-card p-6 transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ring
                 ${
 									isChecked
 										? "border-primary bg-primary/5"
@@ -89,7 +89,6 @@ const SelectService: React.FC<SelectServiceProps> = ({
 					</label>
 				);
 			})}
-
 		</div>
 	);
 };

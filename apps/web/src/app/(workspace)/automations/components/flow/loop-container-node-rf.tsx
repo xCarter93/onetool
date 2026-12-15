@@ -1,8 +1,8 @@
 "use client";
 
-import { memo } from "react";
 import type { NodeProps } from "@xyflow/react";
 import { Repeat } from "lucide-react";
+import { memo } from "react";
 
 /**
  * Dashed frame rendered behind a loop's body (Attio-style container), with a

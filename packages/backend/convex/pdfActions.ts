@@ -1,5 +1,6 @@
 "use node";
 
+import { v } from "convex/values";
 /**
  * Server-side PDF rendering (Slice 3, mobile 3.0). Renders the SAME
  * @react-pdf/renderer templates the web app uses client-side
@@ -11,22 +12,21 @@
  * quote.latestDocumentId (see pdfData.ts header).
  */
 import * as React from "react";
-import { v } from "convex/values";
-import { action, internalAction } from "./_generated/server";
-import type { ActionCtx } from "./_generated/server";
+import InvoicePDF from "../pdf/InvoicePDF";
+import QuotePDF from "../pdf/QuotePDF";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import QuotePDF from "../pdf/QuotePDF";
-import InvoicePDF from "../pdf/InvoicePDF";
+import type { ActionCtx } from "./_generated/server";
+import { action, internalAction } from "./_generated/server";
 
 async function renderElementToStorage(
 	ctx: ActionCtx,
-	element: React.ReactElement
+	element: React.ReactElement,
 ): Promise<Id<"_storage">> {
 	const { renderToBuffer } = await import("@react-pdf/renderer");
 	const buffer = await renderToBuffer(
 		// react-pdf's Document element type is narrower than ReactElement.
-		element as Parameters<typeof renderToBuffer>[0]
+		element as Parameters<typeof renderToBuffer>[0],
 	);
 	const blob = new Blob([new Uint8Array(buffer)], { type: "application/pdf" });
 	return await ctx.storage.store(blob);
@@ -35,7 +35,7 @@ async function renderElementToStorage(
 async function renderQuotePdfToDocument(
 	ctx: ActionCtx,
 	quoteId: Id<"quotes">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Id<"documents">> {
 	const data = await ctx.runQuery(internal.pdfData._getQuoteRenderData, {
 		quoteId,
@@ -91,7 +91,7 @@ async function renderQuotePdfToDocument(
 				documentId: quoteId,
 				storageId,
 				quoteContentSnapshot: data.quoteContentSnapshot,
-			}
+			},
 		);
 		return inserted.documentId;
 	} catch (error) {
@@ -103,7 +103,7 @@ async function renderQuotePdfToDocument(
 async function renderInvoicePdfToDocument(
 	ctx: ActionCtx,
 	invoiceId: Id<"invoices">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Id<"documents">> {
 	const data = await ctx.runQuery(internal.pdfData._getInvoiceRenderData, {
 		invoiceId,
@@ -148,7 +148,7 @@ async function renderInvoicePdfToDocument(
 			documentType: "invoice",
 			documentId: invoiceId,
 			storageId,
-		}
+		},
 	);
 	return inserted.documentId;
 }

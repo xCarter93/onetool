@@ -4,7 +4,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 type ProjectLinked = { projectId?: Id<"projects"> };
 
 export function isSuppressedRecurringProject(
-	project: Doc<"projects">
+	project: Doc<"projects">,
 ): boolean {
 	return (
 		project.recurringSeriesId !== undefined &&
@@ -16,11 +16,11 @@ export function isSuppressedRecurringProject(
 
 export async function filterActiveScheduledItems<T extends ProjectLinked>(
 	ctx: Pick<QueryCtx | MutationCtx, "db">,
-	items: T[]
+	items: T[],
 ): Promise<T[]> {
 	const projectIds = [
 		...new Set(
-			items.flatMap((item) => (item.projectId ? [item.projectId] : []))
+			items.flatMap((item) => (item.projectId ? [item.projectId] : [])),
 		),
 	];
 	const projects = await Promise.all(projectIds.map((id) => ctx.db.get(id)));
@@ -28,11 +28,11 @@ export async function filterActiveScheduledItems<T extends ProjectLinked>(
 		projects
 			.filter(
 				(project): project is Doc<"projects"> =>
-					project !== null && isSuppressedRecurringProject(project)
+					project !== null && isSuppressedRecurringProject(project),
 			)
-			.map((project) => project._id)
+			.map((project) => project._id),
 	);
 	return items.filter(
-		(item) => !item.projectId || !suppressedIds.has(item.projectId)
+		(item) => !item.projectId || !suppressedIds.has(item.projectId),
 	);
 }

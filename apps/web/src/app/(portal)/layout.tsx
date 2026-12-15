@@ -3,8 +3,8 @@ import "@/app/app-theme.css";
 import "@/styles/portal-fonts.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import ConvexPortalProvider from "@/providers/ConvexPortalProvider";
 import { ToastProvider } from "@/hooks/use-toast";
+import ConvexPortalProvider from "@/providers/ConvexPortalProvider";
 
 export const metadata: Metadata = {
 	title: "Client Portal",

@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { emitRecordCreatedEvent, emitRecordUpdatedEvent } from "./eventBus";
 import type { MutationCtx } from "./_generated/server";
+import { emitRecordCreatedEvent, emitRecordUpdatedEvent } from "./eventBus";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Event Bus", () => {
 	let t: ReturnType<typeof setupConvexTest>;
@@ -55,7 +55,7 @@ describe("Event Bus", () => {
 				orgId,
 				"client",
 				"test-client-id",
-				"clients.create"
+				"clients.create",
 			);
 		});
 
@@ -82,7 +82,7 @@ describe("Event Bus", () => {
 				"quote",
 				"test-quote-id",
 				["status", "total"],
-				"quotes.update"
+				"quotes.update",
 			);
 		});
 
@@ -116,13 +116,13 @@ describe("Event Bus", () => {
 			return await ctx.db
 				.query("domainEvents")
 				.withIndex("by_org_status", (q) =>
-					q.eq("orgId", orgId).eq("status", "pending")
+					q.eq("orgId", orgId).eq("status", "pending"),
 				)
 				.collect();
 		});
 
 		const createdEvents = events.filter(
-			(e) => e.eventType === "entity.record_created"
+			(e) => e.eventType === "entity.record_created",
 		);
 		expect(createdEvents).toHaveLength(1);
 		expect(createdEvents[0].eventSource).toBe("clients.create");
@@ -176,7 +176,7 @@ describe("Event Bus - single-flight claim", () => {
 			const rows = await ctx.db.system.query("_scheduled_functions").collect();
 			return rows.filter(
 				(row) =>
-					row.name.includes("processEvents") && row.state.kind === "pending"
+					row.name.includes("processEvents") && row.state.kind === "pending",
 			).length;
 		});
 	}
@@ -198,7 +198,7 @@ describe("Event Bus - single-flight claim", () => {
 						orgId,
 						"client",
 						`burst-client-${i}`,
-						"test.burst"
+						"test.burst",
 					);
 				}
 			});
@@ -223,7 +223,7 @@ describe("Event Bus - single-flight claim", () => {
 					orgId,
 					"client",
 					"first-client",
-					"test.first"
+					"test.first",
 				);
 			});
 			const claimAfterFirst = await getClaim();
@@ -235,7 +235,7 @@ describe("Event Bus - single-flight claim", () => {
 					orgId,
 					"client",
 					"second-client",
-					"test.second"
+					"test.second",
 				);
 			});
 			const claimAfterSecond = await getClaim();
@@ -243,7 +243,7 @@ describe("Event Bus - single-flight claim", () => {
 			// Still one live lease, untouched — the second emit rode the existing
 			// wake instead of claiming a new one.
 			expect(claimAfterSecond?.scheduledUntil).toBe(
-				claimAfterFirst?.scheduledUntil
+				claimAfterFirst?.scheduledUntil,
 			);
 			expect(await countScheduledProcessEvents()).toBe(1);
 
@@ -269,14 +269,14 @@ describe("Event Bus - lease lifecycle in processEvents", () => {
 			const rows = await ctx.db.system.query("_scheduled_functions").collect();
 			return rows.filter(
 				(row) =>
-					row.name.includes("processEvents") && row.state.kind === "pending"
+					row.name.includes("processEvents") && row.state.kind === "pending",
 			).length;
 		});
 	}
 
 	async function insertPendingEvents(
 		orgId: Awaited<ReturnType<typeof createTestOrg>>["orgId"],
-		count: number
+		count: number,
 	) {
 		await t.run(async (ctx) => {
 			for (let i = 0; i < count; i++) {
@@ -396,7 +396,7 @@ describe("Event Bus - lease lifecycle in processEvents", () => {
 				return await ctx.db
 					.query("domainEvents")
 					.withIndex("by_org_status", (q) =>
-						q.eq("orgId", orgId).eq("status", "pending")
+						q.eq("orgId", orgId).eq("status", "pending"),
 					)
 					.collect();
 			});

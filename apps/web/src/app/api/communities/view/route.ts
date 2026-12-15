@@ -1,13 +1,15 @@
-import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { isbot } from "isbot";
+import { NextRequest, NextResponse } from "next/server";
 import { env } from "@/env";
 import { getConvexHttpUrl } from "@/lib/convexClient";
 import { getRequestIp, hashIp } from "@/lib/portal/ip";
 
 /** Bounded pass-through: the fixed enum check happens in recordView. */
 function cleanString(value: unknown, maxLength: number): string | undefined {
-	return typeof value === "string" && value.length > 0 && value.length <= maxLength
+	return typeof value === "string" &&
+		value.length > 0 &&
+		value.length <= maxLength
 		? value
 		: undefined;
 }
@@ -57,10 +59,7 @@ export async function POST(request: NextRequest) {
 		// The visitor still gets a 200, but a rejected beacon means views have
 		// stopped counting — usually a secret set in Vercel before Convex.
 		if (!upstream.ok) {
-			console.error(
-				"Community page view beacon rejected:",
-				upstream.status
-			);
+			console.error("Community page view beacon rejected:", upstream.status);
 		}
 
 		return NextResponse.json({ success: true });

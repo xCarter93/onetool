@@ -20,27 +20,23 @@
  * a usable payload so RTL tests don't have to drive the pad.
  */
 
-import { useMemo, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-
-import {
-	SignatureCard,
-	type SignaturePayload,
-} from "./signature-card";
 import { ApprovalConsent } from "./approval-consent";
+import { ApprovalErrorBanner } from "./approval-error-banner";
 import { ApprovalReceipt } from "./approval-receipt";
 import { DeclineModal, type DeclineModalConfirmResult } from "./decline-modal";
-import { StaleVersionBanner } from "./stale-version-banner";
 import { RateLimitBanner } from "./rate-limit-banner";
-import { ApprovalErrorBanner } from "./approval-error-banner";
 import { ResolvedStatusPanel } from "./resolved-status-panel";
+import { SignatureCard, type SignaturePayload } from "./signature-card";
+import { StaleVersionBanner } from "./stale-version-banner";
 import {
-	useQuoteDecision,
 	type ApprovalReceipt as ApprovalReceiptType,
+	useQuoteDecision,
 } from "./use-quote-decision";
 
 export interface ApprovalRailQuote {
@@ -189,10 +185,7 @@ export function ApprovalRail({
 		// RateLimitBanner) are surfaced at the rail layer — let the modal close
 		// so the user sees the louder banner. Other codes (unauthenticated /
 		// not_pending / unknown) keep the modal open with inline error.
-		if (
-			result.error.code === "stale" ||
-			result.error.code === "rate_limited"
-		) {
+		if (result.error.code === "stale" || result.error.code === "rate_limited") {
 			return { ok: true };
 		}
 		return {
@@ -288,7 +281,10 @@ export function ApprovalRail({
 								aria-label="Approve quote"
 							>
 								{submitting ? (
-									<Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+									<Loader2
+										className="h-4 w-4 animate-spin"
+										aria-hidden="true"
+									/>
 								) : (
 									<Check className="h-3.5 w-3.5" aria-hidden="true" />
 								)}

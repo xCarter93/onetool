@@ -1,15 +1,15 @@
 import type { Doc, Id } from "./_generated/dataModel";
 import { optionalUserQuery } from "./lib/factories";
-import { sumMoney } from "./lib/money";
 import { isPastDue } from "./lib/invoiceLateness";
+import { sumMoney } from "./lib/money";
 import { getOrgTimezoneById } from "./lib/organization";
-import { localTodayUtcMidnight } from "./lib/schedule";
 import {
 	collectedAmount,
 	monthKey,
 	remainingBalanceLookup,
 	settledPayments,
 } from "./lib/paymentInsights";
+import { localTodayUtcMidnight } from "./lib/schedule";
 
 /**
  * Business health — the mobile Money hub's single read.
@@ -66,7 +66,9 @@ function monthKeySeries(endKey: string, count: number): string[] {
 	let month = Number(endKey.slice(5, 7));
 	const keys: string[] = [];
 	for (let i = 0; i < count; i++) {
-		keys.push(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`);
+		keys.push(
+			`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}`,
+		);
 		month -= 1;
 		if (month === 0) {
 			month = 12;
@@ -115,14 +117,16 @@ export const get = optionalUserQuery({
 		for (const status of ["sent", "overdue", "paid"] as const) {
 			const rows = await ctx.db
 				.query("invoices")
-				.withIndex("by_status", (q) => q.eq("orgId", orgId).eq("status", status))
+				.withIndex("by_status", (q) =>
+					q.eq("orgId", orgId).eq("status", status),
+				)
 				.collect();
 			for (const invoice of rows) invoiceCandidates.set(invoice._id, invoice);
 		}
 		for (const payment of allPayments) {
 			if (invoiceCandidates.has(payment.invoiceId)) continue;
 			const invoice: Doc<"invoices"> | null = await ctx.db.get(
-				payment.invoiceId
+				payment.invoiceId,
 			);
 			if (invoice && invoice.orgId === orgId) {
 				invoiceCandidates.set(invoice._id, invoice);
@@ -130,7 +134,7 @@ export const get = optionalUserQuery({
 		}
 		// Creation order breaks dueDate ties in needsAttention.
 		const allInvoices = [...invoiceCandidates.values()].sort(
-			(a, b) => a._creationTime - b._creationTime
+			(a, b) => a._creationTime - b._creationTime,
 		);
 
 		const clientNames = new Map<Id<"clients">, string>();
@@ -150,7 +154,7 @@ export const get = optionalUserQuery({
 			(invoice, scope) =>
 				invoice.projectId
 					? scope.projectIds.has(invoice.projectId)
-					: scope.clientIds.has(invoice.clientId)
+					: scope.clientIds.has(invoice.clientId),
 		);
 		const invoiceById = new Map(invoices.map((i) => [i._id, i]));
 
@@ -175,11 +179,7 @@ export const get = optionalUserQuery({
 				invoice.status === "overdue" ||
 				((invoice.status === "sent" || isRefundRestored) &&
 					isPastDue(invoice.dueDate, today));
-			if (
-				invoice.status !== "sent" &&
-				!isRefundRestored &&
-				!isEffectiveOverdue
-			)
+			if (invoice.status !== "sent" && !isRefundRestored && !isEffectiveOverdue)
 				continue;
 			if (remaining <= 0) continue;
 
@@ -197,7 +197,9 @@ export const get = optionalUserQuery({
 		if (canViewQuotes) {
 			const allQuotes = await ctx.db
 				.query("quotes")
-				.withIndex("by_status", (q) => q.eq("orgId", orgId).eq("status", "sent"))
+				.withIndex("by_status", (q) =>
+					q.eq("orgId", orgId).eq("status", "sent"),
+				)
 				.collect();
 			sentQuotes = await ctx.applyReadScope(
 				"quotes",
@@ -205,7 +207,7 @@ export const get = optionalUserQuery({
 				(quote, scope) =>
 					quote.projectId
 						? scope.projectIds.has(quote.projectId)
-						: scope.clientIds.has(quote.clientId)
+						: scope.clientIds.has(quote.clientId),
 			);
 		}
 
@@ -214,7 +216,7 @@ export const get = optionalUserQuery({
 		const currentMonthKey = monthKey(now, timezone);
 		const monthKeys = monthKeySeries(currentMonthKey, MONTH_BUCKETS);
 		const monthAmounts = new Map<string, number[]>(
-			monthKeys.map((key) => [key, [] as number[]])
+			monthKeys.map((key) => [key, [] as number[]]),
 		);
 		const collectedThisMonth: number[] = [];
 
@@ -248,7 +250,7 @@ export const get = optionalUserQuery({
 			});
 		}
 		const quotesByAge = [...sentQuotes].sort(
-			(a, b) => (a.sentAt ?? a._creationTime) - (b.sentAt ?? b._creationTime)
+			(a, b) => (a.sentAt ?? a._creationTime) - (b.sentAt ?? b._creationTime),
 		);
 		for (const quote of quotesByAge) {
 			if (needsAttention.length >= NEEDS_ATTENTION_LIMIT) break;
@@ -280,7 +282,7 @@ export const get = optionalUserQuery({
 						paidAt: payment.paidAt,
 						method: paymentMethod(payment),
 					};
-				})
+				}),
 		);
 
 		return {

@@ -1,12 +1,12 @@
-import { MutationCtx, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { emptyListResult } from "./lib/queries";
+import { MutationCtx, QueryCtx } from "./_generated/server";
 import {
 	entityScopeRef,
 	isRecordInActorScope,
 	optionalUserQuery,
 } from "./lib/factories";
+import { emptyListResult } from "./lib/queries";
 
 /**
  * Team Communication messages.
@@ -51,7 +51,7 @@ export async function insertTeamMessage(
 		automationId?: Id<"workflowAutomations">;
 		mentionedUserIds?: Id<"users">[];
 		hasAttachments?: boolean;
-	}
+	},
 ): Promise<Id<"teamMessages">> {
 	return await ctx.db.insert("teamMessages", {
 		orgId: args.orgId,
@@ -82,7 +82,7 @@ export const listByEntity = optionalUserQuery({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(),
 	},
@@ -113,7 +113,7 @@ export const listByEntity = optionalUserQuery({
 				q
 					.eq("orgId", orgId)
 					.eq("entityType", args.entityType)
-					.eq("entityId", args.entityId)
+					.eq("entityId", args.entityId),
 			)
 			.order("desc")
 			.take(TEAM_MESSAGE_FEED_LIMIT);
@@ -173,7 +173,7 @@ export const listByEntity = optionalUserQuery({
 					hasAttachments: m.hasAttachments ?? false,
 					source: "teamMessage",
 				};
-			})
+			}),
 		);
 
 		return items.sort((a, b) => b.createdAt - a.createdAt);

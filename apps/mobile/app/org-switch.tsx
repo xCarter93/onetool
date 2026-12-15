@@ -1,25 +1,35 @@
+import { useOrganization, useOrganizationList } from "@clerk/expo";
+import { Image } from "expo-image";
+import { router } from "expo-router";
+import { Building, Check, RefreshCw, X } from "lucide-react-native";
+import { useEffect, useState } from "react";
 import {
-	View,
-	Text,
-	Pressable,
 	ActivityIndicator,
 	Alert,
-	StyleSheet,
+	Pressable,
 	ScrollView,
+	StyleSheet,
+	Text,
+	View,
 } from "react-native";
-import { Image } from "expo-image";
-import { useEffect, useState } from "react";
-import { useOrganizationList, useOrganization } from "@clerk/expo";
-import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, Building, RefreshCw, X } from "lucide-react-native";
-import { fontFamily, radii, spacing, touch, type, useTokens } from "@/lib/theme";
-import { Avatar } from "@/components/ui";
 import { Panel } from "@/components/canvas";
 import { CenteredModal } from "@/components/ipad/centered-modal";
-import { useDevice } from "@/lib/use-device";
+import { Avatar } from "@/components/ui";
 import { useOffline } from "@/lib/offline/OfflineProvider";
-import { orgSwitchPendingMessage, summarizePendingOps } from "@/lib/offline/sync-copy";
+import {
+	orgSwitchPendingMessage,
+	summarizePendingOps,
+} from "@/lib/offline/sync-copy";
+import {
+	fontFamily,
+	radii,
+	spacing,
+	touch,
+	type,
+	useTokens,
+} from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 
 const MEMBERSHIP_PAGE_SIZE = 25;
 
@@ -112,7 +122,10 @@ export default function OrgSwitchSheet() {
 					<Building size={18} color={t.frostedInk} strokeWidth={2} />
 				</View>
 				<View style={styles.headerText}>
-					<Text style={[styles.title, { color: t.ink }]} accessibilityRole="header">
+					<Text
+						style={[styles.title, { color: t.ink }]}
+						accessibilityRole="header"
+					>
 						Switch organization
 					</Text>
 				</View>
@@ -121,7 +134,10 @@ export default function OrgSwitchSheet() {
 					hitSlop={8}
 					accessibilityRole="button"
 					accessibilityLabel="Close"
-					style={({ pressed }) => [styles.headerBtn, pressed && { backgroundColor: t.secondary }]}
+					style={({ pressed }) => [
+						styles.headerBtn,
+						pressed && { backgroundColor: t.secondary },
+					]}
 				>
 					<X size={20} color={t.sub} strokeWidth={2} />
 				</Pressable>
@@ -150,7 +166,9 @@ export default function OrgSwitchSheet() {
 						]}
 					>
 						<RefreshCw size={16} color={t.frostedInk} />
-						<Text style={[styles.retryText, { color: t.frostedInk }]}>Retry</Text>
+						<Text style={[styles.retryText, { color: t.frostedInk }]}>
+							Retry
+						</Text>
 					</Pressable>
 				</View>
 			) : (
@@ -189,11 +207,16 @@ export default function OrgSwitchSheet() {
 													cachePolicy="disk"
 													transition={150}
 													onError={() =>
-														setFailedOrgLogos((prev) => new Set(prev).add(org.id))
+														setFailedOrgLogos((prev) =>
+															new Set(prev).add(org.id),
+														)
 													}
 												/>
 											) : (
-												<Avatar text={(org.name || "O").slice(0, 2)} size={40} />
+												<Avatar
+													text={(org.name || "O").slice(0, 2)}
+													size={40}
+												/>
 											)}
 											<View style={styles.rowText}>
 												<Text

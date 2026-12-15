@@ -1,3 +1,4 @@
+import { X } from "lucide-react-native";
 import React from "react";
 import {
 	Pressable,
@@ -5,16 +6,15 @@ import {
 	StyleSheet,
 	Text,
 	TextInput,
-	View,
 	type TextInputProps,
+	View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAvoidingView } from "react-native-keyboard-controller";
-import { X } from "lucide-react-native";
-import { CenteredModal } from "@/components/ipad/centered-modal";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TypeTile } from "@/components/canvas";
+import { CenteredModal } from "@/components/ipad/centered-modal";
+import { fontFamily, type RecordKind, radii, useTokens } from "@/lib/theme";
 import { useDevice } from "@/lib/use-device";
-import { fontFamily, radii, type RecordKind, useTokens } from "@/lib/theme";
 
 /**
  * One layout for every create/edit route sheet: tile + title + close, a
@@ -49,7 +49,11 @@ export function CreateSheet({
 			<View style={[styles.header, { borderBottomColor: t.line }]}>
 				{kind ? <TypeTile kind={kind} size={36} /> : null}
 				<View style={styles.headerText}>
-					<Text style={[styles.title, { color: t.ink }]} accessibilityRole="header" numberOfLines={1}>
+					<Text
+						style={[styles.title, { color: t.ink }]}
+						accessibilityRole="header"
+						numberOfLines={1}
+					>
 						{title}
 					</Text>
 					{subtitle ? (
@@ -63,7 +67,10 @@ export function CreateSheet({
 					hitSlop={8}
 					accessibilityRole="button"
 					accessibilityLabel="Close"
-					style={({ pressed }) => [styles.close, pressed && { backgroundColor: t.secondary }]}
+					style={({ pressed }) => [
+						styles.close,
+						pressed && { backgroundColor: t.secondary },
+					]}
 				>
 					<X size={20} color={t.sub} strokeWidth={2} />
 				</Pressable>
@@ -96,7 +103,11 @@ export function CreateSheet({
 	if (pad) {
 		return (
 			<CenteredModal onScrimPress={onClose} maxHeight="88%">
-				<View style={[styles.flex, styles.padCard, { backgroundColor: t.card }]}>{body}</View>
+				<View
+					style={[styles.flex, styles.padCard, { backgroundColor: t.card }]}
+				>
+					{body}
+				</View>
 			</CenteredModal>
 		);
 	}
@@ -138,26 +149,31 @@ export function SheetField({
 }
 
 /** 16px text keeps iOS from zooming; 44px tall; border in the `input` token. */
-export const SheetInput = React.forwardRef<TextInput, TextInputProps & { invalid?: boolean }>(
-	function SheetInput({ style, invalid, multiline, ...rest }, ref) {
-		const t = useTokens();
-		return (
-			<TextInput
-				ref={ref}
-				placeholderTextColor={t.sub}
-				multiline={multiline}
-				textAlignVertical={multiline ? "top" : "center"}
-				style={[
-					styles.input,
-					multiline && styles.multiline,
-					{ borderColor: invalid ? t.danger : t.input, backgroundColor: t.card, color: t.ink },
-					style,
-				]}
-				{...rest}
-			/>
-		);
-	},
-);
+export const SheetInput = React.forwardRef<
+	TextInput,
+	TextInputProps & { invalid?: boolean }
+>(function SheetInput({ style, invalid, multiline, ...rest }, ref) {
+	const t = useTokens();
+	return (
+		<TextInput
+			ref={ref}
+			placeholderTextColor={t.sub}
+			multiline={multiline}
+			textAlignVertical={multiline ? "top" : "center"}
+			style={[
+				styles.input,
+				multiline && styles.multiline,
+				{
+					borderColor: invalid ? t.danger : t.input,
+					backgroundColor: t.card,
+					color: t.ink,
+				},
+				style,
+			]}
+			{...rest}
+		/>
+	);
+});
 
 /** Footer row: buttons share the width. */
 export function SheetActions({ children }: { children: React.ReactNode }) {

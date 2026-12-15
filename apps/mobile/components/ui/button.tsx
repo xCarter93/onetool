@@ -8,7 +8,8 @@ import {
 } from "react-native";
 import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 
-type ButtonVariant = "primary" | "solid" | "secondary" | "ghost" | "destructive";
+type ButtonVariant =
+	"primary" | "solid" | "secondary" | "ghost" | "destructive";
 type ButtonSize = "sm" | "md";
 
 interface ButtonProps {

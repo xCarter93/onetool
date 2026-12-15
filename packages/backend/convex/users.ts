@@ -1,16 +1,15 @@
-import { action, internalQuery } from "./_generated/server";
-import { internalMutation, mutation } from "./lib/triggers";
 import { createClerkClient, UserJSON } from "@clerk/backend";
-import { v, Validator } from "convex/values";
+import { Validator, v } from "convex/values";
+import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
+import { action, internalQuery } from "./_generated/server";
 import {
 	getCurrentUser,
 	getCurrentUserOrgId,
 	getOrganizationByClerkId,
 	userByExternalId,
 } from "./lib/auth";
-import { getOptionalOrgId } from "./lib/queries";
-import { internal } from "./_generated/api";
+import { optionalUserQuery, userMutation } from "./lib/factories";
 import {
 	ensureMembership,
 	getMembership,
@@ -18,8 +17,9 @@ import {
 	listMembershipsByUser,
 	removeMembership,
 } from "./lib/memberships";
-import { optionalUserQuery, userMutation } from "./lib/factories";
 import { readPremiumOverride } from "./lib/permissions";
+import { getOptionalOrgId } from "./lib/queries";
+import { internalMutation, mutation } from "./lib/triggers";
 import { rateLimiter } from "./rateLimits";
 
 export const current = optionalUserQuery({
@@ -108,7 +108,7 @@ export const upsertFromClerk = internalMutation({
 			internal.organizations.retryPendingOrganizationCreation,
 			{
 				ownerClerkUserId: data.id,
-			}
+			},
 		);
 	},
 });
@@ -120,7 +120,7 @@ export const deleteFromClerk = internalMutation({
 
 		if (user === null) {
 			console.warn(
-				`Can't delete user, there is none for Clerk user ID: ${clerkUserId}`
+				`Can't delete user, there is none for Clerk user ID: ${clerkUserId}`,
 			);
 			return;
 		}
@@ -140,7 +140,7 @@ export const deleteFromClerk = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.orgCascade.cascadeDeleteOrgDataChunk,
-				{ orgId: org._id }
+				{ orgId: org._id },
 			);
 		}
 
@@ -183,11 +183,14 @@ export const updateUserOrganization = internalMutation({
 		}
 
 		// Find the organization by Clerk ID
-		const organization = await getOrganizationByClerkId(ctx, clerkOrganizationId);
+		const organization = await getOrganizationByClerkId(
+			ctx,
+			clerkOrganizationId,
+		);
 
 		if (!organization) {
 			console.warn(
-				`Organization not found for Clerk ID: ${clerkOrganizationId}`
+				`Organization not found for Clerk ID: ${clerkOrganizationId}`,
 			);
 			return;
 		}
@@ -211,10 +214,13 @@ export const removeUserFromOrganization = internalMutation({
 			return;
 		}
 
-		const organization = await getOrganizationByClerkId(ctx, clerkOrganizationId);
+		const organization = await getOrganizationByClerkId(
+			ctx,
+			clerkOrganizationId,
+		);
 		if (!organization) {
 			console.warn(
-				`Organization not found for Clerk ID: ${clerkOrganizationId}`
+				`Organization not found for Clerk ID: ${clerkOrganizationId}`,
 			);
 			return;
 		}
@@ -230,7 +236,7 @@ export const removeUserFromOrganization = internalMutation({
 export const getMentionSyncContext = internalQuery({
 	args: {},
 	handler: async (
-		ctx
+		ctx,
 	): Promise<{
 		orgId: Id<"organizations">;
 		clerkOrganizationId: string;
@@ -285,7 +291,7 @@ export const upsertVerifiedClerkUser = internalMutation({
  */
 export async function fetchClerkOrgMember(
 	clerkOrganizationId: string,
-	clerkUserId: string
+	clerkUserId: string,
 ): Promise<{ name: string; email: string; imageUrl: string } | null> {
 	const secretKey = process.env.CLERK_SECRET_KEY;
 	if (!secretKey) {
@@ -297,7 +303,7 @@ export async function fetchClerkOrgMember(
 		userId: [clerkUserId],
 	});
 	const membership = data.find(
-		(row) => row.publicUserData?.userId === clerkUserId
+		(row) => row.publicUserData?.userId === clerkUserId,
 	);
 	if (!membership?.publicUserData) return null;
 
@@ -332,7 +338,10 @@ export const syncUserFromClerk = action({
 		imageUrl: v.optional(v.string()),
 	},
 	handler: async (ctx, args): Promise<Id<"users"> | null> => {
-		const context = await ctx.runQuery(internal.users.getMentionSyncContext, {});
+		const context = await ctx.runQuery(
+			internal.users.getMentionSyncContext,
+			{},
+		);
 		if (!context) return null;
 
 		await rateLimiter.limit(ctx, "mentionUserSync", {
@@ -342,7 +351,7 @@ export const syncUserFromClerk = action({
 
 		const member = await fetchClerkOrgMember(
 			context.clerkOrganizationId,
-			args.clerkUserId
+			args.clerkUserId,
 		);
 		if (!member) return null;
 

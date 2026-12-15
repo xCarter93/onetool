@@ -1,8 +1,10 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { AlertTriangle, Clock, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { EmptyState } from "@/components/domain/empty-state";
 import {
 	Frame,
 	FrameDescription,
@@ -20,10 +22,8 @@ import {
 	TimelineTitle,
 } from "@/components/reui/timeline";
 import { Badge } from "@/components/ui/badge";
-import { XCircle, Clock, AlertTriangle } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { EmptyState } from "@/components/domain/empty-state";
 import { formatRelativeTime } from "@/lib/notification-utils";
+import { cn } from "@/lib/utils";
 
 export function RecentFailuresTimeline({ className }: { className?: string }) {
 	const router = useRouter();
@@ -65,7 +65,7 @@ export function RecentFailuresTimeline({ className }: { className?: string }) {
 								step={index + 1}
 								className={cn(
 									"ms-8",
-									index === failures.length - 1 ? "pb-0" : "pb-6"
+									index === failures.length - 1 ? "pb-0" : "pb-6",
 								)}
 							>
 								<TimelineHeader>
@@ -76,7 +76,7 @@ export function RecentFailuresTimeline({ className }: { className?: string }) {
 												type="button"
 												onClick={() =>
 													router.push(
-														`/automations/editor?id=${failure.automationId}&run=${failure.executionId}`
+														`/automations/editor?id=${failure.automationId}&run=${failure.executionId}`,
 													)
 												}
 												className="cursor-pointer hover:text-primary hover:underline"

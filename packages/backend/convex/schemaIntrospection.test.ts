@@ -9,12 +9,16 @@ import {
 describe("schema introspection", () => {
 	it("lists every describable table with a non-empty field count", () => {
 		const tables = listDescribableTables();
-		expect(tables.map((t) => t.table).sort()).toEqual([...DESCRIBABLE_TABLES].sort());
+		expect(tables.map((t) => t.table).sort()).toEqual(
+			[...DESCRIBABLE_TABLES].sort(),
+		);
 		for (const t of tables) {
 			expect(t.fieldCount).toBeGreaterThan(0);
 			expect(t.description).toBeTruthy();
 			// Summary count must match the detail's field count (incl. system fields).
-			expect(t.fieldCount).toBe(Object.keys(describeTable(t.table)!.fields).length);
+			expect(t.fieldCount).toBe(
+				Object.keys(describeTable(t.table)!.fields).length,
+			);
 		}
 	});
 
@@ -32,13 +36,19 @@ describe("schema introspection", () => {
 		const clients = describeTable("clients");
 		expect(clients!.fields.status.type).toBe("enum");
 		expect(clients!.fields.status.enumValues?.slice().sort()).toEqual(
-			["active", "archived", "inactive", "lead"].sort()
+			["active", "archived", "inactive", "lead"].sort(),
 		);
 
 		const quotes = describeTable("quotes");
 		expect(quotes!.fields.status.type).toBe("enum");
 		expect(quotes!.fields.status.enumValues).toEqual(
-			expect.arrayContaining(["draft", "sent", "approved", "declined", "expired"])
+			expect.arrayContaining([
+				"draft",
+				"sent",
+				"approved",
+				"declined",
+				"expired",
+			]),
 		);
 	});
 

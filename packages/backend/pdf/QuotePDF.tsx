@@ -1,16 +1,14 @@
-import React from "react";
 import {
 	Document,
+	Image,
 	Page,
+	StyleSheet,
 	Text,
 	View,
-	StyleSheet,
-	Image,
 } from "@react-pdf/renderer";
+import React from "react";
 import type { Id } from "../convex/_generated/dataModel";
-import type {
-	RecurringAgreementTerms,
-} from "../convex/lib/projectSeriesAgreements";
+import type { RecurringAgreementTerms } from "../convex/lib/projectSeriesAgreements";
 import { formatCurrency } from "./format";
 import {
 	describeRecurringCommitment,
@@ -18,7 +16,10 @@ import {
 	formatRecurringSchedule,
 } from "./recurringAgreementFormat";
 
-export { formatRecurringPaymentRule, formatRecurringSchedule } from "./recurringAgreementFormat";
+export {
+	formatRecurringPaymentRule,
+	formatRecurringSchedule,
+} from "./recurringAgreementFormat";
 
 type QuoteLineItem = {
 	_id: Id<"quoteLineItems">;
@@ -378,7 +379,7 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 			? describeRecurringCommitment(agreementTerms, quote.total)
 			: null;
 	const inheritedApproval = Boolean(
-		quote.recurringInheritedAt && !quote.recurringQuoteOverride
+		quote.recurringInheritedAt && !quote.recurringQuoteOverride,
 	);
 
 	// Format client address
@@ -403,7 +404,9 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 							<View style={styles.companyInfo}>
 								<Text style={styles.companyName}>{organization.name}</Text>
 								{organization.address && (
-									<Text style={styles.companyDetail}>{organization.address}</Text>
+									<Text style={styles.companyDetail}>
+										{organization.address}
+									</Text>
 								)}
 								{organization.phone && (
 									<Text style={styles.companyDetail}>{organization.phone}</Text>
@@ -432,7 +435,9 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 					</View>
 					<View style={styles.metaItem}>
 						<Text style={styles.metaLabel}>Date</Text>
-						<Text style={styles.metaValue}>{formatDate(quote._creationTime)}</Text>
+						<Text style={styles.metaValue}>
+							{formatDate(quote._creationTime)}
+						</Text>
 					</View>
 					{quote.validUntil && (
 						<View style={styles.metaItem}>
@@ -460,7 +465,9 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 					<View style={styles.billToColumn}>
 						<View style={styles.billToRow}>
 							<Text style={styles.billToLabel}>Address</Text>
-							<Text style={styles.billToValue}>{clientAddress || "Not provided"}</Text>
+							<Text style={styles.billToValue}>
+								{clientAddress || "Not provided"}
+							</Text>
 						</View>
 					</View>
 				</View>
@@ -508,40 +515,40 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 
 				{/* Totals */}
 				{showTotals && (
-				<View style={styles.totalsSection}>
-					<View style={styles.totalsContainer}>
-						<View style={styles.totalRow}>
-							<Text style={styles.totalLabel}>Subtotal:</Text>
-							<Text style={styles.totalValue}>
-								{formatCurrency(quote.subtotal)}
-							</Text>
-						</View>
-						{quote.discountEnabled && quote.discountAmount ? (
+					<View style={styles.totalsSection}>
+						<View style={styles.totalsContainer}>
 							<View style={styles.totalRow}>
-								<Text style={styles.totalLabel}>Discount:</Text>
+								<Text style={styles.totalLabel}>Subtotal:</Text>
 								<Text style={styles.totalValue}>
-									{quote.discountType === "percentage"
-										? `-${quote.discountAmount}%`
-										: `-${formatCurrency(quote.discountAmount)}`}
+									{formatCurrency(quote.subtotal)}
 								</Text>
 							</View>
-						) : null}
-						{quote.taxEnabled && quote.taxAmount ? (
-							<View style={styles.totalRow}>
-								<Text style={styles.totalLabel}>Tax:</Text>
-								<Text style={styles.totalValue}>
-									{formatCurrency(quote.taxAmount)}
+							{quote.discountEnabled && quote.discountAmount ? (
+								<View style={styles.totalRow}>
+									<Text style={styles.totalLabel}>Discount:</Text>
+									<Text style={styles.totalValue}>
+										{quote.discountType === "percentage"
+											? `-${quote.discountAmount}%`
+											: `-${formatCurrency(quote.discountAmount)}`}
+									</Text>
+								</View>
+							) : null}
+							{quote.taxEnabled && quote.taxAmount ? (
+								<View style={styles.totalRow}>
+									<Text style={styles.totalLabel}>Tax:</Text>
+									<Text style={styles.totalValue}>
+										{formatCurrency(quote.taxAmount)}
+									</Text>
+								</View>
+							) : null}
+							<View style={styles.grandTotalRow}>
+								<Text style={styles.grandTotalLabel}>Total</Text>
+								<Text style={styles.grandTotalValue}>
+									{formatCurrency(quote.total)}
 								</Text>
 							</View>
-						) : null}
-						<View style={styles.grandTotalRow}>
-							<Text style={styles.grandTotalLabel}>Total</Text>
-							<Text style={styles.grandTotalValue}>
-								{formatCurrency(quote.total)}
-							</Text>
 						</View>
 					</View>
-				</View>
 				)}
 
 				{/* Terms & Conditions */}
@@ -554,14 +561,16 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 							<View style={styles.agreementRow}>
 								<Text style={styles.agreementRowLabel}>Agreement</Text>
 								<Text style={styles.agreementRowValue}>
-									{agreementTerms.agreementReference}, revision {agreementTerms.revisionNumber}
+									{agreementTerms.agreementReference}, revision{" "}
+									{agreementTerms.revisionNumber}
 								</Text>
 							</View>
 							{inheritedApproval && (
 								<View style={styles.agreementRow}>
 									<Text style={styles.agreementRowLabel}>Approval</Text>
 									<Text style={styles.agreementRowValue}>
-										Approved under recurring agreement {agreementTerms.agreementReference}
+										Approved under recurring agreement{" "}
+										{agreementTerms.agreementReference}
 									</Text>
 								</View>
 							)}
@@ -569,41 +578,66 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 								<View style={styles.agreementRow}>
 									<Text style={styles.agreementRowLabel}>Service property</Text>
 									<Text style={styles.agreementRowValue}>
-										{[agreementTerms.property.name, agreementTerms.property.address].filter(Boolean).join("\n")}
+										{[
+											agreementTerms.property.name,
+											agreementTerms.property.address,
+										]
+											.filter(Boolean)
+											.join("\n")}
 									</Text>
 								</View>
 							)}
-							{(agreementTerms.scope.title || agreementTerms.scope.description) && (
+							{(agreementTerms.scope.title ||
+								agreementTerms.scope.description) && (
 								<View style={styles.agreementRow}>
 									<Text style={styles.agreementRowLabel}>Service scope</Text>
 									<Text style={styles.agreementRowValue}>
-										{[agreementTerms.scope.title, agreementTerms.scope.description].filter(Boolean).join("\n")}
+										{[
+											agreementTerms.scope.title,
+											agreementTerms.scope.description,
+										]
+											.filter(Boolean)
+											.join("\n")}
 									</Text>
 								</View>
 							)}
 							<View style={styles.agreementRow}>
 								<Text style={styles.agreementRowLabel}>Schedule</Text>
 								<Text style={styles.agreementRowValue}>
-									{formatRecurringSchedule(agreementTerms.schedule.rule)}. Starts {agreementTerms.schedule.anchorDateKey}. Timezone: {agreementTerms.schedule.timezone}.
+									{formatRecurringSchedule(agreementTerms.schedule.rule)}.
+									Starts {agreementTerms.schedule.anchorDateKey}. Timezone:{" "}
+									{agreementTerms.schedule.timezone}.
 								</Text>
 							</View>
 							<View style={styles.agreementRow}>
 								<Text style={styles.agreementRowLabel}>Price</Text>
-								<Text style={styles.agreementRowValue}>{commitment.perVisit}</Text>
+								<Text style={styles.agreementRowValue}>
+									{commitment.perVisit}
+								</Text>
 							</View>
 							<View style={styles.agreementRow}>
-								<Text style={styles.agreementRowLabel}>{commitment.commitmentLabel}</Text>
-								<Text style={styles.agreementRowValue}>{commitment.commitment}</Text>
+								<Text style={styles.agreementRowLabel}>
+									{commitment.commitmentLabel}
+								</Text>
+								<Text style={styles.agreementRowValue}>
+									{commitment.commitment}
+								</Text>
 							</View>
 							<View style={styles.agreementRow}>
 								<Text style={styles.agreementRowLabel}>Billing</Text>
-								<Text style={styles.agreementRowValue}>{commitment.billing}</Text>
+								<Text style={styles.agreementRowValue}>
+									{commitment.billing}
+								</Text>
 							</View>
-							{agreementTerms.paymentChangeActivation === "next_full_month_after_all_approvals" && (
+							{agreementTerms.paymentChangeActivation ===
+								"next_full_month_after_all_approvals" && (
 								<View style={styles.agreementRow}>
 									<Text style={styles.agreementRowLabel}>Payment change</Text>
 									<Text style={styles.agreementRowValue}>
-										This payment change starts on the first full calendar month after you approve this agreement and any other recurring agreements it affects. Your current payment terms apply until then.
+										This payment change starts on the first full calendar month
+										after you approve this agreement and any other recurring
+										agreements it affects. Your current payment terms apply
+										until then.
 									</Text>
 								</View>
 							)}
@@ -637,24 +671,26 @@ export const QuotePDF: React.FC<QuotePDFProps> = ({
 				)}
 
 				{/* Client Signature Section with BoldSign text tags */}
-				{!inheritedApproval && <View style={styles.signatureSection} wrap={false}>
-					<View style={styles.signatureBox}>
-						<Text style={styles.signatureLabel}>Client Signature:</Text>
-						{/* BoldSign text tag - signer number based on signing order */}
-						<Text style={styles.boldSignText}>
-							{`{{sign|${clientSignerNum}|*||client_signature}}`}
-						</Text>
-						<View style={styles.signatureLine} />
+				{!inheritedApproval && (
+					<View style={styles.signatureSection} wrap={false}>
+						<View style={styles.signatureBox}>
+							<Text style={styles.signatureLabel}>Client Signature:</Text>
+							{/* BoldSign text tag - signer number based on signing order */}
+							<Text style={styles.boldSignText}>
+								{`{{sign|${clientSignerNum}|*||client_signature}}`}
+							</Text>
+							<View style={styles.signatureLine} />
+						</View>
+						<View style={styles.signatureBox}>
+							<Text style={styles.signatureLabel}>Date:</Text>
+							{/* BoldSign text tag - date field for client */}
+							<Text style={styles.boldSignText}>
+								{`{{date|${clientSignerNum}|*||client_date_signed}}`}
+							</Text>
+							<View style={styles.signatureLine} />
+						</View>
 					</View>
-					<View style={styles.signatureBox}>
-						<Text style={styles.signatureLabel}>Date:</Text>
-						{/* BoldSign text tag - date field for client */}
-						<Text style={styles.boldSignText}>
-							{`{{date|${clientSignerNum}|*||client_date_signed}}`}
-						</Text>
-						<View style={styles.signatureLine} />
-					</View>
-				</View>}
+				)}
 
 				{/* Organization Countersignature Section (only when countersigner is provided) */}
 				{countersigner && !inheritedApproval && (

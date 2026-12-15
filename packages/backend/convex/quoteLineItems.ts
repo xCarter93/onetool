@@ -1,30 +1,24 @@
-import { query, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, query } from "./_generated/server";
 import { getCurrentUserOrgId } from "./lib/auth";
 import { filterUndefined, requireUpdates } from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
+import { assertQuoteContentEditable, touchQuoteContent } from "./lib/editLocks";
+import { optionalUserQuery, userMutation } from "./lib/factories";
 import {
-	validateQuoteLineItemFields,
-	calculateQuoteLineItemAmount,
-	recalculateLineItemTotal,
-	getNextLineItemSortOrder,
-	sortLineItems,
 	calculateLineItemStats,
-	validateQuoteAccess,
+	calculateQuoteLineItemAmount,
+	getNextLineItemSortOrder,
+	recalculateLineItemTotal,
+	sortLineItems,
 	validateBulkLineItems,
 	validateLineItemSku,
+	validateQuoteAccess,
+	validateQuoteLineItemFields,
 } from "./lib/lineItems";
-import {
-	optionalUserQuery,
-	userMutation,
-} from "./lib/factories";
+import { emptyListResult } from "./lib/queries";
 import { syncQuoteTotals } from "./lib/quoteTotals";
-import {
-	assertQuoteContentEditable,
-	touchQuoteContent,
-} from "./lib/editLocks";
+import { mutation } from "./lib/triggers";
 
 /**
  * Quote Line Item operations
@@ -45,7 +39,7 @@ type QuoteLineItemId = Id<"quoteLineItems">;
  */
 async function createLineItemWithOrg(
 	ctx: MutationCtx,
-	data: Omit<Doc<"quoteLineItems">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"quoteLineItems">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"quoteLineItems">> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 
@@ -83,7 +77,7 @@ export const listByQuote = optionalUserQuery({
 		const scoped = await ctx.applyReadScope("quotes", lineItems, (_row, s) =>
 			parentQuote.projectId
 				? s.projectIds.has(parentQuote.projectId)
-				: s.clientIds.has(parentQuote.clientId)
+				: s.clientIds.has(parentQuote.clientId),
 		);
 
 		return sortLineItems(scoped);
@@ -161,7 +155,7 @@ export const getStats = optionalUserQuery({
 			(_row, s) =>
 				parentQuote.projectId
 					? s.projectIds.has(parentQuote.projectId)
-					: s.clientIds.has(parentQuote.clientId)
+					: s.clientIds.has(parentQuote.clientId),
 		);
 
 		const baseStats = calculateLineItemStats(lineItems, "amount");
@@ -348,7 +342,7 @@ export const bulkCreate = userMutation({
 				cost: v.optional(v.number()),
 				sortOrder: v.number(),
 				skuId: v.optional(v.id("skus")),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<QuoteLineItemId[]> => {
@@ -377,7 +371,7 @@ export const bulkCreate = userMutation({
 			// Calculate amount and create item
 			const amount = calculateQuoteLineItemAmount(
 				itemData.quantity,
-				itemData.rate
+				itemData.rate,
 			);
 
 			const lineItemId = await ctx.db.insert("quoteLineItems", {
@@ -420,7 +414,7 @@ export const reorder = userMutation({
 		for (let i = 0; i < args.lineItemIds.length; i++) {
 			const lineItem = await ctx.orgEntity(
 				"quoteLineItems",
-				args.lineItemIds[i]
+				args.lineItemIds[i],
 			);
 			if (lineItem.quoteId !== args.quoteId) {
 				throw new Error("All line items must belong to the specified quote");

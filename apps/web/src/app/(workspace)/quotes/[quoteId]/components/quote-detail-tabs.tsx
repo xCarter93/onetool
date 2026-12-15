@@ -4,15 +4,15 @@ import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { ActivityWithUser } from "@/app/(workspace)/home/components/activity-item";
 import {
 	PillTabs,
+	PillTabsContent,
 	PillTabsList,
 	PillTabsTrigger,
-	PillTabsContent,
 } from "@/components/shared/pill-tabs";
-import { OverviewTab } from "./tabs/overview-tab";
-import { SignaturesTab } from "./tabs/signatures-tab";
+import { QuoteDetailSidebar } from "./quote-detail-sidebar";
 import { ActivityTab } from "./tabs/activity-tab";
 import { ApprovalAuditTab } from "./tabs/approval-audit-tab";
-import { QuoteDetailSidebar } from "./quote-detail-sidebar";
+import { OverviewTab } from "./tabs/overview-tab";
+import { SignaturesTab } from "./tabs/signatures-tab";
 
 interface QuoteDetailTabsProps {
 	activeTab: string;

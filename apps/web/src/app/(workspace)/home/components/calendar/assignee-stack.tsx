@@ -54,7 +54,7 @@ export function AssigneeStack({
 				<AvatarGroupCount
 					className={cn(
 						"bg-muted text-muted-foreground text-[10px] font-medium",
-						size
+						size,
 					)}
 				>
 					+{extra}

@@ -1,3 +1,14 @@
+export { HELP_CATEGORY_META } from "./categories";
+export { helpArticleMarkdown } from "./markdown";
+export {
+	getAdjacentArticles,
+	getHelpArticle,
+	getHelpCategory,
+	HELP_CATEGORIES,
+	resolveHelpRef,
+	slugifyHeading,
+} from "./registry";
+export { type HelpSearchHit, searchHelpArticles } from "./search";
 export type {
 	HelpArticle,
 	HelpBlock,
@@ -6,14 +17,3 @@ export type {
 	HelpFaqItem,
 	HelpSection,
 } from "./types";
-export { HELP_CATEGORY_META } from "./categories";
-export {
-	HELP_CATEGORIES,
-	getAdjacentArticles,
-	getHelpArticle,
-	getHelpCategory,
-	resolveHelpRef,
-	slugifyHeading,
-} from "./registry";
-export { searchHelpArticles, type HelpSearchHit } from "./search";
-export { helpArticleMarkdown } from "./markdown";

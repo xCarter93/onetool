@@ -1,8 +1,8 @@
-import { Modal } from "react-native";
 import { BottomSheet } from "@expo/ui/community/bottom-sheet";
+import { Modal } from "react-native";
 import { CenteredModal } from "@/components/ipad/centered-modal";
-import { useDevice } from "@/lib/use-device";
 import { useTokens } from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 
 export interface FormSheetProps {
 	visible: boolean;

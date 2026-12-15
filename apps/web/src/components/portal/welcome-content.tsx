@@ -1,7 +1,6 @@
 "use client";
 
-import type { Route } from "next";
-import Link from "next/link";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import {
@@ -11,17 +10,18 @@ import {
 	FileText,
 	Receipt,
 } from "lucide-react";
-
-import { api } from "@onetool/backend/convex/_generated/api";
+import type { Route } from "next";
+import Link from "next/link";
 import { formatDate, formatMoney } from "@/lib/portal/format";
-
-import { PortalContactPanel } from "./portal-contact-panel";
 import type { PortalInvoiceListItem } from "./invoices/invoice-list";
+import { PortalContactPanel } from "./portal-contact-panel";
 
 type Quote = FunctionReturnType<typeof api.portal.quotes.list>[number];
 
 function isOutstanding(inv: PortalInvoiceListItem): boolean {
-	return !inv.paymentSummary.isLegacy && inv.paymentSummary.displayStatus !== "paid";
+	return (
+		!inv.paymentSummary.isLegacy && inv.paymentSummary.displayStatus !== "paid"
+	);
 }
 
 export function WelcomeContent({
@@ -61,7 +61,8 @@ export function WelcomeContent({
 			: `${base}/quotes`
 	) as Route;
 
-	const hasAttention = outstandingInvoices.length > 0 || awaitingQuotes.length > 0;
+	const hasAttention =
+		outstandingInvoices.length > 0 || awaitingQuotes.length > 0;
 
 	const today = new Date();
 	const greetingDate = today.toLocaleDateString("en-US", {
@@ -144,14 +145,14 @@ export function WelcomeContent({
 						) : (
 							<ul className="divide-y divide-border">
 								{activity.map((a) => (
-									<li
-										key={a.key}
-										className="flex items-center gap-4 px-5 py-4"
-									>
+									<li key={a.key} className="flex items-center gap-4 px-5 py-4">
 										<span
 											className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] ${a.tintBg} ${a.tintFg}`}
 										>
-											<a.icon className="h-[18px] w-[18px]" aria-hidden="true" />
+											<a.icon
+												className="h-[18px] w-[18px]"
+												aria-hidden="true"
+											/>
 										</span>
 										<div className="min-w-0 flex-1">
 											<div className="text-[14px] font-medium truncate">

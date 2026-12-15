@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
-import { generateKeyPair, exportPKCS8, exportJWK, decodeJwt } from "jose";
 import { randomUUID } from "crypto";
+import { decodeJwt, exportJWK, exportPKCS8, generateKeyPair } from "jose";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // Hoisted env values — written by beforeAll, read by the mocked @/env getter.
 let pkcs8Pem: string;

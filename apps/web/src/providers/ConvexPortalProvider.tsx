@@ -1,7 +1,7 @@
 "use client";
 
+import { ConvexProvider, ConvexReactClient } from "convex/react";
 import { type ReactNode, useEffect, useMemo } from "react";
-import { ConvexReactClient, ConvexProvider } from "convex/react";
 import { env } from "@/env";
 
 const REFRESH_INTERVAL_MS = 20 * 60 * 60 * 1000; // 20h

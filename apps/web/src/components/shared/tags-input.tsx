@@ -1,7 +1,7 @@
 "use client";
 
+import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import React, { useState, useRef, useEffect } from "react";
 
 type TagsInputSize = "default" | "sm";
 
@@ -98,9 +98,10 @@ export const TagsInput: React.FC<TagsInputProps> = ({
 				"flex flex-wrap w-full items-center border transition-colors",
 				"bg-card",
 				"border-input",
-				!disabled && "focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20",
+				!disabled &&
+					"focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20",
 				isCompact ? "gap-1.5 p-2 rounded-md" : "gap-2 p-3 rounded-lg",
-				className
+				className,
 			)}
 		>
 			{tags.map((tag, index) => (
@@ -118,7 +119,7 @@ export const TagsInput: React.FC<TagsInputProps> = ({
 								"bg-background",
 								"border-input",
 								"focus:border-primary focus:ring-1 focus:ring-primary/20",
-								isCompact ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm"
+								isCompact ? "px-2 py-0.5 text-xs" : "px-3 py-1.5 text-sm",
 							)}
 							placeholder="Edit tag..."
 							style={{ width: `${Math.max(input.length + 1, 8)}ch` }}
@@ -132,10 +133,12 @@ export const TagsInput: React.FC<TagsInputProps> = ({
 								"flex items-center font-medium rounded-md transition-all",
 								"bg-primary/10 text-primary",
 								"border border-primary/20",
-								isCompact ? "gap-1 px-2 py-0.5 text-xs" : "gap-1.5 px-3 py-1.5 text-sm",
+								isCompact
+									? "gap-1 px-2 py-0.5 text-xs"
+									: "gap-1.5 px-3 py-1.5 text-sm",
 								!disabled
 									? "cursor-pointer hover:bg-primary/20 hover:border-primary/30"
-									: "cursor-default"
+									: "cursor-default",
 							)}
 						>
 							{tag}
@@ -148,7 +151,7 @@ export const TagsInput: React.FC<TagsInputProps> = ({
 									className={cn(
 										"text-primary/70 hover:text-primary",
 										"focus:outline-none transition-colors leading-none hover:scale-110",
-										isCompact ? "ml-0 -mr-0.5 text-sm" : "ml-0.5 -mr-1 text-lg"
+										isCompact ? "ml-0 -mr-0.5 text-sm" : "ml-0.5 -mr-1 text-lg",
 									)}
 									aria-label="Remove tag"
 								>
@@ -169,8 +172,10 @@ export const TagsInput: React.FC<TagsInputProps> = ({
 						"flex-grow border-none outline-none",
 						"bg-transparent",
 						"placeholder:text-muted-foreground",
-						isCompact ? "min-w-[80px] px-1 py-0.5 text-xs" : "min-w-[120px] px-2 py-1 text-sm",
-						editingIndex !== null ? "opacity-0" : "opacity-100"
+						isCompact
+							? "min-w-[80px] px-1 py-0.5 text-xs"
+							: "min-w-[120px] px-2 py-1 text-sm",
+						editingIndex !== null ? "opacity-0" : "opacity-100",
 					)}
 					placeholder={placeholder}
 				/>

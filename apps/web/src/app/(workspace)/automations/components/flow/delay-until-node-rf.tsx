@@ -1,10 +1,10 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
-import { stepIdentity } from "../../lib/step-family";
 import type { DelayUntilNodeConfig } from "../../lib/node-types";
+import { stepIdentity } from "../../lib/step-family";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
@@ -41,15 +41,24 @@ function formatUntilValue(value: string | number | boolean | null): string {
 
 function untilText(config: DelayUntilNodeConfig | undefined): string | null {
 	const until = config?.until;
-	if (!until || (until.kind === "static" && (until.value === null || until.value === ""))) {
+	if (
+		!until ||
+		(until.kind === "static" && (until.value === null || until.value === ""))
+	) {
 		return null;
 	}
-	return until.kind === "var" ? "a date from earlier steps" : formatUntilValue(until.value);
+	return until.kind === "var"
+		? "a date from earlier steps"
+		: formatUntilValue(until.value);
 }
 
 export const DelayUntilNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as DelayUntilNodeConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const config = (data as Record<string, unknown>)?.config as
+		| DelayUntilNodeConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("delay_until");
 
 	return (

@@ -1,8 +1,8 @@
 import React, { memo, useCallback, useMemo, useState } from "react";
-import { View, StyleSheet } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Calendar, DateData } from "react-native-calendars";
-import { fontFamily, radii, useTokens } from "@/lib/theme";
 import { dateIdFromUtcMs, utcMsFromDateId } from "@/lib/date";
+import { fontFamily, radii, useTokens } from "@/lib/theme";
 
 // Date <-> YYYY-MM-DD via the shared UTC-safe helpers so the calendar, the task
 // form, and the list all share one convention matching the backend's Date.UTC storage.
@@ -109,7 +109,7 @@ export const AppCalendar = memo(function AppCalendar({
 				},
 			},
 		}),
-		[t]
+		[t],
 	);
 
 	const styles = useMemo(
@@ -127,12 +127,12 @@ export const AppCalendar = memo(function AppCalendar({
 					borderRadius: radii.lg,
 				},
 			}),
-		[t]
+		[t],
 	);
 
 	// Track the currently displayed month internally to prevent jumping
 	const [displayedMonth, setDisplayedMonth] = useState(
-		initialMonth || selectedDate || today
+		initialMonth || selectedDate || today,
 	);
 
 	// Generate marked dates from tasks and projects
@@ -162,11 +162,13 @@ export const AppCalendar = memo(function AppCalendar({
 
 				if (!marks[dateId]) {
 					marks[dateId] = {
-						periods: [{
-							startingDay: isStart,
-							endingDay: isEnd,
-							color: projectColor,
-						}],
+						periods: [
+							{
+								startingDay: isStart,
+								endingDay: isEnd,
+								color: projectColor,
+							},
+						],
 						textColor: t.ink,
 					};
 				} else {
@@ -184,7 +186,7 @@ export const AppCalendar = memo(function AppCalendar({
 									startingDay: isStart,
 									endingDay: isEnd,
 									color: projectColor,
-								}
+								},
 							],
 							textColor: t.ink,
 						};
@@ -267,7 +269,7 @@ export const AppCalendar = memo(function AppCalendar({
 				onDateSelect(day.dateString);
 			}
 		},
-		[onDateSelect]
+		[onDateSelect],
 	);
 
 	// Handle month change - update internal state and notify parent
@@ -277,7 +279,7 @@ export const AppCalendar = memo(function AppCalendar({
 			// Notify parent so it can adjust data fetching
 			onMonthChange?.(month.dateString);
 		},
-		[onMonthChange]
+		[onMonthChange],
 	);
 
 	return (

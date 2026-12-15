@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import {
 	Check,
@@ -11,10 +12,8 @@ import {
 	Trash2,
 	X,
 } from "lucide-react";
-
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
 import { Badge } from "@/components/reui/badge";
 import {
 	Frame,
@@ -23,15 +22,15 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { usePermissions } from "@/hooks/use-permissions";
-import { logError, getUserFriendlyErrorMessage } from "@/lib/error-logger";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { SectionHeading } from "./settings-card";
+import { useToast } from "@/hooks/use-toast";
+import { getUserFriendlyErrorMessage, logError } from "@/lib/error-logger";
 import { formatCurrency } from "@/lib/money";
-import { EmptyState } from "@/components/domain/empty-state";
+import { SectionHeading } from "./settings-card";
 
 // SKU Type - will be generated after Convex schema update
 type SKUDoc = {
@@ -430,7 +429,9 @@ export function SKUsTab() {
 															{margin.toFixed(1)}%
 														</Badge>
 													) : (
-														<span className="text-sm text-muted-foreground">-</span>
+														<span className="text-sm text-muted-foreground">
+															-
+														</span>
 													)}
 												</td>
 												<td className="px-4 py-3 text-center">

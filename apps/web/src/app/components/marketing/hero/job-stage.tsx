@@ -1,10 +1,22 @@
-import type { CSSProperties } from "react";
 import { Check, CreditCard, Send, Truck } from "lucide-react";
+import type { CSSProperties } from "react";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { Iphone } from "@/components/ui/iphone";
 import { formatCurrency } from "@/lib/money";
-import { ClientPhone, SCREEN_H, SCREEN_W, type PhoneScreen } from "../sections/try-it-phone";
-import { DAY, INVOICE_STEP, PAID_STEP, RESET_STEP, SIGNED_STEP, through } from "./day";
+import {
+	ClientPhone,
+	type PhoneScreen,
+	SCREEN_H,
+	SCREEN_W,
+} from "../sections/try-it-phone";
+import {
+	DAY,
+	INVOICE_STEP,
+	PAID_STEP,
+	RESET_STEP,
+	SIGNED_STEP,
+	through,
+} from "./day";
 import { JOB, JOB_SUBTOTAL, JOB_TAX, JOB_TOTAL } from "./job";
 import { Scaled } from "./scaled";
 import { SIGNATURE } from "./signature";
@@ -24,16 +36,42 @@ const SCREENS: { on: string; screen: PhoneScreen }[] = [
 ];
 
 const EVENTS = [
-	{ on: `0 ${RESET_STEP}`, icon: Send, text: `Sent to ${JOB.contact} · ${DAY[0].clock}` },
-	{ on: String(SIGNED_STEP), icon: Check, text: `Signed on her phone · ${DAY[SIGNED_STEP].clock}`, paid: true },
-	{ on: String(SIGNED_STEP + 1), icon: Truck, text: `Crew A finished the job · ${DAY[SIGNED_STEP + 1].clock}` },
-	{ on: String(INVOICE_STEP), icon: Send, text: `Invoiced from the signed quote · ${DAY[INVOICE_STEP].clock}` },
-	{ on: through(PAID_STEP), icon: CreditCard, text: `Paid by card · ${DAY[PAID_STEP].clock}`, paid: true },
+	{
+		on: `0 ${RESET_STEP}`,
+		icon: Send,
+		text: `Sent to ${JOB.contact} · ${DAY[0].clock}`,
+	},
+	{
+		on: String(SIGNED_STEP),
+		icon: Check,
+		text: `Signed on her phone · ${DAY[SIGNED_STEP].clock}`,
+		paid: true,
+	},
+	{
+		on: String(SIGNED_STEP + 1),
+		icon: Truck,
+		text: `Crew A finished the job · ${DAY[SIGNED_STEP + 1].clock}`,
+	},
+	{
+		on: String(INVOICE_STEP),
+		icon: Send,
+		text: `Invoiced from the signed quote · ${DAY[INVOICE_STEP].clock}`,
+	},
+	{
+		on: through(PAID_STEP),
+		icon: CreditCard,
+		text: `Paid by card · ${DAY[PAID_STEP].clock}`,
+		paid: true,
+	},
 ];
 
 const STATUSES = [
 	{ on: `0 ${RESET_STEP}`, status: "sent", label: "Awaiting signature" },
-	{ on: through(SIGNED_STEP, INVOICE_STEP - 1), status: "approved", label: "Signed" },
+	{
+		on: through(SIGNED_STEP, INVOICE_STEP - 1),
+		status: "approved",
+		label: "Signed",
+	},
 	{ on: String(INVOICE_STEP), status: "sent", label: "Sent" },
 	{ on: through(PAID_STEP), status: "paid", label: "Paid" },
 ];
@@ -92,14 +130,25 @@ export function JobStage() {
 				</p>
 				<ul className="lp-sheet-lines">
 					{JOB.lines.map((line, i) => (
-						<li key={line.id} data-rolled={i >= PHONE_LINES || undefined} style={{ "--i": i } as CSSProperties}>
+						<li
+							key={line.id}
+							data-rolled={i >= PHONE_LINES || undefined}
+							style={{ "--i": i } as CSSProperties}
+						>
 							<span>{line.name}</span>
 							<span>{formatCurrency(line.price)}</span>
 						</li>
 					))}
-					<li className="lp-sheet-more" style={{ "--i": PHONE_LINES } as CSSProperties}>
+					<li
+						className="lp-sheet-more"
+						style={{ "--i": PHONE_LINES } as CSSProperties}
+					>
 						<span>{ROLLED_UP.length} more items</span>
-						<span>{formatCurrency(ROLLED_UP.reduce((sum, line) => sum + line.price, 0))}</span>
+						<span>
+							{formatCurrency(
+								ROLLED_UP.reduce((sum, line) => sum + line.price, 0),
+							)}
+						</span>
 					</li>
 				</ul>
 
@@ -125,9 +174,20 @@ export function JobStage() {
 				</div>
 
 				<div className="lp-sheet-sign">
-					<svg className="lp-sig" data-on={through(SIGNED_STEP)} viewBox={SIGNATURE.viewBox}>
+					<svg
+						className="lp-sig"
+						data-on={through(SIGNED_STEP)}
+						viewBox={SIGNATURE.viewBox}
+					>
 						{SIGNATURE.strokes.map((stroke) => (
-							<path key={stroke.d} d={stroke.d} pathLength={1} style={{ "--at": stroke.at, "--dur": stroke.dur } as CSSProperties} />
+							<path
+								key={stroke.d}
+								d={stroke.d}
+								pathLength={1}
+								style={
+									{ "--at": stroke.at, "--dur": stroke.dur } as CSSProperties
+								}
+							/>
 						))}
 					</svg>
 					<span className="lp-swap">
@@ -145,7 +205,12 @@ export function JobStage() {
 						<div className="lp-job-screens">
 							{SCREENS.map(({ on, screen }) => (
 								<div key={screen} className="lp-job-screen" data-on={on}>
-									<ClientPhone screen={screen} lines={[...JOB.lines]} totals={TOTALS} pressed={null} />
+									<ClientPhone
+										screen={screen}
+										lines={[...JOB.lines]}
+										totals={TOTALS}
+										pressed={null}
+									/>
 								</div>
 							))}
 						</div>

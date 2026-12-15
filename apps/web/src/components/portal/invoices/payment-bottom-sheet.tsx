@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Lock, X } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useMemo, useState } from "react";
 
 import { formatMoney } from "@/lib/portal/format";
 import { buildPortalAppearance } from "@/lib/portal/invoices/build-appearance";
@@ -13,8 +13,8 @@ import { PaymentErrorBanner } from "./payment-error-banner";
 import { PaymentPendingNotice } from "./payment-pending-notice";
 import { PaymentSurface } from "./payment-surface";
 import {
-	useCreatePaymentIntent,
 	type PaymentIntentError,
+	useCreatePaymentIntent,
 } from "./use-create-payment-intent";
 
 export interface PaymentBottomSheetActivePayment {
@@ -142,7 +142,11 @@ export function PaymentBottomSheet({
 				</p>
 			);
 		}
-		if (pi.status === "ready" && pi.intentStatus && pi.intentStatus !== "ready") {
+		if (
+			pi.status === "ready" &&
+			pi.intentStatus &&
+			pi.intentStatus !== "ready"
+		) {
 			return (
 				<PaymentPendingNotice
 					kind={pi.intentStatus === "processing" ? "processing" : "succeeded"}

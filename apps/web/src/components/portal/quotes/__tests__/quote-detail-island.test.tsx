@@ -5,7 +5,7 @@
 // is null OR stale (CR-02 documentVersion mismatch), the rail must render the
 // new ResolvedStatusPanel — never the approve/decline form.
 
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 

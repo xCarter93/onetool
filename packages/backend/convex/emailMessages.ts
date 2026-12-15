@@ -1,8 +1,8 @@
-import { query } from "./_generated/server";
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import { emptyListResult } from "./lib/queries";
+import { query } from "./_generated/server";
 import { optionalUserQuery, userMutation } from "./lib/factories";
+import { emptyListResult } from "./lib/queries";
 
 /**
  * List emails sent to a specific client
@@ -46,7 +46,7 @@ export const getByResendId = optionalUserQuery({
 		const email = await ctx.db
 			.query("emailMessages")
 			.withIndex("by_resend_id", (q) =>
-				q.eq("resendEmailId", args.resendEmailId)
+				q.eq("resendEmailId", args.resendEmailId),
 			)
 			.first();
 
@@ -95,20 +95,20 @@ export const countUnopened = optionalUserQuery({
 			ctx.db
 				.query("emailMessages")
 				.withIndex("by_client_status", (q) =>
-					q.eq("clientId", args.clientId).eq("status", "sent")
+					q.eq("clientId", args.clientId).eq("status", "sent"),
 				)
 				.collect(),
 			ctx.db
 				.query("emailMessages")
 				.withIndex("by_client_status", (q) =>
-					q.eq("clientId", args.clientId).eq("status", "delivered")
+					q.eq("clientId", args.clientId).eq("status", "delivered"),
 				)
 				.collect(),
 		]);
 
 		// Merge and filter to only emails from the user's organization
 		const orgEmails = [...sentEmails, ...deliveredEmails].filter(
-			(email) => email.orgId === orgId
+			(email) => email.orgId === orgId,
 		);
 
 		// Count emails that are sent or delivered but not opened
@@ -147,7 +147,7 @@ export const getClientEmailStats = optionalUserQuery({
 				orgEmails.length > 0
 					? Math.round(
 							(orgEmails.filter((e) => e.openedAt).length / orgEmails.length) *
-								100
+								100,
 						)
 					: 0,
 		};
@@ -176,9 +176,7 @@ export const getEmailThread = optionalUserQuery({
 		// by_thread_doc is [threadDocId, sentAt] → already oldest-first.
 		const messages = await ctx.db
 			.query("emailMessages")
-			.withIndex("by_thread_doc", (q) =>
-				q.eq("threadDocId", args.threadDocId)
-			)
+			.withIndex("by_thread_doc", (q) => q.eq("threadDocId", args.threadDocId))
 			.collect();
 
 		const orgMessages = messages
@@ -205,7 +203,7 @@ export const getEmailThread = optionalUserQuery({
 					senderName,
 					senderAvatar,
 				};
-			})
+			}),
 		);
 
 		return enrichedMessages;
@@ -283,7 +281,7 @@ export const getEmailWithAttachments = optionalUserQuery({
 			attachments = await ctx.db
 				.query("emailAttachments")
 				.withIndex("by_email", (q) =>
-					q.eq("emailMessageId", args.emailMessageId)
+					q.eq("emailMessageId", args.emailMessageId),
 				)
 				.collect();
 		}

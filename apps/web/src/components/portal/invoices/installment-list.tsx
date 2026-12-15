@@ -33,13 +33,14 @@ export interface InstallmentListProps {
 function pillFor(
 	row: InstallmentRow,
 	isUpcoming: boolean,
-	orgToday: number
+	orgToday: number,
 ): { label: string; role: StatusRole } {
 	// Terminal states first — a refunded row past its due date is not overdue,
 	// and telling the client to pay money the business returned is the worst
 	// thing this list can say.
 	if (row.status === "refunded") return { label: "Refunded", role: "neutral" };
-	if (row.status === "cancelled") return { label: "Cancelled", role: "neutral" };
+	if (row.status === "cancelled")
+		return { label: "Cancelled", role: "neutral" };
 	if (row.status === "paid") {
 		if (row.refundedAmount) {
 			return { label: "Partially refunded", role: "warning" };
@@ -77,8 +78,12 @@ export function InstallmentList({
 	return (
 		<ol className="flex flex-col gap-3" data-installment-list>
 			{paidInOrder ? (
-				<li className="text-[13px] text-muted-foreground" data-installment-order-note>
-					Pay installments in order. The highlighted one is next, and later ones open once it is paid.
+				<li
+					className="text-[13px] text-muted-foreground"
+					data-installment-order-note
+				>
+					Pay installments in order. The highlighted one is next, and later ones
+					open once it is paid.
 				</li>
 			) : null}
 			{installments.map((row, idx) => {

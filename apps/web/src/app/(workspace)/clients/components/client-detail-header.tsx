@@ -1,13 +1,11 @@
 "use client";
 
-import { useState } from "react";
-import { Id, Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useQuery, useMutation } from "convex/react";
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
-import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
-import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
-import { Heart, ListTodo, FolderPlus, FileText, Route } from "lucide-react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { FileText, FolderPlus, Heart, ListTodo, Route } from "lucide-react";
+import { useState } from "react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
@@ -17,8 +15,10 @@ import {
 	isRoutableProperty,
 	useAddToRoute,
 } from "@/components/shared/add-to-route";
-import { useToast } from "@/hooks/use-toast";
+import { ProminentStatusBadge } from "@/components/shared/prominent-status-badge";
+import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
 interface ClientDetailHeaderProps {
@@ -178,7 +178,7 @@ export function ClientDetailHeader({
 							className={cn(
 								"p-1.5 rounded-md transition-colors shrink-0",
 								"hover:bg-muted",
-								"focus:outline-none focus:ring-2 focus:ring-rose-500/50"
+								"focus:outline-none focus:ring-2 focus:ring-rose-500/50",
 							)}
 							aria-label={
 								isFavorited ? "Remove from favorites" : "Add to favorites"
@@ -189,7 +189,7 @@ export function ClientDetailHeader({
 									"h-5 w-5 transition-colors",
 									isFavorited
 										? "fill-rose-500 text-rose-500"
-										: "text-muted-foreground hover:text-rose-400"
+										: "text-muted-foreground hover:text-rose-400",
 								)}
 							/>
 						</button>

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import type { Id } from "./_generated/dataModel";
 import {
 	addMemberToOrg,
@@ -10,6 +9,7 @@ import {
 	createTestOrg,
 	createTestProject,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const NOW = Date.UTC(2026, 8, 6, 16);
 const DAY = 86_400_000;
@@ -485,7 +485,9 @@ describe("recurring draft billing", () => {
 			startDate: NOW,
 			recurrenceRule: { frequency: "weekly", interval: 1 },
 		});
-		const before = await user.query(api.recurringBilling.getVisit, { projectId });
+		const before = await user.query(api.recurringBilling.getVisit, {
+			projectId,
+		});
 		expect(before.state).toBe("no_agreement");
 		expect(before.quoteId).toBeUndefined();
 		const quoteId = await user.mutation(api.quotes.create, {

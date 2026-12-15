@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { type RefObject, useEffect } from "react";
 import { isMotionPaused } from "./motion-pause";
 
 /** Plays the target's section-motion.css entrance once, as its top passes 85% of the viewport. */

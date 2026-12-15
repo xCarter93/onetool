@@ -1,6 +1,6 @@
 import { format } from "date-fns";
-import type { CalendarEvent } from "@/types/calendar";
 import { formatTime } from "@/lib/calendar-utils";
+import type { CalendarEvent } from "@/types/calendar";
 
 /** Agenda filter — our data splits cleanly into projects vs tasks. */
 export type ScheduleFilter = "all" | "project" | "task";
@@ -66,4 +66,7 @@ export const MONTHS = [
 ];
 
 const CURRENT_YEAR = new Date().getFullYear();
-export const YEARS = Array.from({ length: 21 }, (_, i) => CURRENT_YEAR - 10 + i);
+export const YEARS = Array.from(
+	{ length: 21 },
+	(_, i) => CURRENT_YEAR - 10 + i,
+);

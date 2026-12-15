@@ -6,16 +6,16 @@
  * fail if the sync is dropped.
  */
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
-import { setupConvexTest } from "../test.setup";
 import {
-	createTestOrg,
 	createTestClient,
-	createTestQuote,
-	createTestInvoice,
 	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestQuote,
 } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 describe("stored totals sync", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -40,7 +40,7 @@ describe("stored totals sync", () => {
 			return { orgId, clerkUserId, clerkOrgId, clientId, quoteId, invoiceId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(ids.clerkUserId, ids.clerkOrgId)
+			createTestIdentity(ids.clerkUserId, ids.clerkOrgId),
 		);
 		return { ...ids, asUser };
 	}
@@ -85,7 +85,7 @@ describe("stored totals sync", () => {
 					discountType: "percentage" as const,
 					taxEnabled: true,
 					taxRate: 8,
-				})
+				}),
 			);
 
 			await asUser.mutation(api.quoteLineItems.bulkCreate, {
@@ -147,7 +147,7 @@ describe("stored totals sync", () => {
 		it("stored total includes stored dollar discount and tax", async () => {
 			const { asUser, invoiceId } = await setup();
 			await t.run((ctx) =>
-				ctx.db.patch(invoiceId, { discountAmount: 50, taxAmount: 20 })
+				ctx.db.patch(invoiceId, { discountAmount: 50, taxAmount: 20 }),
 			);
 
 			await asUser.mutation(api.invoiceLineItems.create, {
@@ -192,7 +192,7 @@ describe("stored totals sync", () => {
 				unit: "hours",
 				rate: 100,
 				sortOrder: 0,
-			})
+			}),
 		).rejects.toThrow(/Quantity/);
 
 		await expect(
@@ -203,7 +203,7 @@ describe("stored totals sync", () => {
 				unit: "hours",
 				rate: Infinity,
 				sortOrder: 0,
-			})
+			}),
 		).rejects.toThrow(/Rate/);
 	});
 });

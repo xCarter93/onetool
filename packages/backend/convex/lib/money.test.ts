@@ -1,15 +1,15 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-	roundCents,
-	sumMoney,
-	dollarsToCents,
-	centsToDollars,
+	applyDiscount,
 	calculateLineItemAmount,
 	calculateTax,
-	applyDiscount,
-	computeQuoteTotals,
+	centsToDollars,
 	computeInvoiceTotals,
+	computeQuoteTotals,
+	dollarsToCents,
 	formatCurrency,
+	roundCents,
+	sumMoney,
 } from "./money";
 
 describe("money", () => {

@@ -1,18 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
 import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
+import { AlertCircle } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import {
 	GlassCard,
 	GlassCardContent,
+	GlassCardDescription,
 	GlassCardFooter,
 	GlassCardHeader,
 	GlassCardTitle,
-	GlassCardDescription,
 } from "@/components/shared/glass-card";
+import { Button } from "@/components/ui/button";
 import { logError } from "@/lib/error-logger";
 
 const LOOP_DURATION = 4;

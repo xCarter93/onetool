@@ -1,10 +1,10 @@
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { redirect, notFound } from "next/navigation";
+import { fetchQuery } from "convex/nextjs";
+import { notFound, redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import { PortalShell } from "@/components/portal/portal-shell";
 import { readSessionCookie } from "@/lib/portal/cookie";
 import { verifySessionJwt } from "@/lib/portal/jwt";
-import { PortalShell } from "@/components/portal/portal-shell";
-import type { ReactNode } from "react";
 
 export default async function AuthenticatedPortalLayout({
 	children,

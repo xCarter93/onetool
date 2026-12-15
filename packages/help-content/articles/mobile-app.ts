@@ -4,7 +4,8 @@ export const mobileAppArticles: HelpArticle[] = [
 	{
 		slug: "onetool-on-iphone-and-ipad",
 		title: "OneTool on iPhone and iPad",
-		subtitle: "Run your day from the field with an app that stays in sync with your web workspace.",
+		subtitle:
+			"Run your day from the field with an app that stays in sync with your web workspace.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -12,7 +13,18 @@ export const mobileAppArticles: HelpArticle[] = [
 			caption: "The Today tab on iPhone",
 			asset: "mobile-app/onetool-on-iphone-and-ipad/hero",
 		},
-		keywords: ["ios", "mobile", "phone", "tablet", "apple", "companion", "tab bar", "offline", "no signal", "sync"],
+		keywords: [
+			"ios",
+			"mobile",
+			"phone",
+			"tablet",
+			"apple",
+			"companion",
+			"tab bar",
+			"offline",
+			"no signal",
+			"sync",
+		],
 		sections: [
 			{
 				heading: "A companion for the field",
@@ -177,11 +189,20 @@ export const mobileAppArticles: HelpArticle[] = [
 	{
 		slug: "signing-in-on-mobile",
 		title: "Signing in on mobile",
-		subtitle: "Sign in with the account you created on the web and pick up right where you left off.",
+		subtitle:
+			"Sign in with the account you created on the web and pick up right where you left off.",
 		kind: "howto",
 		availability: "all",
 		permission: "Anyone with an existing OneTool account.",
-		keywords: ["login", "log in", "sign up", "invitation", "ios", "apple", "teammate"],
+		keywords: [
+			"login",
+			"log in",
+			"sign up",
+			"invitation",
+			"ios",
+			"apple",
+			"teammate",
+		],
 		sections: [
 			{
 				heading: "Web first, then mobile",
@@ -248,15 +269,18 @@ export const mobileAppArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Can I create my account in the app?",
-				answer: "No. Account and organization creation are web only. Sign up on the web, complete the setup wizard, then sign in on mobile with the same account.",
+				answer:
+					"No. Account and organization creation are web only. Sign up on the web, complete the setup wizard, then sign in on mobile with the same account.",
 			},
 			{
 				question: "Why does the app tell me to finish setting up my business?",
-				answer: "Your account is not part of an organization yet. Complete the setup wizard in the web app, then sign in on mobile again.",
+				answer:
+					"Your account is not part of an organization yet. Complete the setup wizard in the web app, then sign in on mobile again.",
 			},
 			{
 				question: "Can I use Sign in with Apple?",
-				answer: "Yes. Use whatever sign-in method you used when you created your account on the web, and you will land in the same organization.",
+				answer:
+					"Yes. Use whatever sign-in method you used when you created your account on the web, and you will land in the same organization.",
 			},
 		],
 		related: [

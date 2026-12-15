@@ -1,8 +1,8 @@
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { notFound } from "next/navigation";
+import { fetchQuery } from "convex/nextjs";
+import { CalendarCheck, FileSignature, Receipt } from "lucide-react";
 import Image from "next/image";
-import { Receipt, FileSignature, CalendarCheck } from "lucide-react";
+import { notFound } from "next/navigation";
 import OtpForm from "@/components/portal/otp-form";
 import { PoweredByOneTool } from "@/components/portal/powered-by-onetool";
 
@@ -27,9 +27,7 @@ export default async function VerifyPage({
 
 	return (
 		<div className="grid min-h-screen md:grid-cols-[1.05fr_minmax(0,480px)]">
-			<aside
-				className="hidden flex-col justify-between border-r border-border bg-muted px-12 py-10 text-foreground md:flex"
-			>
+			<aside className="hidden flex-col justify-between border-r border-border bg-muted px-12 py-10 text-foreground md:flex">
 				{/* OneTool masthead — prominent, sets the platform context */}
 				<div className="flex items-center gap-4">
 					<Image
@@ -48,9 +46,7 @@ export default async function VerifyPage({
 				<div className="flex flex-col">
 					<div className="mb-7 flex items-center gap-4">
 						{branding.logoUrl ? (
-							<div
-								className="flex h-[68px] w-[68px] items-center justify-center rounded-[8px] border border-border bg-card p-2"
-							>
+							<div className="flex h-[68px] w-[68px] items-center justify-center rounded-[8px] border border-border bg-card p-2">
 								{/* [Review fix WR-10] Image optimizer enforces size/content-type. */}
 								<Image
 									src={branding.logoUrl}
@@ -61,9 +57,7 @@ export default async function VerifyPage({
 								/>
 							</div>
 						) : (
-							<div
-								className="flex h-[68px] w-[68px] items-center justify-center rounded-[8px] border border-border bg-card text-[30px] font-bold tracking-[-0.03em] text-primary"
-							>
+							<div className="flex h-[68px] w-[68px] items-center justify-center rounded-[8px] border border-border bg-card text-[30px] font-bold tracking-[-0.03em] text-primary">
 								{monogram}
 							</div>
 						)}
@@ -98,9 +92,7 @@ export default async function VerifyPage({
 								key={text}
 								className="flex items-center gap-3.5 text-[14px] text-foreground"
 							>
-								<span
-									className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card"
-								>
+								<span className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-card">
 									<Icon
 										className="h-[18px] w-[18px] text-primary"
 										aria-hidden="true"

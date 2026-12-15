@@ -1,35 +1,27 @@
+import { internal } from "../../_generated/api";
 import { Doc } from "../../_generated/dataModel";
 import { MutationCtx } from "../../_generated/server";
-import { internal } from "../../_generated/api";
-import {
-	resolveValueRef,
-	type VariableScope,
-} from "../conditionEval";
+import { resolveValueRef, type VariableScope } from "../conditionEval";
 import { toEpochMs } from "../formula";
 import {
 	DELAY_UNIT_MS,
-	MAX_DELAY_MS,
-	MAX_LOOP_ITEM_ERRORS,
-	MAX_LOOP_ITERATIONS,
 	isFetchOnlyObjectType,
 	LOOP_FETCH_ONLY_ERROR,
 	type LoopSummary,
+	MAX_DELAY_MS,
+	MAX_LOOP_ITEM_ERRORS,
+	MAX_LOOP_ITERATIONS,
 	type WorkflowNodeConfig,
 } from "../workflowTypes";
-import type {
-	AutomationNode,
-	ExecEntry,
-	ScopeRecord,
-	WalkEnv,
-} from "./types";
+import { executeNode, notifyAutomationFailure } from "./actions";
 import {
-	runFetchNode,
-	runAggregateNode,
-	runAdjustTimeNode,
 	hydrateRelations,
+	runAdjustTimeNode,
+	runAggregateNode,
+	runFetchNode,
 	sampleRecordLabel,
 } from "./fetch";
-import { executeNode, notifyAutomationFailure } from "./actions";
+import type { AutomationNode, ExecEntry, ScopeRecord, WalkEnv } from "./types";
 
 // ---------------------------------------------------------------------------
 // Walk engine — shared by the initial run and delay resumes. A "walk" follows
@@ -37,7 +29,6 @@ import { executeNode, notifyAutomationFailure } from "./actions";
 // bodyStartNodeId; delay nodes checkpoint the walk into resumeState and
 // schedule resumeExecution.
 // ---------------------------------------------------------------------------
-
 
 export type WalkOutcome =
 	| { kind: "chain_done" } // ran off the end of a chain
@@ -120,7 +111,7 @@ export function isFatalExecutionError(error: unknown): boolean {
 	// execution timed out (maximum duration: …)".
 	return (
 		/too many (reads|writes|bytes|documents|function calls|functions(?: being)? scheduled|scheduled functions)/i.test(
-			message
+			message,
 		) ||
 		/execution timed out/i.test(message) ||
 		/transaction.*too large/i.test(message)
@@ -170,7 +161,7 @@ function rollbackEntries(env: WalkEnv, mark: number): void {
 export async function finishWalk(
 	ctx: MutationCtx,
 	env: WalkEnv,
-	outcome: WalkOutcome
+	outcome: WalkOutcome,
 ): Promise<void> {
 	if (outcome.kind === "waiting") {
 		// The delay handler already checkpointed the row.
@@ -196,7 +187,7 @@ export async function finishWalk(
 				ctx,
 				env.automation,
 				outcome.error,
-				env.executionId
+				env.executionId,
 			);
 		}
 		return;
@@ -206,11 +197,15 @@ export async function finishWalk(
 	// mutation: every walk chunk reads the automation doc, so patching counters
 	// onto it here would OCC-invalidate all in-flight runs of a burst-triggered
 	// automation.
-	await ctx.scheduler.runAfter(0, internal.automationExecutor.bumpTriggerStats, {
-		automationId: env.automation._id,
-		orgId: env.automation.orgId,
-		triggeredAt: Date.now(),
-	});
+	await ctx.scheduler.runAfter(
+		0,
+		internal.automationExecutor.bumpTriggerStats,
+		{
+			automationId: env.automation._id,
+			orgId: env.automation.orgId,
+			triggeredAt: Date.now(),
+		},
+	);
 
 	// The walk reached the end, but a loop may have skipped past failing items.
 	// This has to be checked on every non-failed outcome — an End step inside a
@@ -236,7 +231,7 @@ export async function finishWalk(
 			`${failed} of ${total} items failed${
 				first ? ` — ${first.label ?? "an item"}: ${first.error}` : ""
 			}`,
-			env.executionId
+			env.executionId,
 		);
 	}
 }
@@ -265,7 +260,7 @@ const parentIndexCache = new WeakMap<
 >();
 
 function parentIndexFor(
-	nodesById: Map<string, AutomationNode>
+	nodesById: Map<string, AutomationNode>,
 ): Map<string, ParentLink> {
 	const cached = parentIndexCache.get(nodesById);
 	if (cached) return cached;
@@ -274,7 +269,11 @@ function parentIndexFor(
 	// First writer wins, matching the linear scan this replaces: a malformed
 	// stored graph with a multi-parented node resolves to the same parent it
 	// did before (writes reject those, but legacy rows may predate the check).
-	const link = (childId: string | undefined, parent: AutomationNode, via: ParentLink["via"]) => {
+	const link = (
+		childId: string | undefined,
+		parent: AutomationNode,
+		via: ParentLink["via"],
+	) => {
 		if (childId && !index.has(childId)) index.set(childId, { parent, via });
 	};
 	for (const candidate of nodesById.values()) {
@@ -286,7 +285,7 @@ function parentIndexFor(
 		link(
 			candidate.nextNodeId,
 			candidate,
-			candidate.type === "condition" ? "branch" : "next"
+			candidate.type === "condition" ? "branch" : "next",
 		);
 	}
 
@@ -296,7 +295,7 @@ function parentIndexFor(
 
 export function mergeContinuationFor(
 	nodesById: Map<string, AutomationNode>,
-	nodeId: string
+	nodeId: string,
 ): string | undefined {
 	const parents = parentIndexFor(nodesById);
 	let currentId = nodeId;
@@ -323,7 +322,7 @@ export function mergeContinuationFor(
 function buildResumeState(
 	env: WalkEnv,
 	resumeNodeId: string,
-	resumeAt: number
+	resumeAt: number,
 ): NonNullable<Doc<"workflowExecutions">["resumeState"]> {
 	return {
 		resumeNodeId,
@@ -353,7 +352,7 @@ export async function runWalk(
 	env: WalkEnv,
 	startNodeId: string | undefined,
 	scopeRecord: ScopeRecord | undefined,
-	inLoopNodeId?: string
+	inLoopNodeId?: string,
 ): Promise<WalkOutcome> {
 	let currentNodeId = startNodeId;
 	// Guard against cyclic node graphs (writes reject them, but stored rows
@@ -372,7 +371,7 @@ export async function runWalk(
 		const node = env.nodesById.get(currentNodeId);
 		if (!node) {
 			console.warn(
-				`[AutomationExecutor] Node ${currentNodeId} not found in automation ${env.automation._id}`
+				`[AutomationExecutor] Node ${currentNodeId} not found in automation ${env.automation._id}`,
 			);
 			return { kind: "chain_done" };
 		}
@@ -499,7 +498,7 @@ export async function runWalk(
 					orgId: env.orgId,
 					executionId: env.executionId,
 					automationId: env.automation._id,
-				}
+				},
 			);
 			return { kind: "waiting" };
 		}
@@ -572,7 +571,7 @@ export async function runLoopNode(
 	env: WalkEnv,
 	node: AutomationNode,
 	config: Extract<WorkflowNodeConfig, { kind: "loop" }>,
-	resumeFrom?: LoopResumeState
+	resumeFrom?: LoopResumeState,
 ): Promise<WalkOutcome> {
 	const source = env.fetchOutputs[config.sourceNodeId];
 	if (!source) {
@@ -609,7 +608,7 @@ export async function runLoopNode(
 	} else {
 		const cap = Math.min(
 			config.maxIterations ?? MAX_LOOP_ITERATIONS,
-			MAX_LOOP_ITERATIONS
+			MAX_LOOP_ITERATIONS,
 		);
 		const items = source.records.slice(0, Math.max(cap, 0));
 		if (source.truncated) env.dataTruncated = true;
@@ -662,7 +661,7 @@ export async function runLoopNode(
 							source.objectType,
 							item,
 							loopRelations,
-							env.relationCache
+							env.relationCache,
 						)
 					: undefined,
 			};
@@ -686,7 +685,7 @@ export async function runLoopNode(
 					env,
 					node.bodyStartNodeId,
 					itemScope,
-					node.id
+					node.id,
 				);
 			} catch (error) {
 				// An unexpected throw (a schema-validation reject, a plan-limit
@@ -737,7 +736,7 @@ export async function runLoopNode(
 							.some(
 								(e) =>
 									e.result === "success" &&
-									env.nodesById.get(e.nodeId)?.config?.kind === "action"
+									env.nodesById.get(e.nodeId)?.config?.kind === "action",
 							),
 					});
 				}
@@ -808,7 +807,7 @@ async function checkpointLoopChunk(
 	ctx: MutationCtx,
 	env: WalkEnv,
 	node: AutomationNode,
-	loop: LoopResumeState
+	loop: LoopResumeState,
 ): Promise<void> {
 	const now = Date.now();
 	await ctx.db.patch(env.executionId, {
@@ -821,20 +820,16 @@ async function checkpointLoopChunk(
 			loop: { nodeId: node.id, ...loop },
 		},
 	});
-	await ctx.scheduler.runAfter(
-		0,
-		internal.automationExecutor.resumeExecution,
-		{
-			orgId: env.orgId,
-			executionId: env.executionId,
-			automationId: env.automation._id,
-		}
-	);
+	await ctx.scheduler.runAfter(0, internal.automationExecutor.resumeExecution, {
+		orgId: env.orgId,
+		executionId: env.executionId,
+		automationId: env.automation._id,
+	});
 }
 
 /** Numeric node.<id>.result outputs, persisted so they survive a delay resume. */
 function collectNodeResults(
-	scope: VariableScope
+	scope: VariableScope,
 ): { nodeId: string; result: number }[] {
 	const out: { nodeId: string; result: number }[] = [];
 	for (const [nodeId, val] of Object.entries(scope.nodes ?? {})) {
@@ -847,7 +842,7 @@ function collectNodeResults(
 
 export function computeDelayResume(
 	config: Extract<WorkflowNodeConfig, { kind: "delay" | "delay_until" }>,
-	scope: VariableScope
+	scope: VariableScope,
 ): { ok: true; resumeAt: number } | { ok: false; error: string } {
 	if (config.kind === "delay") {
 		const ms = config.amount * DELAY_UNIT_MS[config.unit];

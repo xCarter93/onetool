@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { Extension } from "@tiptap/core";
+import Link from "@tiptap/extension-link";
+import Placeholder from "@tiptap/extension-placeholder";
 import {
+	type Editor,
 	EditorContent,
 	useEditor,
 	useEditorState,
-	type Editor,
 } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
-import Placeholder from "@tiptap/extension-placeholder";
-import { Extension } from "@tiptap/core";
+import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import {
 	Bold,
 	File,
@@ -27,22 +30,7 @@ import {
 	Underline,
 	X,
 } from "lucide-react";
-import { useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-
-import { convexErrorMessage } from "@/lib/convex-error";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Kbd } from "@/components/ui/kbd";
-import { Toggle } from "@/components/ui/toggle";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	Attachment,
 	AttachmentAction,
@@ -52,14 +40,25 @@ import {
 	AttachmentMedia,
 	AttachmentTitle,
 } from "@/components/ui/attachment";
-import { EMAIL_HTML_CLASSES } from "./email-message-body";
-import { formatBytes } from "./email-attachment-list";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Kbd } from "@/components/ui/kbd";
 import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { Toggle } from "@/components/ui/toggle";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { cn } from "@/lib/utils";
+import {
+	type ComposerAttachment,
 	isBlockedAttachmentFilename,
 	MAX_TOTAL_ATTACHMENT_BYTES,
 	totalAttachmentBytes,
-	type ComposerAttachment,
 } from "./attachment-types";
+import { formatBytes } from "./email-attachment-list";
+import { EMAIL_HTML_CLASSES } from "./email-message-body";
 
 export interface EmailComposerPayload {
 	/** Rich body as TipTap HTML (server sanitizes before sending/storing). */
@@ -187,13 +186,13 @@ export function EmailComposer({
 		if (files.length === 0 || !onAttachmentsChange) return;
 
 		const blocked = files.filter((file) =>
-			isBlockedAttachmentFilename(file.name)
+			isBlockedAttachmentFilename(file.name),
 		);
 		if (blocked.length > 0) {
 			setAttachmentError(
 				`Programs and scripts can't be emailed (${blocked
 					.map((file) => file.name)
-					.join(", ")}). Attach a document, image, or PDF instead.`
+					.join(", ")}). Attach a document, image, or PDF instead.`,
 			);
 			return;
 		}
@@ -204,7 +203,7 @@ export function EmailComposer({
 		const incoming = totalAttachmentBytes(files);
 		if (already + incoming > MAX_TOTAL_ATTACHMENT_BYTES) {
 			setAttachmentError(
-				`Attachments can total ${formatBytes(MAX_TOTAL_ATTACHMENT_BYTES)}. Remove a file and try again.`
+				`Attachments can total ${formatBytes(MAX_TOTAL_ATTACHMENT_BYTES)}. Remove a file and try again.`,
 			);
 			return;
 		}
@@ -241,7 +240,7 @@ export function EmailComposer({
 			setAttachmentError(
 				serverMessage
 					? `Couldn't upload ${failed.join(", ")}. ${serverMessage}`
-					: `Couldn't upload ${failed.join(", ")}. Check your connection and try again.`
+					: `Couldn't upload ${failed.join(", ")}. Check your connection and try again.`,
 			);
 		}
 	};
@@ -250,8 +249,8 @@ export function EmailComposer({
 		setAttachmentError(null);
 		commitAttachments(
 			(attachmentsRef.current ?? []).filter(
-				(item) => item.storageId !== storageId
-			)
+				(item) => item.storageId !== storageId,
+			),
 		);
 	};
 
@@ -271,7 +270,10 @@ export function EmailComposer({
 				linkOnPaste: true,
 				defaultProtocol: "https",
 				protocols: ["http", "https", "mailto", "tel"],
-				HTMLAttributes: { rel: "noopener noreferrer nofollow", target: "_blank" },
+				HTMLAttributes: {
+					rel: "noopener noreferrer nofollow",
+					target: "_blank",
+				},
 			}),
 			Placeholder.configure({ placeholder }),
 			// priority must beat HardBreak (100), which owns Mod-Enter.
@@ -288,7 +290,7 @@ export function EmailComposer({
 				},
 			}),
 		],
-		[placeholder]
+		[placeholder],
 	);
 
 	const editor = useEditor({
@@ -314,7 +316,8 @@ export function EmailComposer({
 			isOrderedList: editor?.isActive("orderedList") ?? false,
 			isBlockquote: editor?.isActive("blockquote") ?? false,
 			isLink: editor?.isActive("link") ?? false,
-			linkHref: (editor?.getAttributes("link").href as string | undefined) ?? "",
+			linkHref:
+				(editor?.getAttributes("link").href as string | undefined) ?? "",
 			isEmpty: editor?.isEmpty ?? true,
 		}),
 	});
@@ -346,14 +349,15 @@ export function EmailComposer({
 	});
 
 	const isMac =
-		typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+		typeof navigator !== "undefined" &&
+		/Mac|iPhone|iPad/.test(navigator.platform);
 
 	return (
 		<div
 			className={cn(
 				"rounded-lg border border-border bg-background transition-colors duration-150 focus-within:border-primary/50 focus-within:ring-1 focus-within:ring-primary/20",
 				disabled && "opacity-70",
-				className
+				className,
 			)}
 		>
 			<EditorContent
@@ -367,7 +371,7 @@ export function EmailComposer({
 						? "[&_.tiptap]:min-h-[180px]"
 						: "[&_.tiptap]:min-h-[72px]",
 					"[&_.tiptap]:outline-none",
-					"[&_.is-editor-empty]:before:pointer-events-none [&_.is-editor-empty]:before:float-left [&_.is-editor-empty]:before:h-0 [&_.is-editor-empty]:before:text-muted-foreground [&_.is-editor-empty]:before:content-[attr(data-placeholder)]"
+					"[&_.is-editor-empty]:before:pointer-events-none [&_.is-editor-empty]:before:float-left [&_.is-editor-empty]:before:h-0 [&_.is-editor-empty]:before:text-muted-foreground [&_.is-editor-empty]:before:content-[attr(data-placeholder)]",
 				)}
 			/>
 

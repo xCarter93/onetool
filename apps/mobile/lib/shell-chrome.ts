@@ -1,7 +1,7 @@
+import { useIsFocused, useRoute } from "expo-router";
+import type { LucideIcon } from "lucide-react-native";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
-import type { LucideIcon } from "lucide-react-native";
-import { useIsFocused, useRoute } from "expo-router";
 
 // Screens inside the phone frame publish record actions for the bottom
 // accessory. Entries are keyed by route key because inactive tabs stay mounted;
@@ -42,7 +42,9 @@ function subscribe(listener: () => void) {
 // every render must not re-render it.
 function visibleShape(chrome: ScreenChrome | undefined): string {
 	if (!chrome) return "";
-	return JSON.stringify(chrome.tray?.map((a) => [a.key, a.label, a.disabledReason ?? ""]));
+	return JSON.stringify(
+		chrome.tray?.map((a) => [a.key, a.label, a.disabledReason ?? ""]),
+	);
 }
 
 export function useScreenChrome(chrome: ScreenChrome | null) {
@@ -80,7 +82,9 @@ export function useScreenChrome(chrome: ScreenChrome | null) {
 	);
 }
 
-export function useFocusedChrome(): { key: string; chrome: ScreenChrome } | undefined {
+export function useFocusedChrome():
+	| { key: string; chrome: ScreenChrome }
+	| undefined {
 	useSyncExternalStore(subscribe, () => version);
 	const chrome = focusedKey ? entries.get(focusedKey) : undefined;
 	return focusedKey && chrome ? { key: focusedKey, chrome } : undefined;
@@ -88,7 +92,10 @@ export function useFocusedChrome(): { key: string; chrome: ScreenChrome } | unde
 
 /** Runs the action's latest closure; the accessory's render may hold a stale one. */
 export function runTrayAction(routeKey: string, actionKey: string) {
-	entries.get(routeKey)?.tray?.find((a) => a.key === actionKey)?.onPress();
+	entries
+		.get(routeKey)
+		?.tray?.find((a) => a.key === actionKey)
+		?.onPress();
 }
 
 type TabBarMinimize = "onScrollDown" | "never";

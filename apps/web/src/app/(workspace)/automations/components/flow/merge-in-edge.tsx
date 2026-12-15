@@ -2,9 +2,9 @@
 
 import {
 	BaseEdge,
+	type EdgeProps,
 	getSmoothStepPath,
 	Position,
-	type EdgeProps,
 } from "@xyflow/react";
 import { edgeStroke } from "./edge-style";
 

@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { LinkIcon } from "lucide-react";
+import Image from "next/image";
 import { SecuredByOneTool } from "@/components/portal/powered-by-onetool";
 
 export default function PortalExpiredPage() {
@@ -34,8 +34,8 @@ export default function PortalExpiredPage() {
 							This link is no longer valid
 						</h1>
 						<p className="text-sm text-muted-foreground">
-							Please use the link from your most recent email to return to
-							the portal.
+							Please use the link from your most recent email to return to the
+							portal.
 						</p>
 					</div>
 

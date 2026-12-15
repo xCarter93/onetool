@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { fontFamily, tracking, type, useTokens } from "@/lib/theme";
 import { Panel } from "@/components/canvas";
+import { fontFamily, tracking, type, useTokens } from "@/lib/theme";
 
 interface GroupLabelProps {
 	/** Group label ("ALL DAY", "SCHEDULE") or a day heading ("Today"). */
@@ -18,11 +18,25 @@ interface GroupLabelProps {
 
 /** A group-label row — an eyebrow ("ALL DAY") or a day heading ("Today"), plus
  * an optional meta count. */
-export function GroupLabel({ label, meta, tone = "eyebrow", inset = false }: GroupLabelProps) {
+export function GroupLabel({
+	label,
+	meta,
+	tone = "eyebrow",
+	inset = false,
+}: GroupLabelProps) {
 	const t = useTokens();
 	const day = tone === "day";
 	return (
-		<View style={[styles.header, inset && { backgroundColor: t.muted, paddingHorizontal: 14, paddingVertical: 8 }]}>
+		<View
+			style={[
+				styles.header,
+				inset && {
+					backgroundColor: t.muted,
+					paddingHorizontal: 14,
+					paddingVertical: 8,
+				},
+			]}
+		>
 			<Text
 				accessibilityRole="header"
 				style={[
@@ -32,7 +46,9 @@ export function GroupLabel({ label, meta, tone = "eyebrow", inset = false }: Gro
 			>
 				{day ? label : label.toUpperCase()}
 			</Text>
-			{meta ? <Text style={[styles.meta, { color: t.sub }]}>{meta}</Text> : null}
+			{meta ? (
+				<Text style={[styles.meta, { color: t.sub }]}>{meta}</Text>
+			) : null}
 		</View>
 	);
 }
@@ -47,7 +63,12 @@ interface PlanSectionProps extends GroupLabelProps {
  * shared `Panel` instead (see day-plan.tsx) and renders `GroupLabel` as a row
  * inside it.
  */
-export function PlanSection({ label, meta, tone = "eyebrow", children }: PlanSectionProps) {
+export function PlanSection({
+	label,
+	meta,
+	tone = "eyebrow",
+	children,
+}: PlanSectionProps) {
 	return (
 		<View style={styles.group}>
 			<GroupLabel label={label} meta={meta} tone={tone} />

@@ -27,7 +27,9 @@ function StatCard({
 	return (
 		<div className="flex items-center gap-2 rounded-lg border border-border bg-card px-3.5 py-2.5 text-sm">
 			<span className={cn("size-2 shrink-0 rounded-full", dotClass)} />
-			<span className={cn("truncate", muted && "text-muted-foreground")}>{label}</span>
+			<span className={cn("truncate", muted && "text-muted-foreground")}>
+				{label}
+			</span>
 		</div>
 	);
 }
@@ -80,7 +82,8 @@ export function ReviewSummaryBar({
 						{duplicateCount} duplicate{duplicateCount !== 1 ? "s" : ""}
 						{skippedCount > 0 && (
 							<span className="text-muted-foreground">
-								{" "}({skippedCount} will skip)
+								{" "}
+								({skippedCount} will skip)
 							</span>
 						)}
 					</>

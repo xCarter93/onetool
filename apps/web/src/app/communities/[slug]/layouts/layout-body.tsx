@@ -1,8 +1,8 @@
 import { Fragment } from "react";
-import type { CommunitySectionId } from "@/lib/community-sections";
 import { CommunityPageContent } from "@/components/tiptap/community-editor";
-import { EmptySectionHint } from "../components/empty-section-hint";
+import type { CommunitySectionId } from "@/lib/community-sections";
 import type { CommunityPageViewData } from "../community-page-view";
+import { EmptySectionHint } from "../components/empty-section-hint";
 
 /**
  * Everything the three layouts share. The renderer resolves it once — section

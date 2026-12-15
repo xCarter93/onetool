@@ -15,7 +15,7 @@ export interface DuplicateMatch {
  */
 export function detectDuplicates(
 	records: ImportRecord[],
-	existingClients: { _id: string; companyName: string }[]
+	existingClients: { _id: string; companyName: string }[],
 ): Map<number, DuplicateMatch> {
 	const matches = new Map<number, DuplicateMatch>();
 

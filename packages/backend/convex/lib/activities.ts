@@ -1,11 +1,8 @@
-import { MutationCtx } from "../_generated/server";
 import { Doc, Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 import { getCurrentUserOrThrow } from "./auth";
+import { buildChangeDescription, FieldChange } from "./changeTracking";
 import { getOptionalOrgId } from "./queries";
-import {
-	FieldChange,
-	buildChangeDescription,
-} from "./changeTracking";
 
 type ActivityType = Doc<"activities">["activityType"];
 type EntityType = Doc<"activities">["entityType"];
@@ -38,7 +35,7 @@ export async function createActivity(
 		 * resolved from auth as before.
 		 */
 		actor?: { userId: Id<"users">; orgId: Id<"organizations"> };
-	}
+	},
 ): Promise<Id<"activities"> | null> {
 	let userId: Id<"users">;
 	let orgId: Id<"organizations"> | null | undefined;
@@ -77,7 +74,7 @@ export const ActivityHelpers = {
 	async clientCreated(
 		ctx: MutationCtx,
 		client: Doc<"clients">,
-		actor?: { userId: Id<"users">; orgId: Id<"organizations"> }
+		actor?: { userId: Id<"users">; orgId: Id<"organizations"> },
 	) {
 		return createActivity(ctx, {
 			activityType: "client_created",
@@ -92,7 +89,7 @@ export const ActivityHelpers = {
 	async clientUpdated(
 		ctx: MutationCtx,
 		client: Doc<"clients">,
-		changes?: FieldChange[]
+		changes?: FieldChange[],
 	) {
 		const description =
 			changes && changes.length > 0
@@ -112,7 +109,7 @@ export const ActivityHelpers = {
 	async projectCreated(
 		ctx: MutationCtx,
 		project: Doc<"projects">,
-		actor?: { userId: Id<"users">; orgId: Id<"organizations"> }
+		actor?: { userId: Id<"users">; orgId: Id<"organizations"> },
 	) {
 		return createActivity(ctx, {
 			activityType: "project_created",
@@ -127,7 +124,7 @@ export const ActivityHelpers = {
 	async projectUpdated(
 		ctx: MutationCtx,
 		project: Doc<"projects">,
-		changes?: FieldChange[]
+		changes?: FieldChange[],
 	) {
 		const description =
 			changes && changes.length > 0
@@ -147,7 +144,7 @@ export const ActivityHelpers = {
 	async projectCompleted(
 		ctx: MutationCtx,
 		project: Doc<"projects">,
-		changes?: FieldChange[]
+		changes?: FieldChange[],
 	) {
 		return createActivity(ctx, {
 			activityType: "project_completed",
@@ -162,7 +159,7 @@ export const ActivityHelpers = {
 	async quoteCreated(
 		ctx: MutationCtx,
 		quote: Doc<"quotes">,
-		clientName: string
+		clientName: string,
 	) {
 		return createActivity(ctx, {
 			activityType: "quote_created",
@@ -178,7 +175,7 @@ export const ActivityHelpers = {
 		ctx: MutationCtx,
 		quote: Doc<"quotes">,
 		clientName: string,
-		changes?: FieldChange[]
+		changes?: FieldChange[],
 	) {
 		return createActivity(ctx, {
 			activityType: "quote_sent",
@@ -198,7 +195,7 @@ export const ActivityHelpers = {
 		ctx: MutationCtx,
 		quote: Doc<"quotes">,
 		clientName: string,
-		changes?: FieldChange[]
+		changes?: FieldChange[],
 	) {
 		return createActivity(ctx, {
 			activityType: "quote_approved",
@@ -218,7 +215,7 @@ export const ActivityHelpers = {
 		ctx: MutationCtx,
 		quote: Doc<"quotes">,
 		clientName: string,
-		changes?: FieldChange[]
+		changes?: FieldChange[],
 	) {
 		return createActivity(ctx, {
 			activityType: "quote_declined",
@@ -237,7 +234,7 @@ export const ActivityHelpers = {
 	async quotePdfGenerated(
 		ctx: MutationCtx,
 		quote: Doc<"quotes">,
-		version?: number
+		version?: number,
 	) {
 		return createActivity(ctx, {
 			activityType: "quote_pdf_generated",
@@ -252,7 +249,7 @@ export const ActivityHelpers = {
 	async invoiceCreated(
 		ctx: MutationCtx,
 		invoice: Doc<"invoices">,
-		clientName: string
+		clientName: string,
 	) {
 		return createActivity(ctx, {
 			activityType: "invoice_created",
@@ -269,7 +266,7 @@ export const ActivityHelpers = {
 		invoice: Doc<"invoices">,
 		clientName: string,
 		changes?: FieldChange[],
-		actor?: { userId: Id<"users">; orgId: Id<"organizations"> }
+		actor?: { userId: Id<"users">; orgId: Id<"organizations"> },
 	) {
 		return createActivity(ctx, {
 			activityType: "invoice_sent",
@@ -291,7 +288,7 @@ export const ActivityHelpers = {
 		invoice: Doc<"invoices">,
 		clientName: string,
 		changes?: FieldChange[],
-		actor?: { userId: Id<"users">; orgId: Id<"organizations"> }
+		actor?: { userId: Id<"users">; orgId: Id<"organizations"> },
 	) {
 		return createActivity(ctx, {
 			activityType: "invoice_paid",
@@ -311,7 +308,7 @@ export const ActivityHelpers = {
 	async taskCreated(
 		ctx: MutationCtx,
 		task: Doc<"tasks">,
-		actor?: { userId: Id<"users">; orgId: Id<"organizations"> }
+		actor?: { userId: Id<"users">; orgId: Id<"organizations"> },
 	) {
 		return createActivity(ctx, {
 			activityType: "task_created",
@@ -347,7 +344,7 @@ export const ActivityHelpers = {
 
 	async organizationUpdated(
 		ctx: MutationCtx,
-		organization: Doc<"organizations">
+		organization: Doc<"organizations">,
 	) {
 		return createActivity(ctx, {
 			activityType: "organization_updated",
@@ -361,7 +358,7 @@ export const ActivityHelpers = {
 	async memberPermissionsUpdated(
 		ctx: MutationCtx,
 		targetUser: Doc<"users">,
-		permissions: Record<string, unknown>
+		permissions: Record<string, unknown>,
 	) {
 		return createActivity(ctx, {
 			activityType: "member_permissions_updated",

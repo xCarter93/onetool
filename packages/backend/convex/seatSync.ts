@@ -22,7 +22,7 @@ export const getSeatSyncInfo = internalQuery({
 	args: { orgId: v.id("organizations") },
 	returns: v.union(
 		v.null(),
-		v.object({ clerkOrganizationId: v.string(), seats: v.number() })
+		v.object({ clerkOrganizationId: v.string(), seats: v.number() }),
 	),
 	handler: async (ctx, args) => {
 		const org = await ctx.db.get(args.orgId);
@@ -56,7 +56,7 @@ export const syncSeatCap = internalAction({
 			// reconcile re-syncs; this makes the miss visible meanwhile.
 			console.error(
 				`Seat sync failed for org ${info.clerkOrganizationId}:`,
-				error
+				error,
 			);
 		}
 		return null;

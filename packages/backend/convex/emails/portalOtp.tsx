@@ -1,14 +1,14 @@
-import * as React from "react";
 import {
-	Html,
-	Head,
 	Body,
 	Container,
+	Head,
+	Heading,
+	Html,
+	Preview,
 	Section,
 	Text,
-	Heading,
-	Preview,
 } from "@react-email/components";
+import * as React from "react";
 
 interface PortalOtpEmailProps {
 	code: string;

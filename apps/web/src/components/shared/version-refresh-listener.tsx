@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useQuery } from "convex/react";
-import { toast as sonnerToast } from "sonner";
-import { RefreshCw, X } from "lucide-react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { RefreshCw, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { toast as sonnerToast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 // Vercel system vars, inlined at build time. NEXT_PUBLIC_VERCEL_URL is this
@@ -26,9 +26,7 @@ function VersionToast({ onDismiss }: { onDismiss: () => void }) {
 				<RefreshCw className="h-4 w-4" aria-hidden />
 			</div>
 			<div className="min-w-0 flex-1">
-				<p className="text-sm font-semibold">
-					OneTool has been updated
-				</p>
+				<p className="text-sm font-semibold">OneTool has been updated</p>
 				<p className="mt-0.5 text-sm text-toast-muted">
 					Refresh to load the latest version.
 				</p>
@@ -72,7 +70,7 @@ export function VersionRefreshListener() {
 		shownFor.current = live.deploymentUrl;
 		sonnerToast.custom(
 			() => <VersionToast onDismiss={() => sonnerToast.dismiss(TOAST_ID)} />,
-			{ id: TOAST_ID, duration: Infinity, position: "bottom-right" }
+			{ id: TOAST_ID, duration: Infinity, position: "bottom-right" },
 		);
 	}, [enabled, live]);
 

@@ -1,50 +1,41 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
 import {
-	useOrganization,
 	useClerk,
+	useOrganization,
 	useReverification,
 	useUser,
 } from "@clerk/nextjs";
 import { isReverificationCancelledError } from "@clerk/nextjs/errors";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useMutation } from "convex/react";
+import { Loader2, Lock, LogOut, Trash2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Lock, Upload, Trash2, LogOut, Loader2 } from "lucide-react";
-
-import { Input } from "@/components/ui/input";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import { Button } from "@/components/ui/button";
-import {
-	Avatar,
-	AvatarImage,
-	AvatarFallback,
-} from "@/components/ui/avatar";
+import { useCallback, useRef, useState } from "react";
 import {
 	Frame,
-	FrameHeader,
-	FrameTitle,
 	FrameDescription,
-	FramePanel,
 	FrameFooter,
+	FrameHeader,
+	FramePanel,
+	FrameTitle,
 } from "@/components/reui/frame";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import { useToast } from "@/hooks/use-toast";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
-import { api } from "@onetool/backend/convex/_generated/api";
+import { useToast } from "@/hooks/use-toast";
 import { useOrgOwner } from "../_hooks/use-org-owner";
 import { useSaveValidation } from "../_hooks/use-save-validation";
 import { useRegisterSettingsSave } from "../_hooks/use-settings-save";
+import { ADMIN_ROLE, clerkErr, getInitials } from "../_lib/org-members";
 import { SectionHeading } from "./settings-card";
 import { TeamMembersTable } from "./team-members-table";
-import { ADMIN_ROLE, getInitials, clerkErr } from "../_lib/org-members";
 
 // Formats Clerk's setLogo accepts (SVG is not one of them).
-const SUPPORTED_LOGO_TYPES = new Set([
-	"image/png",
-	"image/jpeg",
-	"image/webp",
-]);
+const SUPPORTED_LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 export function OverviewTab() {
 	const router = useRouter();

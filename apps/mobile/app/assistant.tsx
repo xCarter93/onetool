@@ -1,12 +1,15 @@
-import { StyleSheet, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useTokens } from "@/lib/theme";
-import { CenteredModal } from "@/components/ipad/centered-modal";
-import { useDevice } from "@/lib/use-device";
 import { AssistantHost } from "@/components/assistant/assistant-host";
-import { AssistantInkHeader, contextLabelFromPath } from "@/components/assistant/ink-header";
+import {
+	AssistantInkHeader,
+	contextLabelFromPath,
+} from "@/components/assistant/ink-header";
+import { CenteredModal } from "@/components/ipad/centered-modal";
 import { buildScreenContext } from "@/lib/screen-context";
+import { useTokens } from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 
 // Assistant sheet, opened from the frame's sparkle button with the current path
 // as `ctx`; iPad landscape gets an in-shell right

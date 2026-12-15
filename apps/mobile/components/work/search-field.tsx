@@ -1,6 +1,6 @@
+import { Search, X } from "lucide-react-native";
 import React from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
-import { Search, X } from "lucide-react-native";
 import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
 
 interface SearchFieldProps {
@@ -29,7 +29,9 @@ export function SearchField({
 	const t = useTokens();
 
 	return (
-		<View style={[styles.bar, { backgroundColor: t.card, borderColor: t.input }]}>
+		<View
+			style={[styles.bar, { backgroundColor: t.card, borderColor: t.input }]}
+		>
 			<Search size={16} color={t.faint} />
 			<TextInput
 				ref={inputRef}

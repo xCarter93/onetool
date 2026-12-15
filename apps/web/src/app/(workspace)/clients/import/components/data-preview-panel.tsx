@@ -1,9 +1,9 @@
 "use client";
 
-import { Eye, AlertTriangle } from "lucide-react";
-import type { FieldMapping, CsvAnalysisResult } from "@/types/csv-import";
-import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
+import { AlertTriangle, Eye } from "lucide-react";
 import { Badge } from "@/components/reui/badge";
+import type { CsvAnalysisResult, FieldMapping } from "@/types/csv-import";
+import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 import { detectTypeMismatches } from "../utils/mapping-utils";
 
 interface DataPreviewPanelProps {
@@ -30,7 +30,9 @@ function MappingSummaryStats({ mappings }: { mappings: FieldMapping[] }) {
 					<Eye className="w-5 h-5 text-muted-foreground" />
 				</div>
 				<div>
-					<p className="text-sm font-medium text-foreground">Mapping overview</p>
+					<p className="text-sm font-medium text-foreground">
+						Mapping overview
+					</p>
 					<p className="text-xs text-muted-foreground">
 						{mapped} of {total} columns mapped
 					</p>
@@ -44,7 +46,10 @@ function MappingSummaryStats({ mappings }: { mappings: FieldMapping[] }) {
 				{requiredFields.map((field) => {
 					const isMapped = mappedFieldSet.has(field);
 					return (
-						<div key={field} className="flex items-center justify-between text-xs">
+						<div
+							key={field}
+							className="flex items-center justify-between text-xs"
+						>
 							<span className="text-foreground">{field}</span>
 							<Badge
 								variant={isMapped ? "success-light" : "destructive-light"}
@@ -100,7 +105,9 @@ export function DataPreviewPanel({
 	return (
 		<div className="space-y-4 p-4">
 			<div>
-				<h3 className="text-sm font-semibold text-foreground">{selectedColumn}</h3>
+				<h3 className="text-sm font-semibold text-foreground">
+					{selectedColumn}
+				</h3>
 				<p className="text-xs text-muted-foreground mt-0.5">CSV Column</p>
 			</div>
 
@@ -114,10 +121,15 @@ export function DataPreviewPanel({
 					</div>
 					{fieldDef && (
 						<div className="flex items-center gap-2">
-							<Badge variant={fieldDef.required ? "primary-light" : "outline"} size="sm">
+							<Badge
+								variant={fieldDef.required ? "primary-light" : "outline"}
+								size="sm"
+							>
 								{fieldDef.required ? "Required" : "Optional"}
 							</Badge>
-							<span className="text-xs text-muted-foreground">{fieldDef.type}</span>
+							<span className="text-xs text-muted-foreground">
+								{fieldDef.type}
+							</span>
 						</div>
 					)}
 					{fieldDef && "options" in fieldDef && fieldDef.options && (

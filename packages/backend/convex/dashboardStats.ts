@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { projectCountsAggregate } from "./aggregates";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
+import { projectCountsAggregate } from "./aggregates";
 import { optionalUserQuery } from "./lib/factories";
 import { roundCents, sumMoney } from "./lib/money";
 import { requireOrgWideView } from "./lib/orgWideView";
@@ -52,7 +52,7 @@ const MAX_MONTH_SPAN_MS = 240 * 31 * DAY_MS;
 function validateRange(
 	startDate: number,
 	endDate: number,
-	granularity: "day" | "week" | "month"
+	granularity: "day" | "week" | "month",
 ): void {
 	if (!Number.isFinite(startDate) || !Number.isFinite(endDate)) {
 		throw new Error("Invalid date range");
@@ -69,7 +69,7 @@ function validateRange(
 function bucketKey(
 	timestamp: number,
 	granularity: Granularity,
-	timezone?: string
+	timezone?: string,
 ): string {
 	return granularity === "month"
 		? monthKey(timestamp, timezone)
@@ -81,7 +81,7 @@ function bucketKeysForRange(
 	start: number,
 	end: number,
 	granularity: Granularity,
-	timezone?: string
+	timezone?: string,
 ): string[] {
 	const keys: string[] = [];
 	const seen = new Set<string>();
@@ -118,7 +118,7 @@ function bucketKeysForRange(
 async function applyBillableRule(
 	ctx: QueryCtx,
 	orgId: Id<"organizations">,
-	payments: Doc<"payments">[]
+	payments: Doc<"payments">[],
 ): Promise<{
 	billable: Doc<"payments">[];
 	invoiceById: Map<Id<"invoices">, Doc<"invoices">>;
@@ -143,12 +143,12 @@ async function billableByDueDate(
 	ctx: QueryCtx,
 	orgId: Id<"organizations">,
 	start: number,
-	end: number
+	end: number,
 ) {
 	const payments = await ctx.db
 		.query("payments")
 		.withIndex("by_due_date", (q) =>
-			q.eq("orgId", orgId).gte("dueDate", start).lte("dueDate", end)
+			q.eq("orgId", orgId).gte("dueDate", start).lte("dueDate", end),
 		)
 		.collect();
 	return applyBillableRule(ctx, orgId, payments);
@@ -161,7 +161,7 @@ async function billableByPaidAt(
 	orgId: Id<"organizations">,
 	start: number,
 	end: number,
-	endInclusive = false
+	endInclusive = false,
 ) {
 	const payments = await ctx.db
 		.query("payments")
@@ -199,17 +199,19 @@ export const getCollectionPace = optionalUserQuery({
 			ctx,
 			orgId,
 			args.startDate,
-			args.endDate
+			args.endDate,
 		);
 
 		const keys = bucketKeysForRange(
 			args.startDate,
 			args.endDate,
 			args.granularity,
-			timezone
+			timezone,
 		);
 		const invoicedAmounts = new Map<string, number[]>(keys.map((k) => [k, []]));
-		const collectedAmounts = new Map<string, number[]>(keys.map((k) => [k, []]));
+		const collectedAmounts = new Map<string, number[]>(
+			keys.map((k) => [k, []]),
+		);
 
 		const inRange = (t: number) => t >= args.startDate && t <= args.endDate;
 
@@ -229,7 +231,7 @@ export const getCollectionPace = optionalUserQuery({
 			// Early or late payments clamp into the window so cohort totals reconcile.
 			const paidAt = Math.min(
 				Math.max(payment.paidAt, args.startDate),
-				args.endDate
+				args.endDate,
 			);
 			collectedAmounts
 				.get(bucketKey(paidAt, args.granularity, timezone))
@@ -258,9 +260,7 @@ export const getCollectionPace = optionalUserQuery({
 
 export const getActiveJobCount = optionalUserQuery({
 	args: {},
-	handler: async (
-		ctx
-	): Promise<{ inProgress: number; planned: number }> => {
+	handler: async (ctx): Promise<{ inProgress: number; planned: number }> => {
 		if (!ctx.orgId) return { inProgress: 0, planned: 0 };
 		const orgId = ctx.orgId;
 		await requireOrgWideView(ctx, "projects");
@@ -285,7 +285,7 @@ export const getActiveJobCount = optionalUserQuery({
 export const getAvgDaysToPay = optionalUserQuery({
 	args: {},
 	handler: async (
-		ctx
+		ctx,
 	): Promise<{ days: number | null; prevDays: number | null }> => {
 		if (!ctx.orgId) return { days: null, prevDays: null };
 		const orgId = ctx.orgId;
@@ -298,7 +298,7 @@ export const getAvgDaysToPay = optionalUserQuery({
 			ctx,
 			orgId,
 			prevStart,
-			now
+			now,
 		);
 
 		let weight = 0;
@@ -340,7 +340,7 @@ export const getAvgJobValue = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ value: number | null; series: SparseBucket[] }> => {
 		if (!ctx.orgId) return { value: null, series: [] };
 		const orgId = ctx.orgId;
@@ -360,7 +360,7 @@ export const getAvgJobValue = optionalUserQuery({
 			args.startDate,
 			args.endDate,
 			granularity,
-			timezone
+			timezone,
 		);
 		const totalsByKey = new Map<string, number[]>(keys.map((k) => [k, []]));
 		const allTotals: number[] = [];
@@ -370,9 +370,9 @@ export const getAvgJobValue = optionalUserQuery({
 			if (invoice.status !== "paid" || paidAt == null) continue;
 			if (paidAt < args.startDate || paidAt > args.endDate) continue;
 			allTotals.push(invoice.total);
-			totalsByKey.get(bucketKey(paidAt, granularity, timezone))?.push(
-				invoice.total
-			);
+			totalsByKey
+				.get(bucketKey(paidAt, granularity, timezone))
+				?.push(invoice.total);
 		}
 
 		// Running average through each bucket: a sparse per-bucket average draws
@@ -418,7 +418,7 @@ function stackKeysForRange(
 	start: number,
 	end: number,
 	granularity: "day" | "week" | "month",
-	timezone?: string
+	timezone?: string,
 ): string[] {
 	if (granularity !== "week") {
 		return bucketKeysForRange(start, end, granularity, timezone);
@@ -442,12 +442,12 @@ export const getTopClientsByRevenue = optionalUserQuery({
 		limit: v.optional(v.number()),
 		// When set, also return per-bucket totals for a stacked chart.
 		granularity: v.optional(
-			v.union(v.literal("day"), v.literal("week"), v.literal("month"))
+			v.union(v.literal("day"), v.literal("week"), v.literal("month")),
 		),
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		clients: TopClientRevenue[];
 		otherTotal: number;
@@ -462,7 +462,7 @@ export const getTopClientsByRevenue = optionalUserQuery({
 
 		const limit = Math.min(
 			TOP_CLIENTS_MAX_LIMIT,
-			Math.max(1, Math.trunc(args.limit ?? TOP_CLIENTS_DEFAULT_LIMIT))
+			Math.max(1, Math.trunc(args.limit ?? TOP_CLIENTS_DEFAULT_LIMIT)),
 		);
 
 		const { billable, invoiceById } = await billableByPaidAt(
@@ -470,7 +470,7 @@ export const getTopClientsByRevenue = optionalUserQuery({
 			orgId,
 			args.startDate,
 			args.endDate,
-			true
+			true,
 		);
 
 		const amountsByClient = new Map<Id<"clients">, number[]>();
@@ -495,7 +495,7 @@ export const getTopClientsByRevenue = optionalUserQuery({
 		// Only the top slice is ever rendered.
 		const topRanked = ranked.slice(0, limit);
 		const topClients = await Promise.all(
-			topRanked.map((row) => ctx.db.get(row.clientId))
+			topRanked.map((row) => ctx.db.get(row.clientId)),
 		);
 		const top = topRanked.map((row, i) => ({
 			clientId: row.clientId,
@@ -503,7 +503,7 @@ export const getTopClientsByRevenue = optionalUserQuery({
 			total: row.total,
 		}));
 		const otherTotal = roundCents(
-			grandTotal - sumMoney(top.map((r) => r.total))
+			grandTotal - sumMoney(top.map((r) => r.total)),
 		);
 
 		// Stacked series: one totals slot per top client, plus a trailing "other"
@@ -518,10 +518,13 @@ export const getTopClientsByRevenue = optionalUserQuery({
 				args.startDate,
 				args.endDate,
 				args.granularity,
-				timezone
+				timezone,
 			);
 			const amounts = new Map(
-				keys.map((k) => [k, Array.from({ length: slots }, () => [] as number[])])
+				keys.map((k) => [
+					k,
+					Array.from({ length: slots }, () => [] as number[]),
+				]),
 			);
 			for (const payment of settledPayments(billable)) {
 				if (payment.paidAt < args.startDate || payment.paidAt > args.endDate)

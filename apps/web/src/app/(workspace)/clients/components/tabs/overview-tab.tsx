@@ -1,22 +1,22 @@
 "use client";
 
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useMutation } from "convex/react";
-import { MentionSection } from "@/components/shared/mention-section";
-import { HighlightMetricGrid } from "@/components/shared/highlight-metric-grid";
-import { RelatedRecordsFrame } from "@/components/shared/related-records-frame";
 import {
-	FolderOpen,
-	DollarSign,
-	TrendingUp,
-	FileText,
-	Receipt,
-	Pencil,
 	Check,
+	DollarSign,
+	FileText,
+	FolderOpen,
+	Pencil,
+	Receipt,
+	TrendingUp,
 	X,
 } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HighlightMetricGrid } from "@/components/shared/highlight-metric-grid";
+import { MentionSection } from "@/components/shared/mention-section";
+import { RelatedRecordsFrame } from "@/components/shared/related-records-frame";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { formatCurrency } from "@/lib/money";
@@ -115,9 +115,7 @@ export function OverviewTab({
 		<div className="space-y-8">
 			{/* Highlights */}
 			<div>
-				<h3 className="workspace-section-heading">
-					Highlights
-				</h3>
+				<h3 className="workspace-section-heading">Highlights</h3>
 				<HighlightMetricGrid
 					metrics={[
 						{
@@ -144,9 +142,7 @@ export function OverviewTab({
 
 			{/* Notes - inline editable */}
 			<div>
-				<h3 className="workspace-section-heading">
-					Notes
-				</h3>
+				<h3 className="workspace-section-heading">Notes</h3>
 				{isEditingNotes ? (
 					<div className="space-y-2">
 						<textarea

@@ -1,13 +1,13 @@
 "use client";
 
-import { useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
 import type {
 	FeatureKey,
 	MeterUsage,
 	MyEntitlements,
 	PlanSource,
 } from "@onetool/backend";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 
 export interface Entitlements {
 	/** Raw backend resolution; undefined while loading. */

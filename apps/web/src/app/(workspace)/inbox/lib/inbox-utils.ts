@@ -1,5 +1,5 @@
-import type { FunctionReturnType } from "convex/server";
 import { api } from "@onetool/backend/convex/_generated/api";
+import type { FunctionReturnType } from "convex/server";
 
 // Derived from the generated API so we don't depend on the emailThreads module
 // being present in the backend package's exports map.
@@ -16,7 +16,7 @@ export type InboxFilter = "all" | "unread" | "unlinked";
  */
 export function filterThreads(
 	threads: InboxThread[],
-	query: string
+	query: string,
 ): InboxThread[] {
 	const q = query.trim().toLowerCase();
 	if (!q) return threads;
@@ -25,7 +25,7 @@ export function filterThreads(
 			(t.contact?.name?.toLowerCase().includes(q) ?? false) ||
 			(t.contact?.email?.toLowerCase().includes(q) ?? false) ||
 			(t.clientName?.toLowerCase().includes(q) ?? false) ||
-			(t.subject ?? "").toLowerCase().includes(q)
+			(t.subject ?? "").toLowerCase().includes(q),
 	);
 }
 

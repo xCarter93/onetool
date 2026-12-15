@@ -5,8 +5,8 @@ import {
 	CircleDashed,
 	CircleDotDashed,
 	CircleX,
-	TriangleAlert,
 	type LucideIcon,
+	TriangleAlert,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,10 +16,7 @@ export type StatusEvent = {
 };
 
 export type ProgressBarVariant =
-	| "success"
-	| "destructive"
-	| "warning"
-	| "in-progress";
+	"success" | "destructive" | "warning" | "in-progress";
 
 export interface StatusStep {
 	id: string;
@@ -45,7 +42,10 @@ export interface StatusProgressBarProps {
 type StepTone = "complete" | "current" | "destructive" | "warning" | "upcoming";
 
 // Solid fills mark the live step; warning stays tinted because small text fails AA on solid amber.
-const TONES: Record<StepTone, { fill: string; text: string; Icon: LucideIcon }> = {
+const TONES: Record<
+	StepTone,
+	{ fill: string; text: string; Icon: LucideIcon }
+> = {
 	complete: {
 		fill: "bg-success/20",
 		text: "text-success-foreground dark:text-success",
@@ -149,7 +149,7 @@ export function StatusProgressBar({
 							className={cn(
 								"group relative isolate flex h-7 flex-1 items-center gap-1.5 whitespace-nowrap ps-1.5 pe-4 text-sm font-medium",
 								"[--arrow:--spacing(2)] [--notch:--spacing(2)] first:ps-2 first:[--notch:0px] last:pe-2.5 last:[--arrow:0px]",
-								text
+								text,
 							)}
 						>
 							{/* Bleeds back over the gap so neighboring chevrons nest. */}
@@ -158,12 +158,14 @@ export function StatusProgressBar({
 								className={cn(
 									"absolute inset-y-0 -start-(--notch) end-0 -z-10 group-first:rounded-l-xs group-last:rounded-r-xs",
 									CHEVRON_CLIP,
-									fill
+									fill,
 								)}
 							/>
 							<Icon aria-hidden="true" className="size-3.5 shrink-0" />
 							{step.name}
-							{tone === "complete" && <span className="sr-only">, completed</span>}
+							{tone === "complete" && (
+								<span className="sr-only">, completed</span>
+							)}
 							{timestamp && (
 								<span className="ms-auto text-2xs opacity-80 @max-xl:hidden">
 									{formatTimestamp(timestamp)}

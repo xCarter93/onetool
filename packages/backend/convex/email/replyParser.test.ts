@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-	extractVisibleText,
 	deriveVisibleText,
+	extractVisibleText,
 	htmlToText,
 	stripTagBlocks,
 } from "./replyParser";
@@ -42,7 +42,7 @@ describe("extractVisibleText", () => {
 			"Email: xCarter93@gmail.com",
 		].join("\n");
 		expect(extractVisibleText(body)).toBe(
-			"Reply Reply Reply\n\nThank you for your service."
+			"Reply Reply Reply\n\nThank you for your service.",
 		);
 	});
 
@@ -77,7 +77,7 @@ describe("extractVisibleText", () => {
 
 	it("stops at a '-- ' signature delimiter", () => {
 		const body = ["Here is my reply.", "", "-- ", "John Doe", "Acme Co"].join(
-			"\n"
+			"\n",
 		);
 		expect(extractVisibleText(body)).toBe("Here is my reply.");
 	});
@@ -215,7 +215,7 @@ describe("ReDoS resistance", () => {
 	it("keeps an over-long line rather than treating it as a marker", () => {
 		const long = "x".repeat(2000);
 		expect(extractVisibleText(`first\n${long}\nlast`)).toBe(
-			`first\n${long}\nlast`
+			`first\n${long}\nlast`,
 		);
 	});
 });

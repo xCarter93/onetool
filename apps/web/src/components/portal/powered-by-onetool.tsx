@@ -1,5 +1,5 @@
-import Image from "next/image";
 import { ShieldCheck } from "lucide-react";
+import Image from "next/image";
 
 export function PoweredByOneTool({
 	className = "",

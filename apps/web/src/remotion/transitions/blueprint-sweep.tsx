@@ -1,9 +1,9 @@
-import React from "react";
-import { AbsoluteFill, Easing, interpolate } from "remotion";
 import type {
 	TransitionPresentation,
 	TransitionPresentationComponentProps,
 } from "@remotion/transitions";
+import React from "react";
+import { AbsoluteFill, Easing, interpolate } from "remotion";
 
 export interface BlueprintSweepProps {
 	/** Hairline colour — pass the theme's `t.border`. */
@@ -26,7 +26,12 @@ const DEFAULT_DRIFT = 12;
  */
 const BlueprintSweep: React.FC<
 	TransitionPresentationComponentProps<BlueprintSweepProps>
-> = ({ children, presentationDirection, presentationProgress, passedProps }) => {
+> = ({
+	children,
+	presentationDirection,
+	presentationProgress,
+	passedProps,
+}) => {
 	const drift = passedProps.drift ?? DEFAULT_DRIFT;
 	const exiting = presentationDirection === "exiting";
 	// Sweep position as a percentage of the content width.

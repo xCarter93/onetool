@@ -13,15 +13,27 @@ beforeEach(() => {
 	setMotionPaused(false);
 	reduce = false;
 	top = 2000;
-	vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: reduce })));
-	vi.stubGlobal("IntersectionObserver", class {
-		constructor(callback: IntersectionObserverCallback) {
-			intersect = (visible) => callback([{ isIntersecting: visible } as IntersectionObserverEntry], this as never);
-		}
-		observe() {}
-		disconnect() {}
-	});
-	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(() => ({ top }) as DOMRect);
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn(() => ({ matches: reduce })),
+	);
+	vi.stubGlobal(
+		"IntersectionObserver",
+		class {
+			constructor(callback: IntersectionObserverCallback) {
+				intersect = (visible) =>
+					callback(
+						[{ isIntersecting: visible } as IntersectionObserverEntry],
+						this as never,
+					);
+			}
+			observe() {}
+			disconnect() {}
+		},
+	);
+	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+		() => ({ top }) as DOMRect,
+	);
 });
 
 afterEach(() => {
@@ -36,7 +48,8 @@ function Target() {
 	return <div ref={ref} />;
 }
 
-const renderTarget = () => render(<Target />).container.firstElementChild as HTMLElement;
+const renderTarget = () =>
+	render(<Target />).container.firstElementChild as HTMLElement;
 
 describe("useRevealOnce", () => {
 	it("waits below the fold, then plays once", () => {

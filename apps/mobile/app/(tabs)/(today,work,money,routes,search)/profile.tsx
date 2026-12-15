@@ -1,29 +1,39 @@
+import { useAuth, useOrganization, useUser } from "@clerk/expo";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { type Href, useRouter } from "expo-router";
+import {
+	Bell,
+	Bug,
+	Building,
+	Lightbulb,
+	LogOut,
+	type LucideIcon,
+	MessageCircle,
+	QrCode,
+	Trash2,
+} from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { useUser, useAuth, useOrganization } from "@clerk/expo";
-import { useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { fontFamily, useTokens } from "@/lib/theme";
-import { Avatar } from "@/components/ui";
-import { CanvasScroll, PageHeader, Panel, RecordRow, SectionLabel } from "@/components/canvas";
-import { useRouter, type Href } from "expo-router";
 import {
-	Building,
-	LogOut,
-	Trash2,
-	Bell,
-	QrCode,
-	MessageCircle,
-	Bug,
-	Lightbulb,
-	type LucideIcon,
-} from "lucide-react-native";
-import { usePermissions } from "@/lib/use-permissions";
-import { openExternal } from "@/lib/open-external";
+	CanvasScroll,
+	PageHeader,
+	Panel,
+	RecordRow,
+	SectionLabel,
+} from "@/components/canvas";
+import { Avatar } from "@/components/ui";
 import { useOffline } from "@/lib/offline/OfflineProvider";
 import { clearPartition } from "@/lib/offline/store";
-import { discardPaymentWarning, signOutGuardMessage, summarizePendingOps } from "@/lib/offline/sync-copy";
+import {
+	discardPaymentWarning,
+	signOutGuardMessage,
+	summarizePendingOps,
+} from "@/lib/offline/sync-copy";
+import { openExternal } from "@/lib/open-external";
 import { useShellNav } from "@/lib/shell-nav";
+import { fontFamily, useTokens } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 const SUPPORT_EMAIL = "support@onetool.biz";
 
@@ -128,31 +138,43 @@ export default function ProfileScreen({
 		if (pending.count === 0) {
 			Alert.alert("Sign Out", "Are you sure you want to sign out?", [
 				{ text: "Cancel", style: "cancel" },
-				{ text: "Sign Out", style: "destructive", onPress: () => void finishSignOut(false) },
+				{
+					text: "Sign Out",
+					style: "destructive",
+					onPress: () => void finishSignOut(false),
+				},
 			]);
 			return;
 		}
-		Alert.alert("Unsynced changes on this phone", signOutGuardMessage(pending), [
-			{ text: "Stay signed in", style: "cancel" },
-			{
-				text: "Discard and sign out",
-				style: "destructive",
-				onPress: () => {
-					if (pending.paymentCount === 0) {
-						void finishSignOut(true);
-						return;
-					}
-					Alert.alert(
-						"This will discard recorded payments",
-						discardPaymentWarning(pending.paymentCount),
-						[
-							{ text: "Cancel", style: "cancel" },
-							{ text: "Discard anyway", style: "destructive", onPress: () => void finishSignOut(true) },
-						],
-					);
+		Alert.alert(
+			"Unsynced changes on this phone",
+			signOutGuardMessage(pending),
+			[
+				{ text: "Stay signed in", style: "cancel" },
+				{
+					text: "Discard and sign out",
+					style: "destructive",
+					onPress: () => {
+						if (pending.paymentCount === 0) {
+							void finishSignOut(true);
+							return;
+						}
+						Alert.alert(
+							"This will discard recorded payments",
+							discardPaymentWarning(pending.paymentCount),
+							[
+								{ text: "Cancel", style: "cancel" },
+								{
+									text: "Discard anyway",
+									style: "destructive",
+									onPress: () => void finishSignOut(true),
+								},
+							],
+						);
+					},
 				},
-			},
-		]);
+			],
+		);
 	};
 
 	// The actual delete flow, run once any pending-work guard below has cleared.
@@ -240,28 +262,36 @@ export default function ProfileScreen({
 			proceedWithDeleteAccount(false);
 			return;
 		}
-		Alert.alert("Unsynced changes on this phone", signOutGuardMessage(pending), [
-			{ text: "Cancel", style: "cancel" },
-			{
-				text: "Discard and continue",
-				style: "destructive",
-				onPress: () => {
-					const discard = () => proceedWithDeleteAccount(true);
-					if (pending.paymentCount === 0) {
-						discard();
-						return;
-					}
-					Alert.alert(
-						"This will discard recorded payments",
-						discardPaymentWarning(pending.paymentCount),
-						[
-							{ text: "Cancel", style: "cancel" },
-							{ text: "Discard anyway", style: "destructive", onPress: discard },
-						],
-					);
+		Alert.alert(
+			"Unsynced changes on this phone",
+			signOutGuardMessage(pending),
+			[
+				{ text: "Cancel", style: "cancel" },
+				{
+					text: "Discard and continue",
+					style: "destructive",
+					onPress: () => {
+						const discard = () => proceedWithDeleteAccount(true);
+						if (pending.paymentCount === 0) {
+							discard();
+							return;
+						}
+						Alert.alert(
+							"This will discard recorded payments",
+							discardPaymentWarning(pending.paymentCount),
+							[
+								{ text: "Cancel", style: "cancel" },
+								{
+									text: "Discard anyway",
+									style: "destructive",
+									onPress: discard,
+								},
+							],
+						);
+					},
 				},
-			},
-		]);
+			],
+		);
 	};
 
 	const initials =
@@ -271,7 +301,9 @@ export default function ProfileScreen({
 
 	return (
 		<View style={styles.screen}>
-			<CanvasScroll contentContainerStyle={isPane ? styles.paneContent : undefined}>
+			<CanvasScroll
+				contentContainerStyle={isPane ? styles.paneContent : undefined}
+			>
 				{isPane ? null : <PageHeader title="Profile" />}
 				<Panel>
 					<View style={styles.identity}>
@@ -284,7 +316,9 @@ export default function ProfileScreen({
 								{user?.primaryEmailAddress?.emailAddress}
 							</Text>
 							{membership ? (
-								<Text style={[styles.role, { color: t.sub }]}>{formatRole(membership.role)}</Text>
+								<Text style={[styles.role, { color: t.sub }]}>
+									{formatRole(membership.role)}
+								</Text>
 							) : null}
 						</View>
 					</View>
@@ -338,7 +372,9 @@ export default function ProfileScreen({
 					<SectionLabel title="Support" />
 					<Panel>
 						<RecordRow
-							leading={<MessageCircle size={18} color={t.sub} strokeWidth={2} />}
+							leading={
+								<MessageCircle size={18} color={t.sub} strokeWidth={2} />
+							}
 							title="Contact support"
 							subtitle="We reply within one business day"
 							onPress={() =>

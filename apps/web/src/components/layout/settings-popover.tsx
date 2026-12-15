@@ -1,14 +1,14 @@
 "use client";
 
-import { Settings, Palette, CreditCard } from "lucide-react";
+import { CreditCard, Palette, Settings } from "lucide-react";
+import { headerIconButtonClass } from "@/components/layout/header-icon-button";
+import { PlanBadge } from "@/components/layout/plan-badge";
+import { ThemeSwitcher } from "@/components/layout/theme-switcher";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { ThemeSwitcher } from "@/components/layout/theme-switcher";
-import { PlanBadge } from "@/components/layout/plan-badge";
-import { headerIconButtonClass } from "@/components/layout/header-icon-button";
 
 export function SettingsPopover() {
 	return (

@@ -1,20 +1,20 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 import { startOfDay } from "date-fns";
+import { useCallback, useMemo, useState } from "react";
 
 import { Frame, FramePanel } from "@/components/reui/frame";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { CalendarEvent } from "@/types/calendar";
 import {
 	getViewDateRange,
 	groupEventsByDay,
 	isEventOnDate,
 } from "@/lib/calendar-utils";
-import { ScheduleCalendar } from "./schedule-calendar";
+import type { CalendarEvent } from "@/types/calendar";
 import { AgendaList } from "./agenda-list";
+import { ScheduleCalendar } from "./schedule-calendar";
 import type { ScheduleFilter } from "./schedule-data";
 
 export function SchedulePanel({
@@ -24,7 +24,7 @@ export function SchedulePanel({
 }) {
 	const [month, setMonth] = useState<Date>(() => startOfDay(new Date()));
 	const [selectedDate, setSelectedDate] = useState<Date | undefined>(() =>
-		startOfDay(new Date())
+		startOfDay(new Date()),
 	);
 	const [filter, setFilter] = useState<ScheduleFilter>("all");
 
@@ -47,7 +47,9 @@ export function SchedulePanel({
 				nextMonth.getMonth() === today.getMonth();
 			return isCurrentMonth
 				? today
-				: startOfDay(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1));
+				: startOfDay(
+						new Date(nextMonth.getFullYear(), nextMonth.getMonth(), 1),
+					);
 		});
 	}, []);
 
@@ -59,7 +61,15 @@ export function SchedulePanel({
 	}, [range.start]);
 	const endDateUTC = useMemo(() => {
 		const d = range.end;
-		return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+		return Date.UTC(
+			d.getFullYear(),
+			d.getMonth(),
+			d.getDate(),
+			23,
+			59,
+			59,
+			999,
+		);
 	}, [range.end]);
 
 	const calendarData = useQuery(api.calendar.getCalendarEvents, {
@@ -76,7 +86,7 @@ export function SchedulePanel({
 			const startDateLocal = new Date(
 				s.getUTCFullYear(),
 				s.getUTCMonth(),
-				s.getUTCDate()
+				s.getUTCDate(),
 			);
 			let endDateLocal: Date | undefined;
 			if (p.endDate) {
@@ -84,7 +94,7 @@ export function SchedulePanel({
 				endDateLocal = new Date(
 					e.getUTCFullYear(),
 					e.getUTCMonth(),
-					e.getUTCDate()
+					e.getUTCDate(),
 				);
 			}
 			return {
@@ -106,7 +116,7 @@ export function SchedulePanel({
 			const startDateLocal = new Date(
 				s.getUTCFullYear(),
 				s.getUTCMonth(),
-				s.getUTCDate()
+				s.getUTCDate(),
 			);
 			return {
 				id: t.id,
@@ -129,7 +139,7 @@ export function SchedulePanel({
 
 	const datesWithEvents = useMemo(
 		() => new Set(Object.keys(groupEventsByDay(events))),
-		[events]
+		[events],
 	);
 
 	const dayEvents = useMemo(
@@ -137,7 +147,7 @@ export function SchedulePanel({
 			selectedDate
 				? events.filter((e) => isEventOnDate(e, selectedDate))
 				: events,
-		[events, selectedDate]
+		[events, selectedDate],
 	);
 
 	const isLoading = calendarData === undefined;

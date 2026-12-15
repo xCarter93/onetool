@@ -1,5 +1,10 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { fadeUp, pop, progress } from "../lib/anim";
 import { usd } from "../lib/format";
 import { themed } from "../lib/themed";
@@ -60,8 +65,18 @@ const OwnerQuotes: React.FC = () => {
 				<div style={{ color: t.mutedFg, fontSize: 17, marginTop: 4 }}>
 					Quote #1042 · {usd(TOTAL)}
 				</div>
-				<span style={{ position: "relative", display: "inline-flex", marginTop: 14 }}>
-					<StatusBadge status="sent" size={17} style={{ opacity: 1 - approved }} />
+				<span
+					style={{
+						position: "relative",
+						display: "inline-flex",
+						marginTop: 14,
+					}}
+				>
+					<StatusBadge
+						status="sent"
+						size={17}
+						style={{ opacity: 1 - approved }}
+					/>
 					<StatusBadge
 						status="approved"
 						size={17}
@@ -82,10 +97,15 @@ export const PortalApproveContent: React.FC = () => {
 	const sign = progress(frame, SIGN_FROM, SIGN_TO - SIGN_FROM);
 	const approved = progress(frame, PRESS_AT, 12);
 	const relabel = progress(frame, RELABEL_AT, 9);
-	const press = interpolate(frame, [PRESS_AT - 5, PRESS_AT, PRESS_AT + 11], [0, 1, 0], {
-		extrapolateLeft: "clamp",
-		extrapolateRight: "clamp",
-	});
+	const press = interpolate(
+		frame,
+		[PRESS_AT - 5, PRESS_AT, PRESS_AT + 11],
+		[0, 1, 0],
+		{
+			extrapolateLeft: "clamp",
+			extrapolateRight: "clamp",
+		},
+	);
 	const chip = progress(frame, OWNER_AT + 2, 14);
 
 	return (
@@ -116,7 +136,9 @@ export const PortalApproveContent: React.FC = () => {
 						}}
 					>
 						<Panel style={{ padding: 34, ...fadeUp(frame, CARD_AT, 16, 22) }}>
-							<div style={{ marginBottom: 22, ...fadeUp(frame, CARD_AT + 6, 14) }}>
+							<div
+								style={{ marginBottom: 22, ...fadeUp(frame, CARD_AT + 6, 14) }}
+							>
 								<div style={{ fontWeight: 700, fontSize: 30 }}>Quote #1042</div>
 								<div style={{ color: t.mutedFg, fontSize: 19, marginTop: 4 }}>
 									Prepared for Henderson Residence · valid 30 days
@@ -185,7 +207,9 @@ export const PortalApproveContent: React.FC = () => {
 									translate: `0px ${(1 - progress(frame, PAD_AT, 12)) * 26}px`,
 								}}
 							>
-								<div style={{ color: t.mutedFg, fontSize: 16, fontWeight: 600 }}>
+								<div
+									style={{ color: t.mutedFg, fontSize: 16, fontWeight: 600 }}
+								>
 									Sign here
 								</div>
 								<svg
@@ -317,7 +341,14 @@ export const PortalApproveContent: React.FC = () => {
 					scale: String(0.94 + pop(frame, fps, OWNER_AT + 2) * 0.06),
 				}}
 			>
-				<Panel style={{ padding: "12px 18px", display: "flex", alignItems: "center", gap: 11 }}>
+				<Panel
+					style={{
+						padding: "12px 18px",
+						display: "flex",
+						alignItems: "center",
+						gap: 11,
+					}}
+				>
 					<span
 						style={{
 							width: 26,

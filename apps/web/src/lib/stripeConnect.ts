@@ -1,10 +1,10 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { fetchQuery } from "convex/nextjs";
 import { ConvexError } from "convex/values";
 import { NextResponse } from "next/server";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 
 export interface ConnectContext {
 	userId: Id<"users">;
@@ -43,7 +43,7 @@ export async function getOrgConnectAccountForCaller(): Promise<ConnectContext> {
 	const ctx = await fetchQuery(
 		api.organizations.getOrgForCallerInternal,
 		{},
-		{ token: convexToken }
+		{ token: convexToken },
 	);
 	if (!ctx) {
 		throw new Error("ORG_NOT_FOUND");
@@ -87,10 +87,7 @@ const CODE_RESPONSES: Record<string, { status: number; error: string }> = {
 	},
 };
 
-export function mapConnectError(
-	err: unknown,
-	fallback: string
-): NextResponse {
+export function mapConnectError(err: unknown, fallback: string): NextResponse {
 	// Convex redacts plain Error messages in production; only ConvexError data
 	// carries a code across the wire.
 	const code =

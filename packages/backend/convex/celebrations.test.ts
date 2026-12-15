@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	addMemberToOrg,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Celebration notifications (lib/celebrations.ts + notifications.markCelebrated /
@@ -35,14 +35,18 @@ describe("celebrations", () => {
 	 * member. Returns identity-bound clients for each.
 	 */
 	async function seedOrg(suffix: string) {
-		const { orgId, userId: ownerUserId, clerkUserId, clerkOrgId } = await t.run(
-			(ctx) =>
-				createTestOrg(ctx, {
-					userName: "Owner",
-					userEmail: `owner_${suffix}@example.com`,
-					clerkUserId: `user_cel_owner_${suffix}`,
-					clerkOrgId: `org_cel_${suffix}`,
-				})
+		const {
+			orgId,
+			userId: ownerUserId,
+			clerkUserId,
+			clerkOrgId,
+		} = await t.run((ctx) =>
+			createTestOrg(ctx, {
+				userName: "Owner",
+				userEmail: `owner_${suffix}@example.com`,
+				clerkUserId: `user_cel_owner_${suffix}`,
+				clerkOrgId: `org_cel_${suffix}`,
+			}),
 		);
 
 		const admin2 = await t.run((ctx) =>
@@ -51,7 +55,7 @@ describe("celebrations", () => {
 				userEmail: `admin2_${suffix}@example.com`,
 				clerkUserId: `user_cel_admin2_${suffix}`,
 				role: "admin",
-			})
+			}),
 		);
 
 		const member = await t.run((ctx) =>
@@ -60,7 +64,7 @@ describe("celebrations", () => {
 				userEmail: `member_${suffix}@example.com`,
 				clerkUserId: `user_cel_member_${suffix}`,
 				role: "member",
-			})
+			}),
 		);
 
 		return {
@@ -70,17 +74,17 @@ describe("celebrations", () => {
 			memberUserId: member.userId,
 			asOwner: t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId)),
 			asAdmin2: t.withIdentity(
-				createTestIdentity(admin2.clerkUserId, clerkOrgId)
+				createTestIdentity(admin2.clerkUserId, clerkOrgId),
 			),
 			asMember: t.withIdentity(
-				createTestIdentity(member.clerkUserId, clerkOrgId)
+				createTestIdentity(member.clerkUserId, clerkOrgId),
 			),
 		};
 	}
 
 	async function createClient(
 		asUser: ReturnType<typeof t.withIdentity>,
-		companyName: string
+		companyName: string,
 	): Promise<Id<"clients">> {
 		return await asUser.mutation(api.clients.create, {
 			companyName,
@@ -92,7 +96,7 @@ describe("celebrations", () => {
 	async function createSentQuote(
 		asUser: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
-		opts: { quoteNumber: string; total: number }
+		opts: { quoteNumber: string; total: number },
 	): Promise<Id<"quotes">> {
 		return await asUser.mutation(api.quotes.create, {
 			clientId,
@@ -108,7 +112,7 @@ describe("celebrations", () => {
 	async function createSentInvoice(
 		asUser: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
-		opts: { invoiceNumber: string; total: number }
+		opts: { invoiceNumber: string; total: number },
 	): Promise<Id<"invoices">> {
 		return await asUser.mutation(api.invoices.create, {
 			clientId,
@@ -125,12 +129,12 @@ describe("celebrations", () => {
 	/** All notification rows of a type in an org, read raw. */
 	async function celebrationRows(
 		orgId: Id<"organizations">,
-		notificationType: "quote_approved" | "payment_received"
+		notificationType: "quote_approved" | "payment_received",
 	): Promise<Doc<"notifications">[]> {
 		return await t.run(async (ctx) => {
 			const rows = await ctx.db.query("notifications").collect();
 			return rows.filter(
-				(n) => n.orgId === orgId && n.notificationType === notificationType
+				(n) => n.orgId === orgId && n.notificationType === notificationType,
 			);
 		});
 	}
@@ -140,7 +144,7 @@ describe("celebrations", () => {
 		patch: {
 			celebrationsEnabled?: boolean;
 			celebrationsAudience?: "admins" | "everyone";
-		}
+		},
 	): Promise<void> {
 		await t.run(async (ctx) => {
 			await ctx.db.patch(orgId, patch);
@@ -166,9 +170,7 @@ describe("celebrations", () => {
 
 		const rows = await celebrationRows(org.orgId, "quote_approved");
 		const recipients = rows.map((r) => r.userId).sort();
-		expect(recipients).toEqual(
-			[org.ownerUserId, org.admin2UserId].sort()
-		);
+		expect(recipients).toEqual([org.ownerUserId, org.admin2UserId].sort());
 		// Plain member is excluded under the default "admins" audience.
 		expect(recipients).not.toContain(org.memberUserId);
 
@@ -209,7 +211,7 @@ describe("celebrations", () => {
 
 		const rows = await celebrationRows(org.orgId, "quote_approved");
 		expect(rows.map((r) => r.userId).sort()).toEqual(
-			[org.ownerUserId, org.admin2UserId, org.memberUserId].sort()
+			[org.ownerUserId, org.admin2UserId, org.memberUserId].sort(),
 		);
 
 		const memberRow = rows.find((r) => r.userId === org.memberUserId);
@@ -282,7 +284,7 @@ describe("celebrations", () => {
 		const secondBatch = await celebrationRows(org.orgId, "quote_approved");
 		expect(secondBatch).toHaveLength(2);
 		expect(secondBatch.map((r) => r._id).sort()).toEqual(
-			firstBatch.map((r) => r._id).sort()
+			firstBatch.map((r) => r._id).sort(),
 		);
 	});
 
@@ -302,7 +304,7 @@ describe("celebrations", () => {
 
 		const rows = await celebrationRows(org.orgId, "payment_received");
 		expect(rows.map((r) => r.userId).sort()).toEqual(
-			[org.ownerUserId, org.admin2UserId].sort()
+			[org.ownerUserId, org.admin2UserId].sort(),
 		);
 		for (const row of rows) {
 			expect(row.title).toBe("Invoice paid");
@@ -340,12 +342,12 @@ describe("celebrations", () => {
 		// Both users see their pending celebration.
 		const ownerPending = await org.asOwner.query(
 			api.notifications.celebrationsForCurrentUser,
-			{}
+			{},
 		);
 		expect(ownerPending.map((n) => n._id)).toEqual([ownerRow._id]);
 		const adminPendingBefore = await org.asAdmin2.query(
 			api.notifications.celebrationsForCurrentUser,
-			{}
+			{},
 		);
 		expect(adminPendingBefore.map((n) => n._id)).toEqual([adminRow._id]);
 		expect(adminPendingBefore[0].celebrationFlair).toBeTruthy();
@@ -365,12 +367,12 @@ describe("celebrations", () => {
 		expect(ownerRowAfter?.celebratedAt).toBeTypeOf("number");
 
 		expect(
-			await org.asOwner.query(api.notifications.celebrationsForCurrentUser, {})
+			await org.asOwner.query(api.notifications.celebrationsForCurrentUser, {}),
 		).toEqual([]);
 		// The other admin's row is still pending for them.
 		const adminPendingAfter = await org.asAdmin2.query(
 			api.notifications.celebrationsForCurrentUser,
-			{}
+			{},
 		);
 		expect(adminPendingAfter.map((n) => n._id)).toEqual([adminRow._id]);
 	});
@@ -388,7 +390,7 @@ describe("celebrations", () => {
 		});
 
 		expect(
-			await org.asOwner.query(api.notifications.celebrationsForCurrentUser, {})
+			await org.asOwner.query(api.notifications.celebrationsForCurrentUser, {}),
 		).toHaveLength(1);
 
 		// Age the row past the 15-minute window; fake only Date so convex-test's
@@ -398,8 +400,8 @@ describe("celebrations", () => {
 			expect(
 				await org.asOwner.query(
 					api.notifications.celebrationsForCurrentUser,
-					{}
-				)
+					{},
+				),
 			).toEqual([]);
 		} finally {
 			vi.useRealTimers();

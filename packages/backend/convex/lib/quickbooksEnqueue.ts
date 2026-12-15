@@ -9,9 +9,9 @@
  */
 
 import { v } from "convex/values";
-import { internalQuery, type MutationCtx } from "../_generated/server";
-import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalQuery, type MutationCtx } from "../_generated/server";
 
 export type QboEntityType = "client" | "invoice" | "payment" | "sku" | "refund";
 
@@ -29,13 +29,13 @@ export const getEntityLinkByQboId = internalQuery({
 			v.literal("invoice"),
 			v.literal("payment"),
 			v.literal("sku"),
-			v.literal("refund")
+			v.literal("refund"),
 		),
 		qboId: v.string(),
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ link: Doc<"quickbooksEntityLinks">; label: string } | null> => {
 		const link = await ctx.db
 			.query("quickbooksEntityLinks")
@@ -43,7 +43,7 @@ export const getEntityLinkByQboId = internalQuery({
 				q
 					.eq("orgId", args.orgId)
 					.eq("entityType", args.entityType)
-					.eq("qboId", args.qboId)
+					.eq("qboId", args.qboId),
 			)
 			.first();
 		if (!link) return null;
@@ -85,7 +85,7 @@ async function isEligible(
 	},
 	orgId: Id<"organizations">,
 	entityType: QboEntityType,
-	localId: string
+	localId: string,
 ): Promise<Eligibility> {
 	if (entityType === "client") return UPSERT;
 
@@ -95,7 +95,7 @@ async function isEligible(
 		const link = await ctx.db
 			.query("quickbooksEntityLinks")
 			.withIndex("by_org_entity", (q) =>
-				q.eq("orgId", orgId).eq("entityType", "sku").eq("localId", localId)
+				q.eq("orgId", orgId).eq("entityType", "sku").eq("localId", localId),
 			)
 			.first();
 		return link !== null ? UPSERT : INELIGIBLE;
@@ -109,7 +109,7 @@ async function isEligible(
 		const link = await ctx.db
 			.query("quickbooksEntityLinks")
 			.withIndex("by_org_entity", (q) =>
-				q.eq("orgId", orgId).eq("entityType", "invoice").eq("localId", localId)
+				q.eq("orgId", orgId).eq("entityType", "invoice").eq("localId", localId),
 			)
 			.first();
 		// Cancelling voids the QBO invoice; one that never reached QuickBooks
@@ -124,10 +124,12 @@ async function isEligible(
 					q
 						.eq("orgId", orgId)
 						.eq("dedupeKey", `invoice:${localId}`)
-						.eq("status", "processing")
+						.eq("status", "processing"),
 				)
 				.first();
-			return inFlight ? VOID : { eligible: false, supersedesQueuedCreate: true };
+			return inFlight
+				? VOID
+				: { eligible: false, supersedesQueuedCreate: true };
 		}
 		if (link) return UPSERT;
 		if (invoice.status === "draft" && connection.syncInvoicesOn === "sent") {
@@ -141,7 +143,7 @@ async function isEligible(
 		const refund = await ctx.db
 			.query("stripeRefunds")
 			.withIndex("by_org_refund", (q) =>
-				q.eq("orgId", orgId).eq("refundId", localId)
+				q.eq("orgId", orgId).eq("refundId", localId),
 			)
 			.unique();
 		return refund?.status === "succeeded" ? UPSERT : INELIGIBLE;
@@ -169,7 +171,7 @@ export async function maybeEnqueueQboSync(
 	orgId: Id<"organizations">,
 	entityType: QboEntityType,
 	localId: string,
-	opts?: { kick?: boolean }
+	opts?: { kick?: boolean },
 ): Promise<boolean> {
 	const connection = await ctx.db
 		.query("quickbooksConnections")
@@ -182,7 +184,7 @@ export async function maybeEnqueueQboSync(
 		connection,
 		orgId,
 		entityType,
-		localId
+		localId,
 	);
 	const dedupeKey = `${entityType}:${localId}`;
 	if (!eligibility.eligible) {
@@ -196,7 +198,7 @@ export async function maybeEnqueueQboSync(
 	const existing = await ctx.db
 		.query("quickbooksSyncJobs")
 		.withIndex("by_org_dedupe", (q) =>
-			q.eq("orgId", orgId).eq("dedupeKey", dedupeKey).eq("status", "pending")
+			q.eq("orgId", orgId).eq("dedupeKey", dedupeKey).eq("status", "pending"),
 		)
 		.first();
 	if (existing) {
@@ -232,19 +234,20 @@ export async function maybeEnqueueQboSync(
 async function ignoreQueuedCreate(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	dedupeKey: string
+	dedupeKey: string,
 ): Promise<void> {
 	const pending = await ctx.db
 		.query("quickbooksSyncJobs")
 		.withIndex("by_org_dedupe", (q) =>
-			q.eq("orgId", orgId).eq("dedupeKey", dedupeKey).eq("status", "pending")
+			q.eq("orgId", orgId).eq("dedupeKey", dedupeKey).eq("status", "pending"),
 		)
 		.collect();
 	for (const job of pending) {
 		if (job.operation !== "upsert") continue;
 		await ctx.db.patch(job._id, {
 			status: "ignored",
-			lastError: "Superseded: the invoice was cancelled before it reached QuickBooks",
+			lastError:
+				"Superseded: the invoice was cancelled before it reached QuickBooks",
 		});
 	}
 }
@@ -257,7 +260,7 @@ async function ignoreQueuedCreate(
 export async function retractQboRefund(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	refundId: string
+	refundId: string,
 ): Promise<void> {
 	const pending = await ctx.db
 		.query("quickbooksSyncJobs")
@@ -265,7 +268,7 @@ export async function retractQboRefund(
 			q
 				.eq("orgId", orgId)
 				.eq("dedupeKey", `refund:${refundId}`)
-				.eq("status", "pending")
+				.eq("status", "pending"),
 		)
 		.collect();
 	for (const job of pending) {
@@ -277,7 +280,7 @@ export async function retractQboRefund(
 	const link = await ctx.db
 		.query("quickbooksEntityLinks")
 		.withIndex("by_org_entity", (q) =>
-			q.eq("orgId", orgId).eq("entityType", "refund").eq("localId", refundId)
+			q.eq("orgId", orgId).eq("entityType", "refund").eq("localId", refundId),
 		)
 		.first();
 	if (link) {
@@ -286,7 +289,7 @@ export async function retractQboRefund(
 				"Stripe reported this refund failed after it was recorded in QuickBooks; delete the refund receipt there",
 		});
 		console.error(
-			`[QuickBooks] refund ${refundId} failed on Stripe after RefundReceipt ${link.qboId} was posted; manual reversal needed`
+			`[QuickBooks] refund ${refundId} failed on Stripe after RefundReceipt ${link.qboId} was posted; manual reversal needed`,
 		);
 	}
 }
@@ -294,7 +297,7 @@ export async function retractQboRefund(
 /** One worker kick for a batch of `kick: false` enqueues. No-op unless connected. */
 export async function kickQboSyncWorker(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<void> {
 	const connection = await ctx.db
 		.query("quickbooksConnections")

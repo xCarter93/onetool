@@ -1,20 +1,20 @@
 "use client";
 
 import { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { StatusProgressBar } from "@/components/shared/status-progress-bar";
-import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
 import {
-	Mail,
-	FileText,
-	XCircle,
 	CheckCircle,
-	Send,
+	FileText,
+	Mail,
 	RotateCcw,
+	Send,
+	XCircle,
 } from "lucide-react";
 import {
 	ActionButtonGroup,
 	type RecordAction,
 } from "@/components/domain/action-button-group";
+import { StatusProgressBar } from "@/components/shared/status-progress-bar";
+import { StickyDetailHeader } from "@/components/shared/sticky-detail-header";
 import { usePermissions } from "@/hooks/use-permissions";
 
 type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "cancelled";
@@ -166,8 +166,7 @@ export function InvoiceDetailHeader({
 		<StickyDetailHeader>
 			<div className="flex items-center justify-between gap-4">
 				<h1 className="font-bold text-foreground truncate shrink-0">
-					{invoice.invoiceNumber ||
-						`Invoice #${invoice._id.slice(-6)}`}
+					{invoice.invoiceNumber || `Invoice #${invoice._id.slice(-6)}`}
 				</h1>
 				<div className="flex-1 min-w-0 max-w-3xl">
 					<StatusProgressBar

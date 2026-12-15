@@ -99,7 +99,7 @@ export interface LineItemsPricingSettings {
  */
 export function computeDisplayTotals(
 	subtotal: number,
-	settings: LineItemsPricingSettings
+	settings: LineItemsPricingSettings,
 ): LineItemsDisplayTotals {
 	// Operation order must byte-match applyDiscount/computeQuoteTotals in
 	// lib/money.ts, or displayed figures drift from stored ones.
@@ -127,24 +127,26 @@ export function parseTsvRows(text: string): GridNewRow[] {
 		return Number.isFinite(parsed) ? parsed : undefined;
 	};
 
-	return text
-		.split(/\r\n|\r|\n/)
-		// Strip only the trailing \r: a leading tab is an empty description cell.
-		.map((line) => line.replace(/\r$/, ""))
-		.filter((line) => line.trim().length > 0)
-		.map((line) => {
-			const cols = line.split("\t").map((col) => col.trim());
-			const description = cols[0] ?? "";
-			const quantity = num(cols[1]);
-			const rate = num(cols[3]);
-			const cost = num(cols[4]);
-			return {
-				description,
-				quantity: quantity && quantity > 0 ? quantity : 1,
-				unit: cols[2] || undefined,
-				rate: rate !== undefined && rate >= 0 ? rate : 0,
-				cost: cost !== undefined && cost >= 0 ? cost : undefined,
-			};
-		})
-		.filter((row) => row.description.length > 0);
+	return (
+		text
+			.split(/\r\n|\r|\n/)
+			// Strip only the trailing \r: a leading tab is an empty description cell.
+			.map((line) => line.replace(/\r$/, ""))
+			.filter((line) => line.trim().length > 0)
+			.map((line) => {
+				const cols = line.split("\t").map((col) => col.trim());
+				const description = cols[0] ?? "";
+				const quantity = num(cols[1]);
+				const rate = num(cols[3]);
+				const cost = num(cols[4]);
+				return {
+					description,
+					quantity: quantity && quantity > 0 ? quantity : 1,
+					unit: cols[2] || undefined,
+					rate: rate !== undefined && rate >= 0 ? rate : 0,
+					cost: cost !== undefined && cost >= 0 ? cost : undefined,
+				};
+			})
+			.filter((row) => row.description.length > 0)
+	);
 }

@@ -1,12 +1,12 @@
-import { Id, Doc } from "./_generated/dataModel";
+import { Doc, Id } from "./_generated/dataModel";
 import { MutationCtx } from "./_generated/server";
 import {
 	clientSearchText,
 	contactSearchText,
-	propertySearchText,
-	projectSearchText,
-	quoteSearchText,
 	invoiceSearchText,
+	projectSearchText,
+	propertySearchText,
+	quoteSearchText,
 	taskSearchText,
 } from "./lib/searchText";
 
@@ -22,6 +22,17 @@ export interface TestOrgSetup {
 	clerkOrgId: string;
 }
 
+let testIdSeq = 0;
+
+/**
+ * Date.now() alone repeats within a millisecond, and users and orgs are looked
+ * up by Clerk ID with .unique(), so two seeds in one test must not share an ID.
+ */
+function uniqueTestId(): string {
+	testIdSeq += 1;
+	return `${Date.now()}_${testIdSeq}`;
+}
+
 /**
  * Creates a standard test organization with an admin user
  * Returns the user ID, org ID, and Clerk IDs for use in withIdentity()
@@ -34,10 +45,11 @@ export async function createTestOrg(
 		orgName?: string;
 		clerkUserId?: string;
 		clerkOrgId?: string;
-	} = {}
+	} = {},
 ): Promise<TestOrgSetup> {
-	const clerkUserId = overrides.clerkUserId ?? `user_${Date.now()}`;
-	const clerkOrgId = overrides.clerkOrgId ?? `org_${Date.now()}`;
+	const testId = uniqueTestId();
+	const clerkUserId = overrides.clerkUserId ?? `user_${testId}`;
+	const clerkOrgId = overrides.clerkOrgId ?? `org_${testId}`;
 
 	const userId = await ctx.db.insert("users", {
 		name: overrides.userName ?? "Test User",
@@ -72,13 +84,14 @@ export async function addMemberToOrg(
 		userEmail?: string;
 		clerkUserId?: string;
 		role?: "admin" | "member";
-	} = {}
+	} = {},
 ): Promise<{ userId: Id<"users">; clerkUserId: string }> {
-	const clerkUserId = overrides.clerkUserId ?? `member_${Date.now()}`;
+	const testId = uniqueTestId();
+	const clerkUserId = overrides.clerkUserId ?? `member_${testId}`;
 
 	const userId = await ctx.db.insert("users", {
 		name: overrides.userName ?? "Member User",
-		email: overrides.userEmail ?? `member_${Date.now()}@example.com`,
+		email: overrides.userEmail ?? `member_${testId}@example.com`,
 		image: "https://example.com/member.jpg",
 		externalId: clerkUserId,
 	});
@@ -111,7 +124,7 @@ export async function createTestClient(
 			| "cold-outreach"
 			| "other";
 		notes?: string;
-	} = {}
+	} = {},
 ): Promise<Id<"clients">> {
 	const doc = {
 		orgId,
@@ -141,7 +154,7 @@ export async function createTestProject(
 		projectType?: "one-off" | "recurring";
 		startDate?: number;
 		endDate?: number;
-	} = {}
+	} = {},
 ): Promise<Id<"projects">> {
 	const doc = {
 		orgId,
@@ -176,7 +189,7 @@ export async function createTestTask(
 		clientId?: Id<"clients">;
 		projectId?: Id<"projects">;
 		assigneeUserId?: Id<"users">;
-	} = {}
+	} = {},
 ): Promise<Id<"tasks">> {
 	const doc = {
 		orgId,
@@ -212,14 +225,14 @@ export async function createTestQuote(
 		taxAmount?: number;
 		total?: number;
 		projectId?: Id<"projects">;
-	} = {}
+	} = {},
 ): Promise<Id<"quotes">> {
 	const doc = {
 		orgId,
 		clientId,
 		projectId: overrides.projectId,
 		title: overrides.title ?? "Test Quote",
-		quoteNumber: overrides.quoteNumber ?? `Q-${Date.now()}`,
+		quoteNumber: overrides.quoteNumber ?? `Q-${uniqueTestId()}`,
 		status: overrides.status ?? "draft",
 		subtotal: overrides.subtotal ?? 1000,
 		taxAmount: overrides.taxAmount ?? 100,
@@ -251,14 +264,14 @@ export async function createTestInvoice(
 		paidAt?: number;
 		firstSentAt?: number;
 		publicToken?: string;
-	} = {}
+	} = {},
 ): Promise<Id<"invoices">> {
 	const doc = {
 		orgId,
 		clientId,
 		projectId: overrides.projectId,
 		quoteId: overrides.quoteId,
-		invoiceNumber: overrides.invoiceNumber ?? `INV-${Date.now()}`,
+		invoiceNumber: overrides.invoiceNumber ?? `INV-${uniqueTestId()}`,
 		status: overrides.status ?? "draft",
 		subtotal: overrides.subtotal ?? 1000,
 		taxAmount: overrides.taxAmount ?? 100,
@@ -267,7 +280,7 @@ export async function createTestInvoice(
 		dueDate: overrides.dueDate ?? Date.now() + 30 * 24 * 60 * 60 * 1000,
 		paidAt: overrides.paidAt,
 		firstSentAt: overrides.firstSentAt,
-		publicToken: overrides.publicToken ?? `token_${Date.now()}`,
+		publicToken: overrides.publicToken ?? `token_${uniqueTestId()}`,
 	};
 	return await ctx.db.insert("invoices", {
 		...doc,
@@ -291,7 +304,7 @@ export function createTestIdentity(clerkUserId: string, clerkOrgId: string) {
  */
 export function createPremiumTestIdentity(
 	clerkUserId: string,
-	clerkOrgId: string
+	clerkOrgId: string,
 ) {
 	return {
 		...createTestIdentity(clerkUserId, clerkOrgId),
@@ -313,7 +326,7 @@ export async function createTestClientContact(
 		phone?: string;
 		jobTitle?: string;
 		isPrimary?: boolean;
-	} = {}
+	} = {},
 ): Promise<Id<"clientContacts">> {
 	const doc = {
 		orgId,
@@ -357,7 +370,7 @@ export async function createTestClientProperty(
 		latitude?: number;
 		longitude?: number;
 		formattedAddress?: string;
-	} = {}
+	} = {},
 ): Promise<Id<"clientProperties">> {
 	const doc = {
 		orgId,
@@ -401,10 +414,11 @@ export async function createTestOrgWithAddress(
 		// Geocoding fields
 		latitude?: number;
 		longitude?: number;
-	} = {}
+	} = {},
 ): Promise<TestOrgSetup> {
-	const clerkUserId = overrides.clerkUserId ?? `user_${Date.now()}`;
-	const clerkOrgId = overrides.clerkOrgId ?? `org_${Date.now()}`;
+	const testId = uniqueTestId();
+	const clerkUserId = overrides.clerkUserId ?? `user_${testId}`;
+	const clerkOrgId = overrides.clerkOrgId ?? `org_${testId}`;
 
 	const userId = await ctx.db.insert("users", {
 		name: overrides.userName ?? "Test User",

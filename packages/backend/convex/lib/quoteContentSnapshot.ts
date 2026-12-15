@@ -1,8 +1,8 @@
 import { ConvexError, type Infer, v } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { recurringAgreementTermsValidator } from "./recurringAgreementTerms";
 import { calculateLineItemAmount, computeQuoteTotals } from "./money";
+import { recurringAgreementTermsValidator } from "./recurringAgreementTerms";
 
 export const MAX_QUOTE_SNAPSHOT_LINES = 1_000;
 export const MAX_QUOTE_SNAPSHOT_BYTES = 500_000;
@@ -33,13 +33,17 @@ export const quoteContentSnapshotValidator = v.object({
 	validUntil: v.optional(v.number()),
 	discountEnabled: v.optional(v.boolean()),
 	discountAmount: v.optional(v.number()),
-	discountType: v.optional(v.union(v.literal("percentage"), v.literal("fixed"))),
+	discountType: v.optional(
+		v.union(v.literal("percentage"), v.literal("fixed")),
+	),
 	taxEnabled: v.optional(v.boolean()),
 	taxRate: v.optional(v.number()),
 	pdfSettings: v.optional(pdfSettingsValidator),
 	requiresCountersignature: v.optional(v.boolean()),
 	countersignerId: v.optional(v.id("users")),
-	signingOrder: v.optional(v.union(v.literal("client_first"), v.literal("org_first"))),
+	signingOrder: v.optional(
+		v.union(v.literal("client_first"), v.literal("org_first")),
+	),
 	recurringAgreementTerms: v.optional(recurringAgreementTermsValidator),
 	approvalCycle: v.number(),
 	subtotal: v.number(),
@@ -52,18 +56,27 @@ export type QuoteContentSnapshot = Infer<typeof quoteContentSnapshotValidator>;
 
 function assertSnapshotBounds(snapshot: QuoteContentSnapshot) {
 	if (snapshot.lineItems.length > MAX_QUOTE_SNAPSHOT_LINES)
-		throw new ConvexError(`A quote PDF can contain at most ${MAX_QUOTE_SNAPSHOT_LINES} line items`);
-	if (new TextEncoder().encode(JSON.stringify(snapshot)).byteLength > MAX_QUOTE_SNAPSHOT_BYTES)
-		throw new ConvexError("Quote content is too large to bind to a PDF document");
+		throw new ConvexError(
+			`A quote PDF can contain at most ${MAX_QUOTE_SNAPSHOT_LINES} line items`,
+		);
+	if (
+		new TextEncoder().encode(JSON.stringify(snapshot)).byteLength >
+		MAX_QUOTE_SNAPSHOT_BYTES
+	)
+		throw new ConvexError(
+			"Quote content is too large to bind to a PDF document",
+		);
 	return snapshot;
 }
 
 export function buildQuoteContentSnapshot(
 	quote: Doc<"quotes">,
-	lineItems: Doc<"quoteLineItems">[]
+	lineItems: Doc<"quoteLineItems">[],
 ): QuoteContentSnapshot {
 	if (lineItems.length > MAX_QUOTE_SNAPSHOT_LINES)
-		throw new ConvexError(`A quote PDF can contain at most ${MAX_QUOTE_SNAPSHOT_LINES} line items`);
+		throw new ConvexError(
+			`A quote PDF can contain at most ${MAX_QUOTE_SNAPSHOT_LINES} line items`,
+		);
 	const sorted = [...lineItems].sort((a, b) => a.sortOrder - b.sortOrder);
 	const lines = sorted.map((line) => ({
 		description: line.description,
@@ -108,22 +121,30 @@ export function buildQuoteContentSnapshot(
 function canonicalize(value: unknown): unknown {
 	if (Array.isArray(value)) return value.map(canonicalize);
 	if (value && typeof value === "object") {
-		return Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)).map(([key, entry]) => [key, canonicalize(entry)]));
+		return Object.fromEntries(
+			Object.entries(value)
+				.sort(([a], [b]) => a.localeCompare(b))
+				.map(([key, entry]) => [key, canonicalize(entry)]),
+		);
 	}
 	return value;
 }
 
-export function quoteContentSnapshotsEqual(a: QuoteContentSnapshot, b: QuoteContentSnapshot) {
+export function quoteContentSnapshotsEqual(
+	a: QuoteContentSnapshot,
+	b: QuoteContentSnapshot,
+) {
 	return JSON.stringify(canonicalize(a)) === JSON.stringify(canonicalize(b));
 }
 
 export async function loadCurrentQuoteContentSnapshot(
 	ctx: Pick<QueryCtx, "db">,
-	quoteId: Doc<"quotes">["_id"]
+	quoteId: Doc<"quotes">["_id"],
 ): Promise<QuoteContentSnapshot | null> {
 	const quote = await ctx.db.get(quoteId);
 	if (!quote) return null;
-	const lineItems = await ctx.db.query("quoteLineItems")
+	const lineItems = await ctx.db
+		.query("quoteLineItems")
 		.withIndex("by_quote", (q) => q.eq("quoteId", quoteId))
 		.take(MAX_QUOTE_SNAPSHOT_LINES + 1);
 	return buildQuoteContentSnapshot(quote, lineItems);
@@ -131,12 +152,19 @@ export async function loadCurrentQuoteContentSnapshot(
 
 export async function loadQuoteDocumentSnapshot(
 	ctx: Pick<QueryCtx, "db">,
-	document: Doc<"documents">
+	document: Doc<"documents">,
 ): Promise<QuoteContentSnapshot | null> {
-	if (!document.quoteContentSnapshotId) return document.quoteContentSnapshot ?? null;
+	if (!document.quoteContentSnapshotId)
+		return document.quoteContentSnapshot ?? null;
 	const content = await ctx.db.get(document.quoteContentSnapshotId);
-	if (!content || content.orgId !== document.orgId || content.documentId !== document._id)
-		throw new ConvexError("Quote document content reference is missing or invalid");
+	if (
+		!content ||
+		content.orgId !== document.orgId ||
+		content.documentId !== document._id
+	)
+		throw new ConvexError(
+			"Quote document content reference is missing or invalid",
+		);
 	return content.snapshot;
 }
 
@@ -144,10 +172,12 @@ export async function attachQuoteDocumentSnapshot(
 	ctx: Pick<MutationCtx, "db">,
 	document: Doc<"documents">,
 	snapshot: QuoteContentSnapshot,
-	source: "server" | "workspace"
+	source: "server" | "workspace",
 ): Promise<void> {
 	if (document.documentType !== "quote")
-		throw new ConvexError("Quote content snapshots can only be attached to quote documents");
+		throw new ConvexError(
+			"Quote content snapshots can only be attached to quote documents",
+		);
 	if (document.quoteContentSnapshotId || document.quoteContentSnapshot)
 		throw new ConvexError("Quote document content is already attached");
 	const contentId = await ctx.db.insert("quoteDocumentContents", {
@@ -155,5 +185,8 @@ export async function attachQuoteDocumentSnapshot(
 		documentId: document._id,
 		snapshot: assertSnapshotBounds(snapshot),
 	});
-	await ctx.db.patch(document._id, { quoteContentSnapshotId: contentId, quoteSnapshotSource: source });
+	await ctx.db.patch(document._id, {
+		quoteContentSnapshotId: contentId,
+		quoteSnapshotSource: source,
+	});
 }

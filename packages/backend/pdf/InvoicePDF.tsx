@@ -1,12 +1,12 @@
-import React from "react";
 import {
 	Document,
+	Image,
 	Page,
+	StyleSheet,
 	Text,
 	View,
-	StyleSheet,
-	Image,
 } from "@react-pdf/renderer";
+import React from "react";
 import type { Id } from "../convex/_generated/dataModel";
 import { formatCurrency } from "./format";
 import { deriveInvoiceDisplayPricing } from "./invoicePricing";
@@ -290,7 +290,11 @@ const styles = StyleSheet.create({
 	},
 	groupHeading: { fontSize: 9, fontWeight: "bold", marginBottom: 3 },
 	groupMeta: { fontSize: 8, color: "#555555", lineHeight: 1.4 },
-	groupMoneyRow: { flexDirection: "row", justifyContent: "space-between", marginTop: 4 },
+	groupMoneyRow: {
+		flexDirection: "row",
+		justifyContent: "space-between",
+		marginTop: 4,
+	},
 	groupMoney: { fontSize: 8, color: "#333333" },
 	// Status notices
 	noticeSection: {
@@ -440,7 +444,9 @@ export const InvoicePDF: React.FC<InvoicePDFProps> = ({
 							<View style={styles.companyInfo}>
 								<Text style={styles.companyName}>{organization.name}</Text>
 								{organization.address && (
-									<Text style={styles.companyDetail}>{organization.address}</Text>
+									<Text style={styles.companyDetail}>
+										{organization.address}
+									</Text>
 								)}
 								{organization.phone && (
 									<Text style={styles.companyDetail}>{organization.phone}</Text>
@@ -510,16 +516,41 @@ export const InvoicePDF: React.FC<InvoicePDFProps> = ({
 							</Text>
 						</View>
 						{invoiceGroups.map((group) => (
-							<View key={String(group.sourceQuoteId)} style={styles.group} wrap={false}>
+							<View
+								key={String(group.sourceQuoteId)}
+								style={styles.group}
+								wrap={false}
+							>
 								<Text style={styles.groupHeading}>{group.projectTitle}</Text>
-								<Text style={styles.groupMeta}>Service date: {formatDate(group.serviceDate)}</Text>
-								{group.property && <Text style={styles.groupMeta}>{[group.property.name, group.property.address].filter(Boolean).join(" | ")}</Text>}
-								<Text style={styles.groupMeta}>Quote: {group.quoteNumber ?? String(group.sourceQuoteId)}{group.agreementReference ? ` | Agreement: ${group.agreementReference}` : ""}</Text>
+								<Text style={styles.groupMeta}>
+									Service date: {formatDate(group.serviceDate)}
+								</Text>
+								{group.property && (
+									<Text style={styles.groupMeta}>
+										{[group.property.name, group.property.address]
+											.filter(Boolean)
+											.join(" | ")}
+									</Text>
+								)}
+								<Text style={styles.groupMeta}>
+									Quote: {group.quoteNumber ?? String(group.sourceQuoteId)}
+									{group.agreementReference
+										? ` | Agreement: ${group.agreementReference}`
+										: ""}
+								</Text>
 								<View style={styles.groupMoneyRow}>
-									<Text style={styles.groupMoney}>Subtotal {formatCurrency(group.subtotal)}</Text>
-									<Text style={styles.groupMoney}>Discount -{formatCurrency(group.discountAmount)}</Text>
-									<Text style={styles.groupMoney}>Tax {formatCurrency(group.taxAmount)}</Text>
-									<Text style={styles.groupMoney}>Visit total {formatCurrency(group.total)}</Text>
+									<Text style={styles.groupMoney}>
+										Subtotal {formatCurrency(group.subtotal)}
+									</Text>
+									<Text style={styles.groupMoney}>
+										Discount -{formatCurrency(group.discountAmount)}
+									</Text>
+									<Text style={styles.groupMoney}>
+										Tax {formatCurrency(group.taxAmount)}
+									</Text>
+									<Text style={styles.groupMoney}>
+										Visit total {formatCurrency(group.total)}
+									</Text>
 								</View>
 							</View>
 						))}
@@ -618,7 +649,9 @@ export const InvoicePDF: React.FC<InvoicePDFProps> = ({
 							</View>
 							<View style={styles.paymentScheduleTable}>
 								<View style={styles.paymentScheduleHeader}>
-									<Text style={[styles.colPayDescription, styles.tableHeaderText]}>
+									<Text
+										style={[styles.colPayDescription, styles.tableHeaderText]}
+									>
 										Description
 									</Text>
 									<Text style={[styles.colPayAmount, styles.tableHeaderText]}>
@@ -667,7 +700,9 @@ export const InvoicePDF: React.FC<InvoicePDFProps> = ({
 								✓ Payment received
 								{invoice.paidAt && ` on ${formatDate(invoice.paidAt)}`}
 							</Text>
-							<Text style={styles.paidSubtext}>Thank you for your business!</Text>
+							<Text style={styles.paidSubtext}>
+								Thank you for your business!
+							</Text>
 						</View>
 					)}
 				</View>

@@ -1,12 +1,12 @@
-import { internalMutation } from "./lib/triggers";
 import { v } from "convex/values";
-import { Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { Id } from "./_generated/dataModel";
 import {
-	cascadeDeleteOrgDataPage,
 	CASCADE_PAGE_SIZE,
+	cascadeDeleteOrgDataPage,
 	ORG_SCOPED_CASCADE_TABLES,
 } from "./lib/orgCascade";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * org-deletion cascade — top-level registered module.
@@ -30,13 +30,13 @@ export const cascadeDeleteOrgDataChunk = internalMutation({
 		const { done } = await cascadeDeleteOrgDataPage(
 			ctx,
 			args.orgId,
-			CASCADE_PAGE_SIZE
+			CASCADE_PAGE_SIZE,
 		);
 		if (!done) {
 			await ctx.scheduler.runAfter(
 				0,
 				internal.orgCascade.cascadeDeleteOrgDataChunk,
-				{ orgId: args.orgId }
+				{ orgId: args.orgId },
 			);
 		}
 	},
@@ -96,7 +96,7 @@ export const reconcileOrphanedOrgData = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.orgCascade.cascadeDeleteOrgDataChunk,
-				{ orgId }
+				{ orgId },
 			);
 		}
 

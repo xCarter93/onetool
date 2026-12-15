@@ -1,14 +1,13 @@
 "use client";
 
+import { Lock, type LucideIcon, ShieldCheck } from "lucide-react";
 import * as React from "react";
-import { Lock, ShieldCheck, type LucideIcon } from "lucide-react";
-
-import { cn } from "@/lib/utils";
 import {
 	PILL_TAB_CONTAINER,
 	PILL_TAB_SEGMENT_ACTIVE,
 	PILL_TAB_SEGMENT_INACTIVE,
 } from "@/components/shared/pill-tabs";
+import { cn } from "@/lib/utils";
 
 export interface SettingsNavItem {
 	value: string;
@@ -26,7 +25,11 @@ interface SettingsNavProps {
 }
 
 /** Vertical nav rail shown on desktop inside the settings shell. */
-export function SettingsNavRail({ items, activeValue, onSelect }: SettingsNavProps) {
+export function SettingsNavRail({
+	items,
+	activeValue,
+	onSelect,
+}: SettingsNavProps) {
 	return (
 		<nav className="hidden flex-col gap-1 rounded-lg border border-border bg-card p-3 lg:flex">
 			<p className="px-3 pb-2.5 pt-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
@@ -92,7 +95,11 @@ export function SettingsNavRail({ items, activeValue, onSelect }: SettingsNavPro
 }
 
 /** Horizontal chip nav shown on mobile in place of the rail. */
-export function SettingsNavChips({ items, activeValue, onSelect }: SettingsNavProps) {
+export function SettingsNavChips({
+	items,
+	activeValue,
+	onSelect,
+}: SettingsNavProps) {
 	return (
 		<div className="scrollbar-hide overflow-x-auto pb-1 lg:hidden">
 			<div className={PILL_TAB_CONTAINER}>
@@ -114,7 +121,10 @@ export function SettingsNavChips({ items, activeValue, onSelect }: SettingsNavPr
 							<Icon className="size-4" />
 							{item.label}
 							{item.locked && (
-								<Lock aria-hidden="true" className="size-3 text-muted-foreground" />
+								<Lock
+									aria-hidden="true"
+									className="size-3 text-muted-foreground"
+								/>
 							)}
 						</button>
 					);

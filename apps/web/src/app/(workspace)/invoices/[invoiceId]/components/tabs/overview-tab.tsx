@@ -1,12 +1,15 @@
 "use client";
 
-import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useCallback, useMemo, useState } from "react";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { Button } from "@/components/ui/button";
-import { HighlightMetricGrid } from "@/components/shared/highlight-metric-grid";
-import { DollarSign, CreditCard, Eye } from "lucide-react";
+import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	deriveInvoiceDisplayPricing,
+	legacyTaxRateFromAmounts,
+	resolveInvoicePricingMode,
+} from "@onetool/backend/pdf/invoicePricing";
+import { useMutation } from "convex/react";
+import { CreditCard, DollarSign, Eye } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import {
 	Frame,
 	FrameFooter,
@@ -14,9 +17,7 @@ import {
 	FramePanel,
 	FrameTitle,
 } from "@/components/reui/frame";
-import { formatCurrency } from "@/lib/money";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
+import { HighlightMetricGrid } from "@/components/shared/highlight-metric-grid";
 import {
 	LineItemGrid,
 	LineItemGridHints,
@@ -25,21 +26,20 @@ import { LineItemsTotals } from "@/components/shared/line-items/line-items-total
 import { PricingFooter } from "@/components/shared/line-items/pricing-footer";
 import { SaveStateIndicator } from "@/components/shared/line-items/save-state-indicator";
 import { SelectionActions } from "@/components/shared/line-items/selection-actions";
-import { useInvoiceLineItemsController } from "@/components/shared/line-items/use-invoice-line-items-controller";
 import {
 	computeDisplayTotals,
 	type LineItemsPricingSettings,
 } from "@/components/shared/line-items/types";
-import {
-	deriveInvoiceDisplayPricing,
-	legacyTaxRateFromAmounts,
-	resolveInvoicePricingMode,
-} from "@onetool/backend/pdf/invoicePricing";
+import { useInvoiceLineItemsController } from "@/components/shared/line-items/use-invoice-line-items-controller";
+import { Button } from "@/components/ui/button";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { formatCurrency } from "@/lib/money";
 
 interface OverviewTabProps {
 	invoice: Doc<"invoices">;
@@ -81,9 +81,9 @@ export function OverviewTab({
 	const selection = useMemo(
 		() =>
 			selectedLineIds.filter((id) =>
-				controller.items.some((item) => item.id === id)
+				controller.items.some((item) => item.id === id),
 			),
-		[selectedLineIds, controller.items]
+		[selectedLineIds, controller.items],
 	);
 
 	const pricingMode = resolveInvoicePricingMode(invoice);
@@ -107,14 +107,16 @@ export function OverviewTab({
 				taxRate: legacyTaxRateFromAmounts(
 					invoice.subtotal,
 					discountAmount,
-					invoice.taxAmount ?? 0
+					invoice.taxAmount ?? 0,
 				),
 				pdfSettings,
 			};
 		}
 
 		return {
-			discountAmount: invoice.discountEnabled ? (invoice.discountAmount ?? 0) : 0,
+			discountAmount: invoice.discountEnabled
+				? (invoice.discountAmount ?? 0)
+				: 0,
 			discountType: invoice.discountType ?? "fixed",
 			taxRate: invoice.taxEnabled ? (invoice.taxRate ?? 0) : 0,
 			pdfSettings,
@@ -133,16 +135,19 @@ export function OverviewTab({
 
 	const subtotal = useMemo(
 		() =>
-			controller.items.reduce((sum, item) => sum + item.quantity * item.rate, 0),
-		[controller.items]
+			controller.items.reduce(
+				(sum, item) => sum + item.quantity * item.rate,
+				0,
+			),
+		[controller.items],
 	);
 	const totalCost = useMemo(
 		() =>
 			controller.items.reduce(
 				(sum, item) => sum + item.quantity * (item.cost ?? 0),
-				0
+				0,
 			),
-		[controller.items]
+		[controller.items],
 	);
 
 	// Legacy invoices show their STORED figures — their discount/tax dollars were
@@ -186,11 +191,11 @@ export function OverviewTab({
 			} catch (err) {
 				toast.error(
 					"Couldn't save pricing",
-					convexErrorMessage(err, "Failed to save")
+					convexErrorMessage(err, "Failed to save"),
 				);
 			}
 		},
-		[invoiceId, pricing, toast, updateInvoice]
+		[invoiceId, pricing, toast, updateInvoice],
 	);
 
 	return (

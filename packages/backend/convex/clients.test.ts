@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
+import { setupConvexTest } from "./test.setup";
 
 describe("Clients", () => {
 	let t: ReturnType<typeof setupConvexTest>;
@@ -577,7 +577,7 @@ describe("Clients", () => {
 			await expect(
 				asUser.mutation(api.clients.update, {
 					id: clientId,
-				})
+				}),
 			).rejects.toThrowError("No valid updates provided");
 		});
 	});
@@ -706,7 +706,7 @@ describe("Clients", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.clients.restore, { id: clientId })
+				asUser.mutation(api.clients.restore, { id: clientId }),
 			).rejects.toThrowError("Only archived clients can be restored");
 		});
 	});
@@ -729,8 +729,9 @@ describe("Clients", () => {
 				const insert = (
 					companyName: string,
 					status: "archived" | "active",
-					archivedAt?: number
-				) => ctx.db.insert("clients", { orgId, companyName, status, archivedAt });
+					archivedAt?: number,
+				) =>
+					ctx.db.insert("clients", { orgId, companyName, status, archivedAt });
 				// Recent rows come first so they would fill a creation-ordered prefix.
 				await insert("Recent", "archived", cutoff + 60_000);
 				await insert("Old", "archived", cutoff - 60_000);
@@ -739,10 +740,13 @@ describe("Clients", () => {
 				return orgId;
 			});
 
-			const result = await t.mutation(internal.clients.cleanupOrgArchivedClients, {
-				orgId,
-				cutoff,
-			});
+			const result = await t.mutation(
+				internal.clients.cleanupOrgArchivedClients,
+				{
+					orgId,
+					cutoff,
+				},
+			);
 			expect(result).toEqual({ queued: 2 });
 		});
 	});
@@ -902,7 +906,9 @@ describe("Clients", () => {
 				expect(entry).toHaveProperty("companyName");
 			}
 
-			const companyNames = names.map((n: { companyName: string }) => n.companyName).sort();
+			const companyNames = names
+				.map((n: { companyName: string }) => n.companyName)
+				.sort();
 			expect(companyNames).toEqual(["Acme Corp", "Beta Inc"]);
 		});
 
@@ -1507,7 +1513,7 @@ describe("Clients", () => {
 		async function seedClient(
 			orgId: Id<"organizations">,
 			companyName: string,
-			overrides: { status?: string; archivedAt?: number } = {}
+			overrides: { status?: string; archivedAt?: number } = {},
 		) {
 			return await t.run(async (ctx) =>
 				ctx.db.insert("clients", {
@@ -1516,7 +1522,7 @@ describe("Clients", () => {
 					status: (overrides.status ?? "archived") as "archived" | "active",
 					archivedAt: overrides.archivedAt,
 					searchText: companyName.toLowerCase(),
-				})
+				}),
 			);
 		}
 
@@ -1567,7 +1573,7 @@ describe("Clients", () => {
 					lastName: "Doe",
 					isPrimary: true,
 					searchText: "jane doe",
-				})
+				}),
 			);
 
 			await t.mutation(internal.clients.cleanupArchivedClients, {});

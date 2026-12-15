@@ -8,11 +8,12 @@
 //  - Tests E1-E4: pinned-doc strict validation (REVIEWS HIGH 2026-05-10) —
 //    rejects pinned doc with foreign orgId / wrong documentType / mismatched
 //    documentId, falls back to documents-table; accepts when all three match.
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 

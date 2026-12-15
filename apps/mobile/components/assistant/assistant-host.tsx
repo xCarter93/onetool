@@ -1,5 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
 import { Sparkles } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { AssistantChat } from "./assistant-chat";

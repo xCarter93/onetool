@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Badge } from "@/components/ui";
 import { TypeTile } from "@/components/canvas";
+import { Badge } from "@/components/ui";
 import { fontFamily, type RecordKind, useTokens } from "@/lib/theme";
 
 interface IdentityBlockProps {
@@ -51,7 +51,11 @@ export function IdentityBlock({
 						) : null}
 						{meta ? (
 							<View style={styles.metaFlex}>
-								{typeof meta === "string" ? <IdentityMeta>{meta}</IdentityMeta> : meta}
+								{typeof meta === "string" ? (
+									<IdentityMeta>{meta}</IdentityMeta>
+								) : (
+									meta
+								)}
 							</View>
 						) : null}
 					</View>

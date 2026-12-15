@@ -9,11 +9,11 @@
 // {subtotalSnapshot: 110, totalSnapshot: 110}, matching what the client saw
 // before they declined.
 
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 const TEST_ATTESTATION = "test-portal-attestation-0123456789";

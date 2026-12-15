@@ -1,47 +1,39 @@
-import {
-	ClerkProvider,
-	ClerkLoaded,
-	useOrganization,
-} from "@clerk/expo";
-import {
-	ConvexReactClient,
-	useConvexAuth,
-	useMutation,
-} from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import * as Notifications from "expo-notifications";
-import { Stack } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { Platform, View } from "react-native";
-// Required once at the root for @gorhom/bottom-sheet gestures (Routes sheet).
-import { GestureHandlerRootView } from "react-native-gesture-handler";
-// iOS-only (enabled prop): native keyboard tracking for the assistant sheet —
-// Android keeps stock adjustResize (the module changes global Android behavior).
-import { KeyboardProvider } from "react-native-keyboard-controller";
-import { useEffect, useState, type PropsWithChildren } from "react";
-import { tokenCache } from "@clerk/expo/token-cache";
+import { ClerkLoaded, ClerkProvider, useOrganization } from "@clerk/expo";
 import { resourceCache } from "@clerk/expo/resource-cache";
-import { ConvexClerkOfflineProvider } from "@/lib/offline/convex-auth";
-import { OfflineProvider } from "@/lib/offline/OfflineProvider";
-import { ConnectToSignInGate } from "@/components/offline/connect-to-sign-in";
-import { useDevice } from "@/lib/use-device";
-import { useNotificationData } from "@/lib/use-notification-data";
-import { useFonts } from "expo-font";
+import { tokenCache } from "@clerk/expo/token-cache";
 import {
 	Outfit_400Regular,
 	Outfit_500Medium,
 	Outfit_600SemiBold,
 	Outfit_700Bold,
 } from "@expo-google-fonts/outfit";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { ConvexReactClient, useConvexAuth, useMutation } from "convex/react";
+import { useFonts } from "expo-font";
+import * as Notifications from "expo-notifications";
+import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { type PropsWithChildren, useEffect, useState } from "react";
+import { Platform, View } from "react-native";
+// Required once at the root for @gorhom/bottom-sheet gestures (Routes sheet).
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+// iOS-only (enabled prop): native keyboard tracking for the assistant sheet —
+// Android keeps stock adjustResize (the module changes global Android behavior).
+import { KeyboardProvider } from "react-native-keyboard-controller";
 import { LaunchOverlay } from "@/components/launch/LaunchOverlay";
-import { ToastHost } from "@/components/toast-host";
-import { useLaunchReadiness } from "@/lib/use-launch-readiness";
+import { ConnectToSignInGate } from "@/components/offline/connect-to-sign-in";
 import {
 	PushRegistrationHost,
 	usePushBridge,
 } from "@/components/push/PushRegistrationHost";
 import { ScreenBoundary } from "@/components/screen-boundary";
+import { ToastHost } from "@/components/toast-host";
+import { ConvexClerkOfflineProvider } from "@/lib/offline/convex-auth";
+import { OfflineProvider } from "@/lib/offline/OfflineProvider";
+import { useDevice } from "@/lib/use-device";
+import { useLaunchReadiness } from "@/lib/use-launch-readiness";
+import { useNotificationData } from "@/lib/use-notification-data";
 
 // Module-level cold-start replay guard. Survives the ConvexClerkProvider
 // key={convexKey} remount on org switch because RootLayout itself never remounts —
@@ -67,14 +59,23 @@ function ConvexClerkProvider({ children }: PropsWithChildren) {
 
 	// Keying on the active org id remounts the provider on org change, so we get
 	// a fresh client and a fresh auth token with the new organization context.
-	return <OrgConvexProvider key={organization?.id ?? "no-org"}>{children}</OrgConvexProvider>;
+	return (
+		<OrgConvexProvider key={organization?.id ?? "no-org"}>
+			{children}
+		</OrgConvexProvider>
+	);
 }
 
 // One client per org: a timed-out mutation still queued in the old client must never send under the new org's token.
 function OrgConvexProvider({ children }: PropsWithChildren) {
-	const [convex] = useState(() => new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!));
+	const [convex] = useState(
+		() => new ConvexReactClient(process.env.EXPO_PUBLIC_CONVEX_URL!),
+	);
 	// Deferred: Convex's own provider cleanup calls clearAuth on this client after ours runs.
-	useEffect(() => () => void setTimeout(() => void convex.close(), 0), [convex]);
+	useEffect(
+		() => () => void setTimeout(() => void convex.close(), 0),
+		[convex],
+	);
 	return (
 		<ConvexClerkOfflineProvider client={convex}>
 			<OfflineProvider>{children}</OfflineProvider>
@@ -162,7 +163,7 @@ function overlayOptions(
 		sheetInitialDetentIndex: number;
 		sheetGrabberVisible: boolean;
 		sheetCornerRadius: number;
-	}
+	},
 ) {
 	if (device === "ipad") {
 		return {
@@ -201,7 +202,7 @@ export default function RootLayout() {
 
 	if (!publishableKey) {
 		throw new Error(
-			"Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Please set it in your .env file."
+			"Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Please set it in your .env file.",
 		);
 	}
 
@@ -212,153 +213,158 @@ export default function RootLayout() {
 
 	return (
 		<GestureHandlerRootView style={{ flex: 1 }}>
-		{/* preload=false: skip launch-time keyboard pre-warm — the splash/first-
+			{/* preload=false: skip launch-time keyboard pre-warm — the splash/first-
 		    frame hand-off below is timing-sensitive and the assistant is never
 		    the first interaction. */}
-		<KeyboardProvider enabled={Platform.OS === "ios"} preload={false}>
-		<ClerkProvider
-			publishableKey={publishableKey}
-			tokenCache={tokenCache}
-			__experimental_resourceCache={resourceCache}
-		>
-			<LaunchHost fontsLoaded={fontsLoaded} fontError={fontError}>
-				{/* PushRegistrationHost mirrors LaunchHost: foreground handler + tap
+			<KeyboardProvider enabled={Platform.OS === "ios"} preload={false}>
+				<ClerkProvider
+					publishableKey={publishableKey}
+					tokenCache={tokenCache}
+					__experimental_resourceCache={resourceCache}
+				>
+					<LaunchHost fontsLoaded={fontsLoaded} fontError={fontError}>
+						{/* PushRegistrationHost mirrors LaunchHost: foreground handler + tap
 				    listeners + cross-org setActive live ABOVE the Convex remount
 				    boundary so an org switch never tears them down. The token-write /
 				    markRead / badge child (PushConvexChild) sits UNDER Convex. */}
-				<PushRegistrationHost>
-					<ConnectToSignInGate>
-					<ClerkLoaded>
-						<ConvexClerkProvider>
-							<PushConvexChild />
-							<View style={{ flex: 1 }}>
-							<StatusBar style="auto" />
-						<Stack
-							screenOptions={{ headerShown: false }}
-							screenLayout={({ route, children }) => (
-								<ScreenBoundary key={route.key}>{children}</ScreenBoundary>
-							)}
-						>
-							<Stack.Screen name="(tabs)" />
-							<Stack.Screen name="(auth)" />
-							<Stack.Screen name="(onboarding)" />
-							<Stack.Screen name="index" />
-							{/* In-person signing is full screen, outside the frame. */}
-							<Stack.Screen
-								name="sign-quote"
-								options={{ presentation: "fullScreenModal", headerShown: false }}
-							/>
-							{/* Community-page QR panel. NOT the formSheet idiom the other
+						<PushRegistrationHost>
+							<ConnectToSignInGate>
+								<ClerkLoaded>
+									<ConvexClerkProvider>
+										<PushConvexChild />
+										<View style={{ flex: 1 }}>
+											<StatusBar style="auto" />
+											<Stack
+												screenOptions={{ headerShown: false }}
+												screenLayout={({ route, children }) => (
+													<ScreenBoundary key={route.key}>
+														{children}
+													</ScreenBoundary>
+												)}
+											>
+												<Stack.Screen name="(tabs)" />
+												<Stack.Screen name="(auth)" />
+												<Stack.Screen name="(onboarding)" />
+												<Stack.Screen name="index" />
+												{/* In-person signing is full screen, outside the frame. */}
+												<Stack.Screen
+													name="sign-quote"
+													options={{
+														presentation: "fullScreenModal",
+														headerShown: false,
+													}}
+												/>
+												{/* Community-page QR panel. NOT the formSheet idiom the other
 							    root modals use — the screen goes full-bleed ink and drives
 							    the screen to full brightness so a customer can scan it, so
 							    a detented sheet would fight both. Same on iPad: a full-bleed
 							    scan panel has no business as a centered card. */}
-							<Stack.Screen
-								name="community-qr"
-								options={{
-									presentation: "fullScreenModal",
-									headerShown: false,
-								}}
-							/>
-							<Stack.Screen
-								name="org-switch"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.52, 0.9],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							<Stack.Screen
-								name="sync-issues"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.52, 0.9],
-									sheetInitialDetentIndex: 1,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							<Stack.Screen
-								name="notifications"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.52, 0.9],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							{/* Push-preference toggles — same sheet idiom as the
+												<Stack.Screen
+													name="community-qr"
+													options={{
+														presentation: "fullScreenModal",
+														headerShown: false,
+													}}
+												/>
+												<Stack.Screen
+													name="org-switch"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.52, 0.9],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												<Stack.Screen
+													name="sync-issues"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.52, 0.9],
+														sheetInitialDetentIndex: 1,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												<Stack.Screen
+													name="notifications"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.52, 0.9],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												{/* Push-preference toggles — same sheet idiom as the
 							    notifications sheet it's pushed from. */}
-							<Stack.Screen
-								name="notification-preferences"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.52, 0.9],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							<Stack.Screen
-								name="tasks/form"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.9, 1.0],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							{/* Speed-dial fast-capture creates (Slice 5) — same sheet
+												<Stack.Screen
+													name="notification-preferences"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.52, 0.9],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												<Stack.Screen
+													name="tasks/form"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.9, 1.0],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												{/* Speed-dial fast-capture creates (Slice 5) — same sheet
 							    idiom as tasks/form. Static segments, so they take
 							    precedence over the sibling [id] routes. */}
-							<Stack.Screen
-								name="client/new"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.9, 1.0],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							<Stack.Screen
-								name="project/new"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.9, 1.0],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							<Stack.Screen
-								name="quote/new"
-								options={overlayOptions(device, {
-									sheetAllowedDetents: [0.9, 1.0],
-									sheetInitialDetentIndex: 0,
-									sheetGrabberVisible: false,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							{/* Assistant sheet over the current context (§4). P2 ships the neutral
+												<Stack.Screen
+													name="client/new"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.9, 1.0],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												<Stack.Screen
+													name="project/new"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.9, 1.0],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												<Stack.Screen
+													name="quote/new"
+													options={overlayOptions(device, {
+														sheetAllowedDetents: [0.9, 1.0],
+														sheetInitialDetentIndex: 0,
+														sheetGrabberVisible: false,
+														sheetCornerRadius: 30,
+													})}
+												/>
+												{/* Assistant sheet over the current context (§4). P2 ships the neutral
 							    unavailable state; P3 adds the gated chat. */}
-							<Stack.Screen
-								name="assistant"
-								options={overlayOptions(device, {
-									// Opens tall — at half height the empty state + composer clip.
-									sheetAllowedDetents: [0.5, 0.95],
-									sheetInitialDetentIndex: 1,
-									sheetGrabberVisible: true,
-									sheetCornerRadius: 30,
-								})}
-							/>
-							</Stack>
-							<ToastHost />
-							</View>
-						</ConvexClerkProvider>
-					</ClerkLoaded>
-					</ConnectToSignInGate>
-				</PushRegistrationHost>
-			</LaunchHost>
-		</ClerkProvider>
-		</KeyboardProvider>
+												<Stack.Screen
+													name="assistant"
+													options={overlayOptions(device, {
+														// Opens tall — at half height the empty state + composer clip.
+														sheetAllowedDetents: [0.5, 0.95],
+														sheetInitialDetentIndex: 1,
+														sheetGrabberVisible: true,
+														sheetCornerRadius: 30,
+													})}
+												/>
+											</Stack>
+											<ToastHost />
+										</View>
+									</ConvexClerkProvider>
+								</ClerkLoaded>
+							</ConnectToSignInGate>
+						</PushRegistrationHost>
+					</LaunchHost>
+				</ClerkProvider>
+			</KeyboardProvider>
 		</GestureHandlerRootView>
 	);
 }

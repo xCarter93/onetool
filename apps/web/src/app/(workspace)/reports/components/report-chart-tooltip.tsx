@@ -2,9 +2,9 @@
 
 import React from "react";
 import {
+	type ChartConfig,
 	ChartTooltipContent,
 	useChart,
-	type ChartConfig,
 } from "@/components/ui/chart";
 import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import { formatReportValue } from "../report-config";
@@ -38,7 +38,8 @@ export function measureLabel(isCurrency: boolean) {
 export function chartConfigKeys(names: string[]): string[] {
 	const used = new Set([MEASURE_KEY, COMPARE_KEY]);
 	return names.map((name) => {
-		const slug = name.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "bucket";
+		const slug =
+			name.replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "bucket";
 		let key = slug;
 		for (let suffix = 2; used.has(key); suffix++) key = `${slug}-${suffix}`;
 		used.add(key);
@@ -53,7 +54,7 @@ export function chartConfigKeys(names: string[]): string[] {
 export function reportChartConfig(
 	names: string[],
 	isCurrency: boolean,
-	compareLabel?: string
+	compareLabel?: string,
 ): ChartConfig {
 	const config: ChartConfig = {};
 	const keys = chartConfigKeys(names);
@@ -78,7 +79,9 @@ function bucketColor(config: ChartConfig, bucket: string): string | undefined {
 	return Object.values(config).find((entry) => entry.label === bucket)?.color;
 }
 
-type TooltipPayload = React.ComponentProps<typeof ChartTooltipContent>["payload"];
+type TooltipPayload = React.ComponentProps<
+	typeof ChartTooltipContent
+>["payload"];
 
 /** recharts gives no usable tooltip label on pie (undefined) or radial (a bare index). */
 function bucketName(payload: TooltipPayload): string | undefined {

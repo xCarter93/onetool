@@ -1,5 +1,5 @@
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 
 type MyEntitlements = FunctionReturnType<typeof api.entitlements.getMine>;

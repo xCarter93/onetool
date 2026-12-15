@@ -1,30 +1,29 @@
 import { v } from "convex/values";
-import { internalQuery, MutationCtx, QueryCtx } from "./_generated/server";
-import { internalMutation, mutation } from "./lib/triggers";
-import { Doc, Id, TableNames } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
-import { logWebhookSuccess, logWebhookError } from "./lib/webhooks";
-import { celebrateQuoteApproved } from "./lib/celebrations";
+import { Doc, Id, TableNames } from "./_generated/dataModel";
+import { internalQuery, MutationCtx, QueryCtx } from "./_generated/server";
+import { emitStatusChangeEvent } from "./eventBus";
+import { EXTERNAL_FETCH_RETRY, externalIoPool } from "./externalIoPool";
 import { getCurrentUser, getCurrentUserOrgId } from "./lib/auth";
+import { resolveMemberUserIds } from "./lib/automationExec/actions";
+import { celebrateQuoteApproved } from "./lib/celebrations";
 import {
-	denyPermission,
-	hasAllRecords,
-	requireLevel,
-} from "./lib/permissions";
-import {
-	METERS,
 	consumeMeter,
 	entitlementsFromIdentity,
 	getMeterUsage,
+	METERS,
 } from "./lib/entitlements";
 import { isRecordInActorScope } from "./lib/factories";
-import { externalIoPool, EXTERNAL_FETCH_RETRY } from "./externalIoPool";
-import { resolveMemberUserIds } from "./lib/automationExec/actions";
-import { emitStatusChangeEvent } from "./eventBus";
+import { denyPermission, hasAllRecords, requireLevel } from "./lib/permissions";
 import { activateAgreementApproval } from "./lib/projectSeriesAgreements";
 import { quoteDocumentIsCurrent } from "./lib/quoteApprovalDocument";
-import { loadCurrentQuoteContentSnapshot, loadQuoteDocumentSnapshot } from "./lib/quoteContentSnapshot";
+import {
+	loadCurrentQuoteContentSnapshot,
+	loadQuoteDocumentSnapshot,
+} from "./lib/quoteContentSnapshot";
 import { recordQuoteDecision } from "./lib/quoteDecisionEvidence";
+import { internalMutation, mutation } from "./lib/triggers";
+import { logWebhookError, logWebhookSuccess } from "./lib/webhooks";
 
 /**
  * Two ways a Completed event turns out to be a redelivery. A stored signed PDF
@@ -53,7 +52,7 @@ const DOWNLOAD_ERROR_CAP = 1000;
  */
 export async function notifySignedPdfDownloadFailed(
 	ctx: MutationCtx,
-	documentId: Id<"documents">
+	documentId: Id<"documents">,
 ): Promise<void> {
 	try {
 		const document = await ctx.db.get(documentId);
@@ -67,7 +66,7 @@ export async function notifySignedPdfDownloadFailed(
 		for (const userId of await resolveMemberUserIds(
 			ctx,
 			document.orgId,
-			true
+			true,
 		)) {
 			await ctx.db.insert("notifications", {
 				orgId: document.orgId,
@@ -96,7 +95,7 @@ export async function notifySignedPdfDownloadFailed(
 	} catch (err) {
 		console.error(
 			`[BoldSign] notifySignedPdfDownloadFailed failed for document ${documentId}`,
-			err
+			err,
 		);
 	}
 }
@@ -155,7 +154,7 @@ export const onSignedPdfDownloadComplete = internalMutation({
 async function fetchEntityOrThrow<T extends TableNames>(
 	ctx: MutationCtx,
 	id: Id<T>,
-	entityName: string
+	entityName: string,
 ): Promise<Doc<T>> {
 	const entity = await ctx.db.get(id);
 	if (!entity) {
@@ -196,7 +195,7 @@ const BOLDSIGN_STATUS_RANK: Record<"Draft" | BoldSignStatus, number> = {
 
 function shouldApplyBoldSignStatus(
 	current: "Draft" | BoldSignStatus,
-	incoming: BoldSignStatus
+	incoming: BoldSignStatus,
 ): boolean {
 	if (TERMINAL_BOLDSIGN_STATUSES.has(current as BoldSignStatus)) return false;
 	return BOLDSIGN_STATUS_RANK[incoming] >= BOLDSIGN_STATUS_RANK[current];
@@ -205,7 +204,7 @@ function shouldApplyBoldSignStatus(
 async function documentMatchesCurrentQuoteContent(
 	ctx: Pick<QueryCtx, "db">,
 	document: Doc<"documents">,
-	quote: Doc<"quotes">
+	quote: Doc<"quotes">,
 ): Promise<boolean> {
 	// Legacy requests carry no snapshot; their cycle stamp is the only reopen guard.
 	const currentApprovalCycle = quote.approvalCycle ?? 0;
@@ -213,7 +212,10 @@ async function documentMatchesCurrentQuoteContent(
 		if (document.boldsign && currentApprovalCycle > 0) return false;
 	} else if (document.quoteApprovalCycle !== currentApprovalCycle) return false;
 	const current = await loadCurrentQuoteContentSnapshot(ctx, quote._id);
-	return current !== null && (await quoteDocumentIsCurrent(ctx, document, quote, current));
+	return (
+		current !== null &&
+		(await quoteDocumentIsCurrent(ctx, document, quote, current))
+	);
 }
 
 /**
@@ -260,8 +262,7 @@ type EmbeddedRequestReady = {
  * returned as a typed reason alongside the action's limit / no_signer verdicts.
  */
 type EmbeddedRequestContext =
-	| EmbeddedRequestReady
-	| { ok: false; reason: "no_pdf" };
+	EmbeddedRequestReady | { ok: false; reason: "no_pdf" };
 
 /**
  * Gather everything the embedded-request action needs, org-scoped to the
@@ -277,12 +278,12 @@ type EmbeddedRequestContext =
 async function getLatestQuoteDocument(
 	ctx: { db: QueryCtx["db"] },
 	quoteId: Id<"quotes">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"documents"> | null> {
 	const documents = await ctx.db
 		.query("documents")
 		.withIndex("by_document", (q) =>
-			q.eq("documentType", "quote").eq("documentId", quoteId)
+			q.eq("documentType", "quote").eq("documentId", quoteId),
 		)
 		.collect();
 	const orgDocuments = documents.filter((doc) => doc.orgId === orgId);
@@ -301,7 +302,7 @@ async function getLatestQuoteDocument(
  */
 async function authorizeQuoteModify(
 	ctx: QueryCtx | MutationCtx,
-	quoteId: Id<"quotes">
+	quoteId: Id<"quotes">,
 ): Promise<{ quote: Doc<"quotes">; orgId: Id<"organizations"> }> {
 	const orgId = await getCurrentUserOrgId(ctx);
 
@@ -320,7 +321,12 @@ async function authorizeQuoteModify(
 				})
 			: false;
 		if (!inScope) {
-			denyPermission({ object: "quotes", scope: true, userId: user?._id, orgId });
+			denyPermission({
+				object: "quotes",
+				scope: true,
+				userId: user?._id,
+				orgId,
+			});
 		}
 	}
 
@@ -360,21 +366,31 @@ export const getEmbeddedRequestContext = internalQuery({
 				? await ctx.db.get(quote.countersignerId)
 				: null;
 		const countersignerMembership = loadedCountersigner
-			? await ctx.db.query("organizationMemberships").withIndex("by_org_user", (q) => q.eq("orgId", orgId).eq("userId", loadedCountersigner._id)).first()
+			? await ctx.db
+					.query("organizationMemberships")
+					.withIndex("by_org_user", (q) =>
+						q.eq("orgId", orgId).eq("userId", loadedCountersigner._id),
+					)
+					.first()
 			: null;
 		const countersigner = countersignerMembership ? loadedCountersigner : null;
 		if (quote.requiresCountersignature && !countersigner)
-			throw new Error("The configured countersigner is not a member of this organization");
+			throw new Error(
+				"The configured countersigner is not a member of this organization",
+			);
 		const clientSignerOrder = quote.signingOrder === "org_first" ? 2 : 1;
 		const orgSignerOrder = quote.signingOrder === "org_first" ? 1 : 2;
 
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", quote.clientId).eq("isPrimary", true)
+				q.eq("clientId", quote.clientId).eq("isPrimary", true),
 			)
 			.first();
-		const validPrimaryContact = primaryContact?.orgId === orgId && primaryContact.clientId === quote.clientId && Boolean(primaryContact.email);
+		const validPrimaryContact =
+			primaryContact?.orgId === orgId &&
+			primaryContact.clientId === quote.clientId &&
+			Boolean(primaryContact.email);
 		if (validPrimaryContact && primaryContact?.email) {
 			signers.push({
 				name: `${primaryContact.firstName} ${primaryContact.lastName}`.trim(),
@@ -382,7 +398,10 @@ export const getEmbeddedRequestContext = internalQuery({
 				signerOrder: countersigner ? clientSignerOrder : 1,
 			});
 		}
-		if (countersigner?.email && (!quote.recurringAgreementTerms || validPrimaryContact)) {
+		if (
+			countersigner?.email &&
+			(!quote.recurringAgreementTerms || validPrimaryContact)
+		) {
 			signers.push({
 				name: countersigner.name || countersigner.email,
 				email: countersigner.email,
@@ -395,7 +414,7 @@ export const getEmbeddedRequestContext = internalQuery({
 			ctx,
 			orgId,
 			"esignatures",
-			(await entitlementsFromIdentity(ctx)).plan
+			(await entitlementsFromIdentity(ctx)).plan,
 		);
 		const limit = METERS.esignatures.enforce ? esigUsage.limit : null;
 		const used = esigUsage.used;
@@ -437,15 +456,11 @@ export const updateDocumentWithEmbeddedRequest = internalMutation({
 				email: v.string(),
 				signerType: v.string(),
 				signerOrder: v.optional(v.number()),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<void> => {
-		const document = await fetchEntityOrThrow(
-			ctx,
-			args.documentId,
-			"Document"
-		);
+		const document = await fetchEntityOrThrow(ctx, args.documentId, "Document");
 		const quote = await fetchEntityOrThrow(ctx, args.quoteId, "Quote");
 
 		// Defensive: the caller derives both IDs together, but reject a mismatch
@@ -461,19 +476,27 @@ export const updateDocumentWithEmbeddedRequest = internalMutation({
 			throw new Error("Quote PDF is stale; generate a new PDF before signing");
 		}
 		if (quote.recurringAgreementTerms && !args.recurringAgreementLocked)
-			throw new Error("Use the recurring agreement signature flow for this quote");
-		if (args.recurringAgreementLocked && (document.quoteSnapshotSource !== "server" || document.recurringSignatureSendState !== "sending"))
+			throw new Error(
+				"Use the recurring agreement signature flow for this quote",
+			);
+		if (
+			args.recurringAgreementLocked &&
+			(document.quoteSnapshotSource !== "server" ||
+				document.recurringSignatureSendState !== "sending")
+		)
 			throw new Error("Recurring signature request was not reserved");
 		if (document.boldsign) {
 			if (document.boldsign.documentId === args.boldsignDocumentId) return;
 			throw new Error(
-				"This PDF already has a BoldSign request. Discard its draft or generate a new PDF version."
+				"This PDF already has a BoldSign request. Discard its draft or generate a new PDF version.",
 			);
 		}
 
 		await ctx.db.patch(args.documentId, {
 			recurringAgreementLocked: args.recurringAgreementLocked,
-			recurringSignatureSendState: args.recurringAgreementLocked ? "sent" : undefined,
+			recurringSignatureSendState: args.recurringAgreementLocked
+				? "sent"
+				: undefined,
 			quoteApprovalCycle: quote.approvalCycle ?? 0,
 			boldsignDocumentId: args.boldsignDocumentId,
 			boldsign: {
@@ -503,11 +526,11 @@ export const getEmbeddedDraft = internalQuery({
 			documentId: v.id("documents"),
 			boldsignDocumentId: v.string(),
 		}),
-		v.null()
+		v.null(),
 	),
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		documentId: Id<"documents">;
 		boldsignDocumentId: string;
@@ -593,7 +616,7 @@ export const handleWebhook = internalMutation({
 		const document = await ctx.db
 			.query("documents")
 			.withIndex("by_boldsign_documentId", (q) =>
-				q.eq("boldsignDocumentId", boldsignDocumentId)
+				q.eq("boldsignDocumentId", boldsignDocumentId),
 			)
 			.first();
 
@@ -602,10 +625,10 @@ export const handleWebhook = internalMutation({
 				SERVICE,
 				eventType,
 				`Document not found for BoldSign ID: ${boldsignDocumentId}`,
-				boldsignDocumentId
+				boldsignDocumentId,
 			);
 			throw new Error(
-				`Document not found for BoldSign document ID: ${boldsignDocumentId}`
+				`Document not found for BoldSign document ID: ${boldsignDocumentId}`,
 			);
 		}
 
@@ -614,22 +637,29 @@ export const handleWebhook = internalMutation({
 				SERVICE,
 				eventType,
 				`Document missing BoldSign data`,
-				boldsignDocumentId
+				boldsignDocumentId,
 			);
 			throw new Error(
-				`Document missing BoldSign data for BoldSign document ID: ${boldsignDocumentId}`
+				`Document missing BoldSign data for BoldSign document ID: ${boldsignDocumentId}`,
 			);
 		}
 
 		const timestamp = args.eventTimestamp ?? Date.now();
 		if (eventType === "Edited") {
-			await ctx.db.patch(document._id, { recurringAgreementEditedAt: document.recurringAgreementEditedAt ?? timestamp });
+			await ctx.db.patch(document._id, {
+				recurringAgreementEditedAt:
+					document.recurringAgreementEditedAt ?? timestamp,
+			});
 			const snapshot = await loadQuoteDocumentSnapshot(ctx, document);
 			const revisionId = snapshot?.recurringAgreementTerms?.revisionId;
 			const revision = revisionId ? await ctx.db.get(revisionId) : null;
-			if (revision?.orgId === document.orgId && revision.status === "approved") {
+			if (
+				revision?.orgId === document.orgId &&
+				revision.status === "approved"
+			) {
 				const series = await ctx.db.get(revision.seriesId);
-				if (series?.activeAgreementRevisionId === revision._id) await ctx.db.patch(series._id, { agreementReviewRequired: true });
+				if (series?.activeAgreementRevisionId === revision._id)
+					await ctx.db.patch(series._id, { agreementReviewRequired: true });
 			}
 			return;
 		}
@@ -653,13 +683,15 @@ export const handleWebhook = internalMutation({
 		const typedEventType = eventType as BoldSignStatus;
 		const timestampField = BOLDSIGN_TIMESTAMP_FIELDS[typedEventType];
 		const currentStatus = document.boldsign.status;
-		const applyStatus = shouldApplyBoldSignStatus(currentStatus, typedEventType);
+		const applyStatus = shouldApplyBoldSignStatus(
+			currentStatus,
+			typedEventType,
+		);
 		const sameTerminalReplay =
 			currentStatus === typedEventType &&
 			TERMINAL_BOLDSIGN_STATUSES.has(typedEventType);
 		const lateSent =
-			typedEventType === "Sent" &&
-			document.boldsign.sentAt === undefined;
+			typedEventType === "Sent" && document.boldsign.sentAt === undefined;
 
 		// BoldSign retries and can manually resend events; sentAt is the debit key.
 		if (lateSent) {
@@ -690,7 +722,7 @@ export const handleWebhook = internalMutation({
 				typedEventType,
 				timestamp,
 				boldsignDocumentId,
-				applyStatus || lateSent
+				applyStatus || lateSent,
 			);
 		}
 
@@ -701,24 +733,27 @@ export const handleWebhook = internalMutation({
 async function isNewestUnboundDocument(
 	ctx: MutationCtx,
 	quote: Doc<"quotes">,
-	document: Doc<"documents">
+	document: Doc<"documents">,
 ): Promise<boolean> {
-	if (document.quoteContentSnapshotId || document.quoteContentSnapshot) return false;
+	if (document.quoteContentSnapshotId || document.quoteContentSnapshot)
+		return false;
 	const newest = await ctx.db
 		.query("documents")
 		.withIndex("by_document_version", (q) =>
-			q.eq("documentType", "quote").eq("documentId", quote._id)
+			q.eq("documentType", "quote").eq("documentId", quote._id),
 		)
 		.order("desc")
 		.first();
-	return Boolean(newest && newest._id === document._id && newest.orgId === quote.orgId);
+	return Boolean(
+		newest && newest._id === document._id && newest.orgId === quote.orgId,
+	);
 }
 
 async function logBoldSignQuoteActivity(
 	ctx: MutationCtx,
 	quote: Doc<"quotes">,
 	clientName: string,
-	action: "sent" | "approved" | "declined"
+	action: "sent" | "approved" | "declined",
 ): Promise<void> {
 	const org = await ctx.db.get(quote.orgId);
 	if (!org) return;
@@ -754,14 +789,14 @@ async function handleQuoteStatusUpdate(
 	eventType: BoldSignStatus,
 	timestamp: number,
 	boldsignDocumentId: string,
-	allowQuoteTransition: boolean
+	allowQuoteTransition: boolean,
 ): Promise<void> {
 	const quoteId = ctx.db.normalizeId("quotes", document.documentId);
 	const quote = quoteId ? await ctx.db.get(quoteId) : null;
 
 	if (!quote || quote.orgId !== document.orgId) {
 		console.warn(
-			`[BoldSign] Quote not found for document ${document._id} with documentId: ${document.documentId}`
+			`[BoldSign] Quote not found for document ${document._id} with documentId: ${document.documentId}`,
 		);
 		return;
 	}
@@ -790,11 +825,16 @@ async function handleQuoteStatusUpdate(
 	const contentMatches = await documentMatchesCurrentQuoteContent(
 		ctx,
 		document,
-		quote
+		quote,
 	);
 	const canTransition =
-		allowQuoteTransition && decisionCreated && currentDocument && contentMatches &&
-		(!quote.recurringAgreementTerms || (document.recurringAgreementLocked === true && document.recurringAgreementEditedAt === undefined));
+		allowQuoteTransition &&
+		decisionCreated &&
+		currentDocument &&
+		contentMatches &&
+		(!quote.recurringAgreementTerms ||
+			(document.recurringAgreementLocked === true &&
+				document.recurringAgreementEditedAt === undefined));
 
 	const quoteUpdates: {
 		status?: "sent" | "approved" | "declined" | "expired";
@@ -821,7 +861,7 @@ async function handleQuoteStatusUpdate(
 			// document. The pool's job record survives and retries.
 			if (shouldDownloadSignedPdf(document)) {
 				console.log(
-					`[BoldSign] Enqueueing signed document download for quote ${quote._id}`
+					`[BoldSign] Enqueueing signed document download for quote ${quote._id}`,
 				);
 				const workId = await externalIoPool.enqueueAction(
 					ctx,
@@ -833,7 +873,7 @@ async function handleQuoteStatusUpdate(
 						// onComplete receives only this context, never the action's
 						// args, so the row to mark has to travel here.
 						context: { documentId: document._id },
-					}
+					},
 				);
 				await ctx.db.patch(document._id, {
 					signedPdfDownload: { workId },
@@ -878,10 +918,20 @@ async function handleQuoteStatusUpdate(
 			if (quoteUpdates.status === "sent") {
 				await logBoldSignQuoteActivity(ctx, updatedQuote, clientName, "sent");
 			} else if (quoteUpdates.status === "approved") {
-				await logBoldSignQuoteActivity(ctx, updatedQuote, clientName, "approved");
+				await logBoldSignQuoteActivity(
+					ctx,
+					updatedQuote,
+					clientName,
+					"approved",
+				);
 				await celebrateQuoteApproved(ctx, updatedQuote);
 			} else if (quoteUpdates.status === "declined") {
-				await logBoldSignQuoteActivity(ctx, updatedQuote, clientName, "declined");
+				await logBoldSignQuoteActivity(
+					ctx,
+					updatedQuote,
+					clientName,
+					"declined",
+				);
 			}
 			await emitStatusChangeEvent(
 				ctx,
@@ -890,7 +940,7 @@ async function handleQuoteStatusUpdate(
 				updatedQuote._id,
 				oldStatus,
 				quoteUpdates.status,
-				"boldsign.handleWebhook"
+				"boldsign.handleWebhook",
 			);
 		}
 	}
@@ -913,7 +963,7 @@ export const updateDocumentWithSignedPdf = internalMutation({
 		// downloaded for one BoldSign document can never land on another row.
 		if (document.boldsignDocumentId !== args.boldsignDocumentId) {
 			throw new Error(
-				`Document ${args.documentId} is not linked to BoldSign document ${args.boldsignDocumentId}`
+				`Document ${args.documentId} is not linked to BoldSign document ${args.boldsignDocumentId}`,
 			);
 		}
 
@@ -922,7 +972,7 @@ export const updateDocumentWithSignedPdf = internalMutation({
 		});
 
 		console.log(
-			`[BoldSign] Document ${args.documentId} updated with signed storage ID: ${args.signedStorageId}`
+			`[BoldSign] Document ${args.documentId} updated with signed storage ID: ${args.signedStorageId}`,
 		);
 	},
 });
@@ -933,28 +983,58 @@ export const reserveRecurringSignatureSend = internalMutation({
 	handler: async (ctx, args) => {
 		const { quote, orgId } = await authorizeQuoteModify(ctx, args.quoteId);
 		const document = await ctx.db.get(args.documentId);
-		if (!quote.recurringAgreementTerms || quote.recurringInheritedAt || (quote.status !== "draft" && quote.status !== "sent"))
-			throw new Error("Only a recurring agreement awaiting approval can be sent");
-		if (!document || document.orgId !== orgId || document.documentType !== "quote" || document.documentId !== quote._id || document.quoteSnapshotSource !== "server" || !(await documentMatchesCurrentQuoteContent(ctx, document, quote)))
+		if (
+			!quote.recurringAgreementTerms ||
+			quote.recurringInheritedAt ||
+			(quote.status !== "draft" && quote.status !== "sent")
+		)
+			throw new Error(
+				"Only a recurring agreement awaiting approval can be sent",
+			);
+		if (
+			!document ||
+			document.orgId !== orgId ||
+			document.documentType !== "quote" ||
+			document.documentId !== quote._id ||
+			document.quoteSnapshotSource !== "server" ||
+			!(await documentMatchesCurrentQuoteContent(ctx, document, quote))
+		)
 			throw new Error("Generate a current agreement PDF before sending");
 		if (document.boldsign || document.recurringSignatureSendState)
-			throw new Error("This agreement signature request is already sent or being checked. Review its signature status before trying again.");
-		const revision = quote.recurringAgreementRevisionId ? await ctx.db.get(quote.recurringAgreementRevisionId) : null;
+			throw new Error(
+				"This agreement signature request is already sent or being checked. Review its signature status before trying again.",
+			);
+		const revision = quote.recurringAgreementRevisionId
+			? await ctx.db.get(quote.recurringAgreementRevisionId)
+			: null;
 		if (revision?.approvalDocumentId !== document._id)
 			throw new Error("Generate a current agreement PDF before sending");
-		const usage = await getMeterUsage(ctx, orgId, "esignatures", (await entitlementsFromIdentity(ctx)).plan);
-		if (METERS.esignatures.enforce && usage.limit !== null && usage.used >= usage.limit)
+		const usage = await getMeterUsage(
+			ctx,
+			orgId,
+			"esignatures",
+			(await entitlementsFromIdentity(ctx)).plan,
+		);
+		if (
+			METERS.esignatures.enforce &&
+			usage.limit !== null &&
+			usage.used >= usage.limit
+		)
 			throw new Error("Your signature allowance has been reached");
-		await ctx.db.patch(document._id, { recurringSignatureSendState: "sending" });
+		await ctx.db.patch(document._id, {
+			recurringSignatureSendState: "sending",
+		});
 		return null;
 	},
 });
 
 export const markRecurringSignatureUncertain = internalMutation({
-	args: { documentId: v.id("documents") }, returns: v.null(),
+	args: { documentId: v.id("documents") },
+	returns: v.null(),
 	handler: async (ctx, args) => {
 		const doc = await ctx.db.get(args.documentId);
-		if (doc?.recurringSignatureSendState === "sending") await ctx.db.patch(doc._id, { recurringSignatureSendState: "uncertain" });
+		if (doc?.recurringSignatureSendState === "sending")
+			await ctx.db.patch(doc._id, { recurringSignatureSendState: "uncertain" });
 		return null;
 	},
 });

@@ -1,15 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
 import { Link2 } from "lucide-react";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { Button } from "@/components/ui/button";
 import {
 	Command,
 	CommandEmpty,
@@ -18,8 +15,11 @@ import {
 	CommandItem,
 	CommandList,
 } from "@/components/ui/command";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/domain/empty-state";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 interface LinkClientPopoverProps {
@@ -56,7 +56,7 @@ export function LinkClientPopover({
 							className={cn(
 								"inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-primary transition-colors duration-150",
 								"hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-								disabled && "cursor-not-allowed opacity-50"
+								disabled && "cursor-not-allowed opacity-50",
 							)}
 						/>
 					) : (

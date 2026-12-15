@@ -1,77 +1,75 @@
-import { QueryCtx, MutationCtx } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
-import { internal } from "./_generated/api";
+import { type PaginationResult, paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
-import {
-	AUTOMATION_EMAIL_RECIPIENT_CAP,
-	EMAIL_ADDRESS_PATTERN,
-} from "./lib/workflowTypes";
-import { paginationOptsValidator, type PaginationResult } from "convex/server";
+import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
-import { FEATURE_FLAGS, isServerFlagEnabled } from "./lib/posthog";
-import { userMutation, userQuery, type RecordScopeRef } from "./lib/factories";
-import { requireFeature } from "./lib/entitlements";
-import {
-	AUTOMATION_OBJECT_TYPES,
-	DELAY_UNIT_MS,
-	LOOP_FETCH_ONLY_ERROR,
-	isFetchOnlyObjectType,
-	MAX_CONDITION_GROUPS,
-	MAX_DELAY_MS,
-	MAX_DUE_IN_DAYS,
-	MAX_FETCH_LIMIT,
-	MAX_FORMULAS,
-	MAX_RULES_PER_GROUP,
-	VALUELESS_OPERATORS,
-	formulaResourceValidator,
-	nodeConfigValidator,
-	nodeTypeValidator,
-	recordCreatedTriggerValidator,
-	recordUpdatedTriggerValidator,
-	scheduledTriggerValidator,
-	statusChangedTriggerValidator,
-	triggerRecordObjectType,
-	type ActionTarget,
-	type AutomationObjectType,
-	type AutomationTrigger,
-	type ConditionGroup,
-	type FormulaResource,
-	type TriggerableObjectType,
-	type ValueRef,
-	type WorkflowNodeConfig,
-} from "./lib/workflowTypes";
-import {
-	collectReferencedPaths,
-	parseFormula,
-	FormulaError,
-} from "./lib/formula";
+import { MutationCtx, QueryCtx } from "./_generated/server";
 import { ENTITY_PERMISSION_OBJECT } from "./activities";
+import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
 import {
 	canReadExecutionDetail,
 	computeLoopBodyScopeTypes,
 	requireDefinitionObjectAccess,
 	requireExecutionReadAccess,
 } from "./lib/automationExec/authz";
+import { requireFeature } from "./lib/entitlements";
+import { type RecordScopeRef, userMutation, userQuery } from "./lib/factories";
 import {
-	RELATED_OBJECTS,
-	RELATION_FIELD,
-	USER_REF_RECIPIENT_FIELDS,
+	type FieldType,
 	getFieldDefinition,
 	getFieldDefinitionForKey,
 	getRequiredCreateFields,
 	getStatusOptions,
 	isCreatableObjectType,
 	operatorsForField,
-	type FieldType,
+	RELATED_OBJECTS,
+	RELATION_FIELD,
+	USER_REF_RECIPIENT_FIELDS,
 } from "./lib/fieldRegistry";
+import {
+	collectReferencedPaths,
+	FormulaError,
+	parseFormula,
+} from "./lib/formula";
+import { FEATURE_FLAGS, isServerFlagEnabled } from "./lib/posthog";
 import { computeNextRunAt, validateSchedule } from "./lib/schedule";
+import { internalMutation } from "./lib/triggers";
+import {
+	type ActionTarget,
+	AUTOMATION_EMAIL_RECIPIENT_CAP,
+	AUTOMATION_OBJECT_TYPES,
+	type AutomationObjectType,
+	type AutomationTrigger,
+	type ConditionGroup,
+	DELAY_UNIT_MS,
+	EMAIL_ADDRESS_PATTERN,
+	type FormulaResource,
+	formulaResourceValidator,
+	isFetchOnlyObjectType,
+	LOOP_FETCH_ONLY_ERROR,
+	MAX_CONDITION_GROUPS,
+	MAX_DELAY_MS,
+	MAX_DUE_IN_DAYS,
+	MAX_FETCH_LIMIT,
+	MAX_FORMULAS,
+	MAX_RULES_PER_GROUP,
+	nodeConfigValidator,
+	nodeTypeValidator,
+	recordCreatedTriggerValidator,
+	recordUpdatedTriggerValidator,
+	scheduledTriggerValidator,
+	statusChangedTriggerValidator,
+	type TriggerableObjectType,
+	triggerRecordObjectType,
+	VALUELESS_OPERATORS,
+	type ValueRef,
+	type WorkflowNodeConfig,
+} from "./lib/workflowTypes";
 
 /** PostHog rollout gate for creating/activating automations (fail-open). */
 async function requireAutomationAccess(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	userId: Id<"users">
+	userId: Id<"users">,
 ): Promise<void> {
 	const enabled = await isServerFlagEnabled(ctx, {
 		key: FEATURE_FLAGS.WORKFLOW_AUTOMATIONS,
@@ -79,7 +77,9 @@ async function requireAutomationAccess(
 		userId,
 	});
 	if (!enabled) {
-		throw new Error("Workflow automations are not enabled for your organization");
+		throw new Error(
+			"Workflow automations are not enabled for your organization",
+		);
 	}
 }
 
@@ -98,7 +98,7 @@ const triggerArgValidator = v.union(
 	statusChangedTriggerValidator,
 	recordCreatedTriggerValidator,
 	recordUpdatedTriggerValidator,
-	scheduledTriggerValidator
+	scheduledTriggerValidator,
 );
 
 // v2-only node validator for create/update args: `config` is required and the
@@ -132,7 +132,7 @@ type NodeArg = {
  */
 async function getAutomationWithOrgValidation(
 	ctx: QueryCtx | MutationCtx,
-	id: AutomationId
+	id: AutomationId,
 ): Promise<AutomationDocument | null> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	const automation = await ctx.db.get(id);
@@ -153,7 +153,7 @@ async function getAutomationWithOrgValidation(
  */
 async function getAutomationOrThrow(
 	ctx: QueryCtx | MutationCtx,
-	id: AutomationId
+	id: AutomationId,
 ): Promise<AutomationDocument> {
 	const automation = await getAutomationWithOrgValidation(ctx, id);
 	if (!automation) {
@@ -166,7 +166,7 @@ async function getAutomationOrThrow(
  * Effective lifecycle status; defaults to draft when unset.
  */
 export function effectiveStatus(
-	automation: Pick<AutomationDocument, "status">
+	automation: Pick<AutomationDocument, "status">,
 ): "draft" | "active" | "paused" | "paused_plan" {
 	return automation.status ?? "draft";
 }
@@ -180,12 +180,10 @@ function validateTrigger(trigger: AutomationTrigger): void {
 			if (!trigger.toStatus.trim()) {
 				throw new Error("Trigger status is required");
 			}
-			const statuses = getStatusOptions(trigger.objectType).map(
-				(o) => o.value
-			);
+			const statuses = getStatusOptions(trigger.objectType).map((o) => o.value);
 			if (statuses.length > 0 && !statuses.includes(trigger.toStatus)) {
 				throw new Error(
-					`"${trigger.toStatus}" is not a valid ${trigger.objectType} status`
+					`"${trigger.toStatus}" is not a valid ${trigger.objectType} status`,
 				);
 			}
 			if (
@@ -194,7 +192,7 @@ function validateTrigger(trigger: AutomationTrigger): void {
 				!statuses.includes(trigger.fromStatus)
 			) {
 				throw new Error(
-					`"${trigger.fromStatus}" is not a valid ${trigger.objectType} status`
+					`"${trigger.fromStatus}" is not a valid ${trigger.objectType} status`,
 				);
 			}
 			break;
@@ -202,9 +200,7 @@ function validateTrigger(trigger: AutomationTrigger): void {
 		case "record_updated": {
 			for (const field of trigger.fields ?? []) {
 				if (!getFieldDefinition(trigger.objectType, field)) {
-					throw new Error(
-						`Unknown field "${field}" for ${trigger.objectType}`
-					);
+					throw new Error(`Unknown field "${field}" for ${trigger.objectType}`);
 				}
 			}
 			break;
@@ -236,7 +232,7 @@ function validateTrigger(trigger: AutomationTrigger): void {
 			"trigger",
 			trigger.entryCriteria.groups,
 			trigger.objectType,
-			"entry criteria"
+			"entry criteria",
 		);
 	}
 }
@@ -316,13 +312,13 @@ const NO_RECORD = "a scheduled automation has no triggering record";
  */
 function validateScheduledRecordScope(
 	nodes: NodeArg[],
-	bodyScopeType: Map<string, AutomationObjectType | undefined>
+	bodyScopeType: Map<string, AutomationObjectType | undefined>,
 ): void {
 	for (const node of nodes) {
 		for (const path of collectConfigPaths(node.config)) {
 			if (readsTriggerRecord(path)) {
 				throw new Error(
-					`Node ${node.id}: "${path}" is always empty — ${NO_RECORD}. Add a "Find records" step and read the loop item instead.`
+					`Node ${node.id}: "${path}" is always empty — ${NO_RECORD}. Add a "Find records" step and read the loop item instead.`,
 				);
 			}
 		}
@@ -335,7 +331,7 @@ function validateScheduledRecordScope(
 			config.groups.some((group) => group.rules.some((rule) => !rule.left))
 		) {
 			throw new Error(
-				`Node ${node.id}: this condition has nothing to test — ${NO_RECORD}. Compare a step result instead (a "Find records" count or an aggregate), or move the condition inside a loop.`
+				`Node ${node.id}: this condition has nothing to test — ${NO_RECORD}. Compare a step result instead (a "Find records" count or an aggregate), or move the condition inside a loop.`,
 			);
 		}
 		if (config.kind === "action") {
@@ -346,17 +342,17 @@ function validateScheduledRecordScope(
 				config.action.type === "update_fields"
 			) {
 				throw new Error(
-					`Node ${node.id}: there is no record to update — ${NO_RECORD}. Add a "Find records" step and put this action inside a loop.`
+					`Node ${node.id}: there is no record to update — ${NO_RECORD}. Add a "Find records" step and put this action inside a loop.`,
 				);
 			}
 			if (config.action.type === "create_task" && config.action.linkToRecord) {
 				throw new Error(
-					`Node ${node.id}: there is no record to link this task to — ${NO_RECORD}. Put it inside a loop, or turn off "Link to record".`
+					`Node ${node.id}: there is no record to link this task to — ${NO_RECORD}. Put it inside a loop, or turn off "Link to record".`,
 				);
 			}
 			if (config.action.type === "create_record" && config.action.linkToScope) {
 				throw new Error(
-					`Node ${node.id}: there is no record to link this new ${config.action.objectType} to — ${NO_RECORD}. Put it inside a loop, or turn off "Link to record".`
+					`Node ${node.id}: there is no record to link this new ${config.action.objectType} to — ${NO_RECORD}. Put it inside a loop, or turn off "Link to record".`,
 				);
 			}
 		}
@@ -367,7 +363,7 @@ function validateConditionGroups(
 	nodeId: string,
 	groups: ConditionGroup[],
 	objectType: AutomationObjectType | undefined,
-	context: "condition" | "filter" | "entry criteria"
+	context: "condition" | "filter" | "entry criteria",
 ): void {
 	// A variable left-hand side is only meaningful on a condition node. A fetch
 	// filter and trigger entry criteria both run against records being scanned,
@@ -375,25 +371,25 @@ function validateConditionGroups(
 	const allowVarLeft = context === "condition";
 	if (groups.length > MAX_CONDITION_GROUPS) {
 		throw new Error(
-			`Node ${nodeId}: at most ${MAX_CONDITION_GROUPS} ${context} groups allowed`
+			`Node ${nodeId}: at most ${MAX_CONDITION_GROUPS} ${context} groups allowed`,
 		);
 	}
 	for (const group of groups) {
 		if (group.rules.length > MAX_RULES_PER_GROUP) {
 			throw new Error(
-				`Node ${nodeId}: at most ${MAX_RULES_PER_GROUP} rules per group allowed`
+				`Node ${nodeId}: at most ${MAX_RULES_PER_GROUP} rules per group allowed`,
 			);
 		}
 		for (const rule of group.rules) {
 			if (rule.left) {
 				if (!allowVarLeft) {
 					throw new Error(
-						`Node ${nodeId}: ${context} rules must compare a field on the record`
+						`Node ${nodeId}: ${context} rules must compare a field on the record`,
 					);
 				}
 				if (rule.left.kind !== "var") {
 					throw new Error(
-						`Node ${nodeId}: a condition's left side must be a variable`
+						`Node ${nodeId}: a condition's left side must be a variable`,
 					);
 				}
 				if (!rule.left.path.trim()) {
@@ -409,23 +405,23 @@ function validateConditionGroups(
 					const def = getFieldDefinitionForKey(objectType, rule.field);
 					if (!def) {
 						throw new Error(
-							`Node ${nodeId}: unknown field "${rule.field}" for ${objectType}`
+							`Node ${nodeId}: unknown field "${rule.field}" for ${objectType}`,
 						);
 					}
 					const operators = operatorsForField(objectType, rule.field);
 					if (!operators.includes(rule.operator as never)) {
 						throw new Error(
-							`Node ${nodeId}: operator "${rule.operator}" is not valid for field "${rule.field}"`
+							`Node ${nodeId}: operator "${rule.operator}" is not valid for field "${rule.field}"`,
 						);
 					}
 				}
 			}
 			const valueless = (VALUELESS_OPERATORS as readonly string[]).includes(
-				rule.operator
+				rule.operator,
 			);
 			if (!valueless && rule.value === undefined) {
 				throw new Error(
-					`Node ${nodeId}: operator "${rule.operator}" requires a value`
+					`Node ${nodeId}: operator "${rule.operator}" requires a value`,
 				);
 			}
 		}
@@ -440,12 +436,12 @@ function validateConditionGroups(
 function resolveActionTargetType(
 	nodeId: string,
 	target: ActionTarget,
-	scopeObjectType: AutomationObjectType
+	scopeObjectType: AutomationObjectType,
 ): AutomationObjectType {
 	if (typeof target !== "object") return scopeObjectType;
 	if (!RELATED_OBJECTS[scopeObjectType].includes(target.related)) {
 		throw new Error(
-			`Node ${nodeId}: ${scopeObjectType} records have no related ${target.related}`
+			`Node ${nodeId}: ${scopeObjectType} records have no related ${target.related}`,
 		);
 	}
 	return target.related;
@@ -460,7 +456,7 @@ function resolveActionTargetType(
 function validateRecordFieldRecipient(
 	nodeId: string,
 	recordField: { target: ActionTarget; field: string },
-	scopeObjectType: AutomationObjectType | undefined
+	scopeObjectType: AutomationObjectType | undefined,
 ): void {
 	const { target, field } = recordField;
 
@@ -468,23 +464,29 @@ function validateRecordFieldRecipient(
 	// user-reference field known to at least one object type.
 	const knownKeys = new Set(
 		Object.values(USER_REF_RECIPIENT_FIELDS).flatMap((fields) =>
-			fields.map((f) => f.key)
-		)
+			fields.map((f) => f.key),
+		),
 	);
 	if (!knownKeys.has(field)) {
 		throw new Error(
-			`Node ${nodeId}: "${field}" is not a valid user field for a notification recipient`
+			`Node ${nodeId}: "${field}" is not a valid user field for a notification recipient`,
 		);
 	}
 
 	if (!scopeObjectType) return;
 
-	const targetObjectType = resolveActionTargetType(nodeId, target, scopeObjectType);
+	const targetObjectType = resolveActionTargetType(
+		nodeId,
+		target,
+		scopeObjectType,
+	);
 
-	const validKeys = USER_REF_RECIPIENT_FIELDS[targetObjectType].map((f) => f.key);
+	const validKeys = USER_REF_RECIPIENT_FIELDS[targetObjectType].map(
+		(f) => f.key,
+	);
 	if (!validKeys.includes(field)) {
 		throw new Error(
-			`Node ${nodeId}: ${targetObjectType} records have no "${field}" user field to notify`
+			`Node ${nodeId}: ${targetObjectType} records have no "${field}" user field to notify`,
 		);
 	}
 }
@@ -498,7 +500,7 @@ function validateFallbackType(
 	nodeId: string,
 	field: string,
 	value: ValueRef,
-	fieldType: FieldType
+	fieldType: FieldType,
 ): void {
 	if (value.kind !== "var" || value.fallback === undefined) return;
 	const fallback = value.fallback;
@@ -530,7 +532,7 @@ function validateUpdateFieldAction(
 		Extract<WorkflowNodeConfig, { kind: "action" }>["action"],
 		{ type: "update_field" } | { type: "update_fields" }
 	>,
-	scopeObjectType: AutomationObjectType | undefined
+	scopeObjectType: AutomationObjectType | undefined,
 ): void {
 	const fields =
 		action.type === "update_field"
@@ -547,7 +549,7 @@ function validateUpdateFieldAction(
 		for (const { field } of fields) {
 			if (seen.has(field)) {
 				throw new Error(
-					`Node ${nodeId}: field "${field}" appears more than once`
+					`Node ${nodeId}: field "${field}" appears more than once`,
 				);
 			}
 			seen.add(field);
@@ -560,7 +562,7 @@ function validateUpdateFieldAction(
 	if (typeof action.target === "object") {
 		if (!RELATED_OBJECTS[scopeObjectType].includes(action.target.related)) {
 			throw new Error(
-				`Node ${nodeId}: ${scopeObjectType} records have no related ${action.target.related}`
+				`Node ${nodeId}: ${scopeObjectType} records have no related ${action.target.related}`,
 			);
 		}
 		targetObjectType = action.target.related;
@@ -570,12 +572,12 @@ function validateUpdateFieldAction(
 		const def = getFieldDefinition(targetObjectType, field);
 		if (!def) {
 			throw new Error(
-				`Node ${nodeId}: unknown field "${field}" for ${targetObjectType}`
+				`Node ${nodeId}: unknown field "${field}" for ${targetObjectType}`,
 			);
 		}
 		if (!def.writable) {
 			throw new Error(
-				`Node ${nodeId}: field "${field}" cannot be updated${def.writeExclusionReason ? ` (${def.writeExclusionReason})` : ""}`
+				`Node ${nodeId}: field "${field}" cannot be updated${def.writeExclusionReason ? ` (${def.writeExclusionReason})` : ""}`,
 			);
 		}
 		if (
@@ -586,7 +588,7 @@ function validateUpdateFieldAction(
 			!def.options.some((o) => o.value === value.value)
 		) {
 			throw new Error(
-				`Node ${nodeId}: "${String(value.value)}" is not a valid value for "${field}"`
+				`Node ${nodeId}: "${String(value.value)}" is not a valid value for "${field}"`,
 			);
 		}
 		validateFallbackType(nodeId, field, value, def.type);
@@ -599,12 +601,12 @@ function validateCreateRecordAction(
 		Extract<WorkflowNodeConfig, { kind: "action" }>["action"],
 		{ type: "create_record" }
 	>,
-	scopeObjectType: AutomationObjectType | undefined
+	scopeObjectType: AutomationObjectType | undefined,
 ): void {
 	const objectType = action.objectType;
 	if (!isCreatableObjectType(objectType)) {
 		throw new Error(
-			`Node ${nodeId}: creating ${objectType} records from automations isn't supported yet`
+			`Node ${nodeId}: creating ${objectType} records from automations isn't supported yet`,
 		);
 	}
 
@@ -614,7 +616,7 @@ function validateCreateRecordAction(
 		linkedFk = RELATION_FIELD[objectType]?.[scopeObjectType];
 		if (!linkedFk) {
 			throw new Error(
-				`Node ${nodeId}: a new ${objectType} can't be linked to a ${scopeObjectType}`
+				`Node ${nodeId}: a new ${objectType} can't be linked to a ${scopeObjectType}`,
 			);
 		}
 	}
@@ -623,19 +625,19 @@ function validateCreateRecordAction(
 	for (const { field, value } of action.fields) {
 		if (seen.has(field)) {
 			throw new Error(
-				`Node ${nodeId}: field "${field}" appears more than once`
+				`Node ${nodeId}: field "${field}" appears more than once`,
 			);
 		}
 		seen.add(field);
 		if (field === linkedFk) {
 			throw new Error(
-				`Node ${nodeId}: field "${field}" is already set by linking to the record in scope`
+				`Node ${nodeId}: field "${field}" is already set by linking to the record in scope`,
 			);
 		}
 		const def = getFieldDefinition(objectType, field);
 		if (!def || !def.creatable) {
 			throw new Error(
-				`Node ${nodeId}: "${field}" can't be set when creating a ${objectType}`
+				`Node ${nodeId}: "${field}" can't be set when creating a ${objectType}`,
 			);
 		}
 		if (
@@ -646,7 +648,7 @@ function validateCreateRecordAction(
 			!def.options.some((o) => o.value === value.value)
 		) {
 			throw new Error(
-				`Node ${nodeId}: "${String(value.value)}" is not a valid value for "${field}"`
+				`Node ${nodeId}: "${String(value.value)}" is not a valid value for "${field}"`,
 			);
 		}
 		validateFallbackType(nodeId, field, value, def.type);
@@ -665,7 +667,7 @@ function validateCreateRecordAction(
 						row.value.value.trim() === ""));
 			if (blank) {
 				throw new Error(
-					`Node ${nodeId}: ${def.label} is required to create a ${objectType}`
+					`Node ${nodeId}: ${def.label} is required to create a ${objectType}`,
 				);
 			}
 			continue;
@@ -677,7 +679,7 @@ function validateCreateRecordAction(
 			continue;
 		}
 		throw new Error(
-			`Node ${nodeId}: ${def.label} is required to create a ${objectType}`
+			`Node ${nodeId}: ${def.label} is required to create a ${objectType}`,
 		);
 	}
 }
@@ -698,7 +700,7 @@ function assertConfigStringsBounded(nodeId: string, value: unknown): void {
 	if (typeof value === "string") {
 		if (value.length > MAX_CONFIG_STRING_CHARS) {
 			throw new Error(
-				`Node ${nodeId}: config value exceeds ${MAX_CONFIG_STRING_CHARS} characters`
+				`Node ${nodeId}: config value exceeds ${MAX_CONFIG_STRING_CHARS} characters`,
 			);
 		}
 		return;
@@ -716,7 +718,7 @@ function assertConfigStringsBounded(nodeId: string, value: unknown): void {
 
 function validateWorkflowDefinition(
 	trigger: AutomationTrigger,
-	nodes: NodeArg[]
+	nodes: NodeArg[],
 ): void {
 	validateTrigger(trigger);
 
@@ -741,7 +743,7 @@ function validateWorkflowDefinition(
 		const expectedKind = node.type;
 		if (config.kind !== expectedKind) {
 			throw new Error(
-				`Node ${node.id}: config kind "${config.kind}" does not match node type "${node.type}"`
+				`Node ${node.id}: config kind "${config.kind}" does not match node type "${node.type}"`,
 			);
 		}
 
@@ -753,9 +755,7 @@ function validateWorkflowDefinition(
 		]) {
 			if (ref !== undefined) {
 				if (!nodeIds.has(ref)) {
-					throw new Error(
-						`Node ${node.id}: references missing node "${ref}"`
-					);
+					throw new Error(`Node ${node.id}: references missing node "${ref}"`);
 				}
 				if (ref === node.id) {
 					throw new Error(`Node ${node.id}: references itself`);
@@ -766,7 +766,7 @@ function validateWorkflowDefinition(
 		if (node.mergeNodeId !== undefined) {
 			if (node.type !== "condition") {
 				throw new Error(
-					`Node ${node.id}: only conditions can have a merge continuation`
+					`Node ${node.id}: only conditions can have a merge continuation`,
 				);
 			}
 			// The merge chain must be single-parented — a target also reachable
@@ -785,7 +785,7 @@ function validateWorkflowDefinition(
 			}
 			if (referenceCount > 1) {
 				throw new Error(
-					`Node ${node.id}: merge continuation target "${node.mergeNodeId}" is already reachable from another step`
+					`Node ${node.id}: merge continuation target "${node.mergeNodeId}" is already reachable from another step`,
 				);
 			}
 		}
@@ -798,14 +798,13 @@ function validateWorkflowDefinition(
 				if (config.source && typeof config.source === "object") {
 					const loopNode = nodes.find(
 						(n) =>
-							n.id ===
-							(config.source as { loopNodeId: string }).loopNodeId
+							n.id === (config.source as { loopNodeId: string }).loopNodeId,
 					);
 					source = undefined;
 					const loopConfig = loopNode?.config;
 					if (loopConfig?.kind === "loop") {
 						const fetchNode = nodes.find(
-							(n) => n.id === loopConfig.sourceNodeId
+							(n) => n.id === loopConfig.sourceNodeId,
 						);
 						if (fetchNode?.config.kind === "fetch_records") {
 							source = fetchNode.config.objectType;
@@ -847,14 +846,14 @@ function validateWorkflowDefinition(
 							dueInDays > MAX_DUE_IN_DAYS)
 					) {
 						throw new Error(
-							`Node ${node.id}: due date must be 0-${MAX_DUE_IN_DAYS} days out`
+							`Node ${node.id}: due date must be 0-${MAX_DUE_IN_DAYS} days out`,
 						);
 					}
 				}
 				if (config.action.type === "send_notification") {
 					if (!config.action.message.trim()) {
 						throw new Error(
-							`Node ${node.id}: notification message is required`
+							`Node ${node.id}: notification message is required`,
 						);
 					}
 					if (
@@ -862,7 +861,7 @@ function validateWorkflowDefinition(
 						config.action.channels.length === 0
 					) {
 						throw new Error(
-							`Node ${node.id}: pick at least one delivery channel`
+							`Node ${node.id}: pick at least one delivery channel`,
 						);
 					}
 					const recipient = config.action.recipient;
@@ -873,7 +872,7 @@ function validateWorkflowDefinition(
 						validateRecordFieldRecipient(
 							node.id,
 							recipient.recordField,
-							scopeType
+							scopeType,
 						);
 					}
 				}
@@ -911,7 +910,7 @@ function validateWorkflowDefinition(
 								recipients.userIds.length === 0);
 						if (noMention && noRecipients) {
 							throw new Error(
-								`Node ${node.id}: nothing to send — this target has no Team Communication feed and nobody is tagged`
+								`Node ${node.id}: nothing to send — this target has no Team Communication feed and nobody is tagged`,
 							);
 						}
 					}
@@ -932,18 +931,18 @@ function validateWorkflowDefinition(
 						recipient.addresses = addresses;
 						if (addresses.length === 0) {
 							throw new Error(
-								`Node ${node.id}: add at least one recipient address`
+								`Node ${node.id}: add at least one recipient address`,
 							);
 						}
 						if (addresses.length > AUTOMATION_EMAIL_RECIPIENT_CAP) {
 							throw new Error(
-								`Node ${node.id}: at most ${AUTOMATION_EMAIL_RECIPIENT_CAP} recipient addresses per email step`
+								`Node ${node.id}: at most ${AUTOMATION_EMAIL_RECIPIENT_CAP} recipient addresses per email step`,
 							);
 						}
 						for (const address of addresses) {
 							if (!EMAIL_ADDRESS_PATTERN.test(address)) {
 								throw new Error(
-									`Node ${node.id}: "${address}" is not a valid email address`
+									`Node ${node.id}: "${address}" is not a valid email address`,
 								);
 							}
 						}
@@ -953,7 +952,7 @@ function validateWorkflowDefinition(
 							: objectType;
 						if (!scopeType) {
 							throw new Error(
-								`Node ${node.id}: emailing the client's primary contact needs a record in scope — use Find records + Loop steps, or switch to custom addresses`
+								`Node ${node.id}: emailing the client's primary contact needs a record in scope — use Find records + Loop steps, or switch to custom addresses`,
 							);
 						}
 					}
@@ -966,14 +965,14 @@ function validateWorkflowDefinition(
 					(config.limit < 1 || config.limit > MAX_FETCH_LIMIT)
 				) {
 					throw new Error(
-						`Node ${node.id}: fetch limit must be between 1 and ${MAX_FETCH_LIMIT}`
+						`Node ${node.id}: fetch limit must be between 1 and ${MAX_FETCH_LIMIT}`,
 					);
 				}
 				validateConditionGroups(
 					node.id,
 					config.filters,
 					config.objectType,
-					"filter"
+					"filter",
 				);
 				break;
 			}
@@ -981,7 +980,7 @@ function validateWorkflowDefinition(
 				const source = nodes.find((n) => n.id === config.sourceNodeId);
 				if (!source || source.config.kind !== "fetch_records") {
 					throw new Error(
-						`Node ${node.id}: loops must reference a "Find records" node`
+						`Node ${node.id}: loops must reference a "Find records" node`,
 					);
 				}
 				// A loop hands each item to actions as the record in scope, and a
@@ -996,18 +995,18 @@ function validateWorkflowDefinition(
 				const source = nodes.find((n) => n.id === config.sourceNodeId);
 				if (!source || source.config.kind !== "fetch_records") {
 					throw new Error(
-						`Node ${node.id}: aggregate must reference a "Find records" node`
+						`Node ${node.id}: aggregate must reference a "Find records" node`,
 					);
 				}
 				const def = getFieldDefinition(source.config.objectType, config.field);
 				if (!def) {
 					throw new Error(
-						`Node ${node.id}: unknown field "${config.field}" for ${source.config.objectType}`
+						`Node ${node.id}: unknown field "${config.field}" for ${source.config.objectType}`,
 					);
 				}
 				if (def.type !== "number" && def.type !== "currency") {
 					throw new Error(
-						`Node ${node.id}: aggregate needs a number or currency field`
+						`Node ${node.id}: aggregate needs a number or currency field`,
 					);
 				}
 				break;
@@ -1015,7 +1014,7 @@ function validateWorkflowDefinition(
 			case "adjust_time": {
 				if (!Number.isFinite(config.amount)) {
 					throw new Error(
-						`Node ${node.id}: adjust-time amount must be a number`
+						`Node ${node.id}: adjust-time amount must be a number`,
 					);
 				}
 				if (config.base.kind === "static") {
@@ -1028,7 +1027,7 @@ function validateWorkflowDefinition(
 								: NaN;
 					if (Number.isNaN(parsed)) {
 						throw new Error(
-							`Node ${node.id}: "Adjust time" base needs a valid date`
+							`Node ${node.id}: "Adjust time" base needs a valid date`,
 						);
 					}
 				}
@@ -1037,7 +1036,7 @@ function validateWorkflowDefinition(
 			case "delay": {
 				if (!Number.isInteger(config.amount) || config.amount < 1) {
 					throw new Error(
-						`Node ${node.id}: delay must be a whole number of at least 1`
+						`Node ${node.id}: delay must be a whole number of at least 1`,
 					);
 				}
 				if (config.amount * DELAY_UNIT_MS[config.unit] > MAX_DELAY_MS) {
@@ -1056,7 +1055,7 @@ function validateWorkflowDefinition(
 								: NaN;
 					if (Number.isNaN(parsed)) {
 						throw new Error(
-							`Node ${node.id}: "Delay until" needs a valid date`
+							`Node ${node.id}: "Delay until" needs a valid date`,
 						);
 					}
 				}
@@ -1065,7 +1064,7 @@ function validateWorkflowDefinition(
 			case "end": {
 				if (bodyScopeType.has(node.id)) {
 					throw new Error(
-						`Node ${node.id}: an End step inside a loop stops the entire run — use "Next item" to skip to the next record`
+						`Node ${node.id}: an End step inside a loop stops the entire run — use "Next item" to skip to the next record`,
 					);
 				}
 				break;
@@ -1073,7 +1072,7 @@ function validateWorkflowDefinition(
 			case "next_item": {
 				if (!bodyScopeType.has(node.id)) {
 					throw new Error(
-						`Node ${node.id}: "Next item" only works inside a loop`
+						`Node ${node.id}: "Next item" only works inside a loop`,
 					);
 				}
 				break;
@@ -1120,7 +1119,7 @@ function validateWorkflowDefinition(
  */
 function validateLoopBodies(
 	nodes: NodeArg[],
-	byId: Map<string, NodeArg>
+	byId: Map<string, NodeArg>,
 ): void {
 	const collectChain = (startId: string | undefined): Set<string> => {
 		const found = new Set<string>();
@@ -1149,23 +1148,19 @@ function validateLoopBodies(
 		for (const id of body) {
 			const member = byId.get(id)!;
 			if (member.config.kind === "loop") {
-				throw new Error(
-					`Node ${loop.id}: loops cannot contain other loops`
-				);
+				throw new Error(`Node ${loop.id}: loops cannot contain other loops`);
 			}
 			if (
 				member.config.kind === "delay" ||
 				member.config.kind === "delay_until"
 			) {
 				throw new Error(
-					`Node ${loop.id}: delay steps aren't supported inside loops`
+					`Node ${loop.id}: delay steps aren't supported inside loops`,
 				);
 			}
 			const owner = bodyOwner.get(id);
 			if (owner !== undefined && owner !== loop.id) {
-				throw new Error(
-					`Node ${id}: belongs to more than one loop body`
-				);
+				throw new Error(`Node ${id}: belongs to more than one loop body`);
 			}
 			bodyOwner.set(id, loop.id);
 		}
@@ -1176,7 +1171,7 @@ function validateLoopBodies(
 	for (const id of bodyOwner.keys()) {
 		if (mainChain.has(id)) {
 			throw new Error(
-				`Node ${id}: is inside a loop but also reachable outside it`
+				`Node ${id}: is inside a loop but also reachable outside it`,
 			);
 		}
 	}
@@ -1184,7 +1179,7 @@ function validateLoopBodies(
 
 function validateForActivation(
 	trigger: AutomationTrigger,
-	nodes: NodeArg[]
+	nodes: NodeArg[],
 ): void {
 	validateWorkflowDefinition(trigger, nodes);
 	if (nodes.length === 0) {
@@ -1201,7 +1196,7 @@ function validateForActivation(
  */
 function validateFormulas(
 	formulas: FormulaResource[] | undefined,
-	trigger: AutomationTrigger
+	trigger: AutomationTrigger,
 ): void {
 	if (!formulas || formulas.length === 0) return;
 	const scheduled = isScheduledTrigger(trigger);
@@ -1213,7 +1208,7 @@ function validateFormulas(
 	for (const f of formulas) {
 		if (!f.id || f.id.includes(".")) {
 			throw new Error(
-				`Formula id "${f.id}" is invalid (must be non-empty and contain no dots)`
+				`Formula id "${f.id}" is invalid (must be non-empty and contain no dots)`,
 			);
 		}
 		if (ids.has(f.id)) throw new Error(`Duplicate formula id "${f.id}"`);
@@ -1224,7 +1219,8 @@ function validateFormulas(
 		try {
 			referenced = collectReferencedPaths(parseFormula(f.expression));
 		} catch (err) {
-			const msg = err instanceof FormulaError ? err.message : "invalid expression";
+			const msg =
+				err instanceof FormulaError ? err.message : "invalid expression";
 			throw new Error(`Formula "${f.name}" has a syntax error: ${msg}`);
 		}
 		// Formulas are automation-level, so a node-only scan never sees them: a
@@ -1233,7 +1229,7 @@ function validateFormulas(
 			const dead = referenced.find(readsTriggerRecord);
 			if (dead) {
 				throw new Error(
-					`Formula "${f.name}" reads "${dead}", which is always empty — ${NO_RECORD}. Use a step result, or a loop item inside a loop.`
+					`Formula "${f.name}" reads "${dead}", which is always empty — ${NO_RECORD}. Use a step result, or a loop item inside a loop.`,
 				);
 			}
 		}
@@ -1242,7 +1238,7 @@ function validateFormulas(
 			f.id,
 			referenced
 				.filter((p) => p.startsWith("formula."))
-				.map((p) => p.slice("formula.".length))
+				.map((p) => p.slice("formula.".length)),
 		);
 	}
 	for (const [id, deps] of refs) {
@@ -1250,7 +1246,7 @@ function validateFormulas(
 			if (!ids.has(dep)) {
 				const f = formulas.find((x) => x.id === id);
 				throw new Error(
-					`Formula "${f?.name ?? id}" references a formula that doesn't exist`
+					`Formula "${f?.name ?? id}" references a formula that doesn't exist`,
 				);
 			}
 		}
@@ -1261,7 +1257,7 @@ function validateFormulas(
 /** DFS three-colouring over the formula-reference graph; throws on a cycle. */
 function detectFormulaCycle(
 	refs: Map<string, string[]>,
-	formulas: FormulaResource[]
+	formulas: FormulaResource[],
 ): void {
 	const WHITE = 0;
 	const GRAY = 1;
@@ -1276,7 +1272,7 @@ function detectFormulaCycle(
 			if (c === GRAY) {
 				const f = formulas.find((x) => x.id === id);
 				throw new Error(
-					`Formula "${f?.name ?? id}" is part of a reference cycle`
+					`Formula "${f?.name ?? id}" is part of a reference cycle`,
 				);
 			}
 			if (c === WHITE) visit(dep);
@@ -1296,7 +1292,7 @@ function buildSnapshot(
 	automation: Pick<
 		AutomationDocument,
 		"trigger" | "nodes" | "formulas" | "publishedSnapshot"
-	>
+	>,
 ): NonNullable<AutomationDocument["publishedSnapshot"]> {
 	return {
 		trigger: sanitizeTrigger(automation.trigger),
@@ -1315,7 +1311,7 @@ function buildSnapshot(
  */
 function scheduledNextRunAt(
 	trigger: AutomationTrigger,
-	active: boolean
+	active: boolean,
 ): number | undefined {
 	if (!active || !("type" in trigger) || trigger.type !== "scheduled") {
 		return undefined;
@@ -1334,7 +1330,7 @@ function scheduledNextRunAt(
  */
 async function withRunStats(
 	ctx: QueryCtx,
-	automations: AutomationDocument[]
+	automations: AutomationDocument[],
 ): Promise<AutomationDocument[]> {
 	if (automations.length === 0) return automations;
 	// One by_org scan instead of a per-automation index lookup (all callers
@@ -1344,7 +1340,7 @@ async function withRunStats(
 		.withIndex("by_org", (q) => q.eq("orgId", automations[0].orgId))
 		.collect();
 	const statsByAutomation = new Map(
-		statsRows.map((row) => [row.automationId, row])
+		statsRows.map((row) => [row.automationId, row]),
 	);
 	return automations.map((automation) => {
 		const stats = statsByAutomation.get(automation._id);
@@ -1372,7 +1368,7 @@ export const list = userQuery({
 		// Sort by name alphabetically
 		return withRunStats(
 			ctx,
-			automations.sort((a, b) => a.name.localeCompare(b.name))
+			automations.sort((a, b) => a.name.localeCompare(b.name)),
 		);
 	},
 });
@@ -1389,13 +1385,13 @@ export const listActive = userQuery({
 		const automations = await ctx.db
 			.query("workflowAutomations")
 			.withIndex("by_org_status", (q) =>
-				q.eq("orgId", userOrgId).eq("status", "active")
+				q.eq("orgId", userOrgId).eq("status", "active"),
 			)
 			.collect();
 
 		return withRunStats(
 			ctx,
-			automations.sort((a, b) => a.name.localeCompare(b.name))
+			automations.sort((a, b) => a.name.localeCompare(b.name)),
 		);
 	},
 });
@@ -1447,7 +1443,7 @@ export const create = userMutation({
 			ctx,
 			args.trigger,
 			args.nodes,
-			args.formulas
+			args.formulas,
 		);
 		validateFormulas(args.formulas, args.trigger);
 
@@ -1538,7 +1534,7 @@ export const update = userMutation({
 				ctx,
 				nextTrigger,
 				(updates.nodes ?? automation.nodes) as NodeArg[],
-				updates.formulas ?? automation.formulas
+				updates.formulas ?? automation.formulas,
 			);
 		}
 
@@ -1582,7 +1578,7 @@ export const publish = userMutation({
 			ctx,
 			automation.trigger,
 			automation.nodes as NodeArg[],
-			automation.formulas
+			automation.formulas,
 		);
 		validateFormulas(automation.formulas, automation.trigger);
 
@@ -1639,7 +1635,7 @@ export const toggleActive = userMutation({
 				ctx,
 				snapshot.trigger,
 				snapshot.nodes as NodeArg[],
-				snapshot.formulas
+				snapshot.formulas,
 			);
 			validateFormulas(snapshot.formulas, snapshot.trigger);
 
@@ -1657,7 +1653,7 @@ export const toggleActive = userMutation({
 			ctx,
 			automation.trigger,
 			automation.nodes as NodeArg[],
-			automation.formulas
+			automation.formulas,
 		);
 		validateFormulas(automation.formulas, automation.trigger);
 		await ctx.db.patch(args.id, {
@@ -1681,7 +1677,7 @@ const REMOVE_EXECUTIONS_BATCH = 100;
  */
 async function deleteExecutionsBatch(
 	ctx: MutationCtx,
-	automationId: AutomationId
+	automationId: AutomationId,
 ): Promise<void> {
 	const batch = await ctx.db
 		.query("workflowExecutions")
@@ -1694,7 +1690,7 @@ async function deleteExecutionsBatch(
 		await ctx.scheduler.runAfter(
 			0,
 			internal.automations.removeExecutionsBatch,
-			{ automationId }
+			{ automationId },
 		);
 	}
 }
@@ -1755,7 +1751,7 @@ const executionStatusValidator = v.union(
 	v.literal("completed_with_errors"),
 	v.literal("failed"),
 	v.literal("skipped"),
-	v.literal("cancelled")
+	v.literal("cancelled"),
 );
 
 type ExecutionDoc = Doc<"workflowExecutions">;
@@ -1826,7 +1822,7 @@ export const getExecutions = userQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<ExecutionDoc[] | PaginationResult<ExecutionDoc>> => {
 		await ctx.requireLevel("automations", "view");
 		// Validate access to the automation (org-scoped).
@@ -1840,7 +1836,7 @@ export const getExecutions = userQuery({
 		const base = ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_automation", (q) =>
-				q.eq("automationId", args.automationId)
+				q.eq("automationId", args.automationId),
 			);
 		const ordered = (
 			status ? base.filter((q) => q.eq(q.field("status"), status)) : base
@@ -1874,7 +1870,7 @@ export const listRuns = userQuery({
 			? ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_org_status_triggeredAt", (q) =>
-						q.eq("orgId", orgId).eq("status", status)
+						q.eq("orgId", orgId).eq("status", status),
 					)
 			: ctx.db
 					.query("workflowExecutions")
@@ -1882,9 +1878,7 @@ export const listRuns = userQuery({
 
 		const ordered = (
 			automationId
-				? indexed.filter((q) =>
-						q.eq(q.field("automationId"), automationId)
-					)
+				? indexed.filter((q) => q.eq(q.field("automationId"), automationId))
 				: indexed
 		).order("desc");
 
@@ -1897,7 +1891,7 @@ export const listRuns = userQuery({
 		// automations:view) and lose the per-node snapshots instead.
 		const detailAllowed = new Map<Id<"workflowAutomations">, boolean>();
 		const canReadDetail = async (
-			automationId: Id<"workflowAutomations">
+			automationId: Id<"workflowAutomations">,
 		): Promise<boolean> => {
 			const cached = detailAllowed.get(automationId);
 			if (cached !== undefined) return cached;
@@ -1961,7 +1955,7 @@ export const getRunMetrics = userQuery({
 	args: { windowDays: v.optional(v.number()) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		totalRuns: number;
 		successCount: number;
@@ -1984,7 +1978,7 @@ export const getRunMetrics = userQuery({
 		const executions = await ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_org_triggeredAt", (q) =>
-				q.eq("orgId", orgId).gte("triggeredAt", windowStart)
+				q.eq("orgId", orgId).gte("triggeredAt", windowStart),
 			)
 			.collect();
 
@@ -2022,7 +2016,7 @@ export const getRunMetrics = userQuery({
 		const avgActiveMs = activeDurations.length
 			? Math.round(
 					activeDurations.reduce((sum, v) => sum + v, 0) /
-						activeDurations.length
+						activeDurations.length,
 				)
 			: 0;
 
@@ -2030,7 +2024,7 @@ export const getRunMetrics = userQuery({
 			await ctx.db
 				.query("workflowAutomations")
 				.withIndex("by_org_status", (q) =>
-					q.eq("orgId", orgId).eq("status", "active")
+					q.eq("orgId", orgId).eq("status", "active"),
 				)
 				.collect()
 		).length;
@@ -2059,7 +2053,7 @@ export const getRunThroughput = userQuery({
 	args: { windowDays: v.optional(v.number()) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<
 		Array<{
 			day: number;
@@ -2078,7 +2072,7 @@ export const getRunThroughput = userQuery({
 		const executions = await ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_org_triggeredAt", (q) =>
-				q.eq("orgId", orgId).gte("triggeredAt", firstDay)
+				q.eq("orgId", orgId).gte("triggeredAt", firstDay),
 			)
 			.collect();
 
@@ -2122,7 +2116,7 @@ export const getRunThroughput = userQuery({
  * top-level `error` field — summed across every loop node's failed count.
  */
 function deriveLoopSummaryError(
-	loopSummary: Doc<"workflowExecutions">["loopSummary"]
+	loopSummary: Doc<"workflowExecutions">["loopSummary"],
 ): string {
 	if (!loopSummary || loopSummary.length === 0) return "Some items failed";
 	let total = 0;
@@ -2145,7 +2139,7 @@ export const getRecentFailures = userQuery({
 	args: { limit: v.optional(v.number()) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<
 		Array<{
 			executionId: Id<"workflowExecutions">;
@@ -2164,7 +2158,7 @@ export const getRecentFailures = userQuery({
 		const failures = await ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_org_status_triggeredAt", (q) =>
-				q.eq("orgId", orgId).eq("status", "failed")
+				q.eq("orgId", orgId).eq("status", "failed"),
 			)
 			.order("desc")
 			.filter((q) => q.neq(q.field("mode"), "test"))
@@ -2175,7 +2169,7 @@ export const getRecentFailures = userQuery({
 		const partialFailures = await ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_org_status_triggeredAt", (q) =>
-				q.eq("orgId", orgId).eq("status", "completed_with_errors")
+				q.eq("orgId", orgId).eq("status", "completed_with_errors"),
 			)
 			.order("desc")
 			.filter((q) => q.neq(q.field("mode"), "test"))
@@ -2192,7 +2186,7 @@ export const getRecentFailures = userQuery({
 		// alone is not enough. Memoized across the page.
 		const detailAllowed = new Map<Id<"workflowAutomations">, boolean>();
 		const canReadDetail = async (
-			automationId: Id<"workflowAutomations">
+			automationId: Id<"workflowAutomations">,
 		): Promise<boolean> => {
 			const cached = detailAllowed.get(automationId);
 			if (cached !== undefined) return cached;
@@ -2246,7 +2240,7 @@ const OBJECT_TYPE_TABLE: Record<
 function recordScopeArg(
 	type: TriggerableObjectType,
 	doc: Record<string, unknown>,
-	userId: Id<"users">
+	userId: Id<"users">,
 ): RecordScopeRef | (() => boolean) {
 	switch (type) {
 		case "client":
@@ -2283,13 +2277,13 @@ export const getSampleRelatedFields = userQuery({
 			v.literal("project"),
 			v.literal("quote"),
 			v.literal("invoice"),
-			v.literal("task")
+			v.literal("task"),
 		),
 		entityId: v.string(),
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<Record<string, Record<string, unknown>>> => {
 		await ctx.requireLevel("automations", "view");
 
@@ -2308,14 +2302,14 @@ export const getSampleRelatedFields = userQuery({
 		// throws when the caller is out of scope — catch => omit from preview.
 		const inRecordScope = async (
 			type: TriggerableObjectType,
-			doc: Record<string, unknown>
+			doc: Record<string, unknown>,
 		): Promise<boolean> => {
 			const permObj = ENTITY_PERMISSION_OBJECT[type];
 			if (!permObj) return false;
 			try {
 				await ctx.requireRecordScope(
 					permObj,
-					recordScopeArg(type, doc, ctx.user._id)
+					recordScopeArg(type, doc, ctx.user._id),
 				);
 				return true;
 			} catch {
@@ -2331,7 +2325,7 @@ export const getSampleRelatedFields = userQuery({
 		if (
 			!(await inRecordScope(
 				args.entityType,
-				source as unknown as Record<string, unknown>
+				source as unknown as Record<string, unknown>,
 			))
 		) {
 			return {};
@@ -2379,4 +2373,3 @@ export const getSampleRelatedFields = userQuery({
 		return result;
 	},
 });
-

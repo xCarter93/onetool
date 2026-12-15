@@ -1,11 +1,15 @@
-import { MutationCtx, internalQuery } from "./_generated/server";
-import { internal } from "./_generated/api";
-import { internalMutation } from "./lib/triggers";
 import { v } from "convex/values";
+import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
-import { logWebhookReceived, logWebhookSuccess, logWebhookError } from "./lib/webhooks";
-import { orgHasPremiumPlan } from "./lib/permissions";
+import { internalQuery, MutationCtx } from "./_generated/server";
 import { PLAN_GRACE_MS } from "./lib/entitlements";
+import { orgHasPremiumPlan } from "./lib/permissions";
+import { internalMutation } from "./lib/triggers";
+import {
+	logWebhookError,
+	logWebhookReceived,
+	logWebhookSuccess,
+} from "./lib/webhooks";
 
 /**
  * Clerk Billing Webhook Handlers
@@ -54,12 +58,12 @@ type SubscriptionStatus = (typeof KNOWN_SUBSCRIPTION_STATUSES)[number];
  */
 async function getOrganizationByClerkId(
 	ctx: MutationCtx,
-	clerkOrganizationId: string
+	clerkOrganizationId: string,
 ): Promise<Doc<"organizations"> | null> {
 	const org = await ctx.db
 		.query("organizations")
 		.withIndex("by_clerk_org", (q) =>
-			q.eq("clerkOrganizationId", clerkOrganizationId)
+			q.eq("clerkOrganizationId", clerkOrganizationId),
 		)
 		.first();
 
@@ -68,7 +72,7 @@ async function getOrganizationByClerkId(
 			WEBHOOK_SERVICE,
 			"organization lookup",
 			`Organization not found for Clerk ID: ${clerkOrganizationId}`,
-			clerkOrganizationId
+			clerkOrganizationId,
 		);
 	}
 
@@ -108,7 +112,7 @@ async function applyBillingPatch(
 	ctx: MutationCtx,
 	org: Doc<"organizations">,
 	patch: BillingPatch,
-	now: number = Date.now()
+	now: number = Date.now(),
 ): Promise<void> {
 	const wasPremium = orgHasPremiumPlan(org);
 	const nowPremium = orgHasPremiumPlan({ ...org, ...patch });
@@ -138,18 +142,18 @@ async function applyBillingPatch(
 	await ctx.scheduler.runAfter(
 		0,
 		internal.automationExecutor.reclassifyAutomationsForOrg,
-		{ orgId: org._id }
+		{ orgId: org._id },
 	);
 	if (grace.planGraceUntil !== undefined && grace.planGraceUntil !== null) {
 		await ctx.scheduler.runAt(
 			grace.planGraceUntil + 60_000,
 			internal.seatSync.syncSeatCap,
-			{ orgId: org._id }
+			{ orgId: org._id },
 		);
 		await ctx.scheduler.runAt(
 			grace.planGraceUntil + 60_000,
 			internal.automationExecutor.reclassifyAutomationsForOrg,
-			{ orgId: org._id }
+			{ orgId: org._id },
 		);
 	}
 }
@@ -168,7 +172,11 @@ export const handlePaymentAttemptCreated = internalMutation({
 		amount: v.optional(v.number()),
 	},
 	handler: async (ctx, args) => {
-		logWebhookReceived(WEBHOOK_SERVICE, "paymentAttempt.created", args.paymentAttemptId);
+		logWebhookReceived(
+			WEBHOOK_SERVICE,
+			"paymentAttempt.created",
+			args.paymentAttemptId,
+		);
 
 		// Log the payment attempt - you could store this in a payments table if needed
 		// For now, we just log it
@@ -190,7 +198,7 @@ export const handlePaymentAttemptUpdated = internalMutation({
 		logWebhookReceived(
 			WEBHOOK_SERVICE,
 			`paymentAttempt.updated (${args.status})`,
-			args.paymentAttemptId
+			args.paymentAttemptId,
 		);
 
 		// You could update a payments table here if tracking payment history
@@ -217,7 +225,11 @@ export const handleSubscriptionCreated = internalMutation({
 		currentPeriodStart: v.optional(v.number()),
 	},
 	handler: async (ctx, args) => {
-		logWebhookReceived(WEBHOOK_SERVICE, "subscription.created", args.subscriptionId);
+		logWebhookReceived(
+			WEBHOOK_SERVICE,
+			"subscription.created",
+			args.subscriptionId,
+		);
 
 		const org = await getOrganizationByClerkId(ctx, args.organizationId);
 		if (!org) {
@@ -255,7 +267,11 @@ export const handleSubscriptionActive = internalMutation({
 		currentPeriodStart: v.optional(v.number()),
 	},
 	handler: async (ctx, args) => {
-		logWebhookReceived(WEBHOOK_SERVICE, "subscription.active", args.subscriptionId);
+		logWebhookReceived(
+			WEBHOOK_SERVICE,
+			"subscription.active",
+			args.subscriptionId,
+		);
 
 		const org = await getOrganizationByClerkId(ctx, args.organizationId);
 		if (!org) {
@@ -292,7 +308,7 @@ export const handleSubscriptionUpdated = internalMutation({
 		logWebhookReceived(
 			WEBHOOK_SERVICE,
 			`subscription.updated (${args.status})`,
-			args.subscriptionId
+			args.subscriptionId,
 		);
 
 		const org = await getOrganizationByClerkId(ctx, args.organizationId);
@@ -327,7 +343,11 @@ export const handleSubscriptionPastDue = internalMutation({
 		organizationId: v.string(),
 	},
 	handler: async (ctx, args) => {
-		logWebhookReceived(WEBHOOK_SERVICE, "subscription.pastDue", args.subscriptionId);
+		logWebhookReceived(
+			WEBHOOK_SERVICE,
+			"subscription.pastDue",
+			args.subscriptionId,
+		);
 
 		const org = await getOrganizationByClerkId(ctx, args.organizationId);
 		if (!org) {
@@ -414,7 +434,7 @@ export const handleSubscriptionItemEvent = internalMutation({
 				WEBHOOK_SERVICE,
 				args.eventType,
 				`No status mapping for event (status=${args.status ?? "-"})`,
-				org._id
+				org._id,
 			);
 			return { success: false, error: "Unmapped item event" };
 		}
@@ -426,7 +446,7 @@ export const handleSubscriptionItemEvent = internalMutation({
 			logWebhookSuccess(
 				WEBHOOK_SERVICE,
 				`${args.eventType} (pre-live sibling ignored)`,
-				org._id
+				org._id,
 			);
 			return { success: true };
 		}
@@ -465,7 +485,7 @@ export const listStaleBillingOrgs = internalQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		stale: Array<{ orgId: Id<"organizations">; clerkOrganizationId: string }>;
 		continueCursor: string;
@@ -504,7 +524,7 @@ export const listLapsedTrialOrgs = internalQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		lapsed: Array<{ orgId: Id<"organizations">; clerkOrganizationId: string }>;
 		continueCursor: string;
@@ -516,7 +536,7 @@ export const listLapsedTrialOrgs = internalQuery({
 		const page = await ctx.db
 			.query("organizations")
 			.withIndex("by_billing_synced", (q) =>
-				q.lt("billingSyncedAt", staleCutoff)
+				q.lt("billingSyncedAt", staleCutoff),
 			)
 			.paginate({ numItems: pageSize(args.limit), cursor: args.cursor });
 		const lapsed = page.page
@@ -525,7 +545,7 @@ export const listLapsedTrialOrgs = internalQuery({
 					org.clerkSubscriptionId === undefined &&
 					org.trialEndsAt !== undefined &&
 					org.trialEndsAt <= now &&
-					org.trialEndsAt > lapsedAfter
+					org.trialEndsAt > lapsedAfter,
 			)
 			.map((org) => ({
 				orgId: org._id,

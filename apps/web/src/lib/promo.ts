@@ -35,13 +35,16 @@ function subscribeToExpiry(onExpire: () => void): () => void {
 		if (remaining <= 0) {
 			return;
 		}
-		id = window.setTimeout(() => {
-			if (isLaunchPromoActive()) {
-				arm();
-			} else {
-				onExpire();
-			}
-		}, Math.min(remaining, 0x7fffffff));
+		id = window.setTimeout(
+			() => {
+				if (isLaunchPromoActive()) {
+					arm();
+				} else {
+					onExpire();
+				}
+			},
+			Math.min(remaining, 0x7fffffff),
+		);
 	};
 	arm();
 	return () => window.clearTimeout(id);

@@ -1,8 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-	DEFAULT_DETAIL_COLUMNS,
-	buildMetric,
+	type BuilderConfigState,
 	builderStateToSaved,
+	buildMetric,
+	DEFAULT_DETAIL_COLUMNS,
 	formatReportValue,
 	genericGroupByOptions,
 	isDetailModeActive,
@@ -12,10 +13,9 @@ import {
 	metricTargetValue,
 	percentChange,
 	pointsChange,
+	type ReportConfigV2,
 	resolveReportQueryArgs,
 	savedToBuilderState,
-	type BuilderConfigState,
-	type ReportConfigV2,
 } from "./report-config";
 
 describe("formatReportValue", () => {
@@ -39,7 +39,10 @@ describe("formatReportValue", () => {
 		const total = 40000;
 		const metadata = { totalIsCurrency: true };
 
-		const rendered = formatReportValue(total, metadata.totalIsCurrency === true);
+		const rendered = formatReportValue(
+			total,
+			metadata.totalIsCurrency === true,
+		);
 
 		expect(rendered).toBe("$40,000");
 		expect(rendered).not.toBe("$12");
@@ -71,7 +74,7 @@ describe("resolveReportQueryArgs — Group by: None", () => {
 	it("table + groupBy None + explicit columns checked → detail mode with those columns", () => {
 		const args = resolveReportQueryArgs(
 			v2({ columns: ["invoiceNumber", "total"] }),
-			{ type: "table" }
+			{ type: "table" },
 		);
 		expect(args.detail).toEqual({ columns: ["invoiceNumber", "total"] });
 	});
@@ -87,7 +90,7 @@ describe("resolveReportQueryArgs — Group by: None", () => {
 	it("table + groupBy set + columns checked → detail mode wins regardless of groupBy", () => {
 		const args = resolveReportQueryArgs(
 			v2({ groupBy: "status", columns: ["invoiceNumber"] }),
-			{ type: "table" }
+			{ type: "table" },
 		);
 		expect(args.detail).toEqual({ columns: ["invoiceNumber"] });
 	});
@@ -112,7 +115,7 @@ describe("resolveReportQueryArgs — Group by: None", () => {
 				entityType: "quotes",
 				metric: { op: "ratio", ratioKey: "conversionRate" },
 			},
-			{ type: "pie" }
+			{ type: "pie" },
 		);
 		expect(args.detail).toBeUndefined();
 	});
@@ -130,15 +133,17 @@ describe("isDetailModeActive — Slice 3-D3 (chart above table model)", () => {
 	it("any viz type with groupBy None → detail (a chart with nothing to group on has nothing to chart above)", () => {
 		expect(isDetailModeActive(v2(), "table")).toBe(true);
 		expect(isDetailModeActive(v2(), "bar")).toBe(true);
-		expect(isDetailModeActive(v2({ columns: ["invoiceNumber"] }), "pie")).toBe(true);
+		expect(isDetailModeActive(v2({ columns: ["invoiceNumber"] }), "pie")).toBe(
+			true,
+		);
 	});
 
 	it("table + groupBy set + columns checked → detail (explicit raw-row override)", () => {
 		expect(
 			isDetailModeActive(
 				v2({ groupBy: "status", columns: ["invoiceNumber"] }),
-				"table"
-			)
+				"table",
+			),
 		).toBe(true);
 	});
 
@@ -151,7 +156,10 @@ describe("isDetailModeActive — Slice 3-D3 (chart above table model)", () => {
 		// Columns are table-viz-only; a chart ignores any leftover column
 		// selection and still aggregates instead of going to detail mode.
 		expect(
-			isDetailModeActive(v2({ groupBy: "status", columns: ["invoiceNumber"] }), "bar")
+			isDetailModeActive(
+				v2({ groupBy: "status", columns: ["invoiceNumber"] }),
+				"bar",
+			),
 		).toBe(false);
 	});
 
@@ -163,13 +171,15 @@ describe("isDetailModeActive — Slice 3-D3 (chart above table model)", () => {
 					entityType: "quotes",
 					metric: { op: "ratio", ratioKey: "conversionRate" },
 				},
-				"table"
-			)
+				"table",
+			),
 		).toBe(false);
 	});
 });
 
-const baseState = (over: Partial<BuilderConfigState> = {}): BuilderConfigState => ({
+const baseState = (
+	over: Partial<BuilderConfigState> = {},
+): BuilderConfigState => ({
 	entityType: "invoices",
 	dateRangePreset: "all_time",
 	metric: { op: "count" },
@@ -216,7 +226,7 @@ describe("builderStateToSaved ↔ savedToBuilderState round trips (R8a)", () => 
 			date: { range: { kind: "preset", preset: "this_quarter" } },
 		};
 		const ratioTrip = builderStateToSaved(
-			savedToBuilderState(ratioConfig, { type: "pie" })
+			savedToBuilderState(ratioConfig, { type: "pie" }),
 		);
 		expect(ratioTrip.config).toEqual(ratioConfig);
 
@@ -227,7 +237,10 @@ describe("builderStateToSaved ↔ savedToBuilderState round trips (R8a)", () => 
 			date: { field: "paidAt", range: { kind: "preset", preset: "this_year" } },
 			metric: { op: "sum", field: "total" },
 		});
-		const viz = { type: "bar" as const, options: { seriesLimit: 10, sort: "value_desc" as const } };
+		const viz = {
+			type: "bar" as const,
+			options: { seriesLimit: 10, sort: "value_desc" as const },
+		};
 		const fullTrip = builderStateToSaved(savedToBuilderState(fullConfig, viz));
 		expect(fullTrip.config).toEqual(fullConfig);
 		expect(fullTrip.visualization).toEqual(viz);
@@ -239,7 +252,9 @@ describe("builderStateToSaved ↔ savedToBuilderState round trips (R8a)", () => 
 			metric: { op: "sum", field: "total" },
 			date: { field: "paidAt", range: { kind: "preset", preset: "all_time" } },
 		});
-		const trip = builderStateToSaved(savedToBuilderState(config, { type: "line" }));
+		const trip = builderStateToSaved(
+			savedToBuilderState(config, { type: "line" }),
+		);
 		expect(trip.config).toEqual(config);
 	});
 
@@ -251,7 +266,7 @@ describe("builderStateToSaved ↔ savedToBuilderState round trips (R8a)", () => 
 	it("a Table saved with both a grouping and columns hydrates to columns only", () => {
 		const state = savedToBuilderState(
 			v2({ groupBy: "status", columns: ["invoiceNumber"] }),
-			{ type: "table" }
+			{ type: "table" },
 		);
 		expect(state.groupBy).toBeUndefined();
 		expect(state.columns).toEqual(["invoiceNumber"]);
@@ -260,7 +275,7 @@ describe("builderStateToSaved ↔ savedToBuilderState round trips (R8a)", () => 
 	it("a chart keeps its grouping even when stale columns ride along", () => {
 		const state = savedToBuilderState(
 			v2({ groupBy: "status", columns: ["invoiceNumber"] }),
-			{ type: "bar" }
+			{ type: "bar" },
 		);
 		expect(state.groupBy).toBe("status");
 	});
@@ -269,7 +284,7 @@ describe("builderStateToSaved ↔ savedToBuilderState round trips (R8a)", () => 
 		const end = new Date(2024, 2, 15, 23, 59, 59, 999).getTime();
 		const state = savedToBuilderState(
 			v2({ date: { range: { kind: "absolute", end } } }),
-			{ type: "table" }
+			{ type: "table" },
 		);
 		expect(state.dateRangePreset).toBe("custom");
 		expect(state.customDateRange?.from).toBeUndefined();
@@ -345,7 +360,7 @@ describe("metric target + aggregation split (d15 amendment)", () => {
 			aggregatable: false,
 		});
 		expect(
-			metricTargetOptionsFor("clients").some((o) => o.group === "Ratios")
+			metricTargetOptionsFor("clients").some((o) => o.group === "Ratios"),
 		).toBe(false);
 	});
 
@@ -356,7 +371,7 @@ describe("metric target + aggregation split (d15 amendment)", () => {
 			field: "total",
 		});
 		expect(
-			buildMetric({ kind: "ratio", ratioKey: "conversionRate" }, "sum")
+			buildMetric({ kind: "ratio", ratioKey: "conversionRate" }, "sum"),
 		).toEqual({ op: "ratio", ratioKey: "conversionRate" });
 	});
 
@@ -364,14 +379,16 @@ describe("metric target + aggregation split (d15 amendment)", () => {
 		expect(metricTargetValue({ op: "count" })).toBe("count");
 		expect(metricAggOf({ op: "count" })).toBeUndefined();
 
-		expect(metricTargetValue({ op: "avg", field: "total" })).toBe("field:total");
+		expect(metricTargetValue({ op: "avg", field: "total" })).toBe(
+			"field:total",
+		);
 		expect(metricAggOf({ op: "avg", field: "total" })).toBe("avg");
 
+		expect(metricTargetValue({ op: "ratio", ratioKey: "conversionRate" })).toBe(
+			"ratio:conversionRate",
+		);
 		expect(
-			metricTargetValue({ op: "ratio", ratioKey: "conversionRate" })
-		).toBe("ratio:conversionRate");
-		expect(
-			metricAggOf({ op: "ratio", ratioKey: "conversionRate" })
+			metricAggOf({ op: "ratio", ratioKey: "conversionRate" }),
 		).toBeUndefined();
 	});
 
@@ -387,7 +404,9 @@ describe("metric target + aggregation split (d15 amendment)", () => {
 });
 
 describe("comparison ranges (R11)", () => {
-	const bounded = { range: { kind: "preset" as const, preset: "this_year" as const } };
+	const bounded = {
+		range: { kind: "preset" as const, preset: "this_year" as const },
+	};
 
 	it("emits date.comparison for a bounded range on a supported visualization", () => {
 		const { config } = builderStateToSaved(
@@ -396,7 +415,7 @@ describe("comparison ranges (R11)", () => {
 				groupBy: "issuedDate_month",
 				dateRangePreset: "this_year",
 				compareMode: "previous_year",
-			})
+			}),
 		);
 		expect(config.date?.comparison).toEqual({ kind: "previous_year" });
 	});
@@ -408,7 +427,7 @@ describe("comparison ranges (R11)", () => {
 				groupBy: "issuedDate_month",
 				dateRangePreset: "all_time",
 				compareMode: "previous_period",
-			})
+			}),
 		);
 		expect(config.date?.comparison).toBeUndefined();
 	});
@@ -421,7 +440,7 @@ describe("comparison ranges (R11)", () => {
 					groupBy: "status",
 					dateRangePreset: "this_year",
 					compareMode: "previous_period",
-				})
+				}),
 			);
 			expect(config.date?.comparison).toBeUndefined();
 		}
@@ -433,7 +452,7 @@ describe("comparison ranges (R11)", () => {
 				vizType: "table",
 				dateRangePreset: "this_year",
 				compareMode: "previous_period",
-			})
+			}),
 		);
 		expect(isDetailModeActive(config, "table")).toBe(true);
 		expect(config.date?.comparison).toBeUndefined();
@@ -447,7 +466,7 @@ describe("comparison ranges (R11)", () => {
 				segmentBy: "status",
 				dateRangePreset: "this_year",
 				compareMode: "previous_period",
-			})
+			}),
 		);
 		expect(config.date?.comparison).toBeUndefined();
 	});
@@ -460,7 +479,7 @@ describe("comparison ranges (R11)", () => {
 				dateRangePreset: "this_year",
 				compareMode: "custom",
 				compareDateRange: { from: new Date(2025, 0, 1) },
-			})
+			}),
 		);
 		expect(config.date?.comparison).toBeUndefined();
 	});
@@ -476,7 +495,7 @@ describe("comparison ranges (R11)", () => {
 					from: new Date(2025, 0, 1),
 					to: new Date(2025, 11, 31),
 				},
-			})
+			}),
 		);
 		expect(config.date?.comparison).toEqual({
 			kind: "absolute",

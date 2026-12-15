@@ -1,7 +1,7 @@
+import { type Href, useRouter } from "expo-router";
+import { Compass } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter, type Href } from "expo-router";
-import { Compass } from "lucide-react-native";
 import { EmptyPanel } from "@/components/canvas";
 import { Button } from "@/components/ui";
 import { useTokens } from "@/lib/theme";

@@ -1,9 +1,10 @@
 // Plan 13-02 Wave 1: portal backfill migration coverage (Review fix #8).
-import { describe, it, expect, beforeEach } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../test.setup";
+import { beforeEach, describe, expect, it } from "vitest";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { setupConvexTest } from "../test.setup";
 
 describe("portal migrations backfill", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -39,17 +40,17 @@ describe("portal migrations backfill", () => {
 
 		const result = await t.mutation(
 			internal.portal.migrations.backfillPortalAccessIds,
-			{}
+			{},
 		);
 		expect(result.assigned).toBe(3);
 		expect(result.alreadySet).toBe(0);
 
 		const rows = await t.run((ctx) =>
-			Promise.all(clientIds.map((id) => ctx.db.get(id)))
+			Promise.all(clientIds.map((id) => ctx.db.get(id))),
 		);
 		const ids = rows.map((r) => r?.portalAccessId);
 		expect(ids.every((id) => typeof id === "string" && id.length > 0)).toBe(
-			true
+			true,
 		);
 		expect(new Set(ids).size).toBe(3); // all unique
 	});
@@ -76,7 +77,7 @@ describe("portal migrations backfill", () => {
 		});
 		const result = await t.mutation(
 			internal.portal.migrations.backfillPortalAccessIds,
-			{}
+			{},
 		);
 		expect(result.assigned).toBe(0);
 		expect(result.alreadySet).toBe(1);
@@ -118,10 +119,10 @@ describe("portal migrations backfill", () => {
 				examined: number;
 				isDone: boolean;
 				cursor: string;
-			} = await t.mutation(
-				internal.portal.migrations.backfillPortalAccessIds,
-				{ batchSize: 20, cursor }
-			);
+			} = await t.mutation(internal.portal.migrations.backfillPortalAccessIds, {
+				batchSize: 20,
+				cursor,
+			});
 			totalAssigned += result.assigned;
 			if (result.isDone) break;
 			cursor = result.cursor;
@@ -131,11 +132,11 @@ describe("portal migrations backfill", () => {
 
 		// Every row got a unique id.
 		const rows = await t.run((ctx) =>
-			Promise.all(clientIds.map((id) => ctx.db.get(id)))
+			Promise.all(clientIds.map((id) => ctx.db.get(id))),
 		);
 		const ids = rows.map((r) => r?.portalAccessId);
 		expect(ids.every((id) => typeof id === "string" && id.length > 0)).toBe(
-			true
+			true,
 		);
 		expect(new Set(ids).size).toBe(N);
 	});
@@ -161,7 +162,7 @@ describe("portal migrations backfill", () => {
 		});
 		const result = await t.mutation(
 			internal.portal.migrations.backfillPortalAccessIds,
-			{ dryRun: true }
+			{ dryRun: true },
 		);
 		expect(result.assigned).toBe(1); // would have assigned
 

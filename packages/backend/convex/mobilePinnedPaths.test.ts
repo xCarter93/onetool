@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
 
 /**
  * Mobile pinned-path freeze (PRD-packaging-entitlements P0).
@@ -156,14 +157,14 @@ describe("mobile pinned Convex paths", () => {
 		it(`${moduleName}.ts keeps its ${fns.length} pinned export(s)`, () => {
 			const file = path.join(CONVEX_DIR, `${moduleName}.ts`);
 			expect(fs.existsSync(file), `module ${moduleName}.ts must exist`).toBe(
-				true
+				true,
 			);
 			const source = fs.readFileSync(file, "utf8");
 			for (const fn of fns) {
 				const pattern = new RegExp(`export\\s+const\\s+${fn}\\s*=`, "m");
 				expect(
 					pattern.test(source),
-					`${moduleName}.${fn} is pinned by shipped mobile builds and must stay exported`
+					`${moduleName}.${fn} is pinned by shipped mobile builds and must stay exported`,
 				).toBe(true);
 			}
 		});
@@ -173,7 +174,7 @@ describe("mobile pinned Convex paths", () => {
 		for (const broken of KNOWN_BROKEN) {
 			expect(
 				(PINNED_PATHS as readonly string[]).includes(broken),
-				`${broken} belongs in KNOWN_BROKEN only`
+				`${broken} belongs in KNOWN_BROKEN only`,
 			).toBe(false);
 		}
 	});
@@ -189,12 +190,13 @@ describe("mobile pinned Convex paths", () => {
 			const source = fs.readFileSync(file, "utf8");
 			for (const match of source.matchAll(API_REF)) {
 				const ref = `${match[1]}.${match[2]}`;
-				if (!pinned.has(ref)) unpinned.add(`${ref} (${path.relative(MOBILE_DIR, file)})`);
+				if (!pinned.has(ref))
+					unpinned.add(`${ref} (${path.relative(MOBILE_DIR, file)})`);
 			}
 		}
 		expect(
 			[...unpinned],
-			"add these to PINNED_PATHS before the build that calls them ships"
+			"add these to PINNED_PATHS before the build that calls them ships",
 		).toEqual([]);
 	});
 });
@@ -202,12 +204,20 @@ describe("mobile pinned Convex paths", () => {
 const MOBILE_DIR = path.resolve(CONVEX_DIR, "../../../apps/mobile");
 // Lookbehind rejects URLs like https://api.mapbox.com and nested members.
 const API_REF = /(?<![\w/.])api\.([A-Za-z]\w*)\.([A-Za-z]\w*)/g;
-const SKIP_DIRS = new Set(["node_modules", ".expo", "ios", "android", "dist", ".git"]);
+const SKIP_DIRS = new Set([
+	"node_modules",
+	".expo",
+	"ios",
+	"android",
+	"dist",
+	".git",
+]);
 
 function* walkMobileSource(dir = MOBILE_DIR): Generator<string> {
 	for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
 		if (entry.isDirectory()) {
-			if (!SKIP_DIRS.has(entry.name)) yield* walkMobileSource(path.join(dir, entry.name));
+			if (!SKIP_DIRS.has(entry.name))
+				yield* walkMobileSource(path.join(dir, entry.name));
 		} else if (/\.tsx?$/.test(entry.name)) {
 			yield path.join(dir, entry.name);
 		}

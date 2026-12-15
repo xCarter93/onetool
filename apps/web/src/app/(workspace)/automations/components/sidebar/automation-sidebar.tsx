@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
 import { Copy, Trash2, TriangleAlert, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/reui/alert";
+import { Button } from "@/components/ui/button";
 import {
 	Sheet,
 	SheetContent,
@@ -13,32 +13,36 @@ import {
 } from "@/components/ui/sheet";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { cn } from "@/lib/utils";
+import { isDuplicableStep, NOT_DUPLICABLE_REASON } from "../../lib/duplicable";
+import {
+	type EditorNode,
+	TRIGGER_NODE_ID,
+	TRIGGER_PLACEHOLDER_ID,
+} from "../../lib/flow-adapter";
 import type {
 	ActionNodeConfig,
 	FormulaResource,
 	TriggerConfig,
 	WorkflowNode,
 } from "../../lib/node-types";
-import {
-	TRIGGER_NODE_ID,
-	TRIGGER_PLACEHOLDER_ID,
-	type EditorNode,
-} from "../../lib/flow-adapter";
-import { NOT_DUPLICABLE_REASON, isDuplicableStep } from "../../lib/duplicable";
-import { getScopeObjectType } from "../../lib/variables";
-import { STEP_FAMILY_STYLE, stepIdentity, type StepIdentity } from "../../lib/step-family";
 import type { NodeRunResult } from "../../lib/run-status";
-import { TriggerPicker } from "./trigger-picker";
-import { StepPicker } from "./step-picker";
-import { TriggerConfigPanel } from "./panels/trigger-config";
-import { ConditionConfigPanel } from "./panels/condition-config";
+import {
+	STEP_FAMILY_STYLE,
+	type StepIdentity,
+	stepIdentity,
+} from "../../lib/step-family";
+import { getScopeObjectType } from "../../lib/variables";
 import { ActionConfigPanel } from "./panels/action-config";
+import { AdjustTimeConfigPanel } from "./panels/adjust-time-config";
+import { AggregateConfigPanel } from "./panels/aggregate-config";
+import { ConditionConfigPanel } from "./panels/condition-config";
+import { DelayConfig, DelayUntilConfig } from "./panels/delay-config";
 import { FetchConfigPanel } from "./panels/fetch-config";
 import { LoopConfigPanel } from "./panels/loop-config";
-import { AggregateConfigPanel } from "./panels/aggregate-config";
-import { AdjustTimeConfigPanel } from "./panels/adjust-time-config";
-import { DelayConfig, DelayUntilConfig } from "./panels/delay-config";
 import { StepLastRun } from "./panels/step-last-run";
+import { TriggerConfigPanel } from "./panels/trigger-config";
+import { StepPicker } from "./step-picker";
+import { TriggerPicker } from "./trigger-picker";
 
 export type SidebarMode =
 	| { mode: "trigger-picker" }
@@ -84,32 +88,49 @@ const FLOW_MARKER_COPY: Record<"end" | "next_item", string> = {
 };
 
 /** The step the panel is editing; the header band repeats its canvas identity. */
-function panelIdentity(mode: SidebarMode, nodes: EditorNode[]): StepIdentity | null {
+function panelIdentity(
+	mode: SidebarMode,
+	nodes: EditorNode[],
+): StepIdentity | null {
 	if (mode.mode !== "node-config") return null;
 	if (mode.nodeType === "trigger") return stepIdentity("trigger");
 	if (mode.nodeType !== "action") return stepIdentity(mode.nodeType);
 	const node = nodes.find((n) => n.id === mode.nodeId);
-	const config = node && node.type === "action" ? (node.config as ActionNodeConfig | undefined) : undefined;
+	const config =
+		node && node.type === "action"
+			? (node.config as ActionNodeConfig | undefined)
+			: undefined;
 	return stepIdentity("action", config?.action.type);
 }
 
-function panelTitle(mode: SidebarMode, identity: StepIdentity | null, hasTrigger: boolean): string {
-	if (mode.mode === "trigger-picker") return hasTrigger ? "Change trigger" : "Choose a trigger";
+function panelTitle(
+	mode: SidebarMode,
+	identity: StepIdentity | null,
+	hasTrigger: boolean,
+): string {
+	if (mode.mode === "trigger-picker")
+		return hasTrigger ? "Change trigger" : "Choose a trigger";
 	if (mode.mode === "step-picker") return "Add a step";
 	return identity?.name ?? "Configure";
 }
 
 /** Canvas node the panel belongs to; focus returns here on close. */
 function canvasNodeId(mode: SidebarMode, hasTrigger: boolean): string {
-	if (mode.mode === "trigger-picker") return hasTrigger ? TRIGGER_NODE_ID : TRIGGER_PLACEHOLDER_ID;
+	if (mode.mode === "trigger-picker")
+		return hasTrigger ? TRIGGER_NODE_ID : TRIGGER_PLACEHOLDER_ID;
 	if (mode.mode === "step-picker") return mode.placeholderNodeId;
 	return mode.nodeType === "trigger" ? TRIGGER_NODE_ID : mode.nodeId;
 }
 
 /** False once undo/redo/clear has removed the step the panel is editing. */
-function targetExists(mode: SidebarMode, nodes: EditorNode[], trigger: TriggerConfig | null): boolean {
+function targetExists(
+	mode: SidebarMode,
+	nodes: EditorNode[],
+	trigger: TriggerConfig | null,
+): boolean {
 	if (mode.mode === "trigger-picker") return true;
-	if (mode.mode === "node-config" && mode.nodeType === "trigger") return trigger !== null;
+	if (mode.mode === "node-config" && mode.nodeType === "trigger")
+		return trigger !== null;
 	const id = mode.mode === "step-picker" ? mode.placeholderNodeId : mode.nodeId;
 	return nodes.some((n) => n.id === id);
 }
@@ -132,7 +153,7 @@ interface AutomationSidebarProps {
 	onStepTypeSelect: (
 		stepType: string,
 		placeholderNodeId: string,
-		actionType?: string
+		actionType?: string,
 	) => void;
 	onTriggerChange: (trigger: TriggerConfig) => void;
 	onNodeChange: (nodeId: string, updates: Partial<WorkflowNode>) => void;
@@ -168,8 +189,12 @@ export function AutomationSidebar({
 	const [shownMode, setShownMode] = useState(mode);
 	if (mode && mode !== shownMode) setShownMode(mode);
 	const activeMode = mode ?? shownMode;
-	const hasTarget = activeMode ? targetExists(activeMode, nodes, trigger) : false;
-	const focusNodeId = shownMode ? canvasNodeId(shownMode, trigger !== null) : null;
+	const hasTarget = activeMode
+		? targetExists(activeMode, nodes, trigger)
+		: false;
+	const focusNodeId = shownMode
+		? canvasNodeId(shownMode, trigger !== null)
+		: null;
 
 	useEffect(() => {
 		if (isOpen && mode && !targetExists(mode, nodes, trigger)) onClose();
@@ -197,17 +222,24 @@ export function AutomationSidebar({
 		if (!opener) return;
 		// Inert blurs the panel to <body>; leave focus alone if the user already moved it elsewhere.
 		const active = document.activeElement;
-		if (active && active !== document.body && !asideRef.current?.contains(active)) return;
+		if (
+			active &&
+			active !== document.body &&
+			!asideRef.current?.contains(active)
+		)
+			return;
 		const node = focusNodeId
 			? document.querySelector<HTMLElement>(
-					`.react-flow__node[data-id="${CSS.escape(focusNodeId)}"]`
+					`.react-flow__node[data-id="${CSS.escape(focusNodeId)}"]`,
 				)
 			: null;
 		(node ?? opener).focus();
 	}, [isOpen, belowLg, focusNodeId]);
 
 	const identity = activeMode ? panelIdentity(activeMode, nodes) : null;
-	const title = activeMode ? panelTitle(activeMode, identity, trigger !== null) : "";
+	const title = activeMode
+		? panelTitle(activeMode, identity, trigger !== null)
+		: "";
 	const family = identity ? STEP_FAMILY_STYLE[identity.family] : null;
 	const Icon = identity?.icon;
 	const configNodeId =
@@ -237,9 +269,13 @@ export function AutomationSidebar({
 				// "Next item" is only valid inside a loop body — scope it the same
 				// way validation.ts/panels do (see getScopeObjectType).
 				const workflowNodes = nodes.filter(
-					(n): n is WorkflowNode => n.type !== "placeholder"
+					(n): n is WorkflowNode => n.type !== "placeholder",
 				);
-				const inLoop = getScopeObjectType(workflowNodes, mode.placeholderNodeId, null).inLoop;
+				const inLoop = getScopeObjectType(
+					workflowNodes,
+					mode.placeholderNodeId,
+					null,
+				).inLoop;
 				return (
 					<StepPicker
 						inLoop={inLoop}
@@ -262,11 +298,17 @@ export function AutomationSidebar({
 				if (!Panel) {
 					return (
 						<p className="py-2 text-sm text-muted-foreground">
-							Configuration for this node type will be available in a future update.
+							Configuration for this node type will be available in a future
+							update.
 						</p>
 					);
 				}
-				return <Panel nodeId={"nodeId" in mode ? mode.nodeId : undefined} {...configProps} />;
+				return (
+					<Panel
+						nodeId={"nodeId" in mode ? mode.nodeId : undefined}
+						{...configProps}
+					/>
+				);
 			}
 			default:
 				return null;
@@ -276,18 +318,26 @@ export function AutomationSidebar({
 	function renderFooterActions(mode: SidebarMode) {
 		if (mode.mode === "step-picker") {
 			return onDeleteNode ? (
-				<DeleteButton label="Remove empty step" onClick={() => onDeleteNode(mode.placeholderNodeId)} />
+				<DeleteButton
+					label="Remove empty step"
+					onClick={() => onDeleteNode(mode.placeholderNodeId)}
+				/>
 			) : null;
 		}
 		if (mode.mode !== "node-config") return null;
 		if (mode.nodeType === "trigger") {
-			return onDeleteTrigger ? <DeleteButton label="Delete trigger" onClick={onDeleteTrigger} /> : null;
+			return onDeleteTrigger ? (
+				<DeleteButton label="Delete trigger" onClick={onDeleteTrigger} />
+			) : null;
 		}
 		const duplicable = isDuplicableStep(mode.nodeType);
 		return (
 			<>
 				{onDuplicateNode && !duplicable && (
-					<p id="duplicate-step-reason" className="mr-auto text-xs text-muted-foreground">
+					<p
+						id="duplicate-step-reason"
+						className="mr-auto text-xs text-muted-foreground"
+					>
 						{NOT_DUPLICABLE_REASON}
 					</p>
 				)}
@@ -303,24 +353,32 @@ export function AutomationSidebar({
 						Duplicate
 					</Button>
 				)}
-				{onDeleteNode && <DeleteButton label="Delete step" onClick={() => onDeleteNode(mode.nodeId)} />}
+				{onDeleteNode && (
+					<DeleteButton
+						label="Delete step"
+						onClick={() => onDeleteNode(mode.nodeId)}
+					/>
+				)}
 			</>
 		);
 	}
 
-	const footerActions = activeMode && hasTarget ? renderFooterActions(activeMode) : null;
+	const footerActions =
+		activeMode && hasTarget ? renderFooterActions(activeMode) : null;
 
 	const panel = activeMode && (
 		<div className="flex h-full min-h-0 flex-col">
 			<div
 				className={cn(
 					"flex shrink-0 items-center gap-2.5 py-2.5 pl-4 pr-2",
-					family ? family.band : "border-b border-border"
+					family ? family.band : "border-b border-border",
 				)}
 			>
 				{Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
 				<div className="min-w-0 flex-1">
-					<h2 className="truncate text-base font-semibold leading-5">{title}</h2>
+					<h2 className="truncate text-base font-semibold leading-5">
+						{title}
+					</h2>
 					{family && (
 						<div className="text-2xs font-semibold uppercase tracking-wide opacity-80">
 							{family.label}
@@ -330,7 +388,10 @@ export function AutomationSidebar({
 				<Button
 					variant="ghost"
 					size="icon-sm"
-					className={cn(family && "text-inherit hover:bg-primary-foreground/15 hover:text-inherit")}
+					className={cn(
+						family &&
+							"text-inherit hover:bg-primary-foreground/15 hover:text-inherit",
+					)}
 					onClick={onClose}
 					aria-label="Close panel"
 				>
@@ -381,7 +442,7 @@ export function AutomationSidebar({
 						"absolute bottom-3 right-3 top-3 z-10 w-[440px] max-w-[calc(100%-1.5rem)] overflow-hidden rounded-lg border border-border bg-card shadow-floating transition-[opacity,translate] ease-(--ease-out-quint) motion-reduce:transition-none",
 						isOpen
 							? "translate-x-0 opacity-100 duration-200"
-							: "pointer-events-none translate-x-4 opacity-0 duration-150"
+							: "pointer-events-none translate-x-4 opacity-0 duration-150",
 					)}
 				>
 					{panel}
@@ -394,10 +455,16 @@ export function AutomationSidebar({
 				onOpenChange={(open) => !open && onClose()}
 				onOpenChangeComplete={(open) => !open && setShownMode(null)}
 			>
-				<SheetContent side="bottom" showCloseButton={false} className="h-[85dvh] gap-0 p-0">
+				<SheetContent
+					side="bottom"
+					showCloseButton={false}
+					className="h-[85dvh] gap-0 p-0"
+				>
 					<SheetHeader className="sr-only">
 						<SheetTitle>{title}</SheetTitle>
-						<SheetDescription>Configure this step of the automation.</SheetDescription>
+						<SheetDescription>
+							Configure this step of the automation.
+						</SheetDescription>
 					</SheetHeader>
 					{panel}
 				</SheetContent>
@@ -406,9 +473,20 @@ export function AutomationSidebar({
 	);
 }
 
-function DeleteButton({ label, onClick }: { label: string; onClick: () => void }) {
+function DeleteButton({
+	label,
+	onClick,
+}: {
+	label: string;
+	onClick: () => void;
+}) {
 	return (
-		<Button variant="outline" size="sm" className="text-destructive" onClick={onClick}>
+		<Button
+			variant="outline"
+			size="sm"
+			className="text-destructive"
+			onClick={onClick}
+		>
 			<Trash2 />
 			{label}
 		</Button>

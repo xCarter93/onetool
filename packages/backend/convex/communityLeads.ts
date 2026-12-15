@@ -1,8 +1,8 @@
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { userMutation, userQuery } from "./lib/factories";
-import { createClient } from "./clients";
 import { normalizeContactEmail } from "./clientContacts";
+import { createClient } from "./clients";
+import { userMutation, userQuery } from "./lib/factories";
 
 /**
  * Community leads — quote requests captured by the public community page.
@@ -18,7 +18,7 @@ const leadStatus = v.union(
 	v.literal("contacted"),
 	v.literal("quoted"),
 	v.literal("converted"),
-	v.literal("archived")
+	v.literal("archived"),
 );
 
 /** Beyond this the inbox stops counting exactly and reports "N+". */
@@ -35,7 +35,7 @@ export const list = userQuery({
 	args: { status: v.optional(leadStatus) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		leads: CommunityLead[];
 		newCount: number;
@@ -59,7 +59,7 @@ export const list = userQuery({
 			? await ctx.db
 					.query("communityLeads")
 					.withIndex("by_org_status", (q) =>
-						q.eq("orgId", ctx.orgId).eq("status", status)
+						q.eq("orgId", ctx.orgId).eq("status", status),
 					)
 					.order("desc")
 					.take(PAGE_SIZE)
@@ -117,7 +117,7 @@ export const promoteToClient = userMutation({
 				isActive: true,
 				notes: buildClientNotes(lead),
 			},
-			"communityLeads.promoteToClient"
+			"communityLeads.promoteToClient",
 		);
 
 		const [firstName, ...rest] = lead.name.trim().split(/\s+/);

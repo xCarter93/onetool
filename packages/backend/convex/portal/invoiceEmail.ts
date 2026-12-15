@@ -4,19 +4,20 @@
 // rendered HTML back to a mutation that runs it through the outbound seam, so
 // the send is suppressed, deduped and recorded in the client's inbox thread
 // like every other send.
-import { internalAction, internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
-import { v } from "convex/values";
+
 import { render } from "@react-email/render";
-import { InvoiceReadyEmail } from "../emails/invoiceReady";
+import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { formatCurrency } from "../lib/money";
-import { formatEmailFrom } from "../lib/emailFrom";
-import { optionalPortalInvoiceUrl } from "./invoiceUrl";
-import { deliverOutbound } from "../email/deliver";
+import { internalAction, internalQuery } from "../_generated/server";
 import { outboundAttachmentValidator } from "../email/attachments";
 import { resolveFromEmail, resolveReplyToEmail } from "../email/branding";
+import { deliverOutbound } from "../email/deliver";
 import { plusTagAddress } from "../email/threads";
+import { InvoiceReadyEmail } from "../emails/invoiceReady";
+import { formatEmailFrom } from "../lib/emailFrom";
+import { formatCurrency } from "../lib/money";
+import { internalMutation } from "../lib/triggers";
+import { optionalPortalInvoiceUrl } from "./invoiceUrl";
 
 type InvoiceEmailLookupResult =
 	| {
@@ -55,7 +56,7 @@ export const _loadInvoiceEmailData = internalQuery({
 			contactEmail: v.string(),
 			contactName: v.string(),
 		}),
-		v.object({ ok: v.literal(false), reason: v.string() })
+		v.object({ ok: v.literal(false), reason: v.string() }),
 	),
 	handler: async (ctx, { invoiceId }): Promise<InvoiceEmailLookupResult> => {
 		const invoice = await ctx.db.get(invoiceId);
@@ -76,7 +77,7 @@ export const _loadInvoiceEmailData = internalQuery({
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", invoice.clientId).eq("isPrimary", true)
+				q.eq("clientId", invoice.clientId).eq("isPrimary", true),
 			)
 			.first();
 		if (!primaryContact || !primaryContact.email) {
@@ -94,7 +95,8 @@ export const _loadInvoiceEmailData = internalQuery({
 			orgPhone: org.phone,
 			portalAccessId: client.portalAccessId,
 			contactEmail: primaryContact.email,
-			contactName: `${primaryContact.firstName} ${primaryContact.lastName}`.trim(),
+			contactName:
+				`${primaryContact.firstName} ${primaryContact.lastName}`.trim(),
 		};
 	},
 });
@@ -137,10 +139,7 @@ export const _recordInvoiceSend = internalMutation({
 				cc: args.cc,
 				bcc: args.bcc,
 				replyTo: [
-					plusTagAddress(
-						resolveReplyToEmail(organization),
-						args.threadDocId
-					),
+					plusTagAddress(resolveReplyToEmail(organization), args.threadDocId),
 				],
 				subject: args.subject,
 				html: args.html,
@@ -186,23 +185,23 @@ export const sendInvoiceReadyEmail = internalAction({
 	handler: async (ctx, args): Promise<null> => {
 		const data = await ctx.runQuery(
 			internal.portal.invoiceEmail._loadInvoiceEmailData,
-			{ invoiceId: args.invoiceId }
+			{ invoiceId: args.invoiceId },
 		);
 
 		if (!data.ok) {
 			console.warn(
-				`sendInvoiceReadyEmail: skipping send for invoice ${args.invoiceId} (${data.reason})`
+				`sendInvoiceReadyEmail: skipping send for invoice ${args.invoiceId} (${data.reason})`,
 			);
 			return null;
 		}
 
 		const portalLink = optionalPortalInvoiceUrl(
 			data.portalAccessId,
-			args.invoiceId
+			args.invoiceId,
 		);
 		if (!portalLink) {
 			console.warn(
-				`sendInvoiceReadyEmail: skipping send for invoice ${args.invoiceId} (portal url unavailable)`
+				`sendInvoiceReadyEmail: skipping send for invoice ${args.invoiceId} (portal url unavailable)`,
 			);
 			return null;
 		}
@@ -211,7 +210,7 @@ export const sendInvoiceReadyEmail = internalAction({
 			"en-US",
 			// Due dates are UTC-midnight calendar days — format in UTC so the
 			// printed date can't slip a day on a non-UTC runtime.
-			{ month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }
+			{ month: "short", day: "numeric", year: "numeric", timeZone: "UTC" },
 		);
 
 		const html = await render(
@@ -226,7 +225,7 @@ export const sendInvoiceReadyEmail = internalAction({
 				portalUrl: portalLink,
 				clientName: data.contactName,
 				chargesEnabled: args.chargesEnabled,
-			})
+			}),
 		);
 
 		// [Review fix WR-05, mirrored from portal/email.ts] Resend's test
@@ -239,7 +238,7 @@ export const sendInvoiceReadyEmail = internalAction({
 			throw new Error(
 				"RESEND_API_KEY is set to 'test-key' outside a test runner — " +
 					"refusing to silently drop invoice-ready emails. Set a real key " +
-					"or unset RESEND_API_KEY in this environment."
+					"or unset RESEND_API_KEY in this environment.",
 			);
 		}
 

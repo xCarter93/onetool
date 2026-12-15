@@ -1,12 +1,12 @@
-import { describe, it, expect, vi } from "vitest";
 import { ConvexError } from "convex/values";
-import {
-	chunkArray,
-	buildCompositeResults,
-	runImportBatches,
-	type BatchRowResult,
-} from "./import-batching";
+import { describe, expect, it, vi } from "vitest";
 import type { ImportResultItem } from "@/types/csv-import";
+import {
+	type BatchRowResult,
+	buildCompositeResults,
+	chunkArray,
+	runImportBatches,
+} from "./import-batching";
 import type { ReviewRow } from "./review-types";
 
 describe("runImportBatches", () => {
@@ -37,7 +37,7 @@ describe("runImportBatches", () => {
 		expect(run.limitMessage).toBeNull();
 		expect(run.results).toHaveLength(25);
 		expect(run.results.map((r) => r.rowIndex)).toEqual(
-			records.map((_, i) => i)
+			records.map((_, i) => i),
 		);
 		expect(run.results[12]).toEqual({
 			success: true,
@@ -53,8 +53,8 @@ describe("runImportBatches", () => {
 			batch.map((r, i) =>
 				i === 0
 					? { success: false, error: "Company name is required" }
-					: { success: true, id: { toString: () => `doc-${r.name}` } }
-			)
+					: { success: true, id: { toString: () => `doc-${r.name}` } },
+			),
 		);
 
 		const run = await runImportBatches({
@@ -161,7 +161,7 @@ describe("runImportBatches", () => {
 				succeeded: 10,
 				failed: 15,
 			});
-		}
+		},
 	);
 
 	it("falls back to generic copy when a limit refusal carries no message", async () => {
@@ -218,7 +218,7 @@ describe("chunkArray", () => {
 });
 
 function makeReviewRow(
-	overrides: Partial<ReviewRow> & { rowIndex: number }
+	overrides: Partial<ReviewRow> & { rowIndex: number },
 ): ReviewRow {
 	return {
 		record: { companyName: "Test", status: "active" },

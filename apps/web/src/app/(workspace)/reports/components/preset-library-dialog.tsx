@@ -1,15 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
 import { LayoutGrid, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
 	Item,
 	ItemContent,
@@ -17,16 +14,19 @@ import {
 	ItemMedia,
 	ItemTitle,
 } from "@/components/ui/item";
-import { EmptyState } from "@/components/domain/empty-state";
-import { Badge } from "@/components/reui/badge";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 import { entityLabels } from "../report-config";
 import {
 	ALL_PRESET_CATEGORY,
 	PRESET_CATEGORIES,
 	PRESET_LIST,
-	PRESET_TONE_BOX as TONE_BOX,
 	type PresetCategoryId,
 	type PresetListItem,
+	PRESET_TONE_BOX as TONE_BOX,
 } from "../report-presets";
 
 const scrollAreaScrollbarAutohide =
@@ -34,18 +34,23 @@ const scrollAreaScrollbarAutohide =
 
 const ALL_TONE_BOX = "bg-muted text-foreground";
 
-const CATEGORY_TONE_BY_ID: Record<PresetCategoryId, string> = Object.fromEntries(
-	PRESET_CATEGORIES.map((c) => [c.id, TONE_BOX[c.tone]])
-) as Record<PresetCategoryId, string>;
+const CATEGORY_TONE_BY_ID: Record<PresetCategoryId, string> =
+	Object.fromEntries(
+		PRESET_CATEGORIES.map((c) => [c.id, TONE_BOX[c.tone]]),
+	) as Record<PresetCategoryId, string>;
 
 interface PresetLibraryDialogProps {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }
 
-export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogProps) {
+export function PresetLibraryDialog({
+	open,
+	onOpenChange,
+}: PresetLibraryDialogProps) {
 	const router = useRouter();
-	const [activeCategory, setActiveCategory] = useState<string>(ALL_PRESET_CATEGORY);
+	const [activeCategory, setActiveCategory] =
+		useState<string>(ALL_PRESET_CATEGORY);
 	const [search, setSearch] = useState("");
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -66,7 +71,8 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 	const visiblePresets = useMemo(() => {
 		return PRESET_LIST.filter((preset) => {
 			const matchesCategory =
-				activeCategory === ALL_PRESET_CATEGORY || preset.categoryId === activeCategory;
+				activeCategory === ALL_PRESET_CATEGORY ||
+				preset.categoryId === activeCategory;
 			if (!matchesCategory) return false;
 			if (!query) return true;
 			const haystack = [
@@ -108,12 +114,15 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 				aria-modal="true"
 				aria-labelledby="preset-library-title"
 				onClick={(e) => e.stopPropagation()}
-			className="flex h-[min(86vh,48rem)] w-full max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-lg border border-border bg-card sm:max-w-3xl lg:max-w-4xl"
+				className="flex h-[min(86vh,48rem)] w-full max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-lg border border-border bg-card sm:max-w-3xl lg:max-w-4xl"
 			>
 				{/* Header */}
 				<div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-4">
 					<div>
-						<h2 id="preset-library-title" className="text-lg font-semibold text-foreground">
+						<h2
+							id="preset-library-title"
+							className="text-lg font-semibold text-foreground"
+						>
 							Start from a preset
 						</h2>
 						<p className="text-sm text-muted-foreground">
@@ -136,9 +145,16 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 					{/* Category rail */}
 					<aside className="flex max-h-[min(38svh,20rem)] min-h-0 shrink-0 flex-col overflow-hidden border-b border-border lg:max-h-none lg:w-64 lg:border-b-0 lg:border-r">
 						<div className="px-5 pb-3 pt-4">
-							<p className="text-xs font-medium text-muted-foreground">Categories</p>
+							<p className="text-xs font-medium text-muted-foreground">
+								Categories
+							</p>
 						</div>
-						<ScrollArea className={cn("h-full min-h-0 w-full flex-1", scrollAreaScrollbarAutohide)}>
+						<ScrollArea
+							className={cn(
+								"h-full min-h-0 w-full flex-1",
+								scrollAreaScrollbarAutohide,
+							)}
+						>
 							<RadioGroup
 								value={activeCategory}
 								onValueChange={setActiveCategory}
@@ -149,12 +165,22 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 									render={<Label className="cursor-pointer" />}
 									className={cn(
 										"w-full min-w-0 cursor-pointer flex-nowrap items-center px-0.5 py-1.5 text-left transition-colors duration-150",
-										activeCategory === ALL_PRESET_CATEGORY ? "bg-accent/50" : "hover:bg-accent/50"
+										activeCategory === ALL_PRESET_CATEGORY
+											? "bg-accent/50"
+											: "hover:bg-accent/50",
 									)}
 								>
-									<RadioGroupItem value={ALL_PRESET_CATEGORY} className="sr-only" />
+									<RadioGroupItem
+										value={ALL_PRESET_CATEGORY}
+										className="sr-only"
+									/>
 									<ItemMedia className="self-center">
-										<Item className={cn("size-9 items-center justify-center p-0", ALL_TONE_BOX)}>
+										<Item
+											className={cn(
+												"size-9 items-center justify-center p-0",
+												ALL_TONE_BOX,
+											)}
+										>
 											<LayoutGrid className="h-4 w-4" />
 										</Item>
 									</ItemMedia>
@@ -177,7 +203,7 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 											render={<Label className="cursor-pointer" />}
 											className={cn(
 												"w-full min-w-0 cursor-pointer flex-nowrap items-center px-0.5 py-1.5 text-left transition-colors duration-150",
-												isActive ? "bg-accent/50" : "hover:bg-accent/50"
+												isActive ? "bg-accent/50" : "hover:bg-accent/50",
 											)}
 										>
 											<RadioGroupItem value={category.id} className="sr-only" />
@@ -185,7 +211,7 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 												<Item
 													className={cn(
 														"size-9 items-center justify-center p-0",
-														TONE_BOX[category.tone]
+														TONE_BOX[category.tone],
 													)}
 												>
 													<Icon className="h-4 w-4" />
@@ -219,7 +245,9 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 							/>
 						</div>
 
-						<ScrollArea className={cn("min-h-0 flex-1", scrollAreaScrollbarAutohide)}>
+						<ScrollArea
+							className={cn("min-h-0 flex-1", scrollAreaScrollbarAutohide)}
+						>
 							<div className="flex flex-col gap-2 px-5 pb-5">
 								{visiblePresets.length === 0 ? (
 									<div className="flex min-h-[280px] items-center justify-center">
@@ -253,11 +281,15 @@ export function PresetLibraryDialog({ open, onOpenChange }: PresetLibraryDialogP
 				<div className="flex shrink-0 flex-col-reverse items-center justify-between gap-3 px-5 py-4 sm:flex-row">
 					<span className="flex min-w-0 flex-1 items-center gap-2 text-sm text-muted-foreground">
 						<span className="shrink-0 whitespace-nowrap">
-							{visiblePresets.length} {visiblePresets.length === 1 ? "preset" : "presets"}
+							{visiblePresets.length}{" "}
+							{visiblePresets.length === 1 ? "preset" : "presets"}
 						</span>
 						{selected ? (
 							<>
-								<span aria-hidden className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />
+								<span
+									aria-hidden
+									className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
+								/>
 								<span className="min-w-0 truncate">{selected.name}</span>
 							</>
 						) : null}
@@ -302,13 +334,13 @@ function PresetRow({
 			onDoubleClick={onOpen}
 			className={cn(
 				"flex w-full cursor-pointer items-start gap-3 rounded-lg border border-transparent p-3 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
-				isSelected ? "border-border bg-accent/50" : "hover:bg-accent/50"
+				isSelected ? "border-border bg-accent/50" : "hover:bg-accent/50",
 			)}
 		>
 			<div
 				className={cn(
 					"flex size-10 shrink-0 items-center justify-center rounded-lg",
-					CATEGORY_TONE_BY_ID[preset.categoryId]
+					CATEGORY_TONE_BY_ID[preset.categoryId],
 				)}
 			>
 				<Icon className="h-4.5 w-4.5" />
@@ -320,7 +352,9 @@ function PresetRow({
 						{entityLabels[preset.config.entityType] ?? preset.config.entityType}
 					</Badge>
 				</div>
-				<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{preset.description}</p>
+				<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">
+					{preset.description}
+				</p>
 			</div>
 		</button>
 	);

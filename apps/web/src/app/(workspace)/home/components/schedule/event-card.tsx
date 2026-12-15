@@ -1,8 +1,7 @@
 import { Briefcase, Building2, Clock, ListChecks } from "lucide-react";
-
-import { cn } from "@/lib/utils";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { Item, ItemContent, ItemMedia, ItemTitle } from "@/components/ui/item";
+import { cn } from "@/lib/utils";
 import type { CalendarEvent } from "@/types/calendar";
 import { formatEventWhen, statusLabel } from "./schedule-data";
 
@@ -37,7 +36,7 @@ export function EventCard({
 			className={cn(
 				"items-start gap-3",
 				interactive &&
-					"cursor-pointer transition-colors hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+					"cursor-pointer transition-colors hover:bg-accent/50 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
 			)}
 		>
 			<ItemMedia variant="icon" className="text-muted-foreground">

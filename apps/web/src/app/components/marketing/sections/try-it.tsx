@@ -1,29 +1,40 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Clock, Pause, Play, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { Iphone } from "@/components/ui/iphone";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { formatCurrency, roundCents } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { LP_SECONDARY } from "../buttons";
-import { useMotionPaused } from "../motion-pause";
 import { JOB } from "../hero/job";
 import { Scaled } from "../hero/scaled";
+import { useMotionPaused } from "../motion-pause";
 import { usePrefersReducedMotion } from "../use-reduced-motion";
-import { useMediaQuery } from "@/hooks/use-media-query";
-import { ClientPhone, PRESSABLE, SCREEN_H, SCREEN_W, type PhoneScreen } from "./try-it-phone";
 import { DemoCursor } from "./demo-cursor";
+import {
+	ClientPhone,
+	type PhoneScreen,
+	PRESSABLE,
+	SCREEN_H,
+	SCREEN_W,
+} from "./try-it-phone";
 
 const ITEMS = JOB.lines;
 
 // Every line is in from the start; the Win chapter already shows the quote being built.
-const OPENING: Record<string, boolean> = Object.fromEntries(ITEMS.map((it) => [it.id, true]));
+const OPENING: Record<string, boolean> = Object.fromEntries(
+	ITEMS.map((it) => [it.id, true]),
+);
 
 const TAX_RATE = JOB.taxRate;
 
 function totals(picked: Record<string, boolean>) {
-	const subtotal = ITEMS.reduce((sum, it) => sum + (picked[it.id] ? it.price : 0), 0);
+	const subtotal = ITEMS.reduce(
+		(sum, it) => sum + (picked[it.id] ? it.price : 0),
+		0,
+	);
 	const tax = roundCents(subtotal * TAX_RATE);
 	return { subtotal, tax, total: roundCents(subtotal + tax) };
 }
@@ -63,7 +74,10 @@ const STEPS: Step[] = [
 		status: "approved",
 		badge: "Signed",
 		action: "Convert to invoice",
-		event: { title: "Rachel Whitfield signed Quote Q-001042", body: "E-signature saved to the quote." },
+		event: {
+			title: "Rachel Whitfield signed Quote Q-001042",
+			body: "E-signature saved to the quote.",
+		},
 	},
 	{
 		label: "Invoice",
@@ -169,27 +183,36 @@ export function ClientDemo() {
 		timers.current.forEach(clearTimeout);
 		timers.current = [];
 		// The glide is a CSS transition; this pauses it mid-flight.
-		cursorRef.current?.getAnimations({ subtree: true }).forEach((a) => a.pause());
+		cursorRef.current
+			?.getAnimations({ subtree: true })
+			.forEach((a) => a.pause());
 	}, []);
 
 	const resume = useCallback(() => {
 		const p = progress.current;
 		const from = p.next;
 		p.origin = performance.now() - p.elapsed;
-		cursorRef.current?.getAnimations({ subtree: true }).forEach((a) => a.play());
+		cursorRef.current
+			?.getAnimations({ subtree: true })
+			.forEach((a) => a.play());
 		cues.current.slice(from).forEach((cue, i) => {
 			const run = () => {
 				p.next = from + i + 1;
 				cue.run();
 			};
-			timers.current.push(window.setTimeout(run, Math.max(0, cue.at - p.elapsed)));
+			timers.current.push(
+				window.setTimeout(run, Math.max(0, cue.at - p.elapsed)),
+			);
 		});
 	}, []);
 
 	useEffect(() => {
 		const node = phoneRef.current;
 		if (!node) return;
-		const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting), { threshold: 0.1 });
+		const observer = new IntersectionObserver(
+			([entry]) => setOffscreen(!entry.isIntersecting),
+			{ threshold: 0.1 },
+		);
 		observer.observe(node);
 		return () => observer.disconnect();
 	}, []);
@@ -229,14 +252,20 @@ export function ClientDemo() {
 		const surface = surfaceRef.current;
 		if (surface) {
 			// Batched with the mount below, so the cursor starts here instead of gliding in.
-			setCursor({ x: surface.offsetWidth * 0.3, y: surface.offsetHeight * 0.92 });
+			setCursor({
+				x: surface.offsetWidth * 0.3,
+				y: surface.offsetHeight * 0.92,
+			});
 		}
 		const glideTo = (target: string) => {
 			const box = surfaceRef.current?.getBoundingClientRect();
 			const el = surfaceRef.current?.querySelector(`[data-demo="${target}"]`);
 			if (!box || !el) return;
 			const r = el.getBoundingClientRect();
-			setCursor({ x: r.left - box.left + r.width / 2 - TIP.x, y: r.top - box.top + r.height / 2 - TIP.y });
+			setCursor({
+				x: r.left - box.left + r.width / 2 - TIP.x,
+				y: r.top - box.top + r.height / 2 - TIP.y,
+			});
 		};
 
 		let t = LEAD_MS;
@@ -267,8 +296,10 @@ export function ClientDemo() {
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				// The phone can outgrow a short viewport, so judge visibility against the smaller of the two.
-				const needed = Math.min(entry.boundingClientRect.height, window.innerHeight) * 0.7;
-				if (!entry.isIntersecting || entry.intersectionRect.height < needed) return;
+				const needed =
+					Math.min(entry.boundingClientRect.height, window.innerHeight) * 0.7;
+				if (!entry.isIntersecting || entry.intersectionRect.height < needed)
+					return;
 				observer.disconnect();
 				started.current = true;
 				play();
@@ -292,8 +323,12 @@ export function ClientDemo() {
 	return (
 		<div className="lp-chapter-visual">
 			<div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-				<h4 className="lp-h3 text-(--ink)">Rachel’s phone, from quote to paid.</h4>
-				<p className="text-sm text-(--ink-3)">A scripted walkthrough. Replay runs it again.</p>
+				<h4 className="lp-h3 text-(--ink)">
+					Rachel’s phone, from quote to paid.
+				</h4>
+				<p className="text-sm text-(--ink-3)">
+					A scripted walkthrough. Replay runs it again.
+				</p>
 			</div>
 
 			<div
@@ -302,7 +337,10 @@ export function ClientDemo() {
 			>
 				{/* Below lg the card dissolves so its strip, title and event line sit above the phone. */}
 				<div className="grid min-w-0 overflow-hidden rounded-2xl border border-(--rule-2) bg-(--sheet) max-lg:contents">
-					<ol aria-label="Job progress" className="flex border-b border-(--rule) max-lg:order-1">
+					<ol
+						aria-label="Job progress"
+						className="flex border-b border-(--rule) max-lg:order-1"
+					>
 						{STEPS.map((s, i) => {
 							const done = i < shown || shown === PAID;
 							const active = i === shown;
@@ -326,13 +364,25 @@ export function ClientDemo() {
 													: "bg-(--rule) text-(--ink-2)",
 										)}
 									>
-										{done ? <Check aria-hidden="true" className="size-3" strokeWidth={3} /> : i + 1}
+										{done ? (
+											<Check
+												aria-hidden="true"
+												className="size-3"
+												strokeWidth={3}
+											/>
+										) : (
+											i + 1
+										)}
 									</span>
 									<span
 										className={cn(
 											"whitespace-nowrap text-sm font-medium",
 											!active && "max-sm:sr-only",
-											active ? "text-(--accent-ink)" : done ? "text-(--ink)" : "text-(--ink-3)",
+											active
+												? "text-(--accent-ink)"
+												: done
+													? "text-(--ink)"
+													: "text-(--ink-3)",
 										)}
 									>
 										{s.label}
@@ -366,17 +416,30 @@ export function ClientDemo() {
 									key={it.id}
 									className="flex min-h-[44px] items-center gap-3 border-b border-(--rule) py-3"
 								>
-									<input type="checkbox" checked={on} readOnly className="sr-only" />
+									<input
+										type="checkbox"
+										checked={on}
+										readOnly
+										className="sr-only"
+									/>
 									<span
 										aria-hidden="true"
 										data-demo={it.id}
 										data-pressed={pressed === it.id}
 										className={cn(
 											"grid size-[18px] flex-none place-items-center rounded-sm border-[1.5px] text-xs leading-none text-(--paper) transition-[color,background-color,border-color,scale] duration-150 data-[pressed=true]:scale-[0.96]",
-											on ? "border-(--accent-ink) bg-(--accent-ink)" : "border-(--rule-3)",
+											on
+												? "border-(--accent-ink) bg-(--accent-ink)"
+												: "border-(--rule-3)",
 										)}
 									>
-										{on ? <Check aria-hidden="true" className="size-3" strokeWidth={3} /> : null}
+										{on ? (
+											<Check
+												aria-hidden="true"
+												className="size-3"
+												strokeWidth={3}
+											/>
+										) : null}
 									</span>
 									<span
 										className={cn(
@@ -416,7 +479,9 @@ export function ClientDemo() {
 										<p className="text-sm font-semibold leading-[1.35] tracking-[-0.01em] text-(--ink)">
 											{current.event.title}
 										</p>
-										<p className="mt-0.5 text-sm leading-[1.45] text-(--ink-2)">{current.event.body}</p>
+										<p className="mt-0.5 text-sm leading-[1.45] text-(--ink-2)">
+											{current.event.body}
+										</p>
 									</div>
 								</div>
 							) : (
@@ -428,9 +493,16 @@ export function ClientDemo() {
 								type="button"
 								onClick={() => setHeld((h) => !h)}
 								aria-pressed={held}
-								className={cn(LP_SECONDARY, "mr-2 min-h-11 gap-1.5 rounded-lg px-3 text-sm")}
+								className={cn(
+									LP_SECONDARY,
+									"mr-2 min-h-11 gap-1.5 rounded-lg px-3 text-sm",
+								)}
 							>
-								{held ? <Play aria-hidden="true" className="size-4" /> : <Pause aria-hidden="true" className="size-4" />}
+								{held ? (
+									<Play aria-hidden="true" className="size-4" />
+								) : (
+									<Pause aria-hidden="true" className="size-4" />
+								)}
 								{held ? "Resume" : "Pause"}
 							</button>
 						) : null}
@@ -441,7 +513,9 @@ export function ClientDemo() {
 								className={cn(
 									"inline-flex h-8 cursor-default items-center gap-1.5 rounded-full px-3 text-sm font-medium",
 									PRESSABLE,
-									waiting ? "bg-(--paper) text-(--ink-2)" : "bg-(--accent-wash) text-(--accent-ink)",
+									waiting
+										? "bg-(--paper) text-(--ink-2)"
+										: "bg-(--accent-wash) text-(--accent-ink)",
 								)}
 							>
 								{waiting ? (
@@ -456,7 +530,10 @@ export function ClientDemo() {
 								type="button"
 								onClick={play}
 								disabled={running}
-								className={cn(LP_SECONDARY, "min-h-11 gap-2 rounded-lg px-4 text-sm disabled:opacity-60")}
+								className={cn(
+									LP_SECONDARY,
+									"min-h-11 gap-2 rounded-lg px-4 text-sm disabled:opacity-60",
+								)}
 							>
 								<RotateCcw aria-hidden="true" className="size-4" />
 								Replay
@@ -465,10 +542,18 @@ export function ClientDemo() {
 					</div>
 				</div>
 
-				<div ref={phoneRef} className="mx-auto w-[min(320px,100%)] max-lg:order-3 max-md:w-[min(264px,100%)]">
+				<div
+					ref={phoneRef}
+					className="mx-auto w-[min(320px,100%)] max-lg:order-3 max-md:w-[min(264px,100%)]"
+				>
 					<Iphone aria-hidden="true">
 						<Scaled width={SCREEN_W} height={SCREEN_H}>
-							<ClientPhone screen={SCREENS[shown]} lines={lines} totals={sums} pressed={pressed} />
+							<ClientPhone
+								screen={SCREENS[shown]}
+								lines={lines}
+								totals={sums}
+								pressed={pressed}
+							/>
 						</Scaled>
 					</Iphone>
 					<p aria-live="polite" className="sr-only">

@@ -24,7 +24,10 @@ export const RemotionRoot: React.FC = () => {
 			{TOP_LEVEL_IDS.map(composition)}
 			<Folder name="Features">
 				{Object.keys(FEATURE_VIDEOS)
-					.filter((key) => !TOP_LEVEL_IDS.includes(key as (typeof TOP_LEVEL_IDS)[number]))
+					.filter(
+						(key) =>
+							!TOP_LEVEL_IDS.includes(key as (typeof TOP_LEVEL_IDS)[number]),
+					)
 					.map(composition)}
 			</Folder>
 		</>

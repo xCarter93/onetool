@@ -40,7 +40,7 @@ export function TotalsBreakdown({
 		<dl
 			className={cn(
 				"border-t-2 border-foreground pt-4 flex flex-col items-end gap-1.5",
-				className
+				className,
 			)}
 		>
 			<div className="flex items-center gap-8 text-[15px]">

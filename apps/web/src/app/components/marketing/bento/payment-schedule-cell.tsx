@@ -7,7 +7,13 @@ import { PanelBar } from "./feature";
 // Mirrors the invoice's Payment Schedule tab: progress, then one card per installment.
 const INSTALLMENTS = [
 	{ n: 1, description: "Deposit", due: "Oct 2, 2026", amount: 460, paid: true },
-	{ n: 2, description: "Balance", due: "Nov 13, 2026", amount: 1380.25, paid: false },
+	{
+		n: 2,
+		description: "Balance",
+		due: "Nov 13, 2026",
+		amount: 1380.25,
+		paid: false,
+	},
 ];
 
 export function PaymentScheduleCell() {
@@ -22,7 +28,9 @@ export function PaymentScheduleCell() {
 			</PanelBar>
 			<div className="flex-1 p-4">
 				<div className="mb-4 flex min-h-8 items-center justify-between">
-					<p className="text-xs font-medium uppercase tracking-wider text-(--ink-3)">Payment Schedule</p>
+					<p className="text-xs font-medium uppercase tracking-wider text-(--ink-3)">
+						Payment Schedule
+					</p>
 					<span className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-(--rule-2) px-2.5 text-xs font-medium text-(--ink)">
 						<Settings aria-hidden="true" className="size-3.5" />
 						Configure
@@ -47,9 +55,7 @@ export function PaymentScheduleCell() {
 							key={row.n}
 							className={cn(
 								"rounded-lg border p-3.5",
-								row.paid
-									? "border-(--paid)/40"
-									: "border-(--rule-2)"
+								row.paid ? "border-(--paid)/40" : "border-(--rule-2)",
 							)}
 						>
 							<div className="mb-2 flex items-start justify-between gap-2">
@@ -58,7 +64,9 @@ export function PaymentScheduleCell() {
 										{row.n}
 									</span>
 									<div>
-										<p className="text-sm font-medium text-(--ink)">{row.description}</p>
+										<p className="text-sm font-medium text-(--ink)">
+											{row.description}
+										</p>
 										<p className="text-xs text-(--ink-2)">Due: {row.due}</p>
 									</div>
 								</div>
@@ -68,13 +76,19 @@ export function PaymentScheduleCell() {
 										Paid
 									</StatusBadge>
 								) : (
-									<StatusBadge status="pending" appearance="outline" className="gap-1">
+									<StatusBadge
+										status="pending"
+										appearance="outline"
+										className="gap-1"
+									>
 										<Clock aria-hidden="true" className="size-3" />
 										Pending
 									</StatusBadge>
 								)}
 							</div>
-							<p className="text-xl font-bold tabular-nums text-(--ink)">{formatCurrency(row.amount)}</p>
+							<p className="text-xl font-bold tabular-nums text-(--ink)">
+								{formatCurrency(row.amount)}
+							</p>
 						</div>
 					))}
 				</div>

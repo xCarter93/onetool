@@ -26,7 +26,7 @@ export type GraphNode = {
 export function collectSubtree(
 	startNodeId: string,
 	nodes: GraphNode[],
-	options?: { excludeRootMerge?: boolean }
+	options?: { excludeRootMerge?: boolean },
 ): Set<string> {
 	const nodeMap = new Map<string, GraphNode>();
 	for (const node of nodes) {
@@ -69,7 +69,7 @@ export function collectSubtree(
  */
 export function collectLoopBody(
 	loopNodeId: string,
-	nodes: GraphNode[]
+	nodes: GraphNode[],
 ): Set<string> {
 	const nodeMap = new Map<string, GraphNode>();
 	for (const node of nodes) {
@@ -121,7 +121,7 @@ export function collectLoopBody(
  */
 export function findParent(
 	nodeId: string,
-	nodes: GraphNode[]
+	nodes: GraphNode[],
 ): {
 	parentId: string | null;
 	branch: "next" | "else" | "body" | "merge" | null;

@@ -1,19 +1,12 @@
 "use client";
 
-import { Component, type ReactNode } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { Loader2, AlertCircle, TriangleAlert } from "lucide-react";
+import { GROUP_BY_OPTIONS } from "@onetool/backend/convex/lib/reportFields";
+import { useQuery } from "convex/react";
+import { AlertCircle, Loader2, TriangleAlert } from "lucide-react";
+import { Component, type ReactNode } from "react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { GROUP_BY_OPTIONS } from "@onetool/backend/convex/lib/reportFields";
-import { ReportBarChart } from "./report-bar-chart";
-import { ReportColumnChart } from "./report-column-chart";
-import { ReportLineChart } from "./report-line-chart";
-import { ReportPieChart } from "./report-pie-chart";
-import { ReportRadarChart } from "./report-radar-chart";
-import { ReportRadialChart } from "./report-radial-chart";
-import { ReportTable } from "./report-table";
 import {
 	COMPARE_TRUNCATION_NOTICE,
 	comparisonKindLabel,
@@ -22,12 +15,19 @@ import {
 	metricToValue,
 	percentChange,
 	pointsChange,
-	resolveReportQueryArgs,
-	TRUNCATION_NOTICE,
 	type ReportConfigV2,
 	type ReportVisualization,
+	resolveReportQueryArgs,
+	TRUNCATION_NOTICE,
 } from "../report-config";
 import { pathLabel } from "../report-path-options";
+import { ReportBarChart } from "./report-bar-chart";
+import { ReportColumnChart } from "./report-column-chart";
+import { ReportLineChart } from "./report-line-chart";
+import { ReportPieChart } from "./report-pie-chart";
+import { ReportRadarChart } from "./report-radar-chart";
+import { ReportRadialChart } from "./report-radial-chart";
+import { ReportTable } from "./report-table";
 
 interface ReportPreviewProps {
 	config: ReportConfigV2;
@@ -58,7 +58,7 @@ class ReportPreviewBoundary extends Component<
 					<p className="max-w-sm text-sm text-muted-foreground">
 						{convexErrorMessage(
 							this.state.error,
-							"Something in the configuration isn't valid. Adjust it to continue."
+							"Something in the configuration isn't valid. Adjust it to continue.",
 						)}
 					</p>
 				</div>
@@ -82,7 +82,7 @@ export function ReportPreview(props: ReportPreviewProps) {
 function metricLabelFor(config: ReportConfigV2): string {
 	return (
 		metricOptionsFor(config.entityType).find(
-			(o) => o.value === metricToValue(config.metric)
+			(o) => o.value === metricToValue(config.metric),
 		)?.label ?? "Count of records"
 	);
 }
@@ -94,7 +94,7 @@ function ReportPreviewInner({
 }: ReportPreviewProps) {
 	const queryArgs = useDebouncedValue(
 		resolveReportQueryArgs(config, visualization),
-		300
+		300,
 	);
 	const reportData = useQuery(api.reportData.executeReport, queryArgs);
 
@@ -129,9 +129,12 @@ function ReportPreviewInner({
 				<div className="flex min-h-[300px] flex-1 flex-col items-center justify-center text-center">
 					{truncationBanner && <div className="mb-3">{truncationBanner}</div>}
 					<AlertCircle className="w-12 h-12 text-muted-foreground mb-4" />
-					<h3 className="text-lg font-medium text-foreground mb-2">No records available</h3>
+					<h3 className="text-lg font-medium text-foreground mb-2">
+						No records available
+					</h3>
 					<p className="text-sm text-muted-foreground max-w-sm">
-						There&apos;s no data matching your report criteria. Try adjusting the date range, filters, or data source.
+						There&apos;s no data matching your report criteria. Try adjusting
+						the date range, filters, or data source.
 					</p>
 				</div>
 			);
@@ -171,7 +174,9 @@ function ReportPreviewInner({
 				<p className="text-5xl font-semibold tabular-nums text-foreground">
 					{display}
 				</p>
-				<p className="text-sm text-muted-foreground">{metricLabelFor(config)}</p>
+				<p className="text-sm text-muted-foreground">
+					{metricLabelFor(config)}
+				</p>
 				{typeof compareTotal === "number" && compareLabel && (
 					<p className="text-sm">
 						{/* Direction reads from the sign, never from a red/green tint. */}
@@ -197,10 +202,12 @@ function ReportPreviewInner({
 			<div className="flex min-h-[300px] flex-1 flex-col items-center justify-center text-center">
 				{truncationBanner && <div className="mb-3">{truncationBanner}</div>}
 				<AlertCircle className="w-12 h-12 text-muted-foreground mb-4" />
-				<h3 className="text-lg font-medium text-foreground mb-2">No data available</h3>
+				<h3 className="text-lg font-medium text-foreground mb-2">
+					No data available
+				</h3>
 				<p className="text-sm text-muted-foreground max-w-sm">
-					{metricLabelFor(config)} found nothing in this date range. Try a
-					wider range or different filters.
+					{metricLabelFor(config)} found nothing in this date range. Try a wider
+					range or different filters.
 				</p>
 			</div>
 		);
@@ -226,8 +233,8 @@ function ReportPreviewInner({
 	const total = reportData.total;
 	const groupBy = config.groupBy;
 	const groupByLabel = groupBy
-		? (GROUP_BY_OPTIONS[config.entityType].find((o) => o.value === groupBy)?.label ??
-			pathLabel(config.entityType, groupBy))
+		? (GROUP_BY_OPTIONS[config.entityType].find((o) => o.value === groupBy)
+				?.label ?? pathLabel(config.entityType, groupBy))
 		: undefined;
 	const showAxisLabels = visualization.options?.axisLabels === true;
 	const targetLine = visualization.options?.targetLine;

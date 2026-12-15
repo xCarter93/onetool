@@ -4,11 +4,20 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 	{
 		slug: "creating-an-invoice",
 		title: "Creating an invoice",
-		subtitle: "Bill for your work by converting an approved quote or starting from scratch.",
+		subtitle:
+			"Bill for your work by converting an approved quote or starting from scratch.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to invoices.",
-		keywords: ["billing", "bill", "convert quote", "numbering", "statuses", "pdf", "draft"],
+		keywords: [
+			"billing",
+			"bill",
+			"convert quote",
+			"numbering",
+			"statuses",
+			"pdf",
+			"draft",
+		],
 		sections: [
 			{
 				heading: "Two ways to start",
@@ -34,7 +43,8 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Converting an approved quote into an invoice",
-						asset: "invoices-and-payments/creating-an-invoice/converting-an-approved-quote-into-an",
+						asset:
+							"invoices-and-payments/creating-an-invoice/converting-an-approved-quote-into-an",
 					},
 					{
 						type: "note",
@@ -123,7 +133,8 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The invoice header with its status actions",
-						asset: "invoices-and-payments/creating-an-invoice/invoice-header-with-its-status-actions",
+						asset:
+							"invoices-and-payments/creating-an-invoice/invoice-header-with-its-status-actions",
 					},
 				],
 			},
@@ -131,15 +142,18 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Can I convert the same quote twice?",
-				answer: "No. A quote converts to an invoice once. If you try again, OneTool tells you an invoice already exists for that quote. Create an invoice from scratch if you need to bill more.",
+				answer:
+					"No. A quote converts to an invoice once. If you try again, OneTool tells you an invoice already exists for that quote. Create an invoice from scratch if you need to bill more.",
 			},
 			{
 				question: "Why does my invoice show as overdue?",
-				answer: "It was sent and its due date has passed. OneTool moves sent invoices to Overdue on its own, at 1:00 AM in your organization's timezone the morning after the due date, and notifies the organization owner. Invoices that were already more than a week past due move quietly, without a notification. It stays overdue until the client pays, online through the portal or with you recording the payment. If they need more time, reschedule the installments. Once the last one is due in the future, the invoice goes back to Sent.",
+				answer:
+					"It was sent and its due date has passed. OneTool moves sent invoices to Overdue on its own, at 1:00 AM in your organization's timezone the morning after the due date, and notifies the organization owner. Invoices that were already more than a week past due move quietly, without a notification. It stays overdue until the client pays, online through the portal or with you recording the payment. If they need more time, reschedule the installments. Once the last one is due in the future, the invoice goes back to Sent.",
 			},
 			{
 				question: "Can I edit an invoice after sending it?",
-				answer: "Yes. Click **Revert to Draft** on a sent invoice to move it back to draft, make your changes, then send it again.",
+				answer:
+					"Yes. Click **Revert to Draft** on a sent invoice to move it back to draft, make your changes, then send it again.",
 			},
 		],
 		related: [
@@ -151,11 +165,19 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 	{
 		slug: "payment-schedules",
 		title: "Payment schedules",
-		subtitle: "Split an invoice into dated installments so big jobs get paid in stages.",
+		subtitle:
+			"Split an invoice into dated installments so big jobs get paid in stages.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to invoices.",
-		keywords: ["installments", "deposit", "split invoice", "due dates", "partial", "milestones"],
+		keywords: [
+			"installments",
+			"deposit",
+			"split invoice",
+			"due dates",
+			"partial",
+			"milestones",
+		],
 		sections: [
 			{
 				heading: "What a payment schedule is",
@@ -195,14 +217,21 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Configuring a payment schedule",
-						asset: "invoices-and-payments/payment-schedules/configuring-a-payment-schedule",
+						asset:
+							"invoices-and-payments/payment-schedules/configuring-a-payment-schedule",
 					},
 					{
 						type: "note",
 						text: "Paid, refunded, and voided installments are locked, so you rework the unpaid ones around them. Each locked installment counts for what you kept from it, which means a refunded or voided amount counts for nothing and the unpaid installments have to cover it. The installment amounts then add up to more than the invoice total, which is expected: the panel counts what you kept, not what you charged.",
 					},
-					{ type: "note", text: "For coordinated monthly changes, the new arrangement starts with the next full calendar month after every affected recurring agreement is approved. Existing terms apply until then." },
-					{ type: "note", text: "If a source visit changes after a recurring invoice is drafted, the invoice shows a pricing review with links to its covered visits. Review their totals before sending. **Keep this invoice** preserves the invoice content and payment history while resolving that review." },
+					{
+						type: "note",
+						text: "For coordinated monthly changes, the new arrangement starts with the next full calendar month after every affected recurring agreement is approved. Existing terms apply until then.",
+					},
+					{
+						type: "note",
+						text: "If a source visit changes after a recurring invoice is drafted, the invoice shows a pricing review with links to its covered visits. Review their totals before sending. **Keep this invoice** preserves the invoice content and payment history while resolving that review.",
+					},
 				],
 			},
 			{
@@ -217,20 +246,25 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 		],
 		faq: [
 			{
-				question: "Can I change the schedule after the client has paid an installment?",
-				answer: "Yes. Open **Configure** again and adjust the unpaid installments. Locked installments stay as they are, and money you kept from them is never redistributed, but anything refunded or voided counts as uncollected and the unpaid installments have to cover it.",
+				question:
+					"Can I change the schedule after the client has paid an installment?",
+				answer:
+					"Yes. Open **Configure** again and adjust the unpaid installments. Locked installments stay as they are, and money you kept from them is never redistributed, but anything refunded or voided counts as uncollected and the unpaid installments have to cover it.",
 			},
 			{
 				question: "How do I give a client more time on an overdue invoice?",
-				answer: "Open the invoice and click **Reschedule payments** on the overdue banner, or click **Configure** on the Payment Schedule tab. Give the unpaid installments later dates. **Shift dates** moves them all by the same number of days at once. When the last installment is due in the future, the invoice goes back to Sent.",
+				answer:
+					"Open the invoice and click **Reschedule payments** on the overdue banner, or click **Configure** on the Payment Schedule tab. Give the unpaid installments later dates. **Shift dates** moves them all by the same number of days at once. When the last installment is due in the future, the invoice goes back to Sent.",
 			},
 			{
 				question: "Why is the schedule empty on a new invoice?",
-				answer: "An invoice created from scratch has no installments until you configure them or send it. Sending adds the default **Full Payment** row automatically. Invoices converted from a quote start with that row from the beginning.",
+				answer:
+					"An invoice created from scratch has no installments until you configure them or send it. Sending adds the default **Full Payment** row automatically. Invoices converted from a quote start with that row from the beginning.",
 			},
 			{
 				question: "Do the installments have to match the invoice total?",
-				answer: "Yes, exactly. OneTool will not save a schedule that adds up to more or less than the invoice total.",
+				answer:
+					"Yes, exactly. OneTool will not save a schedule that adds up to more or less than the invoice total.",
 			},
 		],
 		related: [
@@ -242,11 +276,24 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 	{
 		slug: "getting-paid",
 		title: "Getting paid",
-		subtitle: "Send the invoice, let clients pay by card in their portal, and record cash or check payments.",
+		subtitle:
+			"Send the invoice, let clients pay by card in their portal, and record cash or check payments.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to invoices.",
-		keywords: ["stripe", "card payment", "receipt", "cash", "check", "send to client", "portal", "custom email", "attachments", "cc", "bcc"],
+		keywords: [
+			"stripe",
+			"card payment",
+			"receipt",
+			"cash",
+			"check",
+			"send to client",
+			"portal",
+			"custom email",
+			"attachments",
+			"cc",
+			"bcc",
+		],
 		sections: [
 			{
 				heading: "Send the invoice",
@@ -317,7 +364,8 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Paying an invoice in the client portal",
-						asset: "invoices-and-payments/getting-paid/paying-an-invoice-in-the-client",
+						asset:
+							"invoices-and-payments/getting-paid/paying-an-invoice-in-the-client",
 					},
 				],
 			},
@@ -341,7 +389,8 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Marking an invoice as paid",
-						asset: "invoices-and-payments/getting-paid/marking-an-invoice-as-paid",
+						asset:
+							"invoices-and-payments/getting-paid/marking-an-invoice-as-paid",
 					},
 				],
 			},
@@ -349,15 +398,19 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Do my clients need an account to pay?",
-				answer: "No account or password. They sign in to their portal with a one-time code sent to their email. A portal session lasts 24 hours, and after that they simply request a new code.",
+				answer:
+					"No account or password. They sign in to their portal with a one-time code sent to their email. A portal session lasts 24 hours, and after that they simply request a new code.",
 			},
 			{
 				question: "Where does the money go?",
-				answer: "Directly to your organization's connected Stripe account, then out to your bank. The organization owner can see the payout schedule and history in the Payments tab of your organization settings.",
+				answer:
+					"Directly to your organization's connected Stripe account, then out to your bank. The organization owner can see the payout schedule and history in the Payments tab of your organization settings.",
 			},
 			{
-				question: "Why does my client see that online payment is not available?",
-				answer: "Your organization has not finished setting up online payments. The organization owner can finish onboarding from the Payments tab in your organization settings. Once charges are enabled, the pay button appears.",
+				question:
+					"Why does my client see that online payment is not available?",
+				answer:
+					"Your organization has not finished setting up online payments. The organization owner can finish onboarding from the Payments tab in your organization settings. Once charges are enabled, the pay button appears.",
 			},
 		],
 		related: [
@@ -369,7 +422,8 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 	{
 		slug: "refunds-and-disputes",
 		title: "Refunds and disputes",
-		subtitle: "Understand what a refund does to an invoice and where chargebacks get resolved.",
+		subtitle:
+			"Understand what a refund does to an invoice and where chargebacks get resolved.",
 		kind: "concept",
 		availability: "all",
 		heroMedia: {
@@ -377,7 +431,14 @@ export const invoicesAndPaymentsArticles: HelpArticle[] = [
 			caption: "The Disputes panel in the Payments tab",
 			asset: "invoices-and-payments/refunds-and-disputes/hero",
 		},
-		keywords: ["chargeback", "stripe", "evidence", "reopened balance", "card payment", "reversal"],
+		keywords: [
+			"chargeback",
+			"stripe",
+			"evidence",
+			"reopened balance",
+			"card payment",
+			"reversal",
+		],
 		sections: [
 			{
 				heading: "Two ways money comes back",

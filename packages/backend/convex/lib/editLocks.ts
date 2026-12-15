@@ -5,8 +5,8 @@
 // that decides "is this record's content still editable"; status transitions,
 // payment recording, and every other flow stay unlocked.
 import { ConvexError } from "convex/values";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 
 /**
  * Quote content is editable in DRAFT ONLY. A sent quote is sitting with the
@@ -65,7 +65,7 @@ export function assertQuoteContentEditable(quote: Doc<"quotes">): void {
  */
 export async function assertInvoiceContentEditable(
 	ctx: QueryCtx | MutationCtx,
-	invoice: Doc<"invoices">
+	invoice: Doc<"invoices">,
 ): Promise<void> {
 	if (LOCKED_INVOICE_STATUSES.has(invoice.status)) {
 		throw new ConvexError({
@@ -74,8 +74,10 @@ export async function assertInvoiceContentEditable(
 		});
 	}
 
-	const grouped = await ctx.db.query("invoiceGroups")
-		.withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id)).first();
+	const grouped = await ctx.db
+		.query("invoiceGroups")
+		.withIndex("by_invoice", (q) => q.eq("invoiceId", invoice._id))
+		.first();
 	if (grouped) {
 		throw new ConvexError({
 			code: "CONFLICT",
@@ -100,7 +102,7 @@ export async function assertInvoiceContentEditable(
  */
 async function hasSettledPayment(
 	ctx: QueryCtx | MutationCtx,
-	invoiceId: Id<"invoices">
+	invoiceId: Id<"invoices">,
 ): Promise<boolean> {
 	const paymentRows = await ctx.db
 		.query("payments")
@@ -108,7 +110,7 @@ async function hasSettledPayment(
 		.collect();
 
 	return paymentRows.some(
-		(row) => SETTLED_PAYMENT_STATUSES.has(row.status) || row.disputed === true
+		(row) => SETTLED_PAYMENT_STATUSES.has(row.status) || row.disputed === true,
 	);
 }
 
@@ -118,7 +120,7 @@ async function hasSettledPayment(
  */
 export async function touchQuoteContent(
 	ctx: MutationCtx,
-	quoteId: Id<"quotes">
+	quoteId: Id<"quotes">,
 ): Promise<void> {
 	await ctx.db.patch(quoteId, { contentUpdatedAt: Date.now() });
 }
@@ -126,7 +128,7 @@ export async function touchQuoteContent(
 /** Stamp an invoice's content timestamp. See touchQuoteContent. */
 export async function touchInvoiceContent(
 	ctx: MutationCtx,
-	invoiceId: Id<"invoices">
+	invoiceId: Id<"invoices">,
 ): Promise<void> {
 	await ctx.db.patch(invoiceId, { contentUpdatedAt: Date.now() });
 }

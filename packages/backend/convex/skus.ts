@@ -1,10 +1,10 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { getCurrentUserOrgId } from "./lib/auth";
 import { optionalUserQuery, userMutation } from "./lib/factories";
 import { maybeEnqueueQboSync } from "./lib/quickbooksEnqueue";
+import { mutation } from "./lib/triggers";
 
 /**
  * SKU operations with embedded CRUD helpers
@@ -18,7 +18,7 @@ import { maybeEnqueueQboSync } from "./lib/quickbooksEnqueue";
  */
 async function getSKUWithOrgValidation(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"skus">
+	id: Id<"skus">,
 ): Promise<Doc<"skus"> | null> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	const sku = await ctx.db.get(id);
@@ -39,7 +39,7 @@ async function getSKUWithOrgValidation(
  */
 async function getSKUOrThrow(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"skus">
+	id: Id<"skus">,
 ): Promise<Doc<"skus">> {
 	const sku = await getSKUWithOrgValidation(ctx, id);
 	if (!sku) {
@@ -53,7 +53,7 @@ async function getSKUOrThrow(
  */
 async function createSKUWithOrg(
 	ctx: MutationCtx,
-	data: Omit<Doc<"skus">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"skus">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"skus">> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 
@@ -71,7 +71,7 @@ async function createSKUWithOrg(
 async function updateSKUWithValidation(
 	ctx: MutationCtx,
 	id: Id<"skus">,
-	updates: Partial<Doc<"skus">>
+	updates: Partial<Doc<"skus">>,
 ): Promise<void> {
 	// Validate SKU exists and belongs to user's org
 	await getSKUOrThrow(ctx, id);
@@ -97,7 +97,7 @@ export const list = optionalUserQuery({
 		const skus = await ctx.db
 			.query("skus")
 			.withIndex("by_org_active", (q) =>
-				q.eq("orgId", userOrgId).eq("isActive", true)
+				q.eq("orgId", userOrgId).eq("isActive", true),
 			)
 			.collect();
 

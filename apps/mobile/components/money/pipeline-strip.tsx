@@ -1,5 +1,5 @@
 import { FileText, Receipt } from "lucide-react-native";
-import { MetricStrip, type MetricCell } from "@/components/canvas";
+import { type MetricCell, MetricStrip } from "@/components/canvas";
 import { formatCurrency } from "@/lib/format";
 
 /**

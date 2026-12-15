@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
 	addMemberToOrg,
 	createTestClient,
@@ -11,6 +10,7 @@ import {
 	createTestQuote,
 	createTestTask,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const NOW = Date.UTC(2026, 8, 6, 16);
 const DAY = 86_400_000;
@@ -39,7 +39,7 @@ describe("project series", () => {
 			endDate?: number;
 			status?: "planned" | "in-progress" | "completed" | "cancelled";
 			clientStatus?: "active" | "archived";
-		} = {}
+		} = {},
 	) {
 		const setup = await t.run(async (ctx) => {
 			fixture++;
@@ -54,7 +54,7 @@ describe("project series", () => {
 			return { ...org, clientId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const projectId = await asUser.mutation(api.projects.create, {
 			clientId: setup.clientId,
@@ -63,7 +63,8 @@ describe("project series", () => {
 			status: overrides.status ?? "planned",
 			projectType: "recurring",
 			startDate: overrides.startDate ?? Date.UTC(2026, 8, 6),
-			endDate: "endDate" in overrides ? overrides.endDate : Date.UTC(2026, 8, 8),
+			endDate:
+				"endDate" in overrides ? overrides.endDate : Date.UTC(2026, 8, 8),
 		});
 		return { ...setup, projectId };
 	}
@@ -71,7 +72,7 @@ describe("project series", () => {
 	it("previews UTC calendar dates, includes the origin in count, and rejects invalid bounds", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const before = await t.run(async (ctx) => ({
 			series: (await ctx.db.query("projectSeries").collect()).length,
@@ -85,7 +86,7 @@ describe("project series", () => {
 				from: "2026-09-06",
 				through: "2026-09-10",
 				limit: 101,
-			})
+			}),
 		).rejects.toThrow(/limit/i);
 		expect(
 			await asUser.query(api.projectSeries.preview, {
@@ -93,20 +94,20 @@ describe("project series", () => {
 				rule: daily(4),
 				from: "2026-09-06",
 				through: "2026-09-10",
-			})
+			}),
 		).toEqual(["2026-09-06", "2026-09-07", "2026-09-08", "2026-09-09"]);
 		expect(
 			await t.run(async (ctx) => ({
 				series: (await ctx.db.query("projectSeries").collect()).length,
 				projects: (await ctx.db.query("projects").collect()).length,
-			}))
+			})),
 		).toEqual(before);
 	});
 
 	it("rejects recurrence after switching back to one-off until type is recurring again", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		await asUser.mutation(api.projects.update, {
 			id: setup.projectId,
@@ -121,19 +122,19 @@ describe("project series", () => {
 			asUser.query(api.projectSeries.preview, {
 				projectId: setup.projectId,
 				rule: daily(3),
-			})
+			}),
 		).rejects.toThrow(/project type.*recurring/i);
 		await expect(
 			asUser.mutation(api.projectSeries.enroll, {
 				projectId: setup.projectId,
 				rule: daily(3),
-			})
+			}),
 		).rejects.toThrow(/project type.*recurring/i);
 		expect(
 			await t.run(async (ctx) => ({
 				series: (await ctx.db.query("projectSeries").collect()).length,
 				projects: (await ctx.db.query("projects").collect()).length,
-			}))
+			})),
 		).toEqual(before);
 
 		await asUser.mutation(api.projects.update, {
@@ -144,7 +145,7 @@ describe("project series", () => {
 			await asUser.query(api.projectSeries.preview, {
 				projectId: setup.projectId,
 				rule: daily(3),
-			})
+			}),
 		).toEqual(["2026-09-06", "2026-09-07", "2026-09-08"]);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -161,7 +162,7 @@ describe("project series", () => {
 			const propertyId = await createTestClientProperty(
 				ctx,
 				setup.orgId,
-				setup.clientId
+				setup.clientId,
 			);
 			await ctx.db.patch(setup.projectId, { propertyId });
 			await createTestTask(ctx, setup.orgId, {
@@ -173,7 +174,7 @@ describe("project series", () => {
 			});
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -197,7 +198,7 @@ describe("project series", () => {
 		});
 		expect(snapshot.projects).toHaveLength(3);
 		expect(
-			snapshot.projects.filter((project) => project._id !== setup.projectId)
+			snapshot.projects.filter((project) => project._id !== setup.projectId),
 		).toEqual([
 			expect.objectContaining({
 				title: "Monday cleaning",
@@ -227,13 +228,13 @@ describe("project series", () => {
 			snapshot.projects.every(
 				(project) =>
 					project.clientId === setup.clientId &&
-					project.propertyId === snapshot.origin?.propertyId
-			)
+					project.propertyId === snapshot.origin?.propertyId,
+			),
 		).toBe(true);
 		expect(
 			snapshot.projects.every(
-				(project) => typeof project.searchText === "string"
-			)
+				(project) => typeof project.searchText === "string",
+			),
 		).toBe(true);
 		expect((await asUser.query(api.projects.getStats, {})).total).toBe(3);
 	});
@@ -249,7 +250,7 @@ describe("project series", () => {
 			return { ...org, clientId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const projectId = await asUser.mutation(api.projects.create, {
 			clientId: setup.clientId,
@@ -271,7 +272,7 @@ describe("project series", () => {
 				? await ctx.db
 						.query("projects")
 						.withIndex("by_series_date", (q) =>
-							q.eq("recurringSeriesId", series._id)
+							q.eq("recurringSeriesId", series._id),
 						)
 						.collect()
 				: [];
@@ -297,7 +298,9 @@ describe("project series", () => {
 		});
 		expect(snapshot.projects).toHaveLength(3);
 		expect(snapshot.occurrences).toHaveLength(3);
-		expect(snapshot.projects.map((project) => project.startDate).sort()).toEqual([
+		expect(
+			snapshot.projects.map((project) => project.startDate).sort(),
+		).toEqual([
 			Date.UTC(2026, 8, 6),
 			Date.UTC(2026, 8, 7),
 			Date.UTC(2026, 8, 8),
@@ -314,13 +317,14 @@ describe("project series", () => {
 			return { ...org, clientId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const counts = () =>
 			t.run(async (ctx) => ({
 				projects: (await ctx.db.query("projects").collect()).length,
 				series: (await ctx.db.query("projectSeries").collect()).length,
-				occurrences: (await ctx.db.query("projectOccurrences").collect()).length,
+				occurrences: (await ctx.db.query("projectOccurrences").collect())
+					.length,
 				activities: (await ctx.db.query("activities").collect()).length,
 				events: (await ctx.db.query("domainEvents").collect()).length,
 				counters: (await ctx.db.query("orgCounters").collect()).length,
@@ -334,7 +338,7 @@ describe("project series", () => {
 				projectType: "recurring",
 				startDate: Date.UTC(2026, 8, 6),
 				recurrenceRule: { frequency: "daily", interval: 0 },
-			})
+			}),
 		).rejects.toThrow(/interval/i);
 		expect(await counts()).toEqual(before);
 	});
@@ -352,7 +356,7 @@ describe("project series", () => {
 			return { ...org, clientId, member };
 		});
 		const asOwner = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		await expect(
 			asOwner.mutation(api.projects.create, {
@@ -362,7 +366,7 @@ describe("project series", () => {
 				projectType: "one-off",
 				startDate: Date.UTC(2026, 8, 6),
 				recurrenceRule: daily(2),
-			})
+			}),
 		).rejects.toThrow(/recurring project type/i);
 		await expect(
 			asOwner.mutation(api.projects.create, {
@@ -371,10 +375,10 @@ describe("project series", () => {
 				status: "planned",
 				projectType: "recurring",
 				recurrenceRule: daily(2),
-			})
+			}),
 		).rejects.toThrow(/start date/i);
 		const asMember = t.withIdentity(
-			createTestIdentity(setup.member.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.member.clerkUserId, setup.clerkOrgId),
 		);
 		await expect(
 			asMember.mutation(api.projects.create, {
@@ -384,7 +388,7 @@ describe("project series", () => {
 				projectType: "recurring",
 				startDate: Date.UTC(2026, 8, 6),
 				recurrenceRule: daily(2),
-			})
+			}),
 		).rejects.toThrow(/organization-wide/i);
 	});
 
@@ -392,55 +396,55 @@ describe("project series", () => {
 		const setup = await setupOrigin();
 		const member = await t.run(async (ctx) => addMemberToOrg(ctx, setup.orgId));
 		const scoped = t.withIdentity(
-			createTestIdentity(member.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(member.clerkUserId, setup.clerkOrgId),
 		);
 		await expect(
 			scoped.mutation(api.projectSeries.enroll, {
 				projectId: setup.projectId,
 				rule: daily(2),
-			})
+			}),
 		).rejects.toThrow(/organization-wide/i);
 
 		const foreign = await setupOrigin();
 		const owner = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		await expect(
 			owner.query(api.projectSeries.preview, {
 				projectId: foreign.projectId,
 				rule: daily(2),
-			})
+			}),
 		).rejects.toThrow();
 	});
 
 	it("halts archived clients and rejects malformed recurrence during enrollment", async () => {
 		const archived = await setupOrigin({ clientStatus: "archived" });
 		const archivedUser = t.withIdentity(
-			createTestIdentity(archived.clerkUserId, archived.clerkOrgId)
+			createTestIdentity(archived.clerkUserId, archived.clerkOrgId),
 		);
 		await expect(
 			archivedUser.mutation(api.projectSeries.enroll, {
 				projectId: archived.projectId,
 				rule: daily(2),
-			})
+			}),
 		).rejects.toThrow(/archived/i);
 
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		await expect(
 			asUser.mutation(api.projectSeries.enroll, {
 				projectId: setup.projectId,
 				rule: { frequency: "daily", interval: 0 },
-			})
+			}),
 		).rejects.toThrow(/interval/i);
 	});
 
 	it("tombstones a deleted visit and never regenerates it", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -452,9 +456,9 @@ describe("project series", () => {
 				.withIndex("by_series_date", (q) =>
 					q
 						.eq("recurringSeriesId", seriesId)
-						.eq("recurringNominalDate", "2026-09-07")
+						.eq("recurringNominalDate", "2026-09-07"),
 				)
-				.unique()
+				.unique(),
 		);
 		expect(visit).not.toBeNull();
 		await asUser.mutation(api.projects.remove, { id: visit!._id });
@@ -468,7 +472,7 @@ describe("project series", () => {
 			ledger: await ctx.db
 				.query("projectOccurrences")
 				.withIndex("by_series_date", (q) =>
-					q.eq("seriesId", seriesId).eq("nominalDate", "2026-09-07")
+					q.eq("seriesId", seriesId).eq("nominalDate", "2026-09-07"),
 				)
 				.unique(),
 		}));
@@ -480,7 +484,7 @@ describe("project series", () => {
 	it("tracks reusable field overrides but ignores occurrence status history", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -492,9 +496,9 @@ describe("project series", () => {
 				.withIndex("by_series_date", (q) =>
 					q
 						.eq("recurringSeriesId", seriesId)
-						.eq("recurringNominalDate", "2026-09-07")
+						.eq("recurringNominalDate", "2026-09-07"),
 				)
-				.unique()
+				.unique(),
 		);
 		await asUser.mutation(api.projects.update, {
 			id: visit!._id,
@@ -506,7 +510,7 @@ describe("project series", () => {
 		const updated = await t.run(async (ctx) => ctx.db.get(visit!._id));
 		expect(updated?.recurringNominalDate).toBe("2026-09-07");
 		expect(updated?.recurringFieldOverrides).toEqual(
-			expect.arrayContaining(["title", "startDate", "endDate"])
+			expect.arrayContaining(["title", "startDate", "endDate"]),
 		);
 		expect(updated?.recurringFieldOverrides).not.toContain("status");
 	});
@@ -514,7 +518,7 @@ describe("project series", () => {
 	it("blocks deletion when a recurring visit has financial history", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -526,26 +530,26 @@ describe("project series", () => {
 				.withIndex("by_series_date", (q) =>
 					q
 						.eq("recurringSeriesId", seriesId)
-						.eq("recurringNominalDate", "2026-09-07")
+						.eq("recurringNominalDate", "2026-09-07"),
 				)
-				.unique()
+				.unique(),
 		);
 		await t.run(async (ctx) =>
 			createTestQuote(ctx, setup.orgId, setup.clientId, {
 				projectId: visit!._id,
-			})
+			}),
 		);
 		await expect(
-			asUser.mutation(api.projects.remove, { id: visit!._id })
+			asUser.mutation(api.projects.remove, { id: visit!._id }),
 		).rejects.toThrow(/financial history/i);
 		expect(await t.run(async (ctx) => ctx.db.get(visit!._id))).not.toBeNull();
 		const ledger = await t.run(async (ctx) =>
 			ctx.db
 				.query("projectOccurrences")
 				.withIndex("by_series_date", (q) =>
-					q.eq("seriesId", seriesId).eq("nominalDate", "2026-09-07")
+					q.eq("seriesId", seriesId).eq("nominalDate", "2026-09-07"),
 				)
-				.unique()
+				.unique(),
 		);
 		expect(ledger).toMatchObject({
 			state: "materialized",
@@ -597,7 +601,7 @@ describe("project series", () => {
 			ctx.db
 				.query("projectOccurrences")
 				.withIndex("by_series_date", (q) => q.eq("seriesId", seriesId))
-				.collect()
+				.collect(),
 		);
 		expect(rows).toHaveLength(25);
 		expect(new Set(rows.map((row) => row.nominalDate)).size).toBe(25);
@@ -610,7 +614,7 @@ describe("project series", () => {
 			endDate: NOW + 301 * DAY,
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -624,7 +628,7 @@ describe("project series", () => {
 			ctx.db
 				.query("projectOccurrences")
 				.withIndex("by_series_date", (q) => q.eq("seriesId", seriesId))
-				.collect()
+				.collect(),
 		);
 		expect(rows.map((row) => row.nominalDate).sort()).toEqual([
 			"2027-07-03",
@@ -635,7 +639,7 @@ describe("project series", () => {
 	it("materializes exactly the rolling 90-day window in bounded continuations", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -654,14 +658,14 @@ describe("project series", () => {
 			ctx.db
 				.query("projectOccurrences")
 				.withIndex("by_series_date", (q) => q.eq("seriesId", seriesId))
-				.collect()
+				.collect(),
 		);
 		expect(rows).toHaveLength(91);
 		expect(
 			rows
 				.map((row) => row.nominalDate)
 				.sort()
-				.at(-1)
+				.at(-1),
 		).toBe("2026-12-05");
 		expect(results.every((result) => result.created <= 25)).toBe(true);
 
@@ -677,21 +681,21 @@ describe("project series", () => {
 			ctx.db
 				.query("projectOccurrences")
 				.withIndex("by_series_date", (q) => q.eq("seriesId", seriesId))
-				.collect()
+				.collect(),
 		);
 		expect(rows).toHaveLength(121);
 		expect(
 			rows
 				.map((row) => row.nominalDate)
 				.sort()
-				.at(-1)
+				.at(-1),
 		).toBe("2027-01-04");
 	});
 
 	it("halts while its client is archived and resumes without backfill", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -711,7 +715,7 @@ describe("project series", () => {
 			await t.mutation(internal.projectSeries.generate, {
 				orgId: setup.orgId,
 				seriesId,
-			})
+			}),
 		).toEqual({ created: 0, remaining: 0 });
 		expect(
 			await t.run(
@@ -721,11 +725,11 @@ describe("project series", () => {
 							.query("projectOccurrences")
 							.withIndex("by_series_date", (q) => q.eq("seriesId", seriesId))
 							.collect()
-					).length
-			)
+					).length,
+			),
 		).toBe(before);
 		await t.run(async (ctx) =>
-			ctx.db.patch(setup.clientId, { status: "active" })
+			ctx.db.patch(setup.clientId, { status: "active" }),
 		);
 		await t.mutation(internal.projectSeries.generate, {
 			orgId: setup.orgId,
@@ -755,7 +759,7 @@ describe("project series", () => {
 			return member;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -765,7 +769,7 @@ describe("project series", () => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", setup.orgId).eq("userId", crew.userId)
+					q.eq("orgId", setup.orgId).eq("userId", crew.userId),
 				)
 				.unique();
 			await ctx.db.delete(membership!._id);
@@ -778,13 +782,13 @@ describe("project series", () => {
 			ctx.db
 				.query("projects")
 				.withIndex("by_series_date", (q) => q.eq("recurringSeriesId", seriesId))
-				.collect()
+				.collect(),
 		);
 		const firstBatch = projects.find(
-			(project) => project.recurringNominalDate === "2026-09-07"
+			(project) => project.recurringNominalDate === "2026-09-07",
 		);
 		const secondBatch = projects.find(
-			(project) => project.recurringNominalDate === "2026-10-02"
+			(project) => project.recurringNominalDate === "2026-10-02",
 		);
 		expect(firstBatch?.assignedUserIds).toEqual([crew.userId]);
 		expect(secondBatch?.assignedUserIds).toEqual([]);
@@ -793,7 +797,7 @@ describe("project series", () => {
 	it("claims only due active series and does not dispatch them twice", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -835,7 +839,7 @@ describe("project series", () => {
 	it("organization cascade drains series and occurrence rows", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -864,7 +868,7 @@ describe("project series", () => {
 	async function seriesWithDuration(durationDays: number, count = 4) {
 		const setup = await setupOrigin({ endDate: undefined });
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -879,9 +883,9 @@ describe("project series", () => {
 			ctx.db
 				.query("projects")
 				.withIndex("by_series_start", (q) =>
-					q.eq("recurringSeriesId", seriesId)
+					q.eq("recurringSeriesId", seriesId),
 				)
-				.collect()
+				.collect(),
 		);
 	}
 
@@ -898,7 +902,7 @@ describe("project series", () => {
 			(await visitsOf(setup.seriesId)).map((visit) => [
 				visit.startDate,
 				visit.endDate,
-			])
+			]),
 		).toEqual([
 			[Date.UTC(2026, 8, 6), Date.UTC(2026, 8, 8)],
 			[Date.UTC(2026, 8, 7), Date.UTC(2026, 8, 9)],
@@ -909,7 +913,7 @@ describe("project series", () => {
 	it("enrolls a single-day series by clearing the project end date", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const seriesId = await asUser.mutation(api.projectSeries.enroll, {
 			projectId: setup.projectId,
@@ -924,14 +928,14 @@ describe("project series", () => {
 		expect(snapshot.origin?.endDate).toBeUndefined();
 		expect(snapshot.series?.durationDays).toBeUndefined();
 		expect(
-			(await visitsOf(seriesId)).every((visit) => visit.endDate === undefined)
+			(await visitsOf(seriesId)).every((visit) => visit.endDate === undefined),
 		).toBe(true);
 	});
 
 	it("rejects a visit duration that is not a whole number of days in range", async () => {
 		const setup = await setupOrigin();
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		for (const durationDays of [-1, 400, 1.5]) {
 			await expect(
@@ -939,13 +943,13 @@ describe("project series", () => {
 					projectId: setup.projectId,
 					rule: daily(3),
 					durationDays,
-				})
+				}),
 			).rejects.toThrow(/duration/i);
 		}
 		expect(
-			await t.run(async (ctx) =>
-				(await ctx.db.query("projectSeries").collect()).length
-			)
+			await t.run(
+				async (ctx) => (await ctx.db.query("projectSeries").collect()).length,
+			),
 		).toBe(0);
 	});
 
@@ -954,19 +958,19 @@ describe("project series", () => {
 		const visits = await visitsOf(setup.seriesId);
 		const preview = await setup.asUser.query(
 			api.projectSeries.previewScheduleChange,
-			{ seriesId: setup.seriesId, rule: daily(4), durationDays: 4 }
+			{ seriesId: setup.seriesId, rule: daily(4), durationDays: 4 },
 		);
 
 		expect(preview.count).toBe(visits.length - 1);
 		expect(preview.visits.map((visit) => visit._id)).not.toContain(
-			setup.projectId
+			setup.projectId,
 		);
 		expect(preview.preserved).toBe(1);
 		expect(
 			await setup.asUser.query(api.projectSeries.previewScheduleChange, {
 				seriesId: setup.seriesId,
 				rule: daily(4),
-			})
+			}),
 		).toMatchObject({ count: 0, preserved: 0 });
 	});
 
@@ -974,7 +978,7 @@ describe("project series", () => {
 		const setup = await seriesWithDuration(2);
 		const preview = await setup.asUser.query(
 			api.projectSeries.previewScheduleChange,
-			{ seriesId: setup.seriesId, rule: daily(4), durationDays: 4 }
+			{ seriesId: setup.seriesId, rule: daily(4), durationDays: 4 },
 		);
 		await setup.asUser.mutation(api.projectSeries.updateSchedule, {
 			seriesId: setup.seriesId,
@@ -990,13 +994,13 @@ describe("project series", () => {
 			expect(visit.endDate).toBe(
 				visit._id === setup.projectId
 					? Date.UTC(2026, 8, 8)
-					: visit.startDate! + 4 * DAY
+					: visit.startDate! + 4 * DAY,
 			);
 		}
 
 		const cleared = await setup.asUser.query(
 			api.projectSeries.previewScheduleChange,
-			{ seriesId: setup.seriesId, rule: daily(4), durationDays: 0 }
+			{ seriesId: setup.seriesId, rule: daily(4), durationDays: 0 },
 		);
 		await setup.asUser.mutation(api.projectSeries.updateSchedule, {
 			seriesId: setup.seriesId,
@@ -1008,8 +1012,8 @@ describe("project series", () => {
 		expect(single?.durationDays).toBeUndefined();
 		expect(
 			(await visitsOf(setup.seriesId)).filter(
-				(visit) => visit.endDate !== undefined
-			)
+				(visit) => visit.endDate !== undefined,
+			),
 		).toEqual([expect.objectContaining({ _id: setup.projectId })]);
 	});
 });

@@ -1,37 +1,37 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { ConvexError, v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
-import { ActivityHelpers } from "./lib/activities";
-import { DateUtils } from "./lib/shared";
-import { requireMembership } from "./lib/memberships";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import {
-	validateParentAccess,
-	validatePropertyClientAccess,
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
-import {
-	emitStatusChangeEvent,
 	emitRecordCreatedEvent,
 	emitRecordUpdatedEvent,
+	emitStatusChangeEvent,
 } from "./eventBus";
+import { ActivityHelpers } from "./lib/activities";
+import { getCurrentUserOrgId } from "./lib/auth";
 import { computeFieldChanges } from "./lib/changeTracking";
-import { assertExpectedValues, withReceipt } from "./lib/mutationReceipts";
+import {
+	filterUndefined,
+	requireUpdates,
+	validateParentAccess,
+	validatePropertyClientAccess,
+} from "./lib/crud";
 import {
 	optionalUserQuery,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
+import { requireMembership } from "./lib/memberships";
+import { assertExpectedValues, withReceipt } from "./lib/mutationReceipts";
 import {
 	assertProjectCapacity,
 	assertProjectCapacityForTransition,
 } from "./lib/planCaps";
-import { calculateQuoteTotals } from "./lib/quoteTotals";
 import { projectRecurrenceRuleValidator } from "./lib/projectRecurrence";
 import { enrollProjectInSeries } from "./lib/projectSeriesEnrollment";
+import { emptyListResult } from "./lib/queries";
+import { calculateQuoteTotals } from "./lib/quoteTotals";
+import { DateUtils } from "./lib/shared";
+import { mutation } from "./lib/triggers";
 
 /**
  * Project operations
@@ -50,7 +50,7 @@ import { enrollProjectInSeries } from "./lib/projectSeriesEnrollment";
 async function validateClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	clientId: Id<"clients">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(ctx, "clients", clientId, "Client", existingOrgId);
 }
@@ -61,7 +61,7 @@ async function validateClientAccess(
 async function validateUserAccess(
 	ctx: QueryCtx | MutationCtx,
 	userIds: Id<"users">[],
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 
@@ -79,7 +79,7 @@ async function validateUserAccess(
  */
 async function createProjectWithOrg(
 	ctx: UserMutationCtx,
-	data: Omit<Doc<"projects">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"projects">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"projects">> {
 	// Validate client access
 	await validateClientAccess(ctx, data.clientId, ctx.orgId);
@@ -90,7 +90,7 @@ async function createProjectWithOrg(
 			ctx,
 			data.propertyId,
 			data.clientId,
-			ctx.orgId
+			ctx.orgId,
 		);
 	}
 
@@ -112,7 +112,7 @@ async function createProjectWithOrg(
  */
 async function resolveScopedCreateAssignees(
 	ctx: UserMutationCtx,
-	assignedUserIds: Id<"users">[] | undefined
+	assignedUserIds: Id<"users">[] | undefined,
 ): Promise<Id<"users">[] | undefined> {
 	if (await ctx.hasAllRecords("projects")) return assignedUserIds;
 	if (assignedUserIds?.includes(ctx.user._id)) return assignedUserIds;
@@ -126,7 +126,7 @@ async function resolveScopedCreateAssignees(
 async function updateProjectWithValidation(
 	ctx: UserMutationCtx,
 	id: Id<"projects">,
-	updates: Partial<Doc<"projects">>
+	updates: Partial<Doc<"projects">>,
 ): Promise<void> {
 	// Validate project exists and belongs to user's org
 	const existingProject = await ctx.orgEntity("projects", id);
@@ -150,7 +150,7 @@ async function updateProjectWithValidation(
 			ctx,
 			effectivePropertyId,
 			effectiveClientId,
-			ctx.orgId
+			ctx.orgId,
 		);
 	}
 
@@ -212,8 +212,8 @@ export const list = optionalUserQuery({
 				v.literal("planned"),
 				v.literal("in-progress"),
 				v.literal("completed"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		clientId: v.optional(v.id("clients")),
 	},
@@ -234,7 +234,7 @@ export const list = optionalUserQuery({
 			projects = await ctx.db
 				.query("projects")
 				.withIndex("by_status", (q: any) =>
-					q.eq("orgId", orgId).eq("status", args.status!)
+					q.eq("orgId", orgId).eq("status", args.status!),
 				)
 				.collect();
 		} else {
@@ -244,7 +244,11 @@ export const list = optionalUserQuery({
 				.collect();
 		}
 
-		projects = await ctx.scopedToActor("projects", projects, (project) => project.assignedUserIds);
+		projects = await ctx.scopedToActor(
+			"projects",
+			projects,
+			(project) => project.assignedUserIds,
+		);
 
 		return projects;
 	},
@@ -262,19 +266,24 @@ export const get = optionalUserQuery({
 		// return null (not-found UI) instead of an opaque server error.
 		let project: ProjectDocument | null;
 		try {
-			project = await ctx.orgEntity("projects", args.id, { onMismatch: "skip" });
+			project = await ctx.orgEntity("projects", args.id, {
+				onMismatch: "skip",
+			});
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in projects:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in projects:")
+			) {
 				return null;
 			}
 			throw error;
 		}
 		if (project === null) return null;
 
-
-		const visibleProjects = await ctx.scopedToActor("projects", 
+		const visibleProjects = await ctx.scopedToActor(
+			"projects",
 			[project],
-			(item) => item.assignedUserIds
+			(item) => item.assignedUserIds,
 		);
 		if (visibleProjects.length === 0) return null;
 
@@ -350,9 +359,10 @@ export const getPreview = optionalUserQuery({
 			throw error;
 		}
 
-		const visible = await ctx.scopedToActor("projects", 
+		const visible = await ctx.scopedToActor(
+			"projects",
 			[project],
-			(item) => item.assignedUserIds
+			(item) => item.assignedUserIds,
 		);
 		if (visible.length === 0) return null;
 
@@ -370,7 +380,7 @@ export const getPreview = optionalUserQuery({
 			const primaryProperty = await ctx.db
 				.query("clientProperties")
 				.withIndex("by_primary", (q: any) =>
-					q.eq("clientId", clientDoc._id).eq("isPrimary", true)
+					q.eq("clientId", clientDoc._id).eq("isPrimary", true),
 				)
 				.first();
 			if (primaryProperty) {
@@ -422,8 +432,11 @@ export const getPreview = optionalUserQuery({
 			: [];
 		const directInvoiceIds = new Set(invoices.map((invoice) => invoice._id));
 		const groupedInvoiceAllocations = canViewInvoices
-			? await ctx.db.query("invoiceGroups")
-					.withIndex("by_source_project", (q: any) => q.eq("sourceProjectId", args.id))
+			? await ctx.db
+					.query("invoiceGroups")
+					.withIndex("by_source_project", (q: any) =>
+						q.eq("sourceProjectId", args.id),
+					)
 					.take(101)
 			: [];
 		if (groupedInvoiceAllocations.length > 100) {
@@ -431,12 +444,19 @@ export const getPreview = optionalUserQuery({
 		}
 		const groupedInvoiceTotals = await Promise.all(
 			groupedInvoiceAllocations
-				.filter((group) => group.orgId === orgId && !directInvoiceIds.has(group.invoiceId))
+				.filter(
+					(group) =>
+						group.orgId === orgId && !directInvoiceIds.has(group.invoiceId),
+				)
 				.map(async (group) => {
 					const invoice = await ctx.db.get(group.invoiceId);
 					if (!invoice || invoice.orgId !== orgId) return null;
-					return { total: group.total, status: invoice.status, invoiceId: invoice._id };
-				})
+					return {
+						total: group.total,
+						status: invoice.status,
+						invoiceId: invoice._id,
+					};
+				}),
 		);
 		const tasks = canViewTasks
 			? await ctx.db
@@ -456,8 +476,8 @@ export const getPreview = optionalUserQuery({
 					discountType: quote.discountType,
 					taxEnabled: quote.taxEnabled,
 					taxRate: quote.taxRate,
-				})
-			)
+				}),
+			),
 		);
 		const quotesTotal = quoteTotals.reduce((sum, { total }) => sum + total, 0);
 
@@ -473,13 +493,13 @@ export const getPreview = optionalUserQuery({
 					.collect();
 				const subtotal = lineItems.reduce(
 					(sum: number, li: Doc<"invoiceLineItems">) => sum + li.total,
-					0
+					0,
 				);
 				let total = subtotal;
 				if (invoice.discountAmount) total -= invoice.discountAmount;
 				if (invoice.taxAmount) total += invoice.taxAmount;
 				return { total, status: invoice.status };
-			})
+			}),
 		);
 		let invoicesTotal = 0;
 		let invoicesOutstanding = 0;
@@ -498,11 +518,12 @@ export const getPreview = optionalUserQuery({
 			groupedInvoiceIds.add(allocation.invoiceId);
 			invoicesTotal += allocation.total;
 			if (allocation.status === "paid") invoicesPaid++;
-			else if (allocation.status !== "cancelled") invoicesOutstanding += allocation.total;
+			else if (allocation.status !== "cancelled")
+				invoicesOutstanding += allocation.total;
 		}
 
 		const tasksOpen = tasks.filter(
-			(t: Doc<"tasks">) => t.status !== "completed" && t.status !== "cancelled"
+			(t: Doc<"tasks">) => t.status !== "completed" && t.status !== "cancelled",
 		).length;
 
 		// Recent activity for this project (last 7 days). Activities are keyed
@@ -511,14 +532,14 @@ export const getPreview = optionalUserQuery({
 		const activityRows = await ctx.db
 			.query("activities")
 			.withIndex("by_entity", (q: any) =>
-				q.eq("entityType", "project").eq("entityId", args.id as string)
+				q.eq("entityType", "project").eq("entityId", args.id as string),
 			)
 			.filter((q: any) =>
 				q.and(
 					q.eq(q.field("orgId"), orgId),
 					q.eq(q.field("isVisible"), true),
-					q.gte(q.field("timestamp"), cutoff)
-				)
+					q.gte(q.field("timestamp"), cutoff),
+				),
 			)
 			.order("desc")
 			.take(20);
@@ -585,7 +606,7 @@ export const create = userMutation({
 			v.literal("planned"),
 			v.literal("in-progress"),
 			v.literal("completed"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		projectType: v.union(v.literal("one-off"), v.literal("recurring")),
 		startDate: v.optional(v.number()),
@@ -599,10 +620,12 @@ export const create = userMutation({
 			if (args.projectType !== "recurring")
 				throw new Error("Recurrence requires a recurring project type");
 			if (args.startDate === undefined)
-				throw new Error("Set a project start date before configuring recurrence");
+				throw new Error(
+					"Set a project start date before configuring recurrence",
+				);
 			if (!(await ctx.hasAllRecords("projects")))
 				throw new Error(
-					"Organization-wide project access is required to manage recurrence"
+					"Organization-wide project access is required to manage recurrence",
 				);
 		}
 
@@ -623,7 +646,7 @@ export const create = userMutation({
 
 		const assignedUserIds = await resolveScopedCreateAssignees(
 			ctx,
-			args.assignedUserIds
+			args.assignedUserIds,
 		);
 		const { recurrenceRule, ...projectArgs } = args;
 		const projectId = await createProjectWithOrg(ctx, {
@@ -646,7 +669,7 @@ export const create = userMutation({
 				(project as ProjectDocument).orgId,
 				"project",
 				(project as ProjectDocument)._id,
-				"projects.create"
+				"projects.create",
 			);
 		}
 
@@ -670,11 +693,11 @@ export const update = userMutation({
 				v.literal("planned"),
 				v.literal("in-progress"),
 				v.literal("completed"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		projectType: v.optional(
-			v.union(v.literal("one-off"), v.literal("recurring"))
+			v.union(v.literal("one-off"), v.literal("recurring")),
 		),
 		startDate: v.optional(v.number()),
 		endDate: v.optional(v.number()),
@@ -688,7 +711,7 @@ export const update = userMutation({
 		const { id, idempotencyKey, expectedValues, ...updates } = args;
 
 		return withReceipt(ctx, idempotencyKey, "projects.update", args, () =>
-			updateProjectAfterReceipt(ctx, id, args, updates, expectedValues)
+			updateProjectAfterReceipt(ctx, id, args, updates, expectedValues),
 		);
 	},
 });
@@ -698,129 +721,134 @@ async function updateProjectAfterReceipt(
 	id: Id<"projects">,
 	args: any,
 	updates: any,
-	expectedValues: Record<string, unknown> | undefined
+	expectedValues: Record<string, unknown> | undefined,
 ): Promise<ProjectId> {
-		// Validate title is not empty if being updated
-		if (updates.title !== undefined && !updates.title.trim()) {
-			throw new Error("Project title cannot be empty");
-		}
+	// Validate title is not empty if being updated
+	if (updates.title !== undefined && !updates.title.trim()) {
+		throw new Error("Project title cannot be empty");
+	}
 
-		// Filter and validate updates
-		const filteredUpdates = filterUndefined(updates) as Partial<ProjectDocument>;
-		requireUpdates(filteredUpdates);
+	// Filter and validate updates
+	const filteredUpdates = filterUndefined(updates) as Partial<ProjectDocument>;
+	requireUpdates(filteredUpdates);
 
-		// Get current project for date validation
-		const currentProject = await ctx.orgEntity("projects", id);
-		await ctx.requireRecordScope(
-			"projects",
-			() => currentProject.assignedUserIds?.includes(ctx.user._id) ?? false
+	// Get current project for date validation
+	const currentProject = await ctx.orgEntity("projects", id);
+	await ctx.requireRecordScope(
+		"projects",
+		() => currentProject.assignedUserIds?.includes(ctx.user._id) ?? false,
+	);
+	assertExpectedValues(
+		currentProject as unknown as Record<string, unknown>,
+		expectedValues,
+	);
+	const oldStatus = currentProject.status;
+	if (
+		currentProject.recurringSeriesId &&
+		filteredUpdates.projectType === "one-off"
+	) {
+		throw new Error(
+			"A visit in a recurring series must stay a recurring project",
 		);
-		assertExpectedValues(
-			currentProject as unknown as Record<string, unknown>,
-			expectedValues
-		);
-		const oldStatus = currentProject.status;
-		if (currentProject.recurringSeriesId && filteredUpdates.projectType === "one-off") {
-			throw new Error("A visit in a recurring series must stay a recurring project");
-		}
-		if (
-			currentProject.recurringState &&
-			filteredUpdates.status &&
-			filteredUpdates.status !== "cancelled"
-		) {
-			throw new ConvexError({
-				code: "RECURRING_PROJECT_SUSPENDED",
-				recurringState: currentProject.recurringState,
-				message:
-					"Use Status recovery to resume the series or restore this visit before restarting it",
-			});
-		}
-		const startDate = filteredUpdates.startDate ?? currentProject.startDate;
-		const endDate = filteredUpdates.endDate ?? currentProject.endDate;
+	}
+	if (
+		currentProject.recurringState &&
+		filteredUpdates.status &&
+		filteredUpdates.status !== "cancelled"
+	) {
+		throw new ConvexError({
+			code: "RECURRING_PROJECT_SUSPENDED",
+			recurringState: currentProject.recurringState,
+			message:
+				"Use Status recovery to resume the series or restore this visit before restarting it",
+		});
+	}
+	const startDate = filteredUpdates.startDate ?? currentProject.startDate;
+	const endDate = filteredUpdates.endDate ?? currentProject.endDate;
 
-		// Validate dates
-		if (startDate && endDate && startDate > endDate) {
-			throw new Error("Start date cannot be after end date");
-		}
+	// Validate dates
+	if (startDate && endDate && startDate > endDate) {
+		throw new Error("Start date cannot be after end date");
+	}
 
-		// Reviving a finished project, or moving an active one to another client,
-		// takes a per-client slot the create path would have had to clear.
-		const nextClientId = (filteredUpdates.clientId ??
-			currentProject.clientId) as Id<"clients">;
-		if (filteredUpdates.clientId) {
-			// assertProjectCapacityForTransition counts the destination's projects,
-			// so org-scope it first (updateProjectWithValidation repeats this later).
-			await validateClientAccess(ctx, nextClientId, ctx.orgId);
-		}
-		await assertProjectCapacityForTransition(
-			ctx,
-			{ clientId: currentProject.clientId, status: currentProject.status },
-			{
-				clientId: nextClientId,
-				status: filteredUpdates.status ?? currentProject.status,
-			}
-		);
+	// Reviving a finished project, or moving an active one to another client,
+	// takes a per-client slot the create path would have had to clear.
+	const nextClientId = (filteredUpdates.clientId ??
+		currentProject.clientId) as Id<"clients">;
+	if (filteredUpdates.clientId) {
+		// assertProjectCapacityForTransition counts the destination's projects,
+		// so org-scope it first (updateProjectWithValidation repeats this later).
+		await validateClientAccess(ctx, nextClientId, ctx.orgId);
+	}
+	await assertProjectCapacityForTransition(
+		ctx,
+		{ clientId: currentProject.clientId, status: currentProject.status },
+		{
+			clientId: nextClientId,
+			status: filteredUpdates.status ?? currentProject.status,
+		},
+	);
 
-		// Check if status is being changed to completed
-		const wasCompleted = currentProject.status === "completed";
-		const isBeingCompleted =
-			filteredUpdates.status === "completed" && !wasCompleted;
+	// Check if status is being changed to completed
+	const wasCompleted = currentProject.status === "completed";
+	const isBeingCompleted =
+		filteredUpdates.status === "completed" && !wasCompleted;
 
-		// If being completed, set completion time
+	// If being completed, set completion time
+	if (isBeingCompleted) {
+		filteredUpdates.completedAt = Date.now();
+	}
+
+	// Compute field-level changes before applying the update
+	const changes = computeFieldChanges(
+		"project",
+		currentProject as unknown as Record<string, unknown>,
+		filteredUpdates as Record<string, unknown>,
+	);
+
+	await updateProjectWithValidation(ctx, id, filteredUpdates);
+
+	// Get updated project for activity logging
+	const project = await ctx.db.get(id);
+	if (project) {
 		if (isBeingCompleted) {
-			filteredUpdates.completedAt = Date.now();
+			await ActivityHelpers.projectCompleted(
+				ctx,
+				project as ProjectDocument,
+				changes,
+			);
+		} else {
+			await ActivityHelpers.projectUpdated(
+				ctx,
+				project as ProjectDocument,
+				changes,
+			);
 		}
 
-		// Compute field-level changes before applying the update
-		const changes = computeFieldChanges(
-			"project",
-			currentProject as unknown as Record<string, unknown>,
-			filteredUpdates as Record<string, unknown>
-		);
-
-		await updateProjectWithValidation(ctx, id, filteredUpdates);
-
-		// Get updated project for activity logging
-		const project = await ctx.db.get(id);
-		if (project) {
-			if (isBeingCompleted) {
-				await ActivityHelpers.projectCompleted(
-					ctx,
-					project as ProjectDocument,
-					changes
-				);
-			} else {
-				await ActivityHelpers.projectUpdated(
-					ctx,
-					project as ProjectDocument,
-					changes
-				);
-			}
-
-			// Emit status change event if status changed
-			if (args.status && args.status !== oldStatus) {
-				await emitStatusChangeEvent(
-					ctx,
-					(project as ProjectDocument).orgId,
-					"project",
-					(project as ProjectDocument)._id,
-					oldStatus,
-					args.status,
-					"projects.update"
-				);
-			}
-
-			await emitRecordUpdatedEvent(
+		// Emit status change event if status changed
+		if (args.status && args.status !== oldStatus) {
+			await emitStatusChangeEvent(
 				ctx,
 				(project as ProjectDocument).orgId,
 				"project",
 				(project as ProjectDocument)._id,
-				Object.keys(filteredUpdates).filter((key) => key !== "updatedAt"),
-				"projects.update"
+				oldStatus,
+				args.status,
+				"projects.update",
 			);
 		}
 
-		return id;
+		await emitRecordUpdatedEvent(
+			ctx,
+			(project as ProjectDocument).orgId,
+			"project",
+			(project as ProjectDocument)._id,
+			Object.keys(filteredUpdates).filter((key) => key !== "updatedAt"),
+			"projects.update",
+		);
+	}
+
+	return id;
 }
 
 /**
@@ -834,7 +862,7 @@ export const remove = userMutation({
 		const project = await ctx.orgEntity("projects", args.id); // Validate access
 		await ctx.requireRecordScope(
 			"projects",
-			() => project.assignedUserIds?.includes(ctx.user._id) ?? false
+			() => project.assignedUserIds?.includes(ctx.user._id) ?? false,
 		);
 		if (project.recurringSeriesId) {
 			const quote = await ctx.db
@@ -847,7 +875,7 @@ export const remove = userMutation({
 				.first();
 			if (quote || invoice) {
 				throw new Error(
-					"Cancel this recurring project to preserve its financial history"
+					"Cancel this recurring project to preserve its financial history",
 				);
 			}
 		}
@@ -883,7 +911,7 @@ export const remove = userMutation({
 			const quoteDocuments = await ctx.db
 				.query("documents")
 				.withIndex("by_document", (q: any) =>
-					q.eq("documentType", "quote").eq("documentId", quote._id)
+					q.eq("documentType", "quote").eq("documentId", quote._id),
 				)
 				.collect();
 
@@ -923,7 +951,7 @@ export const remove = userMutation({
 			const invoiceDocuments = await ctx.db
 				.query("documents")
 				.withIndex("by_document", (q: any) =>
-					q.eq("documentType", "invoice").eq("documentId", invoice._id)
+					q.eq("documentType", "invoice").eq("documentId", invoice._id),
 				)
 				.collect();
 
@@ -961,11 +989,11 @@ export const search = optionalUserQuery({
 				v.literal("planned"),
 				v.literal("in-progress"),
 				v.literal("completed"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		projectType: v.optional(
-			v.union(v.literal("one-off"), v.literal("recurring"))
+			v.union(v.literal("one-off"), v.literal("recurring")),
 		),
 		clientId: v.optional(v.id("clients")),
 	},
@@ -979,27 +1007,31 @@ export const search = optionalUserQuery({
 			.withIndex("by_org", (q: any) => q.eq("orgId", orgId))
 			.collect();
 
-		projects = await ctx.scopedToActor("projects", projects, (project) => project.assignedUserIds);
+		projects = await ctx.scopedToActor(
+			"projects",
+			projects,
+			(project) => project.assignedUserIds,
+		);
 
 		// Filter by client if specified
 		if (args.clientId) {
 			await validateClientAccess(ctx, args.clientId, orgId);
 			projects = projects.filter(
-				(project: ProjectDocument) => project.clientId === args.clientId
+				(project: ProjectDocument) => project.clientId === args.clientId,
 			);
 		}
 
 		// Filter by status if specified
 		if (args.status) {
 			projects = projects.filter(
-				(project: ProjectDocument) => project.status === args.status
+				(project: ProjectDocument) => project.status === args.status,
 			);
 		}
 
 		// Filter by project type if specified
 		if (args.projectType) {
 			projects = projects.filter(
-				(project: ProjectDocument) => project.projectType === args.projectType
+				(project: ProjectDocument) => project.projectType === args.projectType,
 			);
 		}
 
@@ -1011,7 +1043,7 @@ export const search = optionalUserQuery({
 				(project.description &&
 					project.description.toLowerCase().includes(searchQuery)) ||
 				(project.projectNumber &&
-					project.projectNumber.toLowerCase().includes(searchQuery))
+					project.projectNumber.toLowerCase().includes(searchQuery)),
 		);
 	},
 });
@@ -1035,7 +1067,11 @@ export const getStats = optionalUserQuery({
 			.withIndex("by_org", (q: any) => q.eq("orgId", orgId))
 			.collect();
 
-		projects = await ctx.scopedToActor("projects", projects, (project) => project.assignedUserIds);
+		projects = await ctx.scopedToActor(
+			"projects",
+			projects,
+			(project) => project.assignedUserIds,
+		);
 
 		const stats: ProjectStats = {
 			total: projects.length,

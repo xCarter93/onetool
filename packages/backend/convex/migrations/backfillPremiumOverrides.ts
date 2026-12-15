@@ -1,6 +1,6 @@
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
+import { internalMutation } from "../lib/triggers";
 
 type BackfillCounts = {
 	updated: number;
@@ -48,7 +48,7 @@ export const backfillPremiumOverrides = internalMutation({
 	},
 	handler: async (
 		ctx,
-		{ clerkUserIds = [], clerkOrganizationIds = [], dryRun = false }
+		{ clerkUserIds = [], clerkOrganizationIds = [], dryRun = false },
 	): Promise<{
 		users: BackfillCounts;
 		organizations: BackfillCounts;
@@ -93,7 +93,7 @@ export const backfillPremiumOverrides = internalMutation({
 			const org = await ctx.db
 				.query("organizations")
 				.withIndex("by_clerk_org", (q) =>
-					q.eq("clerkOrganizationId", clerkOrganizationId)
+					q.eq("clerkOrganizationId", clerkOrganizationId),
 				)
 				.first();
 

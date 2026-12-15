@@ -1,38 +1,26 @@
-import { internalQuery, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation, internalMutation } from "./lib/triggers";
-import { touchInvoiceContent } from "./lib/editLocks";
 import { ConvexError, v } from "convex/values";
-import { Doc, Id } from "./_generated/dataModel";
 import { internal } from "./_generated/api";
+import { Doc, Id } from "./_generated/dataModel";
+import { internalQuery, MutationCtx, QueryCtx } from "./_generated/server";
+import { emitStatusChangeEvent } from "./eventBus";
+import { getCurrentUserOrgIdOrNull } from "./lib/auth";
 import {
-	validateParentAccess,
 	filterUndefined,
 	requireUpdates,
+	validateParentAccess,
 } from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
-import { withReceipt } from "./lib/mutationReceipts";
-import { rateLimiter } from "./rateLimits";
+import { touchInvoiceContent } from "./lib/editLocks";
 import { entitlementsFromIdentity, isFeatureAllowed } from "./lib/entitlements";
-import { getCurrentUserOrgIdOrNull } from "./lib/auth";
-import { emitStatusChangeEvent } from "./eventBus";
 import {
-	applyChargeRefund,
-	applyMarkPaidCascade,
-	ensureFullPaymentRow,
-	findPaymentAttempt,
-	hasStripeReference,
-	recordStripeRefunds,
-	recordUnappliedPaymentIntent,
-	releasePendingPaymentIntent,
-	reconcileInvoiceSettlement,
-} from "./lib/payments";
-import { collectedAmount, refundedAmountOf } from "./lib/paymentInsights";
-import { syncInvoiceDueDate } from "./lib/paymentSchedule";
-import { transitionInvoice } from "./lib/invoiceTransitions";
-import { calculateInvoiceTotals } from "./lib/invoiceTotals";
+	optionalUserQuery,
+	systemMutation,
+	type UserMutationCtx,
+	userMutation,
+} from "./lib/factories";
+import { isInvoiceInActorScope } from "./lib/invoiceGroups";
 import { isPastDue } from "./lib/invoiceLateness";
-import { getOrgTimezoneById } from "./lib/organization";
-import { localTodayUtcMidnight } from "./lib/schedule";
+import { calculateInvoiceTotals } from "./lib/invoiceTotals";
+import { transitionInvoice } from "./lib/invoiceTransitions";
 import {
 	centsToDollars,
 	dollarsToCents,
@@ -40,16 +28,34 @@ import {
 	roundCents,
 	sumMoney,
 } from "./lib/money";
-import { kickQboSyncWorker, maybeEnqueueQboSync } from "./lib/quickbooksEnqueue";
-import { isInvoiceInActorScope } from "./lib/invoiceGroups";
+import { withReceipt } from "./lib/mutationReceipts";
+import { getOrgTimezoneById } from "./lib/organization";
+import { collectedAmount, refundedAmountOf } from "./lib/paymentInsights";
+import { syncInvoiceDueDate } from "./lib/paymentSchedule";
 import {
-	optionalUserQuery,
-	systemMutation,
-	userMutation,
-	type UserMutationCtx,
-} from "./lib/factories";
-import { recurringPaymentRuleValidator, type RecurringPaymentRule } from "./lib/recurringPaymentRules";
+	applyChargeRefund,
+	applyMarkPaidCascade,
+	ensureFullPaymentRow,
+	findPaymentAttempt,
+	hasStripeReference,
+	reconcileInvoiceSettlement,
+	recordStripeRefunds,
+	recordUnappliedPaymentIntent,
+	releasePendingPaymentIntent,
+} from "./lib/payments";
+import { emptyListResult } from "./lib/queries";
+import {
+	kickQboSyncWorker,
+	maybeEnqueueQboSync,
+} from "./lib/quickbooksEnqueue";
 import { proposeFuturePaymentRule } from "./lib/recurringPaymentChanges";
+import {
+	type RecurringPaymentRule,
+	recurringPaymentRuleValidator,
+} from "./lib/recurringPaymentRules";
+import { localTodayUtcMidnight } from "./lib/schedule";
+import { internalMutation, mutation } from "./lib/triggers";
+import { rateLimiter } from "./rateLimits";
 
 /**
  * Payment operations - individual payment installments for invoices
@@ -75,14 +81,14 @@ type InvoiceId = Id<"invoices">;
 async function validateInvoiceAccess(
 	ctx: QueryCtx | MutationCtx,
 	invoiceId: InvoiceId,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<Doc<"invoices">> {
 	return await validateParentAccess(
 		ctx,
 		"invoices",
 		invoiceId,
 		"Invoice",
-		existingOrgId
+		existingOrgId,
 	);
 }
 
@@ -93,7 +99,7 @@ async function validateInvoiceAccess(
  */
 async function calculateInvoiceTotalFromLineItems(
 	ctx: QueryCtx | MutationCtx,
-	invoiceId: InvoiceId
+	invoiceId: InvoiceId,
 ): Promise<number> {
 	// Shared roll-up; falls back to the stored invoice.total when no line items
 	// exist (legacy invoices created before line items were required).
@@ -110,7 +116,7 @@ async function calculateInvoiceTotalFromLineItems(
 async function validatePaymentSum(
 	ctx: QueryCtx | MutationCtx,
 	invoiceId: InvoiceId,
-	paymentAmounts: number[]
+	paymentAmounts: number[],
 ): Promise<{
 	valid: boolean;
 	sum: number;
@@ -165,7 +171,11 @@ export const listByInvoice = optionalUserQuery({
 		if (!orgId) return emptyListResult();
 		await ctx.requireLevel("invoices", "view");
 
-		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId, orgId);
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			args.invoiceId,
+			orgId,
+		);
 
 		const payments = await ctx.db
 			.query("payments")
@@ -173,7 +183,9 @@ export const listByInvoice = optionalUserQuery({
 			.collect();
 
 		// All rows share one parent invoice — scope check runs once, not per row.
-		const scoped = (await isInvoiceInActorScope(ctx, parentInvoice)) ? payments : [];
+		const scoped = (await isInvoiceInActorScope(ctx, parentInvoice))
+			? payments
+			: [];
 
 		// Sort by sortOrder
 		return scoped.sort((a, b) => a.sortOrder - b.sortOrder);
@@ -193,14 +205,23 @@ export const get = optionalUserQuery({
 		try {
 			payment = await ctx.orgEntity("payments", args.id);
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in payments:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in payments:")
+			) {
 				return null;
 			}
 			throw error;
 		}
 		// Payments belong to the invoices permission object — scope via the parent invoice.
-		const parentInvoice = await validateInvoiceAccess(ctx, payment.invoiceId, orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			payment.invoiceId,
+			orgId,
+		);
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 		return payment;
 	},
 });
@@ -224,21 +245,27 @@ export const getInvoiceSummary = optionalUserQuery({
 		}
 
 		await ctx.requireLevel("invoices", "view");
-		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId, orgId);
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			args.invoiceId,
+			orgId,
+		);
 
 		const allPayments = await ctx.db
 			.query("payments")
 			.withIndex("by_invoice", (q) => q.eq("invoiceId", args.invoiceId))
 			.collect();
 		// All rows share one parent invoice — scope check runs once, not per row.
-		const payments = (await isInvoiceInActorScope(ctx, parentInvoice)) ? allPayments : [];
+		const payments = (await isInvoiceInActorScope(ctx, parentInvoice))
+			? allPayments
+			: [];
 
 		const invoice = await ctx.db.get(args.invoiceId);
 
 		const paidPayments = payments.filter((p) => p.status === "paid");
 		const pendingPayments = payments.filter(
 			(p) =>
-				p.status === "pending" || p.status === "sent" || p.status === "overdue"
+				p.status === "pending" || p.status === "sent" || p.status === "overdue",
 		);
 
 		const paidAmount = sumMoney(payments.map(collectedAmount));
@@ -272,8 +299,14 @@ export const create = userMutation({
 	handler: async (ctx, args): Promise<PaymentId> => {
 		await ctx.requireLevel("invoices", "modify");
 		// Validate invoice access
-		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			args.invoiceId,
+			ctx.orgId,
+		);
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		// Validate payment amount and sort order
 		validatePaymentAmount(args.paymentAmount);
@@ -310,11 +343,7 @@ export const update = userMutation({
 		// No "overdue": per-installment lateness is derived for display, never
 		// stored. Only the invoice carries a persisted overdue status.
 		status: v.optional(
-			v.union(
-				v.literal("pending"),
-				v.literal("sent"),
-				v.literal("cancelled")
-			)
+			v.union(v.literal("pending"), v.literal("sent"), v.literal("cancelled")),
 		),
 	},
 	handler: async (ctx, args): Promise<PaymentId> => {
@@ -323,8 +352,14 @@ export const update = userMutation({
 
 		// Get payment and validate access
 		const payment = await ctx.orgEntity("payments", id);
-		const parentInvoice = await validateInvoiceAccess(ctx, payment.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			payment.invoiceId,
+			ctx.orgId,
+		);
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		// Cannot update paid payments
 		if (payment.status === "paid") {
@@ -381,8 +416,14 @@ export const remove = userMutation({
 	handler: async (ctx, args): Promise<PaymentId> => {
 		await ctx.requireLevel("invoices", "delete");
 		const payment = await ctx.orgEntity("payments", args.id);
-		const parentInvoice = await validateInvoiceAccess(ctx, payment.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			payment.invoiceId,
+			ctx.orgId,
+		);
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		// Cannot delete paid payments
 		if (payment.status === "paid") {
@@ -420,18 +461,18 @@ export const remove = userMutation({
  * the one sanctioned un-flip: someone deliberately granted more time.
  */
 const configurePaymentsArgs = {
-		invoiceId: v.id("invoices"),
-		payments: v.array(
-			v.object({
-				/** Patch this existing row instead of recreating it. */
-				id: v.optional(v.id("payments")),
-				paymentAmount: v.number(),
-				dueDate: v.number(),
-				description: v.optional(v.string()),
-				sortOrder: v.number(),
-			})
-		),
-	};
+	invoiceId: v.id("invoices"),
+	payments: v.array(
+		v.object({
+			/** Patch this existing row instead of recreating it. */
+			id: v.optional(v.id("payments")),
+			paymentAmount: v.number(),
+			dueDate: v.number(),
+			description: v.optional(v.string()),
+			sortOrder: v.number(),
+		}),
+	),
+};
 
 type ConfigurePaymentsArgs = {
 	invoiceId: InvoiceId;
@@ -446,136 +487,142 @@ type ConfigurePaymentsArgs = {
 
 async function configurePaymentsHandler(
 	ctx: UserMutationCtx,
-	args: ConfigurePaymentsArgs
+	args: ConfigurePaymentsArgs,
 ): Promise<PaymentId[]> {
-		await ctx.requireLevel("invoices", "modify");
-		// Validate invoice access
-		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+	await ctx.requireLevel("invoices", "modify");
+	// Validate invoice access
+	const parentInvoice = await validateInvoiceAccess(
+		ctx,
+		args.invoiceId,
+		ctx.orgId,
+	);
+	await ctx.requireRecordScope("invoices", () =>
+		isInvoiceInActorScope(ctx, parentInvoice),
+	);
 
-		// Get existing payments
-		const existingPayments = await ctx.db
-			.query("payments")
-			.withIndex("by_invoice", (q) => q.eq("invoiceId", args.invoiceId))
-			.collect();
+	// Get existing payments
+	const existingPayments = await ctx.db
+		.query("payments")
+		.withIndex("by_invoice", (q) => q.eq("invoiceId", args.invoiceId))
+		.collect();
 
-		// Money that already moved, and so is spoken for in the invoice total.
-		const settledPayments = existingPayments.filter(
-			(p) => p.status === "paid" || p.status === "refunded"
+	// Money that already moved, and so is spoken for in the invoice total.
+	const settledPayments = existingPayments.filter(
+		(p) => p.status === "paid" || p.status === "refunded",
+	);
+	const editablePayments = existingPayments.filter(
+		(p) =>
+			p.status !== "paid" &&
+			p.status !== "refunded" &&
+			p.status !== "cancelled",
+	);
+
+	// Settled rows count at what was KEPT, not what was charged: money that
+	// went back out to the client is balance the live schedule has to re-cover.
+	const allPaymentAmounts = [
+		...args.payments.map((p) => p.paymentAmount),
+		...settledPayments.map(collectedAmount),
+	];
+
+	// Validate that payments sum equals invoice total
+	const validation = await validatePaymentSum(
+		ctx,
+		args.invoiceId,
+		allPaymentAmounts,
+	);
+	if (!validation.valid) {
+		throw new Error(
+			`Payment amounts must equal invoice total. ` +
+				`Sum: $${validation.sum.toFixed(2)}, ` +
+				`Invoice total: $${validation.invoiceTotal.toFixed(2)}, ` +
+				`Difference: $${validation.difference.toFixed(2)}`,
 		);
-		const editablePayments = existingPayments.filter(
-			(p) =>
-				p.status !== "paid" &&
-				p.status !== "refunded" &&
-				p.status !== "cancelled"
-		);
+	}
 
-		// Settled rows count at what was KEPT, not what was charged: money that
-		// went back out to the client is balance the live schedule has to re-cover.
-		const allPaymentAmounts = [
-			...args.payments.map((p) => p.paymentAmount),
-			...settledPayments.map(collectedAmount),
-		];
+	// Validate all payment amounts are positive
+	for (const payment of args.payments) {
+		if (payment.paymentAmount <= 0) {
+			throw new Error("All payment amounts must be positive");
+		}
+	}
 
-		// Validate that payments sum equals invoice total
-		const validation = await validatePaymentSum(
-			ctx,
-			args.invoiceId,
-			allPaymentAmounts
-		);
-		if (!validation.valid) {
-			throw new Error(
-				`Payment amounts must equal invoice total. ` +
-					`Sum: $${validation.sum.toFixed(2)}, ` +
-					`Invoice total: $${validation.invoiceTotal.toFixed(2)}, ` +
-					`Difference: $${validation.difference.toFixed(2)}`
-			);
+	const editableById = new Map(editablePayments.map((p) => [p._id, p]));
+	const keptIds = new Set<PaymentId>();
+	const scheduleIds: PaymentId[] = [];
+
+	for (const paymentData of args.payments) {
+		const existing = paymentData.id
+			? editableById.get(paymentData.id)
+			: undefined;
+
+		if (paymentData.id && !existing) {
+			throw new ConvexError({
+				code: "BAD_REQUEST",
+				message:
+					"That installment is no longer editable. Reopen the schedule and try again.",
+			});
 		}
 
-		// Validate all payment amounts are positive
-		for (const payment of args.payments) {
-			if (payment.paymentAmount <= 0) {
-				throw new Error("All payment amounts must be positive");
-			}
-		}
-
-		const editableById = new Map(editablePayments.map((p) => [p._id, p]));
-		const keptIds = new Set<PaymentId>();
-		const scheduleIds: PaymentId[] = [];
-
-		for (const paymentData of args.payments) {
-			const existing = paymentData.id
-				? editableById.get(paymentData.id)
-				: undefined;
-
-			if (paymentData.id && !existing) {
+		if (existing) {
+			// Two args claiming one row would collapse into a single patch and
+			// leave the schedule short of the invoice total.
+			if (keptIds.has(existing._id)) {
 				throw new ConvexError({
 					code: "BAD_REQUEST",
-					message:
-						"That installment is no longer editable. Reopen the schedule and try again.",
+					message: "Each installment can only appear once in a schedule.",
 				});
 			}
-
-			if (existing) {
-				// Two args claiming one row would collapse into a single patch and
-				// leave the schedule short of the invoice total.
-				if (keptIds.has(existing._id)) {
-					throw new ConvexError({
-						code: "BAD_REQUEST",
-						message: "Each installment can only appear once in a schedule.",
-					});
-				}
-				keptIds.add(existing._id);
-				scheduleIds.push(existing._id);
-				// The pending Stripe cache survives a reschedule (the point of
-				// patching instead of recreating) unless the amount moved.
-				if (paymentData.paymentAmount !== existing.paymentAmount) {
-					await releasePendingPaymentIntent(ctx, existing);
-				}
-				await ctx.db.patch(existing._id, {
-					paymentAmount: paymentData.paymentAmount,
-					dueDate: paymentData.dueDate,
-					description: paymentData.description,
-					sortOrder: paymentData.sortOrder,
-				});
-				continue;
+			keptIds.add(existing._id);
+			scheduleIds.push(existing._id);
+			// The pending Stripe cache survives a reschedule (the point of
+			// patching instead of recreating) unless the amount moved.
+			if (paymentData.paymentAmount !== existing.paymentAmount) {
+				await releasePendingPaymentIntent(ctx, existing);
 			}
-
-			scheduleIds.push(
-				await ctx.db.insert("payments", {
-					orgId: ctx.orgId,
-					invoiceId: args.invoiceId,
-					paymentAmount: paymentData.paymentAmount,
-					dueDate: paymentData.dueDate,
-					description: paymentData.description,
-					sortOrder: paymentData.sortOrder,
-					status: "pending",
-				})
-			);
+			await ctx.db.patch(existing._id, {
+				paymentAmount: paymentData.paymentAmount,
+				dueDate: paymentData.dueDate,
+				description: paymentData.description,
+				sortOrder: paymentData.sortOrder,
+			});
+			continue;
 		}
 
-		for (const dropped of editablePayments) {
-			if (keptIds.has(dropped._id)) continue;
-			if (await hasStripeReference(ctx, dropped)) {
-				await releasePendingPaymentIntent(ctx, dropped);
-				await ctx.db.patch(dropped._id, { status: "cancelled" });
-			} else {
-				await ctx.db.delete(dropped._id);
-			}
-		}
-
-		// invoice.dueDate is the schedule's final deadline, so it follows the rows.
-		await syncInvoiceDueDate(ctx, args.invoiceId);
-		await ctx.db.patch(args.invoiceId, { paymentScheduleIsCustom: true });
-
-		// The payment schedule prints on the invoice PDF.
-		await touchInvoiceContent(ctx, args.invoiceId);
-
-		await unflipRescheduledInvoice(ctx, args.invoiceId);
-
-		// Settled rows first, then the live schedule in the order it was sent.
-		return [...settledPayments.map((p) => p._id), ...scheduleIds];
+		scheduleIds.push(
+			await ctx.db.insert("payments", {
+				orgId: ctx.orgId,
+				invoiceId: args.invoiceId,
+				paymentAmount: paymentData.paymentAmount,
+				dueDate: paymentData.dueDate,
+				description: paymentData.description,
+				sortOrder: paymentData.sortOrder,
+				status: "pending",
+			}),
+		);
 	}
+
+	for (const dropped of editablePayments) {
+		if (keptIds.has(dropped._id)) continue;
+		if (await hasStripeReference(ctx, dropped)) {
+			await releasePendingPaymentIntent(ctx, dropped);
+			await ctx.db.patch(dropped._id, { status: "cancelled" });
+		} else {
+			await ctx.db.delete(dropped._id);
+		}
+	}
+
+	// invoice.dueDate is the schedule's final deadline, so it follows the rows.
+	await syncInvoiceDueDate(ctx, args.invoiceId);
+	await ctx.db.patch(args.invoiceId, { paymentScheduleIsCustom: true });
+
+	// The payment schedule prints on the invoice PDF.
+	await touchInvoiceContent(ctx, args.invoiceId);
+
+	await unflipRescheduledInvoice(ctx, args.invoiceId);
+
+	// Settled rows first, then the live schedule in the order it was sent.
+	return [...settledPayments.map((p) => p._id), ...scheduleIds];
+}
 
 export const configurePayments = userMutation({
 	args: configurePaymentsArgs,
@@ -587,16 +634,26 @@ export const configurePaymentsWithScope = userMutation({
 		...configurePaymentsArgs,
 		scope: v.union(v.literal("invoice"), v.literal("future")),
 		futureRule: v.optional(recurringPaymentRuleValidator),
-		expectedPaymentRuleSourceRevisionId: v.optional(v.id("projectSeriesAgreementRevisions")),
+		expectedPaymentRuleSourceRevisionId: v.optional(
+			v.id("projectSeriesAgreementRevisions"),
+		),
 	},
 	returns: v.object({
 		paymentIds: v.array(v.id("payments")),
-		futureProposal: v.union(v.null(), v.object({
-			quoteIds: v.array(v.id("quotes")),
-			monthlyScheduleVersionId: v.optional(v.id("clientMonthlyPaymentScheduleVersions")),
-		})),
+		futureProposal: v.union(
+			v.null(),
+			v.object({
+				quoteIds: v.array(v.id("quotes")),
+				monthlyScheduleVersionId: v.optional(
+					v.id("clientMonthlyPaymentScheduleVersions"),
+				),
+			}),
+		),
 	}),
-	handler: async (ctx, args): Promise<{
+	handler: async (
+		ctx,
+		args,
+	): Promise<{
 		paymentIds: PaymentId[];
 		futureProposal: null | {
 			quoteIds: Id<"quotes">[];
@@ -616,25 +673,33 @@ export const configurePaymentsWithScope = userMutation({
 			) {
 				throw new ConvexError({
 					code: "FORBIDDEN",
-					message: "Organization-wide invoice, project, and quote access is required to change future payment terms.",
+					message:
+						"Organization-wide invoice, project, and quote access is required to change future payment terms.",
 				});
 			}
 		}
 		if (args.scope === "future" && !args.futureRule) {
-			throw new ConvexError({ code: "BAD_REQUEST", message: "A reusable payment rule is required for future invoices." });
+			throw new ConvexError({
+				code: "BAD_REQUEST",
+				message: "A reusable payment rule is required for future invoices.",
+			});
 		}
 		if (args.scope === "invoice" && args.futureRule) {
-			throw new ConvexError({ code: "BAD_REQUEST", message: "Future payment rules require This and future invoices." });
+			throw new ConvexError({
+				code: "BAD_REQUEST",
+				message: "Future payment rules require This and future invoices.",
+			});
 		}
 		const paymentIds = await configurePaymentsHandler(ctx, args);
-		const futureProposal = args.scope === "future"
-			? await proposeFuturePaymentRule(ctx, {
-				invoiceId: args.invoiceId,
-				rule: args.futureRule as RecurringPaymentRule,
-				expectedRevisionId: args.expectedPaymentRuleSourceRevisionId,
-				createdByUserId: ctx.user._id,
-			})
-			: null;
+		const futureProposal =
+			args.scope === "future"
+				? await proposeFuturePaymentRule(ctx, {
+						invoiceId: args.invoiceId,
+						rule: args.futureRule as RecurringPaymentRule,
+						expectedRevisionId: args.expectedPaymentRuleSourceRevisionId,
+						createdByUserId: ctx.user._id,
+					})
+				: null;
 		return { paymentIds, futureProposal };
 	},
 });
@@ -646,14 +711,14 @@ export const configurePaymentsWithScope = userMutation({
  */
 async function unflipRescheduledInvoice(
 	ctx: MutationCtx & { orgId: Id<"organizations">; user: Doc<"users"> },
-	invoiceId: InvoiceId
+	invoiceId: InvoiceId,
 ): Promise<void> {
 	const invoice = await ctx.db.get(invoiceId);
 	if (!invoice || invoice.status !== "overdue") return;
 
 	const today = localTodayUtcMidnight(
 		Date.now(),
-		await getOrgTimezoneById(ctx, invoice.orgId)
+		await getOrgTimezoneById(ctx, invoice.orgId),
 	);
 	if (isPastDue(invoice.dueDate, today)) return;
 
@@ -676,7 +741,9 @@ export const createDefaultPayment = userMutation({
 		await ctx.requireLevel("invoices", "modify");
 		// Validate invoice access
 		const invoice = await validateInvoiceAccess(ctx, args.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, invoice),
+		);
 
 		// Check if payments already exist
 		const existingPayments = await ctx.db
@@ -722,148 +789,165 @@ export const recordManualPayment = userMutation({
 	args: {
 		invoiceId: v.id("invoices"),
 		amount: v.number(),
-		method: v.union(
-			v.literal("cash"),
-			v.literal("check"),
-			v.literal("other")
-		),
+		method: v.union(v.literal("cash"), v.literal("check"), v.literal("other")),
 		note: v.optional(v.string()),
 		idempotencyKey: v.optional(v.string()),
 	},
 	returns: v.object({ invoicePaid: v.boolean(), remaining: v.number() }),
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ invoicePaid: boolean; remaining: number }> => {
 		await ctx.requireLevel("invoices", "modify");
 
-		return withReceipt(ctx, args.idempotencyKey, "payments.recordManualPayment", args, async () => {
-		const invoice = await validateInvoiceAccess(ctx, args.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, invoice));
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"payments.recordManualPayment",
+			args,
+			async () => {
+				const invoice = await validateInvoiceAccess(
+					ctx,
+					args.invoiceId,
+					ctx.orgId,
+				);
+				await ctx.requireRecordScope("invoices", () =>
+					isInvoiceInActorScope(ctx, invoice),
+				);
 
-		if (invoice.status === "paid" || invoice.status === "cancelled") {
-			throw new ConvexError({
-				code: "CONFLICT",
-				message: `Cannot record a payment on a ${invoice.status} invoice.`,
-			});
-		}
+				if (invoice.status === "paid" || invoice.status === "cancelled") {
+					throw new ConvexError({
+						code: "CONFLICT",
+						message: `Cannot record a payment on a ${invoice.status} invoice.`,
+					});
+				}
 
-		const amount = roundCents(args.amount);
-		if (!Number.isFinite(amount) || amount <= 0) {
-			throw new ConvexError({
-				code: "BAD_REQUEST",
-				message: "Payment amount must be greater than zero.",
-			});
-		}
+				const amount = roundCents(args.amount);
+				if (!Number.isFinite(amount) || amount <= 0) {
+					throw new ConvexError({
+						code: "BAD_REQUEST",
+						message: "Payment amount must be greater than zero.",
+					});
+				}
 
-		// Invoices that predate the create-time seed may still have no rows, and
-		// cash-first field jobs are the point of this mutation.
-		await ensureFullPaymentRow(ctx, invoice);
-		const rows = await ctx.db
-			.query("payments")
-			.withIndex("by_invoice_sort", (q) => q.eq("invoiceId", invoice._id))
-			.collect();
+				// Invoices that predate the create-time seed may still have no rows, and
+				// cash-first field jobs are the point of this mutation.
+				await ensureFullPaymentRow(ctx, invoice);
+				const rows = await ctx.db
+					.query("payments")
+					.withIndex("by_invoice_sort", (q) => q.eq("invoiceId", invoice._id))
+					.collect();
 
-		const outstanding = rows.filter(
-			(p) =>
-				p.status === "pending" ||
-				p.status === "sent" ||
-				p.status === "overdue"
-		);
-		const outstandingTotal = sumMoney(outstanding.map((p) => p.paymentAmount));
-		if (outstanding.length === 0 || outstandingTotal <= 0) {
-			throw new ConvexError({
-				code: "CONFLICT",
-				message: "This invoice has no outstanding balance to record against.",
-			});
-		}
-		if (amount > outstandingTotal) {
-			throw new ConvexError({
-				code: "BAD_REQUEST",
-				message: `Amount exceeds the remaining balance of ${formatCurrency(outstandingTotal)}.`,
-			});
-		}
+				const outstanding = rows.filter(
+					(p) =>
+						p.status === "pending" ||
+						p.status === "sent" ||
+						p.status === "overdue",
+				);
+				const outstandingTotal = sumMoney(
+					outstanding.map((p) => p.paymentAmount),
+				);
+				if (outstanding.length === 0 || outstandingTotal <= 0) {
+					throw new ConvexError({
+						code: "CONFLICT",
+						message:
+							"This invoice has no outstanding balance to record against.",
+					});
+				}
+				if (amount > outstandingTotal) {
+					throw new ConvexError({
+						code: "BAD_REQUEST",
+						message: `Amount exceeds the remaining balance of ${formatCurrency(outstandingTotal)}.`,
+					});
+				}
 
-		const now = Date.now();
-		const settle = {
-			status: "paid" as const,
-			paidAt: now,
-			recordedOutsidePortal: true,
-			manualMethod: args.method,
-			manualNote: args.note?.trim() || undefined,
-			pendingCheckoutSessionId: undefined,
-			pendingCheckoutSessionUrl: undefined,
-			pendingCheckoutSessionExpiresAt: undefined,
-		};
+				const now = Date.now();
+				const settle = {
+					status: "paid" as const,
+					paidAt: now,
+					recordedOutsidePortal: true,
+					manualMethod: args.method,
+					manualNote: args.note?.trim() || undefined,
+					pendingCheckoutSessionId: undefined,
+					pendingCheckoutSessionUrl: undefined,
+					pendingCheckoutSessionExpiresAt: undefined,
+				};
 
-		// Settle rows in display order; one QBO worker kick for the whole batch.
-		let left = amount;
-		let qboSyncQueued = false;
-		const enqueueRow = async (paymentId: Id<"payments">) => {
-			if (
-				await maybeEnqueueQboSync(ctx, invoice.orgId, "payment", paymentId, {
-					kick: false,
-				})
-			) {
-				qboSyncQueued = true;
-			}
-		};
-		for (const row of outstanding) {
-			if (left <= 0) break;
-			// Settling by hand retires any card/ACH intent still open on the row.
-			await releasePendingPaymentIntent(ctx, row);
-			const rowAmount = roundCents(row.paymentAmount);
-			if (left >= rowAmount) {
-				await ctx.db.patch(row._id, settle);
-				await enqueueRow(row._id);
-				left = roundCents(left - rowAmount);
-			} else {
-				// Split: this row becomes the settled part; the remainder becomes a
-				// fresh pending row right after it (no Stripe/token carry-over).
-				// Both parts are cent-aligned, so their sum is exactly rowAmount and
-				// the invoice-total invariant holds.
-				await ctx.db.patch(row._id, { ...settle, paymentAmount: left });
-				await enqueueRow(row._id);
-				for (const later of rows) {
-					if (later._id !== row._id && later.sortOrder > row.sortOrder) {
-						await ctx.db.patch(later._id, {
-							sortOrder: later.sortOrder + 1,
+				// Settle rows in display order; one QBO worker kick for the whole batch.
+				let left = amount;
+				let qboSyncQueued = false;
+				const enqueueRow = async (paymentId: Id<"payments">) => {
+					if (
+						await maybeEnqueueQboSync(
+							ctx,
+							invoice.orgId,
+							"payment",
+							paymentId,
+							{
+								kick: false,
+							},
+						)
+					) {
+						qboSyncQueued = true;
+					}
+				};
+				for (const row of outstanding) {
+					if (left <= 0) break;
+					// Settling by hand retires any card/ACH intent still open on the row.
+					await releasePendingPaymentIntent(ctx, row);
+					const rowAmount = roundCents(row.paymentAmount);
+					if (left >= rowAmount) {
+						await ctx.db.patch(row._id, settle);
+						await enqueueRow(row._id);
+						left = roundCents(left - rowAmount);
+					} else {
+						// Split: this row becomes the settled part; the remainder becomes a
+						// fresh pending row right after it (no Stripe/token carry-over).
+						// Both parts are cent-aligned, so their sum is exactly rowAmount and
+						// the invoice-total invariant holds.
+						await ctx.db.patch(row._id, { ...settle, paymentAmount: left });
+						await enqueueRow(row._id);
+						for (const later of rows) {
+							if (later._id !== row._id && later.sortOrder > row.sortOrder) {
+								await ctx.db.patch(later._id, {
+									sortOrder: later.sortOrder + 1,
+								});
+							}
+						}
+						await ctx.db.insert("payments", {
+							orgId: row.orgId,
+							invoiceId: row.invoiceId,
+							paymentAmount: roundCents(rowAmount - left),
+							dueDate: row.dueDate,
+							// Distinct label so the portal/PDF don't show two same-named rows.
+							description: `${row.description ?? "Payment"} (balance)`,
+							sortOrder: row.sortOrder + 1,
+							status: row.status,
 						});
+						left = 0;
 					}
 				}
-				await ctx.db.insert("payments", {
-					orgId: row.orgId,
-					invoiceId: row.invoiceId,
-					paymentAmount: roundCents(rowAmount - left),
-					dueDate: row.dueDate,
-					// Distinct label so the portal/PDF don't show two same-named rows.
-					description: `${row.description ?? "Payment"} (balance)`,
-					sortOrder: row.sortOrder + 1,
-					status: row.status,
-				});
-				left = 0;
-			}
-		}
 
-		const remaining = roundCents(outstandingTotal - amount);
-		const fullySettled = remaining === 0;
+				const remaining = roundCents(outstandingTotal - amount);
+				const fullySettled = remaining === 0;
 
-		if (fullySettled) {
-			await transitionInvoice(ctx, invoice, "paid", {
-				actor: { userId: ctx.user._id },
-				source: "payments.recordManualPayment",
-			});
-		}
-		if (qboSyncQueued) {
-			await kickQboSyncWorker(ctx, invoice.orgId);
-		}
+				if (fullySettled) {
+					await transitionInvoice(ctx, invoice, "paid", {
+						actor: { userId: ctx.user._id },
+						source: "payments.recordManualPayment",
+					});
+				}
+				if (qboSyncQueued) {
+					await kickQboSyncWorker(ctx, invoice.orgId);
+				}
 
-		// The payment schedule prints on the invoice PDF — mark it stale like
-		// every other schedule-changing mutation in this file.
-		await touchInvoiceContent(ctx, invoice._id);
+				// The payment schedule prints on the invoice PDF — mark it stale like
+				// every other schedule-changing mutation in this file.
+				await touchInvoiceContent(ctx, invoice._id);
 
-		return { invoicePaid: fullySettled, remaining };
-		});
+				return { invoicePaid: fullySettled, remaining };
+			},
+		);
 	},
 });
 
@@ -885,7 +969,7 @@ export const markPaidByPublicTokenInternal = internalMutation({
 		const payment = await ctx.db
 			.query("payments")
 			.withIndex("by_public_token", (q) =>
-				q.eq("publicToken", args.publicToken)
+				q.eq("publicToken", args.publicToken),
 			)
 			.unique();
 		if (!payment) {
@@ -896,7 +980,7 @@ export const markPaidByPublicTokenInternal = internalMutation({
 		}
 		if (!args.stripePaymentIntentId) {
 			throw new Error(
-				"markPaidByPublicTokenInternal: stripePaymentIntentId is required"
+				"markPaidByPublicTokenInternal: stripePaymentIntentId is required",
 			);
 		}
 		return await applyMarkPaidCascade(ctx, {
@@ -934,7 +1018,9 @@ export const reorder = userMutation({
 	handler: async (ctx, args): Promise<void> => {
 		await ctx.requireLevel("invoices", "modify");
 		const parentInvoice = await validateInvoiceAccess(ctx, args.invoiceId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		// Validate that all payments belong to the invoice
 		for (const paymentId of args.paymentIds) {
@@ -964,8 +1050,14 @@ export const markAsSent = userMutation({
 	handler: async (ctx, args): Promise<PaymentId> => {
 		await ctx.requireLevel("invoices", "modify");
 		const payment = await ctx.orgEntity("payments", args.id);
-		const parentInvoice = await validateInvoiceAccess(ctx, payment.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			payment.invoiceId,
+			ctx.orgId,
+		);
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		if (payment.status === "paid") {
 			throw new Error("Cannot send a paid payment");
@@ -1028,7 +1120,7 @@ export const checkScheduleDemoRateLimit = mutation({
 const llmAccessResult = v.object({
 	ok: v.boolean(),
 	reason: v.optional(
-		v.union(v.literal("forbidden"), v.literal("rate_limited"))
+		v.union(v.literal("forbidden"), v.literal("rate_limited")),
 	),
 	retryAfter: v.optional(v.number()),
 });
@@ -1083,19 +1175,19 @@ export const checkLlmAccess = mutation({
 async function findPaymentByPaymentIntent(
 	ctx: QueryCtx,
 	orgId: Id<"organizations">,
-	paymentIntentId: string
+	paymentIntentId: string,
 ): Promise<PaymentDocument | null> {
 	const settled = await ctx.db
 		.query("payments")
 		.withIndex("by_org_payment_intent", (q) =>
-			q.eq("orgId", orgId).eq("stripePaymentIntentId", paymentIntentId)
+			q.eq("orgId", orgId).eq("stripePaymentIntentId", paymentIntentId),
 		)
 		.first();
 	if (settled) return settled;
 	const attempt = await ctx.db
 		.query("stripePaymentAttempts")
 		.withIndex("by_org_payment_intent", (q) =>
-			q.eq("orgId", orgId).eq("paymentIntentId", paymentIntentId)
+			q.eq("orgId", orgId).eq("paymentIntentId", paymentIntentId),
 		)
 		.unique();
 	return attempt ? await ctx.db.get(attempt.paymentId) : null;
@@ -1111,7 +1203,7 @@ export const getByPaymentIntentIdInternal = internalQuery({
 		const payment = await findPaymentByPaymentIntent(
 			ctx,
 			args.orgId,
-			args.paymentIntentId
+			args.paymentIntentId,
 		);
 		return payment ? { _id: payment._id } : null;
 	},
@@ -1142,9 +1234,7 @@ export const markPaidFromWebhookInternal = systemMutation({
 		if (publicToken) {
 			payment = await ctx.db
 				.query("payments")
-				.withIndex("by_public_token", (q) =>
-					q.eq("publicToken", publicToken)
-				)
+				.withIndex("by_public_token", (q) => q.eq("publicToken", publicToken))
 				.unique();
 		}
 
@@ -1153,7 +1243,7 @@ export const markPaidFromWebhookInternal = systemMutation({
 			// to markEventFailed so Stripe retries instead of permanently marking
 			// the event processed against a payment that never resolved.
 			throw new Error(
-				`markPaidFromWebhookInternal: no payment found for session ${args.sessionId}`
+				`markPaidFromWebhookInternal: no payment found for session ${args.sessionId}`,
 			);
 		}
 
@@ -1178,7 +1268,7 @@ export const markPaidFromWebhookInternal = systemMutation({
 			console.error(
 				`markPaidFromWebhookInternal: amount mismatch on session ${args.sessionId} — ` +
 					`expected ${expectedCents} cents, got ${args.amountTotal} cents. ` +
-					`Payment left in status=${payment.status}; investigate manually.`
+					`Payment left in status=${payment.status}; investigate manually.`,
 			);
 			return null;
 		}
@@ -1186,7 +1276,7 @@ export const markPaidFromWebhookInternal = systemMutation({
 		if (!args.paymentIntentId) {
 			console.error(
 				`markPaidFromWebhookInternal: missing payment_intent for session ${args.sessionId}. ` +
-					`Payment left in status=${payment.status}; investigate manually.`
+					`Payment left in status=${payment.status}; investigate manually.`,
 			);
 			return null;
 		}
@@ -1208,7 +1298,7 @@ export const markPaidFromWebhookInternal = systemMutation({
 		if (!payment.publicToken) {
 			console.error(
 				`markPaidFromWebhookInternal: payment ${payment._id} has no publicToken ` +
-					`(session ${args.sessionId}); cannot resolve legacy row. Ack and skip.`
+					`(session ${args.sessionId}); cannot resolve legacy row. Ack and skip.`,
 			);
 			return null;
 		}
@@ -1248,8 +1338,14 @@ export const persistPendingPaymentIntentInternal = internalMutation({
 			.withIndex("by_payment", (q) => q.eq("paymentId", payment._id))
 			.collect();
 		for (const attempt of openAttempts) {
-			if (attempt.status === "open" && attempt.paymentIntentId !== args.pendingPaymentIntentId) {
-				await ctx.db.patch(attempt._id, { status: "canceled", resolvedAt: now });
+			if (
+				attempt.status === "open" &&
+				attempt.paymentIntentId !== args.pendingPaymentIntentId
+			) {
+				await ctx.db.patch(attempt._id, {
+					status: "canceled",
+					resolvedAt: now,
+				});
 			}
 		}
 		await ctx.db.patch(payment._id, {
@@ -1257,7 +1353,13 @@ export const persistPendingPaymentIntentInternal = internalMutation({
 			pendingPaymentIntentClientSecret: args.pendingPaymentIntentClientSecret,
 			pendingPaymentIntentExpiresAt: args.pendingPaymentIntentExpiresAt,
 		});
-		if (!(await findPaymentAttempt(ctx, payment.orgId, args.pendingPaymentIntentId))) {
+		if (
+			!(await findPaymentAttempt(
+				ctx,
+				payment.orgId,
+				args.pendingPaymentIntentId,
+			))
+		) {
 			await ctx.db.insert("stripePaymentAttempts", {
 				orgId: payment.orgId,
 				paymentId: payment._id,
@@ -1297,7 +1399,7 @@ export const markPaidFromPaymentIntentWebhookInternal = systemMutation({
 		// Session handler: log loudly and ack the event so it stops retrying.
 		if (!args.paymentIntentId || args.paymentIntentId.length === 0) {
 			console.error(
-				"markPaidFromPaymentIntentInternal: missing paymentIntentId on webhook args; ack and skip."
+				"markPaidFromPaymentIntentInternal: missing paymentIntentId on webhook args; ack and skip.",
 			);
 			return null;
 		}
@@ -1328,7 +1430,7 @@ export const markPaidFromPaymentIntentWebhookInternal = systemMutation({
 		if (!payment) {
 			console.error(
 				`markPaidFromPaymentIntentInternal: no payment row for PI ${args.paymentIntentId} ` +
-					`(metadata paymentId=${paymentIdRaw ?? "none"}, publicToken=${publicToken ?? "none"}). Ack and skip.`
+					`(metadata paymentId=${paymentIdRaw ?? "none"}, publicToken=${publicToken ?? "none"}). Ack and skip.`,
 			);
 			return null;
 		}
@@ -1338,7 +1440,7 @@ export const markPaidFromPaymentIntentWebhookInternal = systemMutation({
 			console.error(
 				`markPaidFromPaymentIntentInternal: ORG MISMATCH on PI ${args.paymentIntentId} — ` +
 					`payment.orgId=${payment.orgId} vs event.orgId=${ctx.orgId}. ` +
-					`Investigate immediately. Ack and skip.`
+					`Investigate immediately. Ack and skip.`,
 			);
 			return null;
 		}
@@ -1354,13 +1456,13 @@ export const markPaidFromPaymentIntentWebhookInternal = systemMutation({
 			console.error(
 				`markPaidFromPaymentIntentInternal: amount mismatch on PI ${args.paymentIntentId} — ` +
 					`expected ${expectedCents} cents, got ${args.amountReceived} cents. ` +
-					`Payment left in status=${payment.status}.`
+					`Payment left in status=${payment.status}.`,
 			);
 			await recordUnappliedPaymentIntent(
 				ctx,
 				payment,
 				args.paymentIntentId,
-				amountReceived
+				amountReceived,
 			);
 			return null;
 		}
@@ -1389,7 +1491,7 @@ export const markRefundedFromWebhookInternal = systemMutation({
 		paymentIntentId: v.string(),
 		refundedAt: v.number(),
 		refunds: v.array(
-			v.object({ id: v.string(), amountCents: v.number(), status: v.string() })
+			v.object({ id: v.string(), amountCents: v.number(), status: v.string() }),
 		),
 	},
 	returns: v.object({ unresolved: v.boolean() }),
@@ -1397,12 +1499,14 @@ export const markRefundedFromWebhookInternal = systemMutation({
 		const payment = await findPaymentByPaymentIntent(
 			ctx,
 			ctx.orgId,
-			args.paymentIntentId
+			args.paymentIntentId,
 		);
-		if (payment?.unappliedStripePaymentIntentIds?.includes(args.paymentIntentId)) {
+		if (
+			payment?.unappliedStripePaymentIntentIds?.includes(args.paymentIntentId)
+		) {
 			// That money was never counted here, so there is nothing to reverse.
 			console.warn(
-				`markRefundedFromWebhookInternal: refund on unapplied PI ${args.paymentIntentId}`
+				`markRefundedFromWebhookInternal: refund on unapplied PI ${args.paymentIntentId}`,
 			);
 			return { unresolved: false };
 		}
@@ -1450,11 +1554,11 @@ export const flagDisputedFromWebhookInternal = systemMutation({
 		const payment = await findPaymentByPaymentIntent(
 			ctx,
 			ctx.orgId,
-			args.paymentIntentId
+			args.paymentIntentId,
 		);
 		if (!payment) {
 			console.warn(
-				`flagDisputedFromWebhookInternal: no payment for PI ${args.paymentIntentId}`
+				`flagDisputedFromWebhookInternal: no payment for PI ${args.paymentIntentId}`,
 			);
 			return null;
 		}
@@ -1484,7 +1588,7 @@ export const flagDisputedFromWebhookInternal = systemMutation({
 			payment.invoiceId,
 			payment.status,
 			payment.status,
-			"stripeWebhookActions.charge.dispute.created"
+			"stripeWebhookActions.charge.dispute.created",
 		);
 
 		const invoice = await ctx.db.get(payment.invoiceId);
@@ -1503,7 +1607,7 @@ export const flagDisputedFromWebhookInternal = systemMutation({
 						: `Submit evidence before Stripe's deadline `) +
 					`or the dispute defaults to lost. Respond under Settings > Payments > Disputes ` +
 					`(${DISPUTE_SETTINGS_PATH}).`,
-			}
+			},
 		);
 		return null;
 	},
@@ -1529,11 +1633,11 @@ export const syncDisputeFromWebhookInternal = systemMutation({
 		const payment = await findPaymentByPaymentIntent(
 			ctx,
 			ctx.orgId,
-			args.paymentIntentId
+			args.paymentIntentId,
 		);
 		if (!payment) {
 			console.warn(
-				`syncDisputeFromWebhookInternal: no payment for PI ${args.paymentIntentId}`
+				`syncDisputeFromWebhookInternal: no payment for PI ${args.paymentIntentId}`,
 			);
 			return null;
 		}
@@ -1581,7 +1685,7 @@ export const syncDisputeFromWebhookInternal = systemMutation({
 			payment.invoiceId,
 			payment.status,
 			payment.status,
-			`stripeWebhookActions.charge.dispute.closed:${args.disputeStatus}`
+			`stripeWebhookActions.charge.dispute.closed:${args.disputeStatus}`,
 		);
 
 		const message = won
@@ -1599,7 +1703,7 @@ export const syncDisputeFromWebhookInternal = systemMutation({
 				paymentId: payment._id,
 				priority: lost ? "high" : "normal",
 				message,
-			}
+			},
 		);
 		return null;
 	},
@@ -1626,11 +1730,11 @@ export const revertFailedRefundFromWebhookInternal = systemMutation({
 		const payment = await findPaymentByPaymentIntent(
 			ctx,
 			ctx.orgId,
-			args.paymentIntentId
+			args.paymentIntentId,
 		);
 		if (!payment) {
 			console.warn(
-				`revertFailedRefundFromWebhookInternal: no payment for PI ${args.paymentIntentId}`
+				`revertFailedRefundFromWebhookInternal: no payment for PI ${args.paymentIntentId}`,
 			);
 			return null;
 		}
@@ -1651,7 +1755,7 @@ export const revertFailedRefundFromWebhookInternal = systemMutation({
 		const recorded = refundedAmountOf(payment);
 		const remainingRefund = Math.min(
 			recorded,
-			roundCents(centsToDollars(args.netRefundedAmountCents))
+			roundCents(centsToDollars(args.netRefundedAmountCents)),
 		);
 		const gaveMoneyBack = remainingRefund < recorded;
 
@@ -1672,7 +1776,7 @@ export const revertFailedRefundFromWebhookInternal = systemMutation({
 			await reconcileInvoiceSettlement(
 				ctx,
 				payment.invoiceId,
-				"stripeWebhookActions.charge.refund.updated"
+				"stripeWebhookActions.charge.refund.updated",
 			);
 		}
 		await ctx.runMutation(
@@ -1692,7 +1796,7 @@ export const revertFailedRefundFromWebhookInternal = systemMutation({
 							: `${formatCurrency(remainingRefund)} of that payment stays refunded`
 						: "Your records already showed it as collected") +
 					` - retry the refund from your Payments tab.`,
-			}
+			},
 		);
 		return null;
 	},
@@ -1709,9 +1813,7 @@ export const clearExpiredCheckoutSessionInternal = systemMutation({
 		const payment = await ctx.db
 			.query("payments")
 			.withIndex("by_org_pending_checkout_session", (q) =>
-				q
-					.eq("orgId", ctx.orgId)
-					.eq("pendingCheckoutSessionId", args.sessionId)
+				q.eq("orgId", ctx.orgId).eq("pendingCheckoutSessionId", args.sessionId),
 			)
 			.first();
 		if (!payment) return null;
@@ -1732,8 +1834,14 @@ export const cancel = userMutation({
 	handler: async (ctx, args): Promise<PaymentId> => {
 		await ctx.requireLevel("invoices", "delete");
 		const payment = await ctx.orgEntity("payments", args.id);
-		const parentInvoice = await validateInvoiceAccess(ctx, payment.invoiceId, ctx.orgId);
-		await ctx.requireRecordScope("invoices", () => isInvoiceInActorScope(ctx, parentInvoice));
+		const parentInvoice = await validateInvoiceAccess(
+			ctx,
+			payment.invoiceId,
+			ctx.orgId,
+		);
+		await ctx.requireRecordScope("invoices", () =>
+			isInvoiceInActorScope(ctx, parentInvoice),
+		);
 
 		if (payment.status === "paid") {
 			throw new Error("Cannot cancel a paid payment");

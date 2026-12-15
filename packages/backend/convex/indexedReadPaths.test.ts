@@ -2,7 +2,7 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { DateUtils } from "./lib/shared";
 import {
 	addMemberToOrg,
 	createTestClient,
@@ -11,7 +11,7 @@ import {
 	createTestProject,
 	createTestTask,
 } from "./test.helpers";
-import { DateUtils } from "./lib/shared";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Behavior lock for the always-on read paths that moved onto bounded index
@@ -34,14 +34,14 @@ describe("notifications.listForCurrentUser", () => {
 
 	async function seed() {
 		const orgA = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_nlc", clerkOrgId: "org_nlc_a" })
+			createTestOrg(ctx, { clerkUserId: "user_nlc", clerkOrgId: "org_nlc_a" }),
 		);
 		const orgB = await t.run((ctx) =>
 			createTestOrg(ctx, {
 				clerkUserId: "user_nlc_b",
 				clerkOrgId: "org_nlc_b",
 				userEmail: "b@example.com",
-			})
+			}),
 		);
 		// Same person in both orgs, so an unscoped userId bind would leak.
 		await t.run((ctx) =>
@@ -49,11 +49,15 @@ describe("notifications.listForCurrentUser", () => {
 				orgId: orgB.orgId,
 				userId: orgA.userId,
 				role: "admin",
-			})
+			}),
 		);
 
-		const asA = t.withIdentity(createTestIdentity(orgA.clerkUserId, "org_nlc_a"));
-		const asB = t.withIdentity(createTestIdentity(orgA.clerkUserId, "org_nlc_b"));
+		const asA = t.withIdentity(
+			createTestIdentity(orgA.clerkUserId, "org_nlc_a"),
+		);
+		const asB = t.withIdentity(
+			createTestIdentity(orgA.clerkUserId, "org_nlc_b"),
+		);
 
 		const titles = ["first", "second", "third", "fourth"];
 		for (const title of titles) {
@@ -78,7 +82,7 @@ describe("notifications.listForCurrentUser", () => {
 
 		const all = await asA.query(api.notifications.listForCurrentUser, {});
 		expect(all.notifications.map((n) => n.title)).toEqual(
-			[...titles].reverse()
+			[...titles].reverse(),
 		);
 		expect(all.unreadCount).toBe(4);
 	});
@@ -139,10 +143,10 @@ describe("notifications.listForCurrentUser", () => {
 			updated: 4,
 		});
 		expect(
-			(await asA.query(api.notifications.listForCurrentUser, {})).unreadCount
+			(await asA.query(api.notifications.listForCurrentUser, {})).unreadCount,
 		).toBe(0);
 		expect(
-			(await asB.query(api.notifications.listForCurrentUser, {})).unreadCount
+			(await asB.query(api.notifications.listForCurrentUser, {})).unreadCount,
 		).toBe(1);
 	});
 });
@@ -162,14 +166,14 @@ describe("tasks.getStats / tasks.getOverdue", () => {
 
 	async function seedTasks() {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_tsk", clerkOrgId: "org_tsk" })
+			createTestOrg(ctx, { clerkUserId: "user_tsk", clerkOrgId: "org_tsk" }),
 		);
 		const other = await t.run((ctx) =>
 			createTestOrg(ctx, {
 				clerkUserId: "user_tsk_o",
 				clerkOrgId: "org_tsk_o",
 				userEmail: "o@example.com",
-			})
+			}),
 		);
 		await t.run(async (ctx) => {
 			// Two overdue tasks sharing a date, created in the order below: the
@@ -240,7 +244,7 @@ describe("tasks.getStats / tasks.getOverdue", () => {
 		expect(await asUser.query(api.tasks.getStats, {})).toEqual(
 			await asUser.query(api.tasks.getStats, {
 				today: DateUtils.startOfDay(Date.now()),
-			})
+			}),
 		);
 	});
 
@@ -260,7 +264,7 @@ describe("tasks.getStats / tasks.getOverdue", () => {
 		expect(await asUser.query(api.tasks.getOverdue, {})).toEqual(
 			await asUser.query(api.tasks.getOverdue, {
 				today: DateUtils.startOfDay(Date.now()),
-			})
+			}),
 		);
 	});
 });
@@ -277,12 +281,12 @@ describe("homeStats.getJourneyProgress", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `user_jp_${suffix}`,
 				clerkOrgId: `org_jp_${suffix}`,
-			})
+			}),
 		);
 		return {
 			orgId: org.orgId,
 			asUser: t.withIdentity(
-				createTestIdentity(org.clerkUserId, `org_jp_${suffix}`)
+				createTestIdentity(org.clerkUserId, `org_jp_${suffix}`),
 			),
 		};
 	}
@@ -384,12 +388,12 @@ describe("homeStats date-range charts", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `user_dr_${suffix}`,
 				clerkOrgId: `org_dr_${suffix}`,
-			})
+			}),
 		);
 		return {
 			orgId: org.orgId,
 			asUser: t.withIdentity(
-				createTestIdentity(org.clerkUserId, `org_dr_${suffix}`)
+				createTestIdentity(org.clerkUserId, `org_dr_${suffix}`),
 			),
 		};
 	}
@@ -398,7 +402,7 @@ describe("homeStats date-range charts", () => {
 	async function createClientAt(
 		asUser: ReturnType<typeof t.withIdentity>,
 		at: number,
-		companyName: string
+		companyName: string,
 	) {
 		vi.setSystemTime(at);
 		const id = await asUser.mutation(api.clients.create, {
@@ -421,7 +425,7 @@ describe("homeStats date-range charts", () => {
 
 		const result = await asUser.query(
 			api.homeStats.getClientsCreatedByDateRange,
-			{ from: NOW - 10 * DAY_MS, to: NOW }
+			{ from: NOW - 10 * DAY_MS, to: NOW },
 		);
 
 		expect(result.baselineCount).toBe(2);
@@ -457,7 +461,7 @@ describe("homeStats date-range charts", () => {
 
 		const result = await asUser.query(
 			api.homeStats.getProjectsCompletedByDateRange,
-			{ from: NOW - 10 * DAY_MS, to: NOW }
+			{ from: NOW - 10 * DAY_MS, to: NOW },
 		);
 
 		expect(result.baselineCount).toBe(1);
@@ -531,18 +535,18 @@ describe("pinned list contracts (shipped mobile builds call these with the args 
 			createTestOrg(ctx, {
 				clerkUserId: `user_pl_${suffix}`,
 				clerkOrgId: `org_pl_${suffix}`,
-			})
+			}),
 		);
 		const clientId = await t.run((ctx) => createTestClient(ctx, org.orgId));
 		const projectId = await t.run((ctx) =>
-			createTestProject(ctx, org.orgId, clientId)
+			createTestProject(ctx, org.orgId, clientId),
 		);
 		return {
 			...org,
 			clientId,
 			projectId,
 			asUser: t.withIdentity(
-				createTestIdentity(org.clerkUserId, `org_pl_${suffix}`)
+				createTestIdentity(org.clerkUserId, `org_pl_${suffix}`),
 			),
 		};
 	}
@@ -578,7 +582,7 @@ describe("pinned list contracts (shipped mobile builds call these with the args 
 		const create = async (
 			org: typeof a,
 			invoiceNumber: string,
-			projectId?: Id<"projects">
+			projectId?: Id<"projects">,
 		) =>
 			org.asUser.mutation(api.invoices.create, {
 				clientId: org.clientId,
@@ -621,7 +625,7 @@ describe("pinned list contracts (shipped mobile builds call these with the args 
 
 		// by_project is not org-scoped; a foreign projectId used to yield [].
 		expect(
-			await a.asUser.query(api.invoices.list, { projectId: b.projectId })
+			await a.asUser.query(api.invoices.list, { projectId: b.projectId }),
 		).toEqual([]);
 	});
 
@@ -653,7 +657,7 @@ describe("pinned list contracts (shipped mobile builds call these with the args 
 			createTestClient(ctx, orgId, {
 				companyName: "Archived Co",
 				status: "archived",
-			})
+			}),
 		);
 		const names = await asUser.query(api.clients.listNamesForOrg, {});
 		expect(names).toEqual([{ _id: clientId, companyName: "Test Client" }]);

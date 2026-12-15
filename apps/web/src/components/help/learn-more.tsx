@@ -1,6 +1,5 @@
 "use client";
 
-import * as React from "react";
 import {
 	ArrowUpRight,
 	BookOpen,
@@ -9,6 +8,10 @@ import {
 	Sparkles,
 	UserRound,
 } from "lucide-react";
+import * as React from "react";
+import { ArticleSections } from "@/components/help/article-blocks";
+import { HelpMedia } from "@/components/help/help-media";
+import { renderInlineText } from "@/components/help/inline-text";
 import {
 	Accordion,
 	AccordionContent,
@@ -22,9 +25,6 @@ import {
 	SheetDescription,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import { ArticleSections } from "@/components/help/article-blocks";
-import { renderInlineText } from "@/components/help/inline-text";
-import { HelpMedia } from "@/components/help/help-media";
 import { resolveHelpRef } from "@/lib/help";
 import { cn } from "@/lib/utils";
 
@@ -56,9 +56,7 @@ export function HelpArticleDrawer({
 	// Swap the drawer to any in-content /help article link instead of leaving
 	// the workspace.
 	const handleBodyClick = (event: React.MouseEvent<HTMLDivElement>) => {
-		const anchor = (event.target as HTMLElement).closest?.(
-			'a[href^="/help/"]'
-		);
+		const anchor = (event.target as HTMLElement).closest?.('a[href^="/help/"]');
 		const href = anchor?.getAttribute("href");
 		if (!href) return;
 		const ref = href.replace("/help/", "");
@@ -236,7 +234,7 @@ export function LearnMoreLink({
 				onClick={() => setOpen(true)}
 				className={cn(
 					"inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-primary underline-offset-4 hover:underline",
-					className
+					className,
 				)}
 			>
 				<BookOpen className="size-3.5" aria-hidden="true" />

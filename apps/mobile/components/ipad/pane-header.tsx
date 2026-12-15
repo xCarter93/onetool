@@ -1,8 +1,8 @@
+import { ArrowLeft, type LucideIcon } from "lucide-react-native";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ArrowLeft, type LucideIcon } from "lucide-react-native";
-import { fontFamily, radii, useTokens } from "@/lib/theme";
 import { NOTCH_CLEARANCE } from "@/components/frame/notch";
+import { fontFamily, radii, useTokens } from "@/lib/theme";
 
 // The one title row an iPad pane is allowed: web's page header inside the
 // canvas. The sidebar owns org, profile and notifications.
@@ -67,7 +67,10 @@ export function PaneAction({
 	return (
 		<Pressable
 			onPress={onPress}
-			style={[styles.iconBtn, { borderColor: t.input, backgroundColor: t.card }]}
+			style={[
+				styles.iconBtn,
+				{ borderColor: t.input, backgroundColor: t.card },
+			]}
 			accessibilityRole="button"
 			accessibilityLabel={label}
 		>

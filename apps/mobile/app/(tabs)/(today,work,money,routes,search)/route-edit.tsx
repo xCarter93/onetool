@@ -1,3 +1,18 @@
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useAction, useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+	Bookmark,
+	CalendarDays,
+	ChevronDown,
+	ChevronUp,
+	MapPin,
+	Save,
+	Search,
+	X,
+} from "lucide-react-native";
 import { useState } from "react";
 import {
 	ActivityIndicator,
@@ -9,49 +24,39 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAction, useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { useOnlineAction } from "@/lib/offline/hooks";
-import {
-	Bookmark,
-	CalendarDays,
-	ChevronDown,
-	ChevronUp,
-	MapPin,
-	Save,
-	Search,
-	X,
-} from "lucide-react-native";
-import { colors, fontFamily, radii, type, useTokens } from "@/lib/theme";
-import { CanvasScroll, PageHeader, Panel, SectionLabel } from "@/components/canvas";
-import { PaneHeader } from "@/components/ipad/pane-header";
-import { Button, SegmentedToggle, Toggle2 } from "@/components/ui";
-import type { Segment } from "@/components/ui/segmented-toggle";
-import { useDevice } from "@/lib/use-device";
-import { useScreenChrome, type TrayAction } from "@/lib/shell-chrome";
 import {
 	AddressAutocomplete,
 	type AddressValue,
 } from "@/components/AddressAutocomplete.native";
+import {
+	CanvasScroll,
+	PageHeader,
+	Panel,
+	SectionLabel,
+} from "@/components/canvas";
+import { PaneHeader } from "@/components/ipad/pane-header";
+import { Button, SegmentedToggle, Toggle2 } from "@/components/ui";
+import type { Segment } from "@/components/ui/segmented-toggle";
+import { todayDateId, utcMsFromDateId } from "@/lib/date";
+import { useOnlineAction } from "@/lib/offline/hooks";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
 import {
 	addManualStop,
 	addPropertyStop,
 	canAddStop,
 	filterProperties,
 	fromRoute,
+	type GeocodedProperty,
 	moveStop,
 	newDraft,
+	type RouteDraft,
 	removeStop,
 	toWireStops,
 	usedPropertyIds,
-	type GeocodedProperty,
-	type RouteDraft,
 } from "@/lib/route-builder";
-import { todayDateId, utcMsFromDateId } from "@/lib/date";
+import { type TrayAction, useScreenChrome } from "@/lib/shell-chrome";
+import { colors, fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 
 const EMPTY_ADDRESS: AddressValue = {
 	streetAddress: "",
@@ -74,7 +79,10 @@ type StopPicker = "list" | "address" | null;
 export default function RouteEditScreen({
 	routeId: routeIdProp,
 	onDone,
-}: { routeId?: Id<"routes">; onDone?: () => void } = {}) {
+}: {
+	routeId?: Id<"routes">;
+	onDone?: () => void;
+} = {}) {
 	const t = useTokens();
 	const router = useRouter();
 	const { device } = useDevice();
@@ -88,7 +96,10 @@ export default function RouteEditScreen({
 
 	const routes = useCachedQuery(api.routes.list, {});
 	const org = useCachedQuery(api.organizations.get, {});
-	const propertiesData = useCachedQuery(api.clientProperties.listGeocodedWithClients, {});
+	const propertiesData = useCachedQuery(
+		api.clientProperties.listGeocodedWithClients,
+		{},
+	);
 	const currentUser = useCachedQuery(api.users.current, {});
 	const members = useCachedQuery(api.users.listByOrg, {});
 
@@ -139,13 +150,13 @@ export default function RouteEditScreen({
 	}
 
 	const [savedRouteId, setSavedRouteId] = useState<Id<"routes"> | undefined>(
-		routeId
+		routeId,
 	);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [computeNote, setComputeNote] = useState<string | null>(null);
 	const [unreachable, setUnreachable] = useState<ReadonlySet<number>>(
-		new Set()
+		new Set(),
 	);
 
 	const [startMode, setStartMode] = useState<"current" | "manual">("current");
@@ -169,7 +180,12 @@ export default function RouteEditScreen({
 			taskId: s.taskId as Id<"tasks"> | undefined,
 			projectId: s.projectId as Id<"projects"> | undefined,
 		}));
-		const payload = { name, start: draft.start, roundTrip: draft.roundTrip, stops };
+		const payload = {
+			name,
+			start: draft.start,
+			roundTrip: draft.roundTrip,
+			stops,
+		};
 
 		try {
 			if (!savedRouteId) {
@@ -233,7 +249,7 @@ export default function RouteEditScreen({
 						if (data?.code === "unreachable_stops" && data.stopIndices) {
 							setUnreachable(new Set(data.stopIndices));
 							setError(
-								"Some stops can't be reached by road from the start location."
+								"Some stops can't be reached by road from the start location.",
 							);
 							return;
 						}
@@ -270,13 +286,17 @@ export default function RouteEditScreen({
 			formattedAddress: p.formattedAddress,
 			latitude: p.latitude,
 			longitude: p.longitude,
-		})
+		}),
 	);
 	const propertyById = new Map(properties.map((p) => [p._id, p]));
 
 	if (!draft) {
 		return (
-			<Screen isPane={isPane} onBack={done} title={routeId ? "Edit route" : "New route"}>
+			<Screen
+				isPane={isPane}
+				onBack={done}
+				title={routeId ? "Edit route" : "New route"}
+			>
 				<View style={styles.loading}>
 					<ActivityIndicator color={t.sub} />
 				</View>
@@ -307,7 +327,10 @@ export default function RouteEditScreen({
 	};
 
 	const addManual = () => {
-		if (manualStopAddress.latitude == null || manualStopAddress.longitude == null) {
+		if (
+			manualStopAddress.latitude == null ||
+			manualStopAddress.longitude == null
+		) {
 			setError("Couldn't pin that address");
 			return;
 		}
@@ -319,7 +342,7 @@ export default function RouteEditScreen({
 				formattedAddress: manualStopAddress.formattedAddress,
 				latitude: manualStopAddress.latitude,
 				longitude: manualStopAddress.longitude,
-			})
+			}),
 		);
 		setStopPicker(null);
 		setManualStopAddress(EMPTY_ADDRESS);
@@ -355,10 +378,15 @@ export default function RouteEditScreen({
 		setError(null);
 	};
 
-	const showComputeActions = savedRouteId !== undefined && draft.stops.length > 0;
+	const showComputeActions =
+		savedRouteId !== undefined && draft.stops.length > 0;
 
 	return (
-		<Screen isPane={isPane} onBack={done} title={routeId ? "Edit route" : "New route"}>
+		<Screen
+			isPane={isPane}
+			onBack={done}
+			title={routeId ? "Edit route" : "New route"}
+		>
 			<KeyboardAvoidingView
 				style={styles.flex}
 				behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -407,7 +435,10 @@ export default function RouteEditScreen({
 									<MapPin size={16} color={t.sub} />
 								</View>
 								<Text
-									style={[styles.startLabel, { color: draft.start ? t.ink : t.faint }]}
+									style={[
+										styles.startLabel,
+										{ color: draft.start ? t.ink : t.faint },
+									]}
 									numberOfLines={2}
 								>
 									{draft.start?.label ?? "No start location set"}
@@ -428,18 +459,27 @@ export default function RouteEditScreen({
 								{orgStart ? (
 									<Pressable
 										onPress={useBusinessAddress}
-										style={[styles.optionRow, { borderColor: t.line, backgroundColor: t.card }]}
+										style={[
+											styles.optionRow,
+											{ borderColor: t.line, backgroundColor: t.card },
+										]}
 										accessibilityRole="button"
 									>
 										<Text style={[styles.optionTitle, { color: t.ink }]}>
 											Use business address
 										</Text>
-										<Text style={[styles.optionSub, { color: t.sub }]} numberOfLines={1}>
+										<Text
+											style={[styles.optionSub, { color: t.sub }]}
+											numberOfLines={1}
+										>
 											{orgStart.label}
 										</Text>
 									</Pressable>
 								) : null}
-								<AddressAutocomplete value={manualStart} onChange={setManualStart} />
+								<AddressAutocomplete
+									value={manualStart}
+									onChange={setManualStart}
+								/>
 								<View style={styles.row}>
 									<Button
 										title="Cancel"
@@ -477,7 +517,9 @@ export default function RouteEditScreen({
 									const flagged = unreachable.has(index);
 									return (
 										<View key={stop.key} style={styles.stopRow}>
-											<View style={[styles.stopIndex, { backgroundColor: t.muted }]}>
+											<View
+												style={[styles.stopIndex, { backgroundColor: t.muted }]}
+											>
 												<Text style={[styles.stopIndexText, { color: t.sub }]}>
 													{index + 1}
 												</Text>
@@ -506,7 +548,10 @@ export default function RouteEditScreen({
 											<Pressable
 												onPress={() => setDraft(moveStop(draft, stop.key, -1))}
 												disabled={index === 0}
-												style={[styles.iconBtn, { opacity: index === 0 ? 0.3 : 1 }]}
+												style={[
+													styles.iconBtn,
+													{ opacity: index === 0 ? 0.3 : 1 },
+												]}
 												accessibilityRole="button"
 												accessibilityLabel="Move stop up"
 											>
@@ -517,7 +562,9 @@ export default function RouteEditScreen({
 												disabled={index === draft.stops.length - 1}
 												style={[
 													styles.iconBtn,
-													{ opacity: index === draft.stops.length - 1 ? 0.3 : 1 },
+													{
+														opacity: index === draft.stops.length - 1 ? 0.3 : 1,
+													},
 												]}
 												accessibilityRole="button"
 												accessibilityLabel="Move stop down"
@@ -542,7 +589,9 @@ export default function RouteEditScreen({
 							<Button
 								title="Add a stop"
 								variant="secondary"
-								onPress={() => onlineAction("Adding a stop", () => setStopPicker("list"))}
+								onPress={() =>
+									onlineAction("Adding a stop", () => setStopPicker("list"))
+								}
 								disabled={atStopLimit}
 								style={styles.addStopButton}
 							/>
@@ -580,10 +629,16 @@ export default function RouteEditScreen({
 										]}
 										accessibilityRole="button"
 									>
-										<Text style={[styles.optionTitle, { color: t.ink }]} numberOfLines={1}>
+										<Text
+											style={[styles.optionTitle, { color: t.ink }]}
+											numberOfLines={1}
+										>
 											{property.propertyName ?? property.streetAddress}
 										</Text>
-										<Text style={[styles.optionSub, { color: t.sub }]} numberOfLines={1}>
+										<Text
+											style={[styles.optionSub, { color: t.sub }]}
+											numberOfLines={1}
+										>
 											{property.clientCompanyName}
 										</Text>
 									</Pressable>
@@ -612,7 +667,9 @@ export default function RouteEditScreen({
 										hitSlop={8}
 										accessibilityRole="button"
 									>
-										<Text style={[styles.changeLink, { color: t.sub }]}>Cancel</Text>
+										<Text style={[styles.changeLink, { color: t.sub }]}>
+											Cancel
+										</Text>
 									</Pressable>
 								</View>
 							</View>

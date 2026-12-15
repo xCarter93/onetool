@@ -1,9 +1,15 @@
 "use client";
 
+import {
+	AlertTriangle,
+	CreditCard,
+	Info,
+	RotateCcw,
+	Sparkles,
+} from "lucide-react";
 import React from "react";
-import { CreditCard, Sparkles, RotateCcw, AlertTriangle, Info } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { PlatformFee } from "./use-platform-fee";
 
 type FeeRow = {
@@ -64,7 +70,11 @@ function SetByTag({ setBy }: { setBy: FeeRow["setBy"] }) {
 	);
 }
 
-export function FeeDisclosureTable({ platformFee }: { platformFee: PlatformFee }) {
+export function FeeDisclosureTable({
+	platformFee,
+}: {
+	platformFee: PlatformFee;
+}) {
 	return (
 		<section className="space-y-4" aria-label="Stripe Connect fee disclosure">
 			<div className="divide-y divide-border/60">
@@ -95,9 +105,9 @@ export function FeeDisclosureTable({ platformFee }: { platformFee: PlatformFee }
 				<p className="text-xs leading-relaxed text-muted-foreground">
 					Your connected account pays every charge above, and Stripe&apos;s
 					figures are its published US pricing, which may differ for your
-					account. If a client disputes a payment, you must submit evidence
-					in the Disputes section before Stripe&apos;s deadline or the
-					dispute is lost by default.
+					account. If a client disputes a payment, you must submit evidence in
+					the Disputes section before Stripe&apos;s deadline or the dispute is
+					lost by default.
 				</p>
 			</div>
 		</section>

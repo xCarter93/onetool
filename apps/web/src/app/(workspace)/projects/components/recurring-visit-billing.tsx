@@ -1,16 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { AlertTriangle, FileSignature, FileText, Loader2 } from "lucide-react";
+import type { Route } from "next";
+import Link from "next/link";
+import { useState } from "react";
+import { StatusBadge, type StatusRole } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StatusBadge, type StatusRole } from "@/components/domain/status-badge";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
@@ -46,23 +46,23 @@ export function RecurringVisitBilling({
 	const canModify = canView && can("invoices", "modify");
 	const billing = useQuery(
 		api.recurringBilling.getVisit,
-		canView ? { projectId } : "skip"
+		canView ? { projectId } : "skip",
 	);
 	const additions = useQuery(
 		api.recurringBilling.listBillableAdditions,
-		canView ? { projectId } : "skip"
+		canView ? { projectId } : "skip",
 	);
 	const noAgreement = billing?.state === "no_agreement";
 	const agreementPending = billing?.state === "agreement_pending";
 	// Only needed for the series-page fallback link when no draft quote exists yet.
 	const seriesSetup = useQuery(
 		api.projectSeriesQuotes.getSetup,
-		canView && noAgreement && !billing.quoteId ? { projectId } : "skip"
+		canView && noAgreement && !billing.quoteId ? { projectId } : "skip",
 	);
 	const draftVisit = useMutation(api.recurringBilling.draftVisit);
 	const resolve = useMutation(api.recurringBilling.resolve);
 	const setBillableAddition = useMutation(
-		api.recurringBilling.setBillableAddition
+		api.recurringBilling.setBillableAddition,
 	);
 	const toast = useToast();
 	const [pending, setPending] = useState<string | null>(null);
@@ -81,12 +81,12 @@ export function RecurringVisitBilling({
 				invoiceId ? "Invoice drafted" : "Billing checked",
 				invoiceId
 					? "The recurring invoice draft is ready for review."
-					: "No invoice was due yet."
+					: "No invoice was due yet.",
 			);
 		} catch (error) {
 			toast.error(
 				"Draft failed",
-				convexErrorMessage(error, "Review the billing setup and try again.")
+				convexErrorMessage(error, "Review the billing setup and try again."),
 			);
 		} finally {
 			setPending(null);
@@ -94,7 +94,7 @@ export function RecurringVisitBilling({
 	};
 
 	const runResolution = async (
-		resolution: "rebill" | "defer" | "nonbillable"
+		resolution: "rebill" | "defer" | "nonbillable",
 	) => {
 		if (!billing.allocationId) return;
 		setPending(resolution);
@@ -106,12 +106,12 @@ export function RecurringVisitBilling({
 					? "A replacement draft will be prepared."
 					: resolution === "defer"
 						? "This visit will stay in billing review."
-						: "This visit will not be billed automatically."
+						: "This visit will not be billed automatically.",
 			);
 		} catch (error) {
 			toast.error(
 				"Decision failed",
-				convexErrorMessage(error, "Review the invoice and try again.")
+				convexErrorMessage(error, "Review the invoice and try again."),
 			);
 		} finally {
 			setPending(null);
@@ -126,12 +126,12 @@ export function RecurringVisitBilling({
 				"Billable work updated",
 				selected
 					? "This approved quote will be included in recurring billing."
-					: "This quote will remain separate from recurring billing."
+					: "This quote will remain separate from recurring billing.",
 			);
 		} catch (error) {
 			toast.error(
 				"Update failed",
-				convexErrorMessage(error, "Review the quote approval and try again.")
+				convexErrorMessage(error, "Review the quote approval and try again."),
 			);
 		} finally {
 			setPending(null);

@@ -1,3 +1,12 @@
+import type {
+	HelpArticle,
+	HelpCategory as HelpCategoryData,
+} from "@onetool/help-content";
+import {
+	getAdjacentArticles,
+	HELP_CATEGORIES as HELP_CATEGORY_DATA,
+	slugifyHeading,
+} from "@onetool/help-content";
 import {
 	BookOpen,
 	Briefcase,
@@ -5,6 +14,7 @@ import {
 	FileText,
 	Globe,
 	Handshake,
+	type LucideIcon,
 	Mail,
 	Receipt,
 	Rocket,
@@ -14,17 +24,7 @@ import {
 	Sparkles,
 	Users,
 	Zap,
-	type LucideIcon,
 } from "lucide-react";
-import {
-	HELP_CATEGORIES as HELP_CATEGORY_DATA,
-	getAdjacentArticles,
-	slugifyHeading,
-} from "@onetool/help-content";
-import type {
-	HelpArticle,
-	HelpCategory as HelpCategoryData,
-} from "@onetool/help-content";
 
 // Content lives in @onetool/help-content (shared with the backend for the
 // assistant's searchHelp tool); this layer attaches the web-only icons.
@@ -32,11 +32,11 @@ export type {
 	HelpArticle,
 	HelpBlock,
 	HelpFaqItem,
+	HelpSearchHit,
 	HelpSection,
 } from "@onetool/help-content";
-export { getAdjacentArticles, slugifyHeading };
 export { searchHelpArticles } from "@onetool/help-content";
-export type { HelpSearchHit } from "@onetool/help-content";
+export { getAdjacentArticles, slugifyHeading };
 
 export interface HelpCategory extends HelpCategoryData {
 	icon: LucideIcon;
@@ -63,7 +63,7 @@ export const HELP_CATEGORIES: HelpCategory[] = HELP_CATEGORY_DATA.map(
 	(category) => ({
 		...category,
 		icon: CATEGORY_ICONS[category.slug] ?? BookOpen,
-	})
+	}),
 );
 
 export function getHelpCategory(slug: string): HelpCategory | undefined {
@@ -72,7 +72,7 @@ export function getHelpCategory(slug: string): HelpCategory | undefined {
 
 export function getHelpArticle(
 	categorySlug: string,
-	articleSlug: string
+	articleSlug: string,
 ): { category: HelpCategory; article: HelpArticle } | undefined {
 	const category = getHelpCategory(categorySlug);
 	const article = category?.articles.find((a) => a.slug === articleSlug);
@@ -82,7 +82,7 @@ export function getHelpArticle(
 
 /** Resolves a "category-slug/article-slug" reference. */
 export function resolveHelpRef(
-	ref: string
+	ref: string,
 ): { category: HelpCategory; article: HelpArticle } | undefined {
 	const [categorySlug, articleSlug] = ref.split("/");
 	if (!categorySlug || !articleSlug) return undefined;

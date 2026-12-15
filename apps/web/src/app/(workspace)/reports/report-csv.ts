@@ -1,5 +1,5 @@
-import type { FunctionReturnType } from "convex/server";
 import type { api } from "@onetool/backend/convex/_generated/api";
+import type { FunctionReturnType } from "convex/server";
 import type { CsvCell } from "@/lib/csv-export";
 import { formatCurrency } from "@/lib/money";
 import { formatDate, formatReportValue, percentChange } from "./report-config";
@@ -19,7 +19,7 @@ export function reportResultToCsv(
 		entityType: string;
 		groupBy?: string;
 		groupByLabel?: string;
-	}
+	},
 ): { headers: string[]; rows: CsvCell[][] } {
 	if (result.detail) {
 		const { columns, rows } = result.detail;
@@ -39,14 +39,14 @@ export function reportResultToCsv(
 					}
 					if (col.type === "boolean") return value ? "Yes" : "No";
 					return value;
-				})
+				}),
 			),
 		};
 	}
 
 	const itemValueIsCurrency = result.metadata?.itemValueIsCurrency === true;
 	const hasTotalValue = result.data.some(
-		(item) => typeof item.metadata?.totalValue === "number"
+		(item) => typeof item.metadata?.totalValue === "number",
 	);
 	// A single-metric report's lone "Total" point carries its comparison in
 	// metadata rather than on the point, so the columns would otherwise skip it.
@@ -60,7 +60,7 @@ export function reportResultToCsv(
 			? [{ ...result.data[0], compareValue: result.metadata.compareTotal }]
 			: result.data;
 	const hasCompare = points.some(
-		(item) => typeof item.compareValue === "number"
+		(item) => typeof item.compareValue === "number",
 	);
 
 	const headers = [
@@ -89,7 +89,11 @@ export function reportResultToCsv(
 					]
 				: []),
 			...(hasTotalValue
-				? [typeof totalValue === "number" ? formatReportValue(totalValue, true) : ""]
+				? [
+						typeof totalValue === "number"
+							? formatReportValue(totalValue, true)
+							: "",
+					]
 				: []),
 		];
 	});

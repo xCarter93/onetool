@@ -1,8 +1,8 @@
 "use client";
 
+import { MapPin, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "motion/react";
-import { X, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface PropertyDetails {
@@ -18,10 +18,7 @@ interface MapDetailSidebarProps {
 	onClose: () => void;
 }
 
-export function MapDetailSidebar({
-	property,
-	onClose,
-}: MapDetailSidebarProps) {
+export function MapDetailSidebar({ property, onClose }: MapDetailSidebarProps) {
 	const router = useRouter();
 
 	return (
@@ -74,9 +71,7 @@ export function MapDetailSidebar({
 						<Button
 							size="sm"
 							className="w-full"
-							onClick={() =>
-								router.push(`/clients/${property.clientId}`)
-							}
+							onClick={() => router.push(`/clients/${property.clientId}`)}
 						>
 							View Client
 						</Button>

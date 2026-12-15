@@ -1,8 +1,5 @@
-import { describe, it, expect } from "vitest";
-import {
-	collectRelationRefs,
-	dottedRuleFieldCandidates,
-} from "./relationRefs";
+import { describe, expect, it } from "vitest";
+import { collectRelationRefs, dottedRuleFieldCandidates } from "./relationRefs";
 import type { ConditionGroup, FormulaResource } from "./workflowTypes";
 
 describe("collectRelationRefs (C6)", () => {
@@ -152,7 +149,9 @@ describe("dottedRuleFieldCandidates (C6)", () => {
 		const groups: ConditionGroup[] = [
 			{
 				logic: "or",
-				rules: [{ field: "status", operator: "is_empty" }] as ConditionGroup["rules"],
+				rules: [
+					{ field: "status", operator: "is_empty" },
+				] as ConditionGroup["rules"],
 			},
 		];
 		expect(dottedRuleFieldCandidates(groups).size).toBe(0);

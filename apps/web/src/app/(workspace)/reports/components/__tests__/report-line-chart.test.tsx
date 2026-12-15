@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -16,11 +25,17 @@ let originalOffsetHeight: PropertyDescriptor | undefined;
 let originalGetBoundingClientRect: PropertyDescriptor | undefined;
 beforeAll(() => {
 	globalThis.ResizeObserver = ResizeObserverStub;
-	originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
-	originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+	originalOffsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	originalOffsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
 	originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
 		HTMLElement.prototype,
-		"getBoundingClientRect"
+		"getBoundingClientRect",
 	);
 	// Give recharts a real box: jsdom reports 0x0 otherwise, so the axis labels
 	// and reference line asserted below never render.
@@ -49,14 +64,29 @@ beforeAll(() => {
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
-	if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
-	if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalOffsetHeight);
+	if (originalOffsetWidth)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetWidth",
+			originalOffsetWidth,
+		);
+	if (originalOffsetHeight)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetHeight",
+			originalOffsetHeight,
+		);
 	// getBoundingClientRect is inherited from Element.prototype, so there is no
 	// HTMLElement descriptor to restore — deleting the stub restores inheritance.
 	if (originalGetBoundingClientRect) {
-		Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalGetBoundingClientRect);
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"getBoundingClientRect",
+			originalGetBoundingClientRect,
+		);
 	} else {
-		delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
+		delete (HTMLElement.prototype as Partial<HTMLElement>)
+			.getBoundingClientRect;
 	}
 });
 
@@ -72,7 +102,7 @@ describe("ReportLineChart", () => {
 				]}
 				total={14}
 				groupBy="month"
-			/>
+			/>,
 		);
 		const chart = container.querySelector('[data-slot="chart"]');
 		expect(chart).toHaveClass("grow", "shrink-0", "min-h-[300px]");
@@ -88,7 +118,7 @@ describe("ReportLineChart", () => {
 				]}
 				total={14}
 				groupBy="month"
-			/>
+			/>,
 		);
 		expect(screen.getByText("2 data points")).toBeInTheDocument();
 	});
@@ -102,14 +132,18 @@ describe("ReportLineChart", () => {
 				]}
 				total={0}
 				groupBy="month"
-			/>
+			/>,
 		);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	it("empty data array renders the no-data hint", () => {
 		render(<ReportLineChart data={[]} total={0} groupBy="month" />);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	const trendData = [
@@ -125,21 +159,25 @@ describe("ReportLineChart", () => {
 				groupBy="month"
 				axisLabels={{ x: "Revenue by Month", y: "Sum of Total" }}
 				targetLine={100}
-			/>
+			/>,
 		);
 
 		expect(container.textContent).toContain("Revenue by Month");
 		expect(container.textContent).toContain("Sum of Total");
-		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(1);
+		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(
+			1,
+		);
 	});
 
 	it("neither prop set: no axis titles and no reference line", () => {
 		const { container } = render(
-			<ReportLineChart data={trendData} total={14} groupBy="month" />
+			<ReportLineChart data={trendData} total={14} groupBy="month" />,
 		);
 
 		expect(container.textContent).not.toContain("Revenue by Month");
-		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(0);
+		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(
+			0,
+		);
 	});
 });
 
@@ -157,7 +195,7 @@ describe("ReportLineChart — currency is an explicit flag, never inferred", () 
 				groupBy="month"
 				totalIsCurrency
 				itemValueIsCurrency
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("Total: $1.5K")).toBeInTheDocument();
@@ -182,7 +220,7 @@ describe("ReportLineChart — bucket drill-down", () => {
 				total={1500}
 				groupBy="month"
 				onBucketClick={onBucketClick}
-			/>
+			/>,
 		);
 
 		const dots = container.querySelectorAll(".cursor-pointer");
@@ -196,7 +234,7 @@ describe("ReportLineChart — bucket drill-down", () => {
 				data={[{ name: "Jan", value: 700, bucketKey: "2026-01" }]}
 				total={700}
 				groupBy="month"
-			/>
+			/>,
 		);
 
 		expect(container.querySelectorAll(".cursor-pointer")).toHaveLength(0);

@@ -1,26 +1,26 @@
 "use client";
 
 import { ReactNode } from "react";
-import { FramedAssistantDock } from "@/components/assistant/framed-assistant-dock";
+import { AssistantDockFrameProvider } from "@/components/assistant/assistant-dock-frame-context";
+import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import {
 	AssistantSurfaceProvider,
 	useAssistantSurface,
 } from "@/components/assistant/assistant-surface-context";
-import { AssistantDockFrameProvider } from "@/components/assistant/assistant-dock-frame-context";
+import { FramedAssistantDock } from "@/components/assistant/framed-assistant-dock";
 import { ReportConfigApplyProvider } from "@/components/assistant/report-config-apply-context";
-import { AssistantPanel } from "@/components/assistant/assistant-panel";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { CommandPaletteProvider } from "@/components/layout/command-palette";
 import { WorkspaceHeader } from "@/components/layout/workspace-header";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import {
+	HOME_TOUR_CONTENT,
+	HomeTour,
+	HomeTourContext,
+	ORDERED_HOME_TOUR,
 	TourContextProvider,
 	TourElement,
-	HomeTour,
-	ORDERED_HOME_TOUR,
-	HomeTourContext,
-	HOME_TOUR_CONTENT,
 } from "@/components/tours";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 interface SidebarWithHeaderProps {
 	children: ReactNode;

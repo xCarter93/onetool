@@ -162,7 +162,7 @@ export function formatTaskDate(ts: number): string {
 
 /** Map client id → display name, for the meta line of the other three kinds. */
 export function buildClientNameMap(
-	clients: readonly Pick<ClientInput, "_id" | "companyName">[] | undefined
+	clients: readonly Pick<ClientInput, "_id" | "companyName">[] | undefined,
 ): Map<string, string> {
 	const map = new Map<string, string>();
 	clients?.forEach((c) => map.set(c._id, c.companyName));
@@ -190,7 +190,7 @@ export function toClientRecord(doc: ClientInput): WorkRecord {
 
 export function toProjectRecord(
 	doc: ProjectInput,
-	options: AdapterOptions = {}
+	options: AdapterOptions = {},
 ): WorkRecord {
 	const meta = joinMeta([options.clientName, doc.projectNumber]);
 	return {
@@ -205,7 +205,7 @@ export function toProjectRecord(
 
 export function toQuoteRecord(
 	doc: QuoteInput,
-	options: AdapterOptions = {}
+	options: AdapterOptions = {},
 ): WorkRecord {
 	const meta = joinMeta([options.clientName, doc.quoteNumber]);
 	return {
@@ -221,7 +221,7 @@ export function toQuoteRecord(
 
 export function toInvoiceRecord(
 	doc: InvoiceInput,
-	options: AdapterOptions = {}
+	options: AdapterOptions = {},
 ): WorkRecord {
 	// A past-due `sent` invoice DISPLAYS as overdue (money tab / web parity — the
 	// stored status is only flipped by the overdue sweep).
@@ -281,7 +281,7 @@ export function fromClientHit(hit: ClientHitInput): WorkRecord {
 }
 
 export function fromProjectHit(
-	hit: LabelledHitInput & { projectId: string }
+	hit: LabelledHitInput & { projectId: string },
 ): WorkRecord {
 	return {
 		kind: "project",
@@ -292,7 +292,7 @@ export function fromProjectHit(
 }
 
 export function fromQuoteHit(
-	hit: LabelledHitInput & { quoteId: string }
+	hit: LabelledHitInput & { quoteId: string },
 ): WorkRecord {
 	return {
 		kind: "quote",
@@ -303,7 +303,7 @@ export function fromQuoteHit(
 }
 
 export function fromInvoiceHit(
-	hit: LabelledHitInput & { invoiceId: string }
+	hit: LabelledHitInput & { invoiceId: string },
 ): WorkRecord {
 	return {
 		kind: "invoice",

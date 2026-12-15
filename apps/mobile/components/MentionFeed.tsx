@@ -1,21 +1,26 @@
-import {
-	View,
-	Text,
-	StyleSheet,
-	ActivityIndicator,
-	Pressable,
-	Linking,
-} from "react-native";
-import { useQuery } from "convex/react";
 import { useUser } from "@clerk/expo";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { colors, fontFamily, spacing, radius, useTokens } from "@/lib/theme";
-import { MessageSquare, Download, FileText, Sparkles } from "lucide-react-native";
-import { formatRelativeTime } from "@/lib/notification-utils";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { useQuery } from "convex/react";
+import {
+	Download,
+	FileText,
+	MessageSquare,
+	Sparkles,
+} from "lucide-react-native";
+import {
+	ActivityIndicator,
+	Linking,
+	Pressable,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { formatRelativeTime } from "@/lib/notification-utils";
 import { useOpenOps } from "@/lib/offline/hooks";
 import { pendingMentions } from "@/lib/offline/pending-mentions";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { colors, fontFamily, radius, spacing, useTokens } from "@/lib/theme";
 
 interface MentionFeedProps {
 	entityType: "client" | "project" | "quote";
@@ -24,7 +29,7 @@ interface MentionFeedProps {
 
 // Helper to parse message and identify mentions
 const parseMessageParts = (
-	message: string
+	message: string,
 ): Array<{ text: string; isMention: boolean }> => {
 	const parts: Array<{ text: string; isMention: boolean }> = [];
 	const mentionRegex = /@\[([^\]]+)\]/g;
@@ -68,7 +73,7 @@ function AttachmentItem({
 		api.messageAttachments.listByTeamMessageWithUrls,
 		{
 			teamMessageId,
-		}
+		},
 	);
 
 	if (!attachments || attachments.length === 0) {
@@ -188,7 +193,10 @@ export function MentionFeed({ entityType, entityId }: MentionFeedProps) {
 				const isPending = "pending" in message && message.pending;
 				const isAutomation = message.authorType === "automation";
 				return (
-					<View key={message._id} style={[styles.mentionItem, isPending && styles.pendingItem]}>
+					<View
+						key={message._id}
+						style={[styles.mentionItem, isPending && styles.pendingItem]}
+					>
 						{/* Avatar */}
 						<View style={styles.avatar}>
 							{isAutomation ? (
@@ -215,7 +223,9 @@ export function MentionFeed({ entityType, entityId }: MentionFeedProps) {
 								{/* Pending is TEXT, not a badge — same "status as text" grammar
 								    the sync status line uses (offline design spec). */}
 								<Text style={[styles.timestamp, isPending && { color: t.sub }]}>
-									{isPending ? "Not sent yet" : formatRelativeTime(message.createdAt)}
+									{isPending
+										? "Not sent yet"
+										: formatRelativeTime(message.createdAt)}
 								</Text>
 							</View>
 
@@ -229,7 +239,7 @@ export function MentionFeed({ entityType, entityId }: MentionFeedProps) {
 											</Text>
 										) : (
 											<Text key={index}>{part.text}</Text>
-										)
+										),
 									)}
 								</Text>
 							</View>
@@ -237,7 +247,9 @@ export function MentionFeed({ entityType, entityId }: MentionFeedProps) {
 							{/* Attachments — pending rows never carry any (queued mentions
 							    are always attachment-free). */}
 							{message.hasAttachments && (
-								<AttachmentItem teamMessageId={message._id as Id<"teamMessages">} />
+								<AttachmentItem
+									teamMessageId={message._id as Id<"teamMessages">}
+								/>
 							)}
 						</View>
 					</View>

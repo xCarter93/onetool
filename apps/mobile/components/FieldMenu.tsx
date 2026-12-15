@@ -1,7 +1,7 @@
-import { useState, type ReactNode } from "react";
-import { View, Text, StyleSheet } from "react-native";
 import { MenuView } from "@expo/ui/community/menu";
 import { ChevronsUpDown } from "lucide-react-native";
+import { type ReactNode, useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
 import { fontFamily, radii, useTokens } from "@/lib/theme";
 
 export interface FieldMenuOption {
@@ -39,7 +39,9 @@ export function FieldMenu({
 	children,
 }: FieldMenuProps) {
 	const t = useTokens();
-	const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+	const [size, setSize] = useState<{ width: number; height: number } | null>(
+		null,
+	);
 	// No menu to open when disabled or empty — render the trigger as an inert affordance.
 	const inert = disabled || options.length === 0;
 
@@ -76,7 +78,8 @@ export function FieldMenu({
 			collapsable={false}
 			onLayout={(e) => {
 				const { width, height } = e.nativeEvent.layout;
-				if (width !== size?.width || height !== size?.height) setSize({ width, height });
+				if (width !== size?.width || height !== size?.height)
+					setSize({ width, height });
 			}}
 		>
 			{trigger}

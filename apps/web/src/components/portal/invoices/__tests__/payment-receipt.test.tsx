@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, it, expect, vi } from "vitest";
-import { cleanup, render, fireEvent } from "@testing-library/react";
+
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => {
@@ -47,9 +48,7 @@ describe("PaymentReceipt", () => {
 	});
 
 	it("expanded panel renders 'View full receipt' link to receiptUrl when present", () => {
-		const { getByRole } = render(
-			<PaymentReceipt payment={payment()} />,
-		);
+		const { getByRole } = render(<PaymentReceipt payment={payment()} />);
 		fireEvent.click(getByRole("button", { name: /view receipt/i }));
 		const link = getByRole("link", {
 			name: /view full receipt/i,
@@ -66,9 +65,7 @@ describe("PaymentReceipt", () => {
 	});
 
 	it("'View full receipt' link opens in a new tab with rel=noopener noreferrer", () => {
-		const { getByRole } = render(
-			<PaymentReceipt payment={payment()} />,
-		);
+		const { getByRole } = render(<PaymentReceipt payment={payment()} />);
 		fireEvent.click(getByRole("button", { name: /view receipt/i }));
 		const link = getByRole("link", {
 			name: /view full receipt/i,

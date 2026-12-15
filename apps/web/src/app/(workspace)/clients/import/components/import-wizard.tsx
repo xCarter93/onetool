@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, Flag, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { CsvSchemaGuideDrawer } from "@/app/(workspace)/clients/components/csv-schema-guide";
+import { Badge } from "@/components/reui/badge";
 import {
 	Frame,
 	FrameDescription,
@@ -11,21 +12,20 @@ import {
 	FrameHeader,
 	FramePanel,
 } from "@/components/reui/frame";
-import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { CsvSchemaGuideDrawer } from "@/app/(workspace)/clients/components/csv-schema-guide";
+import { cn } from "@/lib/utils";
 import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 import { useImportWizard } from "../hooks/use-import-wizard";
 import { downloadTemplateCsv } from "../utils/template-csv";
 import { ImportStepNav } from "./import-step-nav";
-import { StepUpload } from "./step-upload";
 import { StepMapColumns } from "./step-map-columns";
-import { StepReviewValues, type ReviewActionState } from "./step-review-values";
+import { type ReviewActionState, StepReviewValues } from "./step-review-values";
+import { StepUpload } from "./step-upload";
 
 interface ImportWizardProps {
 	embedded?: boolean;
@@ -291,7 +291,9 @@ export function ImportWizard({
 			{/* Header sits on the frame (chrome), like the /automations pattern */}
 			<FrameHeader className="workspace-page-header shrink-0 flex-row items-start justify-between gap-3 px-0">
 				<div className="flex min-w-0 flex-col gap-px">
-					<h1 className="text-2xl font-semibold text-foreground">Import clients</h1>
+					<h1 className="text-2xl font-semibold text-foreground">
+						Import clients
+					</h1>
 					<FrameDescription className="truncate text-xs">
 						{headerDescription}
 					</FrameDescription>

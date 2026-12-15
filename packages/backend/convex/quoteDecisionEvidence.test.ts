@@ -2,13 +2,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { buildQuoteContentSnapshot } from "./lib/quoteContentSnapshot";
-import { setupConvexTest } from "./test.setup";
 import {
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 const TEST_ATTESTATION = "test-portal-attestation-0123456789";
@@ -46,7 +46,9 @@ describe("quote decision evidence", () => {
 				email: "signer@example.com",
 				isPrimary: true,
 			});
-			const signatureStorageId = await ctx.storage.store(new Blob(["signature"]));
+			const signatureStorageId = await ctx.storage.store(
+				new Blob(["signature"]),
+			);
 			const quoteId = await ctx.db.insert("quotes", {
 				orgId,
 				clientId,
@@ -139,7 +141,10 @@ describe("quote decision evidence", () => {
 
 	it("records portal evidence linked to its audit and rendered snapshot", async () => {
 		const s = await seed();
-		const receipt = await s.asPortal.action(api.portal.quotes.approve, portalArgs(s));
+		const receipt = await s.asPortal.action(
+			api.portal.quotes.approve,
+			portalArgs(s),
+		);
 		const evidence = await t.run(
 			async (ctx) => (await ctx.db.query("quoteDecisionEvidence").collect())[0],
 		);
@@ -217,7 +222,9 @@ describe("quote decision evidence", () => {
 			s.asPortal.action(api.portal.quotes.approve, portalArgs(s)),
 		).rejects.toThrow(/QUOTE_VERSION_STALE/);
 		expect(
-			await t.run(async (ctx) => ctx.db.query("quoteDecisionEvidence").collect()),
+			await t.run(async (ctx) =>
+				ctx.db.query("quoteDecisionEvidence").collect(),
+			),
 		).toHaveLength(0);
 	});
 
@@ -270,7 +277,9 @@ describe("quote decision evidence", () => {
 			status: "approved",
 		});
 		expect(
-			await t.run(async (ctx) => ctx.db.query("quoteDecisionEvidence").collect()),
+			await t.run(async (ctx) =>
+				ctx.db.query("quoteDecisionEvidence").collect(),
+			),
 		).toHaveLength(0);
 	});
 
@@ -282,8 +291,14 @@ describe("quote decision evidence", () => {
 			expectedDocumentId: s.documentId,
 			signatureStorageId: s.signatureStorageId,
 		});
-		await s.asUser.mutation(api.quotes.update, { id: s.quoteId, status: "draft" });
-		await s.asUser.mutation(api.quotes.update, { id: s.quoteId, status: "sent" });
+		await s.asUser.mutation(api.quotes.update, {
+			id: s.quoteId,
+			status: "draft",
+		});
+		await s.asUser.mutation(api.quotes.update, {
+			id: s.quoteId,
+			status: "sent",
+		});
 		const secondDocumentId = await t.run(async (ctx) => {
 			const quote = (await ctx.db.get(s.quoteId))!;
 			const lines = await ctx.db
@@ -418,12 +433,18 @@ describe("quote decision evidence", () => {
 			expectedDocumentId: s.documentId,
 			signatureStorageId: s.signatureStorageId,
 		});
-		await s.asUser.mutation(api.quotes.update, { id: s.quoteId, status: "draft" });
+		await s.asUser.mutation(api.quotes.update, {
+			id: s.quoteId,
+			status: "draft",
+		});
 		await s.asUser.mutation(api.quotes.update, {
 			id: s.quoteId,
 			title: "Edited in the new cycle",
 		});
-		await s.asUser.mutation(api.quotes.update, { id: s.quoteId, status: "sent" });
+		await s.asUser.mutation(api.quotes.update, {
+			id: s.quoteId,
+			status: "sent",
+		});
 		await t.run(async (ctx) => {
 			await ctx.db.patch(s.documentId, { generatedAt: 30_000 });
 			await ctx.db.patch(s.quoteId, { contentUpdatedAt: 30_000 });

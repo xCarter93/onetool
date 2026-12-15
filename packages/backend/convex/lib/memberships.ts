@@ -1,5 +1,5 @@
-import { MutationCtx, QueryCtx } from "../_generated/server";
 import { Doc, Id } from "../_generated/dataModel";
+import { MutationCtx, QueryCtx } from "../_generated/server";
 import {
 	DEFAULT_MEMBER_PERMISSIONS,
 	PERMISSIONS_VERSION,
@@ -10,20 +10,18 @@ type Ctx = QueryCtx | MutationCtx;
 export async function getMembership(
 	ctx: Ctx,
 	userId: Id<"users">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"organizationMemberships"> | null> {
 	return await ctx.db
 		.query("organizationMemberships")
-		.withIndex("by_org_user", (q) =>
-			q.eq("orgId", orgId).eq("userId", userId)
-		)
+		.withIndex("by_org_user", (q) => q.eq("orgId", orgId).eq("userId", userId))
 		.unique();
 }
 
 export async function requireMembership(
 	ctx: Ctx,
 	userId: Id<"users">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"organizationMemberships">> {
 	const membership = await getMembership(ctx, userId, orgId);
 	if (!membership) {
@@ -36,7 +34,7 @@ export async function ensureMembership(
 	ctx: MutationCtx,
 	userId: Id<"users">,
 	orgId: Id<"organizations">,
-	role?: string | null
+	role?: string | null,
 ): Promise<Id<"organizationMemberships">> {
 	const existing = await getMembership(ctx, userId, orgId);
 	if (existing) {
@@ -61,7 +59,7 @@ export async function ensureMembership(
 export async function removeMembership(
 	ctx: MutationCtx,
 	userId: Id<"users">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<void> {
 	const existing = await getMembership(ctx, userId, orgId);
 	if (existing) {
@@ -71,7 +69,7 @@ export async function removeMembership(
 
 export async function listMembershipsByOrg(
 	ctx: Ctx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Doc<"organizationMemberships">[]> {
 	return await ctx.db
 		.query("organizationMemberships")
@@ -81,11 +79,10 @@ export async function listMembershipsByOrg(
 
 export async function listMembershipsByUser(
 	ctx: Ctx,
-	userId: Id<"users">
+	userId: Id<"users">,
 ): Promise<Doc<"organizationMemberships">[]> {
 	return await ctx.db
 		.query("organizationMemberships")
 		.withIndex("by_user", (q) => q.eq("userId", userId))
 		.collect();
 }
-

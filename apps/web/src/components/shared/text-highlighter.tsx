@@ -46,7 +46,7 @@ export type TextHighlighterRef = {
 
 const useInView = (
 	ref: React.RefObject<HTMLElement | null>,
-	options: UseInViewOptions = {}
+	options: UseInViewOptions = {},
 ) => {
 	const [isInView, setIsInView] = useState(options.initial || false);
 
@@ -68,7 +68,7 @@ const useInView = (
 			{
 				threshold: options.amount || 0.1,
 				rootMargin: options.margin || "0px",
-			}
+			},
 		);
 
 		observer.observe(element);
@@ -101,7 +101,7 @@ export const TextHighlighter = forwardRef<
 			rounded = "rounded-md",
 			...props
 		},
-		ref
+		ref,
 	) => {
 		const componentRef = useRef<HTMLDivElement>(null);
 		const [isAnimating, setIsAnimating] = useState(false);
@@ -257,7 +257,7 @@ export const TextHighlighter = forwardRef<
 				</span>
 			</ElementTag>
 		);
-	}
+	},
 );
 
 TextHighlighter.displayName = "TextHighlighter";

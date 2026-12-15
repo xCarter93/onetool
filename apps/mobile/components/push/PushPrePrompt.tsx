@@ -1,5 +1,5 @@
-import { View, Text, Pressable, Modal, StyleSheet } from "react-native";
 import { Bell } from "lucide-react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/ui";
 import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 
@@ -17,12 +17,7 @@ export function PushPrePrompt({ onEnable, onDismiss }: PushPrePromptProps) {
 	const t = useTokens();
 
 	return (
-		<Modal
-			visible
-			transparent
-			animationType="fade"
-			onRequestClose={onDismiss}
-		>
+		<Modal visible transparent animationType="fade" onRequestClose={onDismiss}>
 			<View style={styles.scrim}>
 				<View style={[styles.card, { backgroundColor: t.card }]}>
 					<View style={[styles.iconTile, { backgroundColor: t.frostedBg }]}>

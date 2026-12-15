@@ -1,58 +1,57 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
 import { useOrganization } from "@clerk/nextjs";
-import { Lock, Mail, UserPlus, Trash2, Loader2 } from "lucide-react";
 import {
 	BUSINESS_SEATS,
 	FREE_SEATS,
 } from "@onetool/backend/convex/lib/planMatrix";
-
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Loader2, Lock, Mail, Trash2, UserPlus } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
 import { Badge } from "@/components/reui/badge";
 import {
 	Frame,
-	FrameHeader,
-	FrameTitle,
 	FrameDescription,
+	FrameHeader,
 	FramePanel,
+	FrameTitle,
 } from "@/components/reui/frame";
+import { Button } from "@/components/ui/button";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
 	InputGroup,
 	InputGroupAddon,
 	InputGroupInput,
 } from "@/components/ui/input-group";
-import { Field, FieldLabel, FieldError } from "@/components/ui/field";
-import {
-	Select,
-	SelectTrigger,
-	SelectValue,
-	SelectContent,
-	SelectItem,
-} from "@/components/ui/select";
 import {
 	Item,
-	ItemMedia,
-	ItemContent,
-	ItemTitle,
 	ItemActions,
+	ItemContent,
+	ItemMedia,
+	ItemTitle,
 } from "@/components/ui/item";
-import { useToast } from "@/hooks/use-toast";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
 import { useConfirmDialog } from "@/hooks/use-confirm-dialog";
 import { useEntitlements } from "@/hooks/use-entitlements";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 import { useSaveValidation } from "../_hooks/use-save-validation";
-import { Eyebrow, SectionHeading } from "./settings-card";
-import { TeamMembersTable } from "./team-members-table";
 import {
 	ADMIN_ROLE,
+	clerkErr,
 	MEMBER_ROLE,
 	ROLE_OPTIONS,
-	SEATS_AND_INVITATIONS_PARAMS,
 	roleLabel,
-	clerkErr,
+	SEATS_AND_INVITATIONS_PARAMS,
 } from "../_lib/org-members";
+import { Eyebrow, SectionHeading } from "./settings-card";
+import { TeamMembersTable } from "./team-members-table";
 
 export function TeamTab() {
 	const toast = useToast();
@@ -63,9 +62,7 @@ export function TeamTab() {
 
 	const isAdmin = membership?.role === ADMIN_ROLE;
 
-	type InviteRow = NonNullable<
-		NonNullable<typeof invitations>["data"]
-	>[number];
+	type InviteRow = NonNullable<NonNullable<typeof invitations>["data"]>[number];
 
 	const {
 		showErrors: inviteShowErrors,
@@ -98,7 +95,10 @@ export function TeamTab() {
 		if (!email) return;
 		setInviting(true);
 		try {
-			await organization.inviteMember({ emailAddress: email, role: inviteRole });
+			await organization.inviteMember({
+				emailAddress: email,
+				role: inviteRole,
+			});
 			await invitations?.revalidate?.();
 			setInviteEmail("");
 			clearInviteErrors();

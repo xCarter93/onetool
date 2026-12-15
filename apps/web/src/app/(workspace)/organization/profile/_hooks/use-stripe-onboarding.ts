@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 
 import { useToast } from "@/hooks/use-toast";
-import { logError, getUserFriendlyErrorMessage } from "@/lib/error-logger";
+import { getUserFriendlyErrorMessage, logError } from "@/lib/error-logger";
 import { useOrgOwner } from "./use-org-owner";
 
 export type StripeAccountStatus = {

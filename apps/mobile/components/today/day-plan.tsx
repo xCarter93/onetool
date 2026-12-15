@@ -1,26 +1,23 @@
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { fontFamily, recordTint, type, useTokens } from "@/lib/theme";
 import { Panel } from "@/components/canvas";
-import { ListRow } from "@/components/ui";
 import { AgendaRow } from "@/components/today/agenda-row";
-import {
-	NextUpCard,
-	NextUpProjectCard,
-} from "@/components/today/next-up-card";
+import { NextUpCard, NextUpProjectCard } from "@/components/today/next-up-card";
 import { GroupLabel } from "@/components/today/plan-section";
 import {
 	ScheduleEmpty,
 	type ScheduleEmptyVariant,
 } from "@/components/today/schedule-empty";
+import { ListRow } from "@/components/ui";
 import {
-	isWeekend,
-	selectNextUp,
-	selectNextUpProject,
 	type AgendaProject,
 	type AgendaTask,
 	type DayPlan,
+	isWeekend,
+	selectNextUp,
+	selectNextUpProject,
 } from "@/lib/agenda";
+import { fontFamily, recordTint, type, useTokens } from "@/lib/theme";
 
 export type Assignee = { initials: string; name: string };
 
@@ -89,8 +86,7 @@ export function DayPlanView({
 	const { next, timed, nowIndex } = selectNextUp(plan, completedIds);
 	// Project-visit fallback: a timed-empty plan has nowIndex -1 even today, so
 	// the today gate comes from the screen, not from selectNextUp.
-	const nextProject =
-		!next && isToday ? selectNextUpProject(projects) : null;
+	const nextProject = !next && isToday ? selectNextUpProject(projects) : null;
 	// The lead is never duplicated below — same rule as the timed card.
 	const bandProjects = nextProject
 		? projects.filter((p) => p._id !== nextProject._id)
@@ -98,7 +94,10 @@ export function DayPlanView({
 	const allDayCount = bandProjects.length + anytime.length;
 	// Emptiness is judged on the WHOLE day, before the lead is split off.
 	const empty =
-		projects.length === 0 && anytime.length === 0 && plan.timed.length === 0 && overdue.length === 0;
+		projects.length === 0 &&
+		anytime.length === 0 &&
+		plan.timed.length === 0 &&
+		overdue.length === 0;
 
 	if (empty) {
 		const variant: ScheduleEmptyVariant = windowEmpty
@@ -177,7 +176,11 @@ export function DayPlanView({
 				{anytime.map((task) => taskRow(task))}
 
 				{timed.length > 0 ? (
-					<GroupLabel label="Schedule" meta={sectionMeta(timed, completedIds)} inset />
+					<GroupLabel
+						label="Schedule"
+						meta={sectionMeta(timed, completedIds)}
+						inset
+					/>
 				) : null}
 				{timed.flatMap((task, i) => [
 					...(i === nowIndex

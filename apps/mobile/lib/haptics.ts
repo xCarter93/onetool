@@ -19,7 +19,9 @@ function haptics() {
 /** Light tick — fan satellites appearing, pickers snapping. */
 export function hapticSelect() {
 	try {
-		haptics()?.selectionAsync().catch(() => {});
+		haptics()
+			?.selectionAsync()
+			.catch(() => {});
 	} catch {
 		// native module absent — old client build
 	}

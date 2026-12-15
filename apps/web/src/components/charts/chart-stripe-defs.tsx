@@ -14,7 +14,10 @@ interface ChartStripeDefsProps {
 	idPrefix?: string;
 }
 
-export function ChartStripeDefs({ colors, idPrefix = "report-stripe" }: ChartStripeDefsProps) {
+export function ChartStripeDefs({
+	colors,
+	idPrefix = "report-stripe",
+}: ChartStripeDefsProps) {
 	return (
 		<defs>
 			{colors.map((color, index) => (

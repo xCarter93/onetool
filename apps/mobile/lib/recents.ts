@@ -35,9 +35,11 @@ const keyFor = (scope: string) => `work.recents.${scope}`;
 export function pushRecent(
 	list: RecentRecord[],
 	entry: Omit<RecentRecord, "at">,
-	at: number
+	at: number,
 ): RecentRecord[] {
-	const rest = list.filter((r) => !(r.kind === entry.kind && r.id === entry.id));
+	const rest = list.filter(
+		(r) => !(r.kind === entry.kind && r.id === entry.id),
+	);
 	return [{ ...entry, at }, ...rest].slice(0, RECENTS_LIMIT);
 }
 
@@ -54,7 +56,7 @@ function parse(raw: string | null): RecentRecord[] {
 				typeof r.at === "number" &&
 				// A kind this build no longer knows (or never wrote) would reach
 				// recordTint/renderRow as undefined, so it is dropped here.
-				(RECENT_KINDS as readonly string[]).includes(r.kind)
+				(RECENT_KINDS as readonly string[]).includes(r.kind),
 		);
 	} catch {
 		return [];
@@ -79,7 +81,7 @@ let writes: Promise<unknown> = Promise.resolve();
  */
 export function recordRecentView(
 	orgId: string | undefined,
-	entry: Omit<RecentRecord, "at">
+	entry: Omit<RecentRecord, "at">,
 ): void {
 	if (!orgId) return;
 	// Chained, not concurrent: two screens recording at once would each read the
@@ -89,11 +91,10 @@ export function recordRecentView(
 		.then((list) =>
 			AsyncStorage.setItem(
 				keyFor(orgId),
-				JSON.stringify(pushRecent(list, entry, Date.now()))
-			)
+				JSON.stringify(pushRecent(list, entry, Date.now())),
+			),
 		)
 		.catch((e) => {
 			if (__DEV__) console.warn("recordRecentView persist failed", e);
 		});
 }
-

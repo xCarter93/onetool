@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
 	createTestClient,
+	createTestIdentity,
+	createTestOrg,
 	createTestProject,
 	createTestTask,
-	createTestIdentity,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("Calendar", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -24,7 +24,7 @@ describe("Calendar", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const now = Date.now();
@@ -82,7 +82,7 @@ describe("Calendar", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const now = Date.now();
@@ -144,7 +144,7 @@ describe("Calendar", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const now = Date.now();
@@ -187,7 +187,7 @@ describe("Calendar", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const now = Date.now();
@@ -213,7 +213,7 @@ describe("Calendar", () => {
 				return org;
 			});
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const result = await asUser.query(api.calendar.getCalendarEvents, {
 				startDate: Date.UTC(2026, 8, 8),
@@ -240,7 +240,7 @@ describe("Calendar", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const now = Date.now();
@@ -302,7 +302,7 @@ describe("Calendar", () => {
 				});
 
 			const asOrg1User = t.withIdentity(
-				createTestIdentity(user1ClerkId, org1ClerkId)
+				createTestIdentity(user1ClerkId, org1ClerkId),
 			);
 
 			const now = Date.now();
@@ -337,7 +337,7 @@ describe("Calendar", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const now = Date.now();

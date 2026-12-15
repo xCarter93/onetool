@@ -1,18 +1,30 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useMutation } from "convex/react";
-import { toE164 } from "@/lib/phone";
+import {
+	CheckIcon,
+	PencilIcon,
+	PlusIcon,
+	TrashIcon,
+	XMarkIcon,
+} from "@heroicons/react/24/outline";
+import { StarIcon as StarFilledIcon } from "@heroicons/react/24/solid";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useToast } from "@/hooks/use-toast";
-import type { Id, Doc } from "@onetool/backend/convex/_generated/dataModel";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { useMemo, useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { Badge } from "@/components/reui/badge";
 import {
 	Frame,
-	FrameHeader,
-	FrameTitle,
 	FrameDescription,
+	FrameHeader,
 	FramePanel,
+	FrameTitle,
 } from "@/components/reui/frame";
+import { PhoneInput } from "@/components/reui/phone-input";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import {
 	Table,
 	TableBody,
@@ -21,20 +33,8 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PhoneInput } from "@/components/reui/phone-input";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/reui/badge";
-import { EmptyState } from "@/components/domain/empty-state";
-import {
-	PlusIcon,
-	PencilIcon,
-	TrashIcon,
-	CheckIcon,
-	XMarkIcon,
-} from "@heroicons/react/24/outline";
-import { StarIcon as StarFilledIcon } from "@heroicons/react/24/solid";
+import { useToast } from "@/hooks/use-toast";
+import { toE164 } from "@/lib/phone";
 
 type Contact = {
 	_id: Id<"clientContacts"> | string; // Allow temp IDs for new items

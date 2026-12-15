@@ -1,11 +1,15 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { fadeUp, pop, progress } from "../lib/anim";
 import { usd } from "../lib/format";
 import { themed } from "../lib/themed";
 import { RADIUS } from "../lib/tokens";
 import { NAV_INDEX } from "../ui/app-frame";
-import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 import {
 	Avatar,
 	Cursor,
@@ -15,6 +19,7 @@ import {
 	StatusBadge,
 	useTheme,
 } from "../ui/primitives";
+import { SceneFrame, type SceneShell } from "../ui/scene-shell";
 
 export { INVOICE_PAID_DURATION } from "../durations";
 
@@ -67,7 +72,11 @@ const pressAround = (frame: number, at: number) =>
 
 const InvoicePaidHeader: React.FC = () => {
 	const frame = useCurrentFrame();
-	const status = !isInvoiceAt(frame) ? "approved" : frame >= PAID_AT ? "paid" : "sent";
+	const status = !isInvoiceAt(frame)
+		? "approved"
+		: frame >= PAID_AT
+			? "paid"
+			: "sent";
 	return <StatusBadge status={status} />;
 };
 
@@ -77,10 +86,15 @@ export const INVOICE_PAID_SHELL: SceneShell = {
 	// Quotes and Invoices are adjacent nav rows, so the pill slides the gap in
 	// step with the flip instead of teleporting.
 	activeIndex: (frame) =>
-		interpolate(invoiceAt(frame), [0.35, 0.65], [NAV_INDEX.Quotes, NAV_INDEX.Invoices], {
-			extrapolateLeft: "clamp",
-			extrapolateRight: "clamp",
-		}),
+		interpolate(
+			invoiceAt(frame),
+			[0.35, 0.65],
+			[NAV_INDEX.Quotes, NAV_INDEX.Invoices],
+			{
+				extrapolateLeft: "clamp",
+				extrapolateRight: "clamp",
+			},
+		),
 	HeaderAction: InvoicePaidHeader,
 };
 
@@ -197,10 +211,15 @@ const TapRipple: React.FC = () => {
 			{[0, 1, 2].map((i) => {
 				// interpolate() is linear by default — the pulses must read as an
 				// even, mechanical beat, not an eased entrance.
-				const p = interpolate(frame, [TAP_AT + i * 7, TAP_AT + i * 7 + 18], [0, 1], {
-					extrapolateLeft: "clamp",
-					extrapolateRight: "clamp",
-				});
+				const p = interpolate(
+					frame,
+					[TAP_AT + i * 7, TAP_AT + i * 7 + 18],
+					[0, 1],
+					{
+						extrapolateLeft: "clamp",
+						extrapolateRight: "clamp",
+					},
+				);
 				return (
 					<span
 						key={i}
@@ -230,16 +249,31 @@ const InvoicePaidCursor: React.FC = () => {
 			x={interpolate(
 				frame,
 				[4, 16, 118, 138, 196],
-				[980, CONVERT_TARGET.x, CONVERT_TARGET.x, PAY_TARGET.x, PAY_TARGET.x + 80],
+				[
+					980,
+					CONVERT_TARGET.x,
+					CONVERT_TARGET.x,
+					PAY_TARGET.x,
+					PAY_TARGET.x + 80,
+				],
 				{ extrapolateLeft: "clamp", extrapolateRight: "clamp" },
 			)}
 			y={interpolate(
 				frame,
 				[4, 16, 118, 138, 196],
-				[700, CONVERT_TARGET.y, CONVERT_TARGET.y, PAY_TARGET.y, PAY_TARGET.y + 90],
+				[
+					700,
+					CONVERT_TARGET.y,
+					CONVERT_TARGET.y,
+					PAY_TARGET.y,
+					PAY_TARGET.y + 90,
+				],
 				{ extrapolateLeft: "clamp", extrapolateRight: "clamp" },
 			)}
-			click={Math.max(pressAround(frame, CONVERT_AT), pressAround(frame, PAY_CLICK))}
+			click={Math.max(
+				pressAround(frame, CONVERT_AT),
+				pressAround(frame, PAY_CLICK),
+			)}
 			opacity={
 				progress(frame, 0, 8) *
 				(1 -
@@ -281,13 +315,16 @@ export const InvoicePaidContent: React.FC = () => {
 					rotate: `${interpolate(flip, [0, 0.5, 1], [0, 2.5, 0])}deg`,
 					scale: String(interpolate(flip, [0, 0.5, 1], [1, 0.95, 1])),
 					opacity:
-						progress(frame, 0, 10) * interpolate(flip, [0.3, 0.5, 0.7], [1, 0.4, 1]),
+						progress(frame, 0, 10) *
+						interpolate(flip, [0.3, 0.5, 0.7], [1, 0.4, 1]),
 				}}
 			>
 				<div style={{ display: "flex", alignItems: "center", gap: 16 }}>
 					<Avatar initials="HR" size={50} />
 					<div>
-						<div style={{ fontWeight: 700, fontSize: 25 }}>Henderson Residence</div>
+						<div style={{ fontWeight: 700, fontSize: 25 }}>
+							Henderson Residence
+						</div>
 						<div style={{ color: t.mutedFg, fontSize: 18 }}>
 							42 Maple Street · Fairfield, CT
 						</div>
@@ -350,18 +387,33 @@ export const InvoicePaidContent: React.FC = () => {
 				>
 					<span style={{ color: t.mutedFg, fontSize: 19 }}>Total due</span>
 					<span
-						style={{ fontWeight: 700, fontSize: 31, fontVariantNumeric: "tabular-nums" }}
+						style={{
+							fontWeight: 700,
+							fontSize: 31,
+							fontVariantNumeric: "tabular-nums",
+						}}
 					>
 						{usd(TOTAL)}
 					</span>
 				</div>
 
 				{/* Convert action — the press that starts the flip. */}
-				<div style={{ position: "absolute", right: 28, bottom: 26, opacity: 1 - flip }}>
+				<div
+					style={{
+						position: "absolute",
+						right: 28,
+						bottom: 26,
+						opacity: 1 - flip,
+					}}
+				>
 					<PrimaryButton
 						size={CONVERT_SIZE}
 						pressed={pressAround(frame, CONVERT_AT)}
-						style={{ width: CONVERT_W, justifyContent: "center", whiteSpace: "nowrap" }}
+						style={{
+							width: CONVERT_W,
+							justifyContent: "center",
+							whiteSpace: "nowrap",
+						}}
 					>
 						Convert to invoice
 					</PrimaryButton>
@@ -382,7 +434,14 @@ export const InvoicePaidContent: React.FC = () => {
 					translate: `${(1 - panelIn) * 140}px 0`,
 				}}
 			>
-				<Panel style={{ position: "absolute", inset: 0, padding: 30, overflow: "hidden" }}>
+				<Panel
+					style={{
+						position: "absolute",
+						inset: 0,
+						padding: 30,
+						overflow: "hidden",
+					}}
+				>
 					<div style={{ color: t.mutedFg, fontSize: 17, fontWeight: 600 }}>
 						Riverbend Lawn &amp; Landscape
 					</div>
@@ -498,7 +557,9 @@ export const InvoicePaidContent: React.FC = () => {
 						</svg>
 					</span>
 					<div>
-						<div style={{ fontWeight: 700, fontSize: 21 }}>{usd(TOTAL)} received</div>
+						<div style={{ fontWeight: 700, fontSize: 21 }}>
+							{usd(TOTAL)} received
+						</div>
 						<div style={{ color: t.mutedFg, fontSize: 17 }}>
 							Same week · paid by card via Stripe
 						</div>

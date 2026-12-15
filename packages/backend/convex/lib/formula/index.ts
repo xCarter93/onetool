@@ -9,26 +9,21 @@
  * `collectReferencedPaths` on the parsed AST for scope analysis.
  */
 
-export type { Val, FormulaAst } from "./ast";
+export type { FormulaAst, Val } from "./ast";
 export { FORMULA_LIMITS } from "./ast";
-
-export { FormulaError } from "./errors";
-export type { FormulaErrorCode } from "./errors";
-
-export type { FormulaContext } from "./context";
-
-export { parseFormula, collectReferencedPaths } from "./parser";
-export { evaluateFormula, runFormula } from "./evaluator";
-
-export { FORMULA_FUNCTIONS } from "./functions";
-export type { FormulaFnDoc } from "./functions";
-
 // Calendar-date vs instant classification. Callers that read or write date
 // fields need it to stay in the same day-space the formula layer uses.
 export {
 	calendarDayEpoch,
+	getZonedParts,
 	isCalendarDateEpoch,
 	toEpochMs,
-	getZonedParts,
 	zonedPartsToEpoch,
 } from "./coerce";
+export type { FormulaContext } from "./context";
+export type { FormulaErrorCode } from "./errors";
+export { FormulaError } from "./errors";
+export { evaluateFormula, runFormula } from "./evaluator";
+export type { FormulaFnDoc } from "./functions";
+export { FORMULA_FUNCTIONS } from "./functions";
+export { collectReferencedPaths, parseFormula } from "./parser";

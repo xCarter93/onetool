@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest";
 import type Stripe from "stripe";
+import { describe, expect, it } from "vitest";
 import {
 	deriveConnectStatusFromV1Account,
 	deriveConnectStatusFromV2Account,
@@ -25,7 +25,9 @@ function v2Account(input: {
 			},
 			recipient: {
 				capabilities: input.transfers
-					? { stripe_balance: { stripe_transfers: { status: input.transfers } } }
+					? {
+							stripe_balance: { stripe_transfers: { status: input.transfers } },
+						}
 					: {},
 			},
 		},
@@ -38,8 +40,8 @@ describe("deriveConnectStatusFromV2Account", () => {
 	it("returns all-active when card_payments and payouts are active with no user-action requirements", () => {
 		expect(
 			deriveConnectStatusFromV2Account(
-				v2Account({ cardPayments: "active", payouts: "active" })
-			)
+				v2Account({ cardPayments: "active", payouts: "active" }),
+			),
 		).toEqual({
 			chargesEnabled: true,
 			payoutsEnabled: true,
@@ -51,7 +53,7 @@ describe("deriveConnectStatusFromV2Account", () => {
 	it("returns chargesEnabled=false when card_payments is pending", () => {
 		expect(
 			deriveConnectStatusFromV2Account(v2Account({ cardPayments: "pending" }))
-				.chargesEnabled
+				.chargesEnabled,
 		).toBe(false);
 	});
 
@@ -62,8 +64,8 @@ describe("deriveConnectStatusFromV2Account", () => {
 					cardPayments: "active",
 					payouts: "pending",
 					transfers: "active",
-				})
-			).payoutsEnabled
+				}),
+			).payoutsEnabled,
 		).toBe(false);
 		expect(
 			deriveConnectStatusFromV2Account(
@@ -71,24 +73,24 @@ describe("deriveConnectStatusFromV2Account", () => {
 					cardPayments: "active",
 					payouts: "active",
 					transfers: "pending",
-				})
-			).payoutsEnabled
+				}),
+			).payoutsEnabled,
 		).toBe(true);
 	});
 
 	it("returns payoutsEnabled=false when the payouts capability is absent", () => {
 		expect(
 			deriveConnectStatusFromV2Account(
-				v2Account({ cardPayments: "active", transfers: "active" })
-			).payoutsEnabled
+				v2Account({ cardPayments: "active", transfers: "active" }),
+			).payoutsEnabled,
 		).toBe(false);
 	});
 
 	it("returns detailsSubmitted=false for a fresh account with empty entries and no active capability", () => {
 		expect(
 			deriveConnectStatusFromV2Account(
-				v2Account({ cardPayments: "pending", payouts: "pending" })
-			).detailsSubmitted
+				v2Account({ cardPayments: "pending", payouts: "pending" }),
+			).detailsSubmitted,
 		).toBe(false);
 	});
 
@@ -98,8 +100,8 @@ describe("deriveConnectStatusFromV2Account", () => {
 				v2Account({
 					cardPayments: "pending",
 					requirements: { entries: [{ awaiting_action_from: "stripe" }] },
-				})
-			).detailsSubmitted
+				}),
+			).detailsSubmitted,
 		).toBe(true);
 	});
 
@@ -108,8 +110,8 @@ describe("deriveConnectStatusFromV2Account", () => {
 			deriveConnectStatusFromV2Account(
 				v2Account({
 					requirements: { entries: [{ awaiting_action_from: "user" }] },
-				})
-			).detailsSubmitted
+				}),
+			).detailsSubmitted,
 		).toBe(false);
 	});
 
@@ -119,20 +121,23 @@ describe("deriveConnectStatusFromV2Account", () => {
 				v2Account({
 					requirements: {
 						entries: [
-							{ awaiting_action_from: "user", description: "identity.document" },
+							{
+								awaiting_action_from: "user",
+								description: "identity.document",
+							},
 							{ awaiting_action_from: "stripe", description: "tos.acceptance" },
 							{ awaiting_action_from: "user", description: "external_account" },
 						],
 					},
-				})
-			).requirements?.currently_due
+				}),
+			).requirements?.currently_due,
 		).toEqual(["identity.document", "external_account"]);
 	});
 
 	it("returns requirements=null when Stripe has not analysed the account yet", () => {
 		expect(
 			deriveConnectStatusFromV2Account(v2Account({ requirements: null }))
-				.requirements
+				.requirements,
 		).toBeNull();
 	});
 });

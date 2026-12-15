@@ -3,7 +3,7 @@ import { PORTAL_JWT_AUDIENCES } from "./portal/audiences";
 if (!process.env.PORTAL_JWT_ISSUER) {
 	throw new Error(
 		"PORTAL_JWT_ISSUER is unset on this Convex deployment — the portal " +
-			"auth provider cannot be registered. Set it in the Convex dashboard."
+			"auth provider cannot be registered. Set it in the Convex dashboard.",
 	);
 }
 

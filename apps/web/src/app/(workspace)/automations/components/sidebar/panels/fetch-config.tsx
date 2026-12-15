@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { Input } from "@/components/ui/input";
 import {
 	Select,
@@ -10,16 +11,15 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import {
+	type AutomationObjectType,
 	DEFAULT_FETCH_LIMIT,
+	type FetchNodeConfig,
 	MAX_FETCH_LIMIT,
 	OBJECT_TYPE_OPTIONS,
 	triggerScopeObjectType,
-	type AutomationObjectType,
-	type FetchNodeConfig,
 	type WorkflowNode,
 } from "../../../lib/node-types";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { FilterGroupsEditor } from "./filter-groups-editor";
 
 export function FetchConfigPanel({
@@ -39,12 +39,16 @@ export function FetchConfigPanel({
 		);
 	}
 
-	const currentConfig: FetchNodeConfig = (node.config as FetchNodeConfig | undefined) ?? {
+	const currentConfig: FetchNodeConfig = (node.config as
+		| FetchNodeConfig
+		| undefined) ?? {
 		kind: "fetch_records",
 		objectType: triggerScopeObjectType(trigger) ?? "client",
 		filters: [],
 	};
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 
 	const commit = (next: FetchNodeConfig) => {
 		onNodeChange(nodeId, { config: next } as Partial<WorkflowNode>);
@@ -52,7 +56,6 @@ export function FetchConfigPanel({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
 					<PanelField label="Object type">
@@ -91,7 +94,8 @@ export function FetchConfigPanel({
 							onChange={(e) =>
 								commit({
 									...currentConfig,
-									limit: e.target.value === "" ? undefined : Number(e.target.value),
+									limit:
+										e.target.value === "" ? undefined : Number(e.target.value),
 								})
 							}
 						/>
@@ -111,7 +115,6 @@ export function FetchConfigPanel({
 					/>
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }

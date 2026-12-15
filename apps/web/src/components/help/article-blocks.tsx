@@ -1,16 +1,10 @@
 import { Info, Lightbulb } from "lucide-react";
 import type { HelpBlock, HelpSection } from "@/lib/help";
 import { slugifyHeading } from "@/lib/help";
-import { renderInlineText } from "./inline-text";
 import { HelpMedia } from "./help-media";
+import { renderInlineText } from "./inline-text";
 
-function Callout({
-	variant,
-	text,
-}: {
-	variant: "note" | "tip";
-	text: string;
-}) {
+function Callout({ variant, text }: { variant: "note" | "tip"; text: string }) {
 	const Icon = variant === "note" ? Info : Lightbulb;
 	return (
 		<aside className="flex gap-3 rounded-[8px] border border-border bg-card p-4">

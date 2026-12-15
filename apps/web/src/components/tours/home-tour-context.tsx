@@ -126,5 +126,5 @@ export const HOME_TOUR_CONTENT: Record<HomeTour, TourStepContent> = {
 // ============================================================================
 
 export const HomeTourContext = createContext<TourContextType<HomeTour> | null>(
-	null
+	null,
 );

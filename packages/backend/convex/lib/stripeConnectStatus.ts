@@ -22,7 +22,7 @@ export interface ConnectStatus {
  * share one rendering path.
  */
 export function deriveConnectStatusFromV2Account(
-	account: Stripe.V2.Core.Account
+	account: Stripe.V2.Core.Account,
 ): ConnectStatus {
 	const merchantCaps = account.configuration?.merchant?.capabilities;
 	const entries = account.requirements?.entries;

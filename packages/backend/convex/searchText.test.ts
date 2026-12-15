@@ -1,15 +1,15 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
 import {
-	numberVariants,
 	clientSearchText,
-	quoteSearchText,
 	invoiceSearchText,
+	numberVariants,
 	projectSearchText,
+	quoteSearchText,
 } from "./lib/searchText";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Coverage for the search digest: the pure builders in lib/searchText.ts and
@@ -59,21 +59,21 @@ describe("digest builders", () => {
 				companyName: "Zenith Corp",
 				notes: "prefers email",
 				tags: ["vip", "north"],
-			})
+			}),
 		).toBe("Zenith Corp prefers email vip north");
 	});
 
 	it("skips absent and blank fields", () => {
 		expect(clientSearchText({ companyName: "Zenith Corp", notes: "  " })).toBe(
-			"Zenith Corp"
+			"Zenith Corp",
 		);
 		expect(projectSearchText({ title: "Deck" })).toBe("Deck");
 	});
 
 	it("expands identifier fields into number variants", () => {
-		expect(quoteSearchText({ title: "Plain quote", quoteNumber: "Q-9931" })).toContain(
-			"9931"
-		);
+		expect(
+			quoteSearchText({ title: "Plain quote", quoteNumber: "Q-9931" }),
+		).toContain("9931");
 		expect(invoiceSearchText({ invoiceNumber: "INV-7742" })).toContain("7742");
 	});
 });
@@ -90,7 +90,7 @@ describe("searchText triggers", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_digest",
 				clerkOrgId: "org_digest",
-			})
+			}),
 		);
 		return t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 	}
@@ -107,7 +107,7 @@ describe("searchText triggers", () => {
 
 		const stored = await t.run((ctx) => ctx.db.get(clientId));
 		expect(stored?.searchText).toBe(
-			"Digest Works roof replacement lead priority"
+			"Digest Works roof replacement lead priority",
 		);
 
 		const found = await asUser.query(api.search.globalSearch, {

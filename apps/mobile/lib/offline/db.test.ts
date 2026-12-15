@@ -23,7 +23,9 @@ vi.mock("expo-sqlite", () => {
 describe("db writes", () => {
 	it("serializes concurrent write transactions instead of racing for the lock", async () => {
 		const { writeCache } = await import("./db");
-		const writes = Array.from({ length: 10 }, (_, i) => writeCache("p", `k${i}`, { i }, i));
+		const writes = Array.from({ length: 10 }, (_, i) =>
+			writeCache("p", `k${i}`, { i }, i),
+		);
 		await expect(Promise.all(writes)).resolves.toBeDefined();
 	});
 });

@@ -1,8 +1,8 @@
 import { v } from "convex/values";
-import { internalMutation } from "./lib/triggers";
 import { userQuery } from "./lib/factories";
-import { rateLimiter } from "./rateLimits";
 import { DateUtils } from "./lib/shared";
+import { internalMutation } from "./lib/triggers";
+import { rateLimiter } from "./rateLimits";
 
 /**
  * Community page analytics.
@@ -36,12 +36,7 @@ function dayKeysEndingAt(lastKey: string, days: number): string[] {
 
 /** Traffic channels. Stored on the view row; raw referrers never are. */
 export type ViewSource =
-	| "qr"
-	| "link"
-	| "search"
-	| "social"
-	| "referral"
-	| "direct";
+	"qr" | "link" | "search" | "social" | "referral" | "direct";
 
 const SEARCH_DOMAINS = [
 	"google.com",
@@ -83,7 +78,7 @@ function hostnameMatches(hostname: string, domain: string): boolean {
  */
 function classifySource(
 	src: string | undefined,
-	referrer: string | undefined
+	referrer: string | undefined,
 ): ViewSource {
 	if (src === "qr") return "qr";
 	if (src === "link") return "link";
@@ -156,12 +151,12 @@ export const recordView = internalMutation({
 		const day = DateUtils.toLocalDateString(Date.now(), org?.timezone);
 		const source = classifySource(
 			args.src && args.src.length <= 32 ? args.src : undefined,
-			args.referrer && args.referrer.length <= 600 ? args.referrer : undefined
+			args.referrer && args.referrer.length <= 600 ? args.referrer : undefined,
 		);
 		const existing = await ctx.db
 			.query("communityPageViews")
 			.withIndex("by_page_day_source", (q) =>
-				q.eq("communityPageId", page._id).eq("day", day).eq("source", source)
+				q.eq("communityPageId", page._id).eq("day", day).eq("source", source),
 			)
 			.first();
 
@@ -218,7 +213,10 @@ export const dashboard = userQuery({
 		// the stored view buckets. A rolling "N × 24h" request window would
 		// divide requests by a slightly wider pool of views and understate
 		// conversion, so leads are bucketed with the same key function.
-		const todayKey = DateUtils.toLocalDateString(args.now ?? Date.now(), timezone);
+		const todayKey = DateUtils.toLocalDateString(
+			args.now ?? Date.now(),
+			timezone,
+		);
 		const keys = dayKeysEndingAt(todayKey, args.days);
 		const firstKey = keys[0];
 		const previousFirstKey = shiftDayKey(firstKey, -args.days);
@@ -227,7 +225,7 @@ export const dashboard = userQuery({
 		const viewRows = await ctx.db
 			.query("communityPageViews")
 			.withIndex("by_org_day", (q) =>
-				q.eq("orgId", ctx.orgId).gte("day", previousFirstKey)
+				q.eq("orgId", ctx.orgId).gte("day", previousFirstKey),
 			)
 			.collect();
 

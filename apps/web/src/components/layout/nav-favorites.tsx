@@ -1,9 +1,18 @@
 "use client";
 
-import * as React from "react";
-import { Heart, X, ChevronRight } from "lucide-react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { ChevronRight, Heart, X } from "lucide-react";
 import Link from "next/link";
-
+import * as React from "react";
+import { Button } from "@/components/ui/button";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import {
 	SidebarGroup,
 	SidebarGroupLabel,
@@ -11,17 +20,7 @@ import {
 	SidebarMenuButton,
 	SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { useQuery, useMutation } from "convex/react";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -92,7 +91,7 @@ export function NavFavorites() {
 								<ChevronRight
 									className={cn(
 										"transition-transform duration-200",
-										popoverOpen && "rotate-90"
+										popoverOpen && "rotate-90",
 									)}
 								/>
 								<span>View all ({favorites.length})</span>
@@ -106,7 +105,8 @@ export function NavFavorites() {
 								<div className="px-3 py-2 border-b">
 									<p className="text-sm font-medium">All Favorites</p>
 									<p className="text-xs text-muted-foreground">
-										{favorites.length} favorite{favorites.length !== 1 ? "s" : ""}
+										{favorites.length} favorite
+										{favorites.length !== 1 ? "s" : ""}
 									</p>
 								</div>
 								<ScrollArea className="max-h-80">

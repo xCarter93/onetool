@@ -1,19 +1,15 @@
 import { ConvexError, v } from "convex/values";
 import { doc } from "convex-helpers/validators";
-import schema from "./schema";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
-import { userMutation, userQuery, type UserQueryCtx } from "./lib/factories";
-import { internalMutation } from "./lib/triggers";
-import { getMembership } from "./lib/memberships";
-import { loadSeriesQuoteTemplates } from "./lib/projectSeriesQuotes";
-import { visitBillingContext } from "./lib/recurringBilling";
 import {
 	emitRecordCreatedEvent,
 	emitRecordUpdatedEvent,
 	emitStatusChangeEvent,
 } from "./eventBus";
+import { type UserQueryCtx, userMutation, userQuery } from "./lib/factories";
+import { getMembership } from "./lib/memberships";
 import {
 	addCalendarDays,
 	dateKeyFromTimestamp,
@@ -31,6 +27,10 @@ import {
 	normalizeDurationDays,
 	WINDOW_DAYS,
 } from "./lib/projectSeriesEnrollment";
+import { loadSeriesQuoteTemplates } from "./lib/projectSeriesQuotes";
+import { visitBillingContext } from "./lib/recurringBilling";
+import { internalMutation } from "./lib/triggers";
+import schema from "./schema";
 
 const SWEEP_BATCH = 50;
 const generationResult = v.object({
@@ -44,18 +44,18 @@ function assertDurationDays(days: number | undefined) {
 	if (days === undefined) return;
 	if (!Number.isInteger(days) || days < 0 || days > MAX_DURATION_DAYS)
 		throw new Error(
-			`Visit duration must be a whole number of days between 0 and ${MAX_DURATION_DAYS}`
+			`Visit duration must be a whole number of days between 0 and ${MAX_DURATION_DAYS}`,
 		);
 }
 
 async function requireSeriesAccess(
 	ctx: UserQueryCtx,
-	level: "view" | "modify"
+	level: "view" | "modify",
 ) {
 	await ctx.requireLevel("projects", level);
 	if (!(await ctx.hasAllRecords("projects"))) {
 		throw new Error(
-			"Organization-wide project access is required to manage recurrence"
+			"Organization-wide project access is required to manage recurrence",
 		);
 	}
 }
@@ -85,7 +85,7 @@ export const preview = userQuery({
 			args.from ??
 			dateKeyFromTimestamp(
 				Date.now(),
-				series?.timezone ?? org.timezone ?? "UTC"
+				series?.timezone ?? org.timezone ?? "UTC",
 			);
 		const limit = args.limit ?? 100;
 		if (!Number.isInteger(limit) || limit < 1 || limit > 100)
@@ -116,15 +116,15 @@ export const enroll = userMutation({
 		if (args.durationDays !== undefined && !project.recurringSeriesId) {
 			if (project.startDate === undefined)
 				throw new Error(
-					"Set a project start date before configuring recurrence"
+					"Set a project start date before configuring recurrence",
 				);
 			await ctx.db.patch(project._id, {
 				endDate: args.durationDays
 					? storedDate(
 							addCalendarDays(
 								storedDateKey(project.startDate),
-								args.durationDays
-							)
+								args.durationDays,
+							),
 						)
 					: undefined,
 			});
@@ -139,7 +139,7 @@ export const generate = internalMutation({
 	returns: generationResult,
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ created: number; remaining: number }> => {
 		const series = await ctx.db.get(args.seriesId);
 		if (!series) return { created: 0, remaining: 0 };
@@ -160,7 +160,7 @@ export const sweep = internalMutation({
 				q
 					.eq("state", "active")
 					.gt("nextGenerationAt", 0)
-					.lte("nextGenerationAt", now)
+					.lte("nextGenerationAt", now),
 			)
 			.take(SWEEP_BATCH);
 		for (const series of due) {
@@ -181,7 +181,7 @@ const projectDoc = doc(schema, "projects");
 const lifecycleAction = v.union(
 	v.literal("pause"),
 	v.literal("resume"),
-	v.literal("end")
+	v.literal("end"),
 );
 const affectedPreview = {
 	count: v.number(),
@@ -192,7 +192,7 @@ const affectedPreview = {
 			_id: v.id("projects"),
 			title: v.string(),
 			startDate: v.optional(v.number()),
-		})
+		}),
 	),
 };
 
@@ -203,14 +203,14 @@ function todayFor(series: Doc<"projectSeries">): number {
 function checkRevision(series: Doc<"projectSeries">, expected: number) {
 	if ((series.revision ?? 0) !== expected)
 		throw new Error(
-			"The series changed. Review the updated preview and try again"
+			"The series changed. Review the updated preview and try again",
 		);
 }
 
 function boundedVisits(rows: Doc<"projects">[]): Doc<"projects">[] {
 	if (rows.length > MAX_AFFECTED)
 		throw new Error(
-			"This change affects more than 200 visits. Move or resolve older visits before changing the series"
+			"This change affects more than 200 visits. Move or resolve older visits before changing the series",
 		);
 	return rows;
 }
@@ -220,15 +220,17 @@ async function upcoming(ctx: QueryCtx, series: Doc<"projectSeries">) {
 		await ctx.db
 			.query("projects")
 			.withIndex("by_series_start", (q) =>
-				q.eq("recurringSeriesId", series._id).gte("startDate", todayFor(series))
+				q
+					.eq("recurringSeriesId", series._id)
+					.gte("startDate", todayFor(series)),
 			)
-			.take(MAX_AFFECTED + 1)
+			.take(MAX_AFFECTED + 1),
 	);
 }
 
 async function hasStartedOrBilled(
 	ctx: QueryCtx,
-	project: Doc<"projects">
+	project: Doc<"projects">,
 ): Promise<boolean> {
 	if (
 		project.completedAt ||
@@ -241,25 +243,30 @@ async function hasStartedOrBilled(
 			await ctx.db
 				.query("tasks")
 				.withIndex("by_project_status", (q) =>
-					q.eq("projectId", project._id).eq("status", status)
+					q.eq("projectId", project._id).eq("status", status),
 				)
 				.first()
 		)
 			return true;
 	}
-	return !!(await ctx.db
-		.query("invoices")
-		.withIndex("by_project", (q) => q.eq("projectId", project._id))
-		.first()) || !!(await ctx.db
-		.query("invoiceGroups")
-		.withIndex("by_source_project", (q) => q.eq("sourceProjectId", project._id))
-		.first());
+	return (
+		!!(await ctx.db
+			.query("invoices")
+			.withIndex("by_project", (q) => q.eq("projectId", project._id))
+			.first()) ||
+		!!(await ctx.db
+			.query("invoiceGroups")
+			.withIndex("by_source_project", (q) =>
+				q.eq("sourceProjectId", project._id),
+			)
+			.first())
+	);
 }
 
 function summary(
 	visits: Doc<"projects">[],
 	preserved: number,
-	series: Doc<"projectSeries">
+	series: Doc<"projectSeries">,
 ) {
 	return {
 		count: visits.length,
@@ -276,7 +283,7 @@ function summary(
 async function lifecycleVisits(
 	ctx: QueryCtx,
 	series: Doc<"projectSeries">,
-	action: "pause" | "resume" | "end"
+	action: "pause" | "resume" | "end",
 ) {
 	const resumeState = series.state === "ended" ? "ended" : "paused";
 	const rows =
@@ -287,9 +294,9 @@ async function lifecycleVisits(
 						.withIndex("by_series_state", (q) =>
 							q
 								.eq("recurringSeriesId", series._id)
-								.eq("recurringState", resumeState)
+								.eq("recurringState", resumeState),
 						)
-						.take(MAX_AFFECTED + 1)
+						.take(MAX_AFFECTED + 1),
 				)
 			: await upcoming(ctx, series);
 	const visits: Doc<"projects">[] = [];
@@ -324,9 +331,9 @@ export const get = userQuery({
 			nextVisit: v.union(projectDoc, v.null()),
 			returnProject: v.union(
 				v.null(),
-				v.object({ _id: v.id("projects"), title: v.string() })
+				v.object({ _id: v.id("projects"), title: v.string() }),
 			),
-		})
+		}),
 	),
 	handler: async (ctx, args) => {
 		await requireSeriesAccess(ctx, "view");
@@ -342,7 +349,9 @@ export const get = userQuery({
 		for await (const project of ctx.db
 			.query("projects")
 			.withIndex("by_series_start", (q) =>
-				q.eq("recurringSeriesId", series._id).gte("startDate", todayFor(series))
+				q
+					.eq("recurringSeriesId", series._id)
+					.gte("startDate", todayFor(series)),
 			)) {
 			if (
 				!project.recurringState &&
@@ -419,21 +428,20 @@ export const getSetupChecklist = userQuery({
 				_id: v.id("quotes"),
 				quoteNumber: v.optional(v.string()),
 				total: v.optional(v.number()),
-			})
+			}),
 		),
 		billing: v.union(
 			v.null(),
 			v.object({
 				mode: v.union(v.literal("per_visit"), v.literal("monthly")),
-			})
+			}),
 		),
 	}),
 	handler: async (ctx, args) => {
 		await requireSeriesAccess(ctx, "view");
 		const series = await ctx.orgEntity("projectSeries", args.seriesId);
 		const canViewQuotes =
-			(await ctx.can("quotes", "view")) &&
-			(await ctx.hasAllRecords("quotes"));
+			(await ctx.can("quotes", "view")) && (await ctx.hasAllRecords("quotes"));
 		const canViewBilling = canViewQuotes && (await canViewVisitBilling(ctx));
 		const quote = canViewQuotes ? await findSeriesQuote(ctx, series) : null;
 		const activeRevision = series.activeAgreementRevisionId
@@ -460,7 +468,7 @@ export const listForOrg = userQuery({
 			_id: v.id("projectSeries"),
 			title: v.string(),
 			state: schema.tables.projectSeries.validator.fields.state,
-		})
+		}),
 	),
 	handler: async (ctx) => {
 		await requireSeriesAccess(ctx, "view");
@@ -484,8 +492,8 @@ export const listOccurrences = userQuery({
 		billing: v.optional(
 			v.record(
 				v.id("projects"),
-				v.object({ state: v.string(), reason: v.optional(v.string()) })
-			)
+				v.object({ state: v.string(), reason: v.optional(v.string()) }),
+			),
 		),
 	}),
 	handler: async (ctx, args) => {
@@ -494,7 +502,7 @@ export const listOccurrences = userQuery({
 		const page = await ctx.db
 			.query("projects")
 			.withIndex("by_series_start", (q) =>
-				q.eq("recurringSeriesId", args.seriesId)
+				q.eq("recurringSeriesId", args.seriesId),
 			)
 			.paginate({ cursor: args.cursor ?? null, numItems: 50 });
 		const billing = (await canViewVisitBilling(ctx))
@@ -541,16 +549,15 @@ async function canViewVisitBilling(ctx: UserQueryCtx) {
 }
 
 async function visitBillingStates(ctx: QueryCtx, visits: Doc<"projects">[]) {
-	const states: Record<Id<"projects">, { state: string; reason?: string }> =
-		{};
+	const states: Record<Id<"projects">, { state: string; reason?: string }> = {};
 	const contexts = await Promise.all(
 		visits.map((visit) =>
 			visitBillingContext(ctx, visit).catch((error: unknown) => {
 				// One visit with unreviewable billing history must not blank the whole page.
 				if (error instanceof ConvexError) return null;
 				throw error;
-			})
-		)
+			}),
+		),
 	);
 	visits.forEach((visit, index) => {
 		const context = contexts[index];
@@ -572,7 +579,7 @@ export const previewLifecycle = userQuery({
 		const { visits, preserved } = await lifecycleVisits(
 			ctx,
 			series,
-			args.action
+			args.action,
 		);
 		return summary(visits, preserved, series);
 	},
@@ -625,7 +632,7 @@ export const lifecycle = userMutation({
 					project._id,
 					project.status,
 					"planned",
-					"projectSeries.resume"
+					"projectSeries.resume",
 				);
 			if (args.action === "end" && project.status !== "cancelled")
 				await emitStatusChangeEvent(
@@ -635,7 +642,7 @@ export const lifecycle = userMutation({
 					project._id,
 					project.status,
 					"cancelled",
-					"projectSeries.end"
+					"projectSeries.end",
 				);
 		}
 		await ctx.db.patch(series._id, {
@@ -696,11 +703,11 @@ export const restoreVisit = userMutation({
 			throw new Error("This visit is not suspended");
 		const series = await ctx.orgEntity(
 			"projectSeries",
-			project.recurringSeriesId
+			project.recurringSeriesId,
 		);
 		if (series.state !== "active" || (await hasStartedOrBilled(ctx, project)))
 			throw new Error(
-				"Only an unstarted, uninvoiced visit in an active series can be restored"
+				"Only an unstarted, uninvoiced visit in an active series can be restored",
 			);
 		await ctx.db.patch(project._id, {
 			status: "planned",
@@ -729,7 +736,7 @@ export const updateFuture = userMutation({
 			throw new Error("This project is not recurring");
 		const series = await ctx.orgEntity(
 			"projectSeries",
-			current.recurringSeriesId
+			current.recurringSeriesId,
 		);
 		if (series.state === "ended")
 			throw new Error("An ended series cannot be edited");
@@ -739,15 +746,19 @@ export const updateFuture = userMutation({
 			throw new Error("Project title cannot be empty");
 		if (series.agreementQuoteId && keys.some((k) => k !== "assignedUserIds"))
 			throw new Error(
-				"Approve a revised recurring agreement before changing the shared service scope"
+				"Approve a revised recurring agreement before changing the shared service scope",
 			);
 		const clientId = args.updates.clientId ?? series.clientId;
 		const propertyId = args.updates.propertyId ?? series.propertyId;
 		if (
 			(clientId !== series.clientId || propertyId !== series.propertyId) &&
-			(await loadSeriesQuoteTemplates(ctx, series._id)).some((template) => template.active)
+			(await loadSeriesQuoteTemplates(ctx, series._id)).some(
+				(template) => template.active,
+			)
 		) {
-			throw new ConvexError("Stop saved quote copying before changing the series client or property, then save quote setup for the new scope.");
+			throw new ConvexError(
+				"Stop saved quote copying before changing the series client or property, then save quote setup for the new scope.",
+			);
 		}
 		const client = await ctx.orgEntity("clients", clientId);
 		if (client.status === "archived")
@@ -769,7 +780,7 @@ export const updateFuture = userMutation({
 		}
 		if ((args.updates.assignedUserIds?.length ?? 0) > 100)
 			throw new Error(
-				"A recurring project can have at most 100 assigned users"
+				"A recurring project can have at most 100 assigned users",
 			);
 		for (const userId of args.updates.assignedUserIds ?? [])
 			if (!(await getMembership(ctx, userId, ctx.orgId)))
@@ -817,7 +828,7 @@ export const updateFuture = userMutation({
 				recurringFieldOverrides:
 					visit._id === current._id
 						? overrides.filter(
-								(k) => !keys.includes(k as keyof typeof args.updates)
+								(k) => !keys.includes(k as keyof typeof args.updates),
 							)
 						: overrides,
 			});
@@ -827,7 +838,7 @@ export const updateFuture = userMutation({
 				"project",
 				visit._id,
 				Object.keys(updates),
-				"projectSeries.updateFuture"
+				"projectSeries.updateFuture",
 			);
 			updated++;
 		}
@@ -840,7 +851,7 @@ async function scheduleChanges(
 	ctx: QueryCtx,
 	series: Doc<"projectSeries">,
 	rule: Doc<"projectSeries">["rule"],
-	durationDays?: number
+	durationDays?: number,
 ) {
 	const error = validateRecurrenceRule(rule, series.anchorDateKey);
 	if (error) throw new Error(error);
@@ -907,7 +918,7 @@ export const previewScheduleChange = userQuery({
 			ctx,
 			series,
 			args.rule,
-			args.durationDays
+			args.durationDays,
 		);
 		return {
 			...summary(result.visits, result.preserved, series),
@@ -933,13 +944,13 @@ export const updateSchedule = userMutation({
 			throw new Error("Resume this series before changing its schedule");
 		if (series.agreementQuoteId)
 			throw new Error(
-				"Approve a revised recurring agreement before changing the schedule"
+				"Approve a revised recurring agreement before changing the schedule",
 			);
 		const result = await scheduleChanges(
 			ctx,
 			series,
 			args.rule,
-			args.durationDays
+			args.durationDays,
 		);
 		const selected = new Set(result.dates);
 		const revision = (series.revision ?? 0) + 1;
@@ -958,8 +969,8 @@ export const updateSchedule = userMutation({
 									: storedDate(
 											addCalendarDays(
 												storedDateKey(visit.startDate),
-												result.nextDuration
-											)
+												result.nextDuration,
+											),
 										),
 						}
 					: {}),
@@ -967,9 +978,7 @@ export const updateSchedule = userMutation({
 		}
 		await ctx.db.patch(series._id, {
 			rule: args.rule,
-			...(result.durationChanged
-				? { durationDays: result.nextDuration }
-				: {}),
+			...(result.durationChanged ? { durationDays: result.nextDuration } : {}),
 			revision,
 			nextGenerationAt: Date.now(),
 		});

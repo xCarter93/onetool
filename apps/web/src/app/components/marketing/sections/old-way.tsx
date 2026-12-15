@@ -5,7 +5,10 @@ import { Container } from "../primitives";
 
 // One row per story chapter, in chapter order.
 const PLACES = [
-	["Clipboard", "The quote, written in the driveway and typed up after dinner."],
+	[
+		"Clipboard",
+		"The quote, written in the driveway and typed up after dinner.",
+	],
 	["Group text", "Tomorrow’s schedule, buried under yesterday’s photos."],
 	["Truck dash", "The checks, waiting for a trip to the bank."],
 	["Spreadsheet", "Who still owes you, as of the last time anyone updated it."],
@@ -13,7 +16,11 @@ const PLACES = [
 
 export function OldWay() {
 	return (
-		<section id="old-way" className="lp-old-way" aria-labelledby="old-way-title">
+		<section
+			id="old-way"
+			className="lp-old-way"
+			aria-labelledby="old-way-title"
+		>
 			<div className="lp-old-way-art">
 				<Halftone scene="old-way" reveal className="lp-old-way-backdrop" />
 			</div>
@@ -36,7 +43,8 @@ export function OldWay() {
 					))}
 				</dl>
 				<p className="lp-lede mt-8">
-					OneTool keeps the quote, the visits and the payment together on the client’s record.
+					OneTool keeps the quote, the visits and the payment together on the
+					client’s record.
 				</p>
 			</Container>
 		</section>

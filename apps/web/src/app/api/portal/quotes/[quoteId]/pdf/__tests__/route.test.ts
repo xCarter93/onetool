@@ -1,5 +1,5 @@
 // Plan 14.1-03 Task 3: GET /api/portal/quotes/[quoteId]/pdf route tests.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/portal/cookie", () => ({
 	readSessionCookie: vi.fn(),
@@ -8,10 +8,10 @@ vi.mock("convex/nextjs", () => ({
 	fetchQuery: vi.fn(),
 }));
 
-import { readSessionCookie } from "@/lib/portal/cookie";
 import { fetchQuery } from "convex/nextjs";
-import { GET } from "../route";
 import type { NextRequest } from "next/server";
+import { readSessionCookie } from "@/lib/portal/cookie";
+import { GET } from "../route";
 
 const mockedRead = vi.mocked(readSessionCookie);
 const mockedFetchQuery = vi.mocked(fetchQuery);

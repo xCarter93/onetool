@@ -8,7 +8,7 @@
 // Tests pin BOTH the empty-string fallback AND the non-empty server message
 // pass-through so neither regression can re-emerge.
 
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 

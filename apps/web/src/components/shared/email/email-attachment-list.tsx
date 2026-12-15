@@ -1,11 +1,10 @@
 "use client";
 
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { useQuery } from "convex/react";
 import { AlertTriangle, Download, Paperclip } from "lucide-react";
 import type { ReactNode } from "react";
-
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { cn } from "@/lib/utils";
 
 export interface EmailAttachment {
@@ -41,7 +40,7 @@ export function EmailAttachmentList({
 }) {
 	const attachments = useQuery(
 		api.emailAttachments.listByEmail,
-		hasAttachments ? { emailMessageId } : "skip"
+		hasAttachments ? { emailMessageId } : "skip",
 	);
 
 	if (!hasAttachments || !attachments || attachments.length === 0) return null;
@@ -68,7 +67,7 @@ function AttachmentChip({ attachment }: { attachment: EmailAttachment }) {
 	const label = (
 		icon: ReactNode,
 		detail: string,
-		detailClass = "text-muted-foreground"
+		detailClass = "text-muted-foreground",
 	) => (
 		<>
 			{icon}
@@ -108,7 +107,7 @@ function AttachmentChip({ attachment }: { attachment: EmailAttachment }) {
 						aria-hidden="true"
 					/>,
 					"Couldn't download",
-					"text-danger"
+					"text-danger",
 				)}
 			</span>
 		);
@@ -129,7 +128,7 @@ function AttachmentChip({ attachment }: { attachment: EmailAttachment }) {
 			download={attachment.filename}
 			className={cn(
 				chipClass,
-				"hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				"hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 			)}
 		>
 			{label(paperclip, formatBytes(attachment.size))}

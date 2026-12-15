@@ -15,7 +15,10 @@ export function FutureSetupSection({
 	children: ReactNode;
 }) {
 	return (
-		<section className="mb-5 rounded-lg border border-border" aria-labelledby={id}>
+		<section
+			className="mb-5 rounded-lg border border-border"
+			aria-labelledby={id}
+		>
 			<div className="border-b border-border px-4 py-3">
 				<h4 id={id} className="text-sm font-medium text-foreground">
 					{title}

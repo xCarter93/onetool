@@ -1,33 +1,33 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { ConvexError, v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
-import { ActivityHelpers } from "./lib/activities";
-import { DateUtils } from "./lib/shared";
-import { requireMembership } from "./lib/memberships";
-import { assertExpectedValues, withReceipt } from "./lib/mutationReceipts";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import {
-	validateParentAccess,
-	validatePropertyClientAccess,
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
-import {
-	emitStatusChangeEvent,
 	emitRecordCreatedEvent,
 	emitRecordUpdatedEvent,
+	emitStatusChangeEvent,
 } from "./eventBus";
+import { ActivityHelpers } from "./lib/activities";
+import { getCurrentUserOrgId } from "./lib/auth";
+import {
+	filterUndefined,
+	requireUpdates,
+	validateParentAccess,
+	validatePropertyClientAccess,
+} from "./lib/crud";
 import {
 	optionalUserQuery,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
+import { requireMembership } from "./lib/memberships";
+import { assertExpectedValues, withReceipt } from "./lib/mutationReceipts";
 import {
 	filterActiveScheduledItems,
 	isSuppressedRecurringProject,
 } from "./lib/projectSchedule";
+import { emptyListResult } from "./lib/queries";
+import { DateUtils } from "./lib/shared";
+import { mutation } from "./lib/triggers";
 
 /**
  * Task/Schedule operations
@@ -51,7 +51,7 @@ type TaskId = Id<"tasks">;
 async function validateClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	clientId: Id<"clients">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(ctx, "clients", clientId, "Client", existingOrgId);
 }
@@ -62,14 +62,14 @@ async function validateClientAccess(
 async function validateProjectAccess(
 	ctx: QueryCtx | MutationCtx,
 	projectId: Id<"projects">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(
 		ctx,
 		"projects",
 		projectId,
 		"Project",
-		existingOrgId
+		existingOrgId,
 	);
 }
 
@@ -80,7 +80,7 @@ async function validateProjectAccess(
 async function validateUserAccess(
 	ctx: QueryCtx | MutationCtx,
 	userId: Id<"users">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 	const user = await ctx.db.get(userId);
@@ -99,7 +99,7 @@ async function validateUserAccess(
 function generateRecurringTaskDates(
 	startDate: number,
 	frequency: "daily" | "weekly" | "monthly" | "yearly",
-	endDate: number
+	endDate: number,
 ): number[] {
 	const dates: number[] = [];
 	const current = new Date(startDate);
@@ -137,7 +137,7 @@ async function createTaskWithOrg(
 	ctx: UserMutationCtx,
 	data: Omit<Doc<"tasks">, "_id" | "_creationTime" | "orgId"> & {
 		parentTaskId?: Id<"tasks">;
-	}
+	},
 ): Promise<Id<"tasks">> {
 	// For external tasks (or untyped legacy tasks), validate client access
 	const taskType = data.type || "external"; // Default to external for backward compatibility
@@ -159,7 +159,7 @@ async function createTaskWithOrg(
 			ctx,
 			data.propertyId,
 			data.clientId,
-			ctx.orgId
+			ctx.orgId,
 		);
 	}
 
@@ -183,7 +183,7 @@ async function createTaskWithOrg(
 async function updateTaskWithValidation(
 	ctx: UserMutationCtx,
 	id: Id<"tasks">,
-	updates: Partial<Doc<"tasks">>
+	updates: Partial<Doc<"tasks">>,
 ): Promise<void> {
 	// Validate task exists and belongs to user's org
 	const existingTask = await ctx.orgEntity("tasks", id);
@@ -223,7 +223,7 @@ async function updateTaskWithValidation(
 			ctx,
 			effectivePropertyId,
 			effectiveClientId,
-			ctx.orgId
+			ctx.orgId,
 		);
 	}
 
@@ -243,7 +243,7 @@ async function updateTaskWithValidation(
 async function markTaskStopsVisited(
 	ctx: UserMutationCtx,
 	orgId: Id<"organizations">,
-	task: TaskDocument
+	task: TaskDocument,
 ): Promise<void> {
 	if (task.date === undefined) return;
 
@@ -313,8 +313,8 @@ export const list = optionalUserQuery({
 				v.literal("pending"),
 				v.literal("in-progress"),
 				v.literal("completed"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		clientId: v.optional(v.id("clients")),
 		projectId: v.optional(v.id("projects")),
@@ -338,7 +338,7 @@ export const list = optionalUserQuery({
 			tasks = await ctx.db
 				.query("tasks")
 				.withIndex("by_org_assignee", (q) =>
-					q.eq("orgId", orgId).eq("assigneeUserId", args.assigneeUserId)
+					q.eq("orgId", orgId).eq("assigneeUserId", args.assigneeUserId),
 				)
 				.collect();
 		} else if (args.projectId) {
@@ -360,7 +360,7 @@ export const list = optionalUserQuery({
 					q
 						.eq("orgId", orgId)
 						.gte("date", args.dateFrom!)
-						.lte("date", args.dateTo!)
+						.lte("date", args.dateTo!),
 				)
 				.collect();
 		} else {
@@ -387,14 +387,14 @@ export const list = optionalUserQuery({
 		// date range here too.
 		if (args.dateFrom && args.dateTo) {
 			tasks = tasks.filter(
-				(task) => task.date >= args.dateFrom! && task.date <= args.dateTo!
+				(task) => task.date >= args.dateFrom! && task.date <= args.dateTo!,
 			);
 		}
 
 		tasks = await ctx.scopedToActor(
 			"tasks",
 			tasks,
-			(task) => task.assigneeUserId
+			(task) => task.assigneeUserId,
 		);
 
 		// Sort by date
@@ -426,7 +426,7 @@ export const get = optionalUserQuery({
 		const visibleTasks = await ctx.scopedToActor(
 			"tasks",
 			[task],
-			(item) => item.assigneeUserId
+			(item) => item.assigneeUserId,
 		);
 		if (visibleTasks.length === 0) return null;
 
@@ -457,7 +457,7 @@ export const create = userMutation({
 			v.literal("pending"),
 			v.literal("in-progress"),
 			v.literal("completed"),
-			v.literal("cancelled")
+			v.literal("cancelled"),
 		),
 		repeat: v.optional(
 			v.union(
@@ -465,8 +465,8 @@ export const create = userMutation({
 				v.literal("daily"),
 				v.literal("weekly"),
 				v.literal("monthly"),
-				v.literal("yearly")
-			)
+				v.literal("yearly"),
+			),
 		),
 		repeatUntil: v.optional(v.number()),
 	},
@@ -523,7 +523,7 @@ export const create = userMutation({
 
 		if (args.repeatUntil && (!args.repeat || args.repeat === "none")) {
 			throw new Error(
-				"Repeat frequency is required when repeat end date is set"
+				"Repeat frequency is required when repeat end date is set",
 			);
 		}
 
@@ -536,7 +536,7 @@ export const create = userMutation({
 			const dates = generateRecurringTaskDates(
 				args.date,
 				args.repeat,
-				args.repeatUntil
+				args.repeatUntil,
 			);
 
 			// Create parent task with the first normalized date
@@ -554,7 +554,7 @@ export const create = userMutation({
 					parentTask.orgId,
 					"task",
 					parentTask._id,
-					"tasks.create"
+					"tasks.create",
 				);
 			}
 
@@ -582,7 +582,7 @@ export const create = userMutation({
 				task.orgId,
 				"task",
 				task._id,
-				"tasks.create"
+				"tasks.create",
 			);
 		}
 
@@ -611,8 +611,8 @@ export const update = userMutation({
 				v.literal("pending"),
 				v.literal("in-progress"),
 				v.literal("completed"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		repeat: v.optional(
 			v.union(
@@ -620,8 +620,8 @@ export const update = userMutation({
 				v.literal("daily"),
 				v.literal("weekly"),
 				v.literal("monthly"),
-				v.literal("yearly")
-			)
+				v.literal("yearly"),
+			),
 		),
 		repeatUntil: v.optional(v.number()),
 		// Offline sync (PRD-mobile-offline §4.6, §3.5) — both additive/optional.
@@ -662,11 +662,11 @@ export const update = userMutation({
 			const currentTask = await ctx.orgEntity("tasks", id);
 			await ctx.requireRecordScope(
 				"tasks",
-				() => currentTask.assigneeUserId === ctx.user._id
+				() => currentTask.assigneeUserId === ctx.user._id,
 			);
 			assertExpectedValues(
 				currentTask as unknown as Record<string, unknown>,
-				expectedValues
+				expectedValues,
 			);
 			const oldStatus = currentTask.status;
 			if (
@@ -677,7 +677,7 @@ export const update = userMutation({
 				const project = await ctx.db.get(currentTask.projectId);
 				if (project && isSuppressedRecurringProject(project)) {
 					throw new Error(
-						"Tasks on a suspended recurring project cannot be activated"
+						"Tasks on a suspended recurring project cannot be activated",
 					);
 				}
 			}
@@ -706,7 +706,7 @@ export const update = userMutation({
 			await updateTaskWithValidation(
 				ctx,
 				id,
-				filteredUpdates as Partial<TaskDocument>
+				filteredUpdates as Partial<TaskDocument>,
 			);
 
 			// Get updated task for activity logging
@@ -726,7 +726,7 @@ export const update = userMutation({
 						task._id,
 						oldStatus,
 						args.status,
-						"tasks.update"
+						"tasks.update",
 					);
 				}
 
@@ -736,7 +736,7 @@ export const update = userMutation({
 					"task",
 					task._id,
 					Object.keys(filteredUpdates).filter((key) => key !== "updatedAt"),
-					"tasks.update"
+					"tasks.update",
 				);
 			}
 
@@ -756,71 +756,77 @@ export const complete = userMutation({
 	handler: async (ctx, args): Promise<TaskId> => {
 		await ctx.requireLevel("tasks", "modify");
 
-		return withReceipt(ctx, args.idempotencyKey, "tasks.complete", args, async () => {
-			const task = await ctx.orgEntity("tasks", args.id);
-			await ctx.requireRecordScope(
-				"tasks",
-				() => task.assigneeUserId === ctx.user._id
-			);
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"tasks.complete",
+			args,
+			async () => {
+				const task = await ctx.orgEntity("tasks", args.id);
+				await ctx.requireRecordScope(
+					"tasks",
+					() => task.assigneeUserId === ctx.user._id,
+				);
 
-			if (task.status === "completed") {
-				throw new ConvexError({
-					code: "CONFLICT",
-					reason: "TASK_ALREADY_COMPLETED",
-					message: "Task is already completed",
-				});
-			}
-			if (task.projectId) {
-				const project = await ctx.db.get(task.projectId);
-				if (project && isSuppressedRecurringProject(project)) {
+				if (task.status === "completed") {
 					throw new ConvexError({
-						code: "RECURRING_PROJECT_SUSPENDED",
-						message:
-							"Tasks on a suspended recurring project cannot be completed",
+						code: "CONFLICT",
+						reason: "TASK_ALREADY_COMPLETED",
+						message: "Task is already completed",
 					});
 				}
-			}
+				if (task.projectId) {
+					const project = await ctx.db.get(task.projectId);
+					if (project && isSuppressedRecurringProject(project)) {
+						throw new ConvexError({
+							code: "RECURRING_PROJECT_SUSPENDED",
+							message:
+								"Tasks on a suspended recurring project cannot be completed",
+						});
+					}
+				}
 
-			const oldStatus = task.status;
+				const oldStatus = task.status;
 
-			await ctx.db.patch(args.id, {
-				status: "completed",
-				completedAt: Date.now(),
-			});
+				await ctx.db.patch(args.id, {
+					status: "completed",
+					completedAt: Date.now(),
+				});
 
-			// Log activity and emit events (mirror tasks.update so completion via
-			// the quick-complete checkbox also triggers automations)
-			const updatedTask = await ctx.db.get(args.id);
-			if (updatedTask) {
-				await ActivityHelpers.taskCompleted(ctx, updatedTask as TaskDocument);
-				await markTaskStopsVisited(
-					ctx,
-					updatedTask.orgId,
-					updatedTask as TaskDocument
-				);
+				// Log activity and emit events (mirror tasks.update so completion via
+				// the quick-complete checkbox also triggers automations)
+				const updatedTask = await ctx.db.get(args.id);
+				if (updatedTask) {
+					await ActivityHelpers.taskCompleted(ctx, updatedTask as TaskDocument);
+					await markTaskStopsVisited(
+						ctx,
+						updatedTask.orgId,
+						updatedTask as TaskDocument,
+					);
 
-				await emitStatusChangeEvent(
-					ctx,
-					updatedTask.orgId,
-					"task",
-					updatedTask._id,
-					oldStatus,
-					"completed",
-					"tasks.complete"
-				);
+					await emitStatusChangeEvent(
+						ctx,
+						updatedTask.orgId,
+						"task",
+						updatedTask._id,
+						oldStatus,
+						"completed",
+						"tasks.complete",
+					);
 
-				await emitRecordUpdatedEvent(
-					ctx,
-					updatedTask.orgId,
-					"task",
-					updatedTask._id,
-					["status", "completedAt"],
-					"tasks.complete"
-				);
-			}
+					await emitRecordUpdatedEvent(
+						ctx,
+						updatedTask.orgId,
+						"task",
+						updatedTask._id,
+						["status", "completedAt"],
+						"tasks.complete",
+					);
+				}
 
-			return args.id;
-		});
+				return args.id;
+			},
+		);
 	},
 });
 
@@ -835,7 +841,7 @@ export const remove = userMutation({
 		const task = await ctx.orgEntity("tasks", args.id); // Validate access
 		await ctx.requireRecordScope(
 			"tasks",
-			() => task.assigneeUserId === ctx.user._id
+			() => task.assigneeUserId === ctx.user._id,
 		);
 
 		await ctx.db.delete(args.id);
@@ -861,10 +867,10 @@ export const getStats = optionalUserQuery({
 		tasks = await ctx.scopedToActor(
 			"tasks",
 			tasks,
-			(task) => task.assigneeUserId
+			(task) => task.assigneeUserId,
 		);
 		const actionableTasks = tasks.filter(
-			(task) => task.status === "pending" || task.status === "in-progress"
+			(task) => task.status === "pending" || task.status === "in-progress",
 		);
 		const activeTasks = await filterActiveScheduledItems(ctx, actionableTasks);
 		const activeTaskIds = new Set(activeTasks.map((task) => task._id));
@@ -946,7 +952,7 @@ export const getSidebarCounts = optionalUserQuery({
 	args: { today: v.number() },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ todayTasks: number; overdue: number }> => {
 		const orgId = ctx.orgId;
 		if (!orgId) return { todayTasks: 0, overdue: 0 };
@@ -957,7 +963,7 @@ export const getSidebarCounts = optionalUserQuery({
 		const range = (
 			status: (typeof actionable)[number],
 			from: number | null,
-			to: number
+			to: number,
 		) =>
 			ctx.db
 				.query("tasks")
@@ -1005,7 +1011,7 @@ export const getToday = optionalUserQuery({
 		let tasks = await ctx.db
 			.query("tasks")
 			.withIndex("by_date", (q) =>
-				q.eq("orgId", orgId).gte("date", today).lt("date", tomorrow)
+				q.eq("orgId", orgId).gte("date", today).lt("date", tomorrow),
 			)
 			.collect();
 
@@ -1013,14 +1019,14 @@ export const getToday = optionalUserQuery({
 		if (args.assigneeUserId) {
 			await validateUserAccess(ctx, args.assigneeUserId, orgId);
 			tasks = tasks.filter(
-				(task) => task.assigneeUserId === args.assigneeUserId
+				(task) => task.assigneeUserId === args.assigneeUserId,
 			);
 		}
 
 		tasks = await ctx.scopedToActor(
 			"tasks",
 			tasks,
-			(task) => task.assigneeUserId
+			(task) => task.assigneeUserId,
 		);
 		tasks = await filterActiveScheduledItems(ctx, tasks);
 
@@ -1053,13 +1059,13 @@ export const getOverdue = optionalUserQuery({
 			ctx.db
 				.query("tasks")
 				.withIndex("by_org_status_date", (q) =>
-					q.eq("orgId", orgId).eq("status", "pending").lt("date", today)
+					q.eq("orgId", orgId).eq("status", "pending").lt("date", today),
 				)
 				.collect(),
 			ctx.db
 				.query("tasks")
 				.withIndex("by_org_status_date", (q) =>
-					q.eq("orgId", orgId).eq("status", "in-progress").lt("date", today)
+					q.eq("orgId", orgId).eq("status", "in-progress").lt("date", today),
 				)
 				.collect(),
 		]);
@@ -1070,20 +1076,20 @@ export const getOverdue = optionalUserQuery({
 		if (args.assigneeUserId) {
 			await validateUserAccess(ctx, args.assigneeUserId, orgId);
 			tasks = tasks.filter(
-				(task) => task.assigneeUserId === args.assigneeUserId
+				(task) => task.assigneeUserId === args.assigneeUserId,
 			);
 		}
 
 		tasks = await ctx.scopedToActor(
 			"tasks",
 			tasks,
-			(task) => task.assigneeUserId
+			(task) => task.assigneeUserId,
 		);
 		tasks = await filterActiveScheduledItems(ctx, tasks);
 
 		// Most recent overdue first, creation order within a date — mobile pins it.
 		return tasks.sort(
-			(a, b) => b.date - a.date || a._creationTime - b._creationTime
+			(a, b) => b.date - a.date || a._creationTime - b._creationTime,
 		);
 	},
 });
@@ -1109,27 +1115,27 @@ export const getUpcoming = optionalUserQuery({
 		let tasks = await ctx.db
 			.query("tasks")
 			.withIndex("by_date", (q) =>
-				q.eq("orgId", orgId).gte("date", today).lt("date", futureDate)
+				q.eq("orgId", orgId).gte("date", today).lt("date", futureDate),
 			)
 			.collect();
 
 		// Only include pending and in-progress tasks
 		tasks = tasks.filter(
-			(task) => task.status === "pending" || task.status === "in-progress"
+			(task) => task.status === "pending" || task.status === "in-progress",
 		);
 
 		// Filter by assignee if specified
 		if (args.assigneeUserId) {
 			await validateUserAccess(ctx, args.assigneeUserId, orgId);
 			tasks = tasks.filter(
-				(task) => task.assigneeUserId === args.assigneeUserId
+				(task) => task.assigneeUserId === args.assigneeUserId,
 			);
 		}
 
 		tasks = await ctx.scopedToActor(
 			"tasks",
 			tasks,
-			(task) => task.assigneeUserId
+			(task) => task.assigneeUserId,
 		);
 		tasks = await filterActiveScheduledItems(ctx, tasks);
 
@@ -1162,8 +1168,8 @@ export const getByUser = optionalUserQuery({
 				v.literal("pending"),
 				v.literal("in-progress"),
 				v.literal("completed"),
-				v.literal("cancelled")
-			)
+				v.literal("cancelled"),
+			),
 		),
 		includeCompleted: v.optional(v.boolean()), // Whether to include completed tasks
 	},
@@ -1178,7 +1184,7 @@ export const getByUser = optionalUserQuery({
 		let tasks = await ctx.db
 			.query("tasks")
 			.withIndex("by_org_assignee", (q) =>
-				q.eq("orgId", orgId).eq("assigneeUserId", args.userId)
+				q.eq("orgId", orgId).eq("assigneeUserId", args.userId),
 			)
 			.collect();
 
@@ -1186,7 +1192,7 @@ export const getByUser = optionalUserQuery({
 		tasks = await ctx.scopedToActor(
 			"tasks",
 			tasks,
-			(task) => task.assigneeUserId
+			(task) => task.assigneeUserId,
 		);
 
 		// Filter by status if specified
@@ -1195,7 +1201,7 @@ export const getByUser = optionalUserQuery({
 		} else if (!args.includeCompleted) {
 			// By default, exclude completed and cancelled tasks
 			tasks = tasks.filter(
-				(task) => task.status === "pending" || task.status === "in-progress"
+				(task) => task.status === "pending" || task.status === "in-progress",
 			);
 		}
 

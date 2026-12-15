@@ -4,27 +4,37 @@ import React from "react";
 import {
 	Bar,
 	BarChart,
-	XAxis,
-	YAxis,
 	CartesianGrid,
 	Cell,
 	ReferenceLine,
+	XAxis,
+	YAxis,
 } from "recharts";
-import { ChartConfig, ChartContainer, ChartTooltip } from "@/components/ui/chart";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
+import {
+	ChartConfig,
+	ChartContainer,
+	ChartTooltip,
+} from "@/components/ui/chart";
 import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import { formatReportTotal, formatReportValue } from "../report-config";
 import { ChartNoData, isChartDataEmpty } from "./chart-no-data";
 import {
+	type BucketClickHandler,
+	bucketElementClick,
+} from "./report-bucket-click";
+import {
 	COMPARE_COLOR,
 	COMPARE_FILL,
 	COMPARE_KEY,
-	ReportChartTooltip,
 	chartConfigKeys,
 	hasCompareValues,
+	ReportChartTooltip,
 	reportChartConfig,
 } from "./report-chart-tooltip";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
-import { bucketElementClick, type BucketClickHandler } from "./report-bucket-click";
 
 interface DataPoint {
 	name: string;
@@ -100,12 +110,12 @@ export function ReportColumnChart({
 		: reportChartConfig(
 				data.map((item) => item.name),
 				itemValueIsCurrency,
-				showCompare ? compareLabel : undefined
+				showCompare ? compareLabel : undefined,
 			);
 
 	const seriesColors = Array.from(
 		{ length: stacked ? segments.length : data.length },
-		(_, index) => getChartColor(index, CHART_CATEGORICAL)
+		(_, index) => getChartColor(index, CHART_CATEGORICAL),
 	);
 
 	const formatValue = (value: number) =>
@@ -121,12 +131,20 @@ export function ReportColumnChart({
 			<div className="flex items-center justify-between text-sm">
 				<span className="text-muted-foreground">{data.length} categories</span>
 				<span className="font-medium text-foreground">
-					Total: {formatReportTotal(total, { isCurrency: totalIsCurrency, isPercent: totalIsPercent }, { compact: true })}
+					Total:{" "}
+					{formatReportTotal(
+						total,
+						{ isCurrency: totalIsCurrency, isPercent: totalIsPercent },
+						{ compact: true },
+					)}
 				</span>
 			</div>
 
 			{/* grow fills a tall canvas; shrink-0 keeps today's height as the floor. */}
-			<ChartContainer config={chartConfig} className="min-h-[300px] w-full shrink-0 grow">
+			<ChartContainer
+				config={chartConfig}
+				className="min-h-[300px] w-full shrink-0 grow"
+			>
 				<BarChart
 					data={data}
 					margin={{
@@ -137,21 +155,43 @@ export function ReportColumnChart({
 					}}
 				>
 					<ChartStripeDefs idPrefix={patternPrefix} colors={seriesColors} />
-					<CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+					<CartesianGrid
+						strokeDasharray="3 3"
+						vertical={false}
+						stroke="var(--border)"
+					/>
 					<XAxis
 						dataKey="name"
 						axisLine={false}
 						tickLine={false}
 						tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
 						tickMargin={10}
-						label={axisLabels?.x ? { ...AXIS_LABEL_STYLE, value: axisLabels.x, position: "insideBottom", offset: -14 } : undefined}
+						label={
+							axisLabels?.x
+								? {
+										...AXIS_LABEL_STYLE,
+										value: axisLabels.x,
+										position: "insideBottom",
+										offset: -14,
+									}
+								: undefined
+						}
 					/>
 					<YAxis
 						axisLine={false}
 						tickLine={false}
 						tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
 						tickFormatter={(value) => formatValue(value)}
-						label={axisLabels?.y ? { ...AXIS_LABEL_STYLE, value: axisLabels.y, angle: -90, position: "insideLeft" } : undefined}
+						label={
+							axisLabels?.y
+								? {
+										...AXIS_LABEL_STYLE,
+										value: axisLabels.y,
+										angle: -90,
+										position: "insideLeft",
+									}
+								: undefined
+						}
 					/>
 					<ChartTooltip
 						cursor={{ fill: "var(--muted)", opacity: 0.2 }}
@@ -188,12 +228,12 @@ export function ReportColumnChart({
 						})
 					) : (
 						<Bar
-								dataKey="value"
-								radius={[4, 4, 0, 0]}
-								maxBarSize={48}
-								onClick={handleBarClick}
-								className={handleBarClick ? "cursor-pointer" : undefined}
-							>
+							dataKey="value"
+							radius={[4, 4, 0, 0]}
+							maxBarSize={48}
+							onClick={handleBarClick}
+							className={handleBarClick ? "cursor-pointer" : undefined}
+						>
 							{data.map((entry, index) => {
 								const color = getChartColor(index, CHART_CATEGORICAL);
 								return (

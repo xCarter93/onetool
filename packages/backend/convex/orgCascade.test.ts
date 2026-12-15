@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { readFileSync } from "fs";
 import { join } from "path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
 	clientCountsAggregate,
+	invoiceRevenueAggregate,
 	projectCountsAggregate,
 	quoteCountsAggregate,
-	invoiceRevenueAggregate,
 } from "./aggregates";
 import { ORG_SCOPED_CASCADE_TABLES } from "./lib/orgCascade";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Coverage for the org-deletion cascade (Phase 28-04, REL-02/REL-03):
@@ -35,235 +35,235 @@ describe("orgCascade", () => {
 		it("removes all child data + storage-holding rows + maintains aggregates", async () => {
 			const { orgId, docStorageId, bannerStorageId, galleryStorageId } =
 				await t.run(async (ctx) => {
-				const userId = await ctx.db.insert("users", {
-					name: "Owner",
-					email: "owner@example.com",
-					image: "x",
-					externalId: "user_cascade",
-				});
-				const orgId = await ctx.db.insert("organizations", {
-					clerkOrganizationId: "org_cascade",
-					name: "Cascade Org",
-					ownerUserId: userId,
-				});
-				await ctx.db.insert("organizationMemberships", {
-					orgId,
-					userId,
-					role: "admin",
-				});
+					const userId = await ctx.db.insert("users", {
+						name: "Owner",
+						email: "owner@example.com",
+						image: "x",
+						externalId: "user_cascade",
+					});
+					const orgId = await ctx.db.insert("organizations", {
+						clerkOrganizationId: "org_cascade",
+						name: "Cascade Org",
+						ownerUserId: userId,
+					});
+					await ctx.db.insert("organizationMemberships", {
+						orgId,
+						userId,
+						role: "admin",
+					});
 
-				// client (+ aggregate)
-				const clientId = await ctx.db.insert("clients", {
-					orgId,
-					companyName: "ACME",
-					status: "active",
-				});
-				const client = await ctx.db.get(clientId);
-				await clientCountsAggregate.insertIfDoesNotExist(ctx, client!);
+					// client (+ aggregate)
+					const clientId = await ctx.db.insert("clients", {
+						orgId,
+						companyName: "ACME",
+						status: "active",
+					});
+					const client = await ctx.db.get(clientId);
+					await clientCountsAggregate.insertIfDoesNotExist(ctx, client!);
 
-				const contactId = await ctx.db.insert("clientContacts", {
-					clientId,
-					orgId,
-					firstName: "Jane",
-					lastName: "Doe",
-					isPrimary: true,
-				});
-				await ctx.db.insert("clientProperties", {
-					clientId,
-					orgId,
-					streetAddress: "1 St",
-					city: "Town",
-					state: "CA",
-					zipCode: "90000",
-					isPrimary: true,
-				});
+					const contactId = await ctx.db.insert("clientContacts", {
+						clientId,
+						orgId,
+						firstName: "Jane",
+						lastName: "Doe",
+						isPrimary: true,
+					});
+					await ctx.db.insert("clientProperties", {
+						clientId,
+						orgId,
+						streetAddress: "1 St",
+						city: "Town",
+						state: "CA",
+						zipCode: "90000",
+						isPrimary: true,
+					});
 
-				// project (+ aggregate)
-				const projectId = await ctx.db.insert("projects", {
-					orgId,
-					clientId,
-					title: "Proj",
-					status: "planned",
-					projectType: "one-off",
-				});
-				const project = await ctx.db.get(projectId);
-				await projectCountsAggregate.insertIfDoesNotExist(ctx, project!);
+					// project (+ aggregate)
+					const projectId = await ctx.db.insert("projects", {
+						orgId,
+						clientId,
+						title: "Proj",
+						status: "planned",
+						projectType: "one-off",
+					});
+					const project = await ctx.db.get(projectId);
+					await projectCountsAggregate.insertIfDoesNotExist(ctx, project!);
 
-				// quote (+ aggregate) + line item + approval
-				const quoteId = await ctx.db.insert("quotes", {
-					orgId,
-					clientId,
-					status: "draft",
-					subtotal: 100,
-					total: 100,
-				});
-				const quote = await ctx.db.get(quoteId);
-				await quoteCountsAggregate.insertIfDoesNotExist(ctx, quote!);
-				await ctx.db.insert("quoteLineItems", {
-					quoteId,
-					orgId,
-					description: "Work",
-					quantity: 1,
-					unit: "item",
-					rate: 100,
-					amount: 100,
-					sortOrder: 0,
-				});
-				const docStorageId = await ctx.storage.store(
-					new Blob(["doc"], { type: "application/pdf" })
-				);
-				const docId = await ctx.db.insert("documents", {
-					orgId,
-					documentType: "quote",
-					documentId: quoteId,
-					storageId: docStorageId,
-					generatedAt: Date.now(),
-					version: 1,
-				});
-				await ctx.db.insert("quoteApprovals", {
-					quoteId,
-					orgId,
-					clientContactId: contactId,
-					action: "approved",
-					ipAddress: "0.0.0.0",
-					userAgent: "test",
-					documentId: docId,
-					documentVersion: 1,
-					lineItemsSnapshot: [],
-					subtotalSnapshot: 100,
-					taxSnapshot: 0,
-					totalSnapshot: 100,
-					createdAt: Date.now(),
-				});
+					// quote (+ aggregate) + line item + approval
+					const quoteId = await ctx.db.insert("quotes", {
+						orgId,
+						clientId,
+						status: "draft",
+						subtotal: 100,
+						total: 100,
+					});
+					const quote = await ctx.db.get(quoteId);
+					await quoteCountsAggregate.insertIfDoesNotExist(ctx, quote!);
+					await ctx.db.insert("quoteLineItems", {
+						quoteId,
+						orgId,
+						description: "Work",
+						quantity: 1,
+						unit: "item",
+						rate: 100,
+						amount: 100,
+						sortOrder: 0,
+					});
+					const docStorageId = await ctx.storage.store(
+						new Blob(["doc"], { type: "application/pdf" }),
+					);
+					const docId = await ctx.db.insert("documents", {
+						orgId,
+						documentType: "quote",
+						documentId: quoteId,
+						storageId: docStorageId,
+						generatedAt: Date.now(),
+						version: 1,
+					});
+					await ctx.db.insert("quoteApprovals", {
+						quoteId,
+						orgId,
+						clientContactId: contactId,
+						action: "approved",
+						ipAddress: "0.0.0.0",
+						userAgent: "test",
+						documentId: docId,
+						documentVersion: 1,
+						lineItemsSnapshot: [],
+						subtotalSnapshot: 100,
+						taxSnapshot: 0,
+						totalSnapshot: 100,
+						createdAt: Date.now(),
+					});
 
-				// invoice (+ aggregate) + line item + payment
-				const invoiceId = await ctx.db.insert("invoices", {
-					orgId,
-					clientId,
-					invoiceNumber: "INV-1",
-					status: "draft",
-					subtotal: 100,
-					total: 100,
-					issuedDate: Date.now(),
-					dueDate: Date.now(),
-					publicToken: "tok-inv",
-				});
-				const invoice = await ctx.db.get(invoiceId);
-				await invoiceRevenueAggregate.insertIfDoesNotExist(ctx, invoice!);
-				await ctx.db.insert("invoiceLineItems", {
-					invoiceId,
-					orgId,
-					description: "Work",
-					quantity: 1,
-					unitPrice: 100,
-					total: 100,
-					sortOrder: 0,
-				});
-				await ctx.db.insert("payments", {
-					orgId,
-					invoiceId,
-					paymentAmount: 100,
-					dueDate: Date.now(),
-					sortOrder: 0,
-					status: "pending",
-					publicToken: "tok-pay",
-				});
+					// invoice (+ aggregate) + line item + payment
+					const invoiceId = await ctx.db.insert("invoices", {
+						orgId,
+						clientId,
+						invoiceNumber: "INV-1",
+						status: "draft",
+						subtotal: 100,
+						total: 100,
+						issuedDate: Date.now(),
+						dueDate: Date.now(),
+						publicToken: "tok-inv",
+					});
+					const invoice = await ctx.db.get(invoiceId);
+					await invoiceRevenueAggregate.insertIfDoesNotExist(ctx, invoice!);
+					await ctx.db.insert("invoiceLineItems", {
+						invoiceId,
+						orgId,
+						description: "Work",
+						quantity: 1,
+						unitPrice: 100,
+						total: 100,
+						sortOrder: 0,
+					});
+					await ctx.db.insert("payments", {
+						orgId,
+						invoiceId,
+						paymentAmount: 100,
+						dueDate: Date.now(),
+						sortOrder: 0,
+						status: "pending",
+						publicToken: "tok-pay",
+					});
 
-				// task
-				await ctx.db.insert("tasks", {
-					orgId,
-					title: "Do thing",
-					date: Date.now(),
-					status: "pending",
-				});
+					// task
+					await ctx.db.insert("tasks", {
+						orgId,
+						title: "Do thing",
+						date: Date.now(),
+						status: "pending",
+					});
 
-				// notification
-				await ctx.db.insert("notifications", {
-					orgId,
-					userId,
-					notificationType: "task_reminder",
-					title: "T",
-					message: "M",
-					isRead: false,
-				});
+					// notification
+					await ctx.db.insert("notifications", {
+						orgId,
+						userId,
+						notificationType: "task_reminder",
+						title: "T",
+						message: "M",
+						isRead: false,
+					});
 
-				// activity (by_org_timestamp shape)
-				await ctx.db.insert("activities", {
-					orgId,
-					userId,
-					activityType: "client_created",
-					entityType: "client",
-					entityId: clientId,
-					entityName: "ACME",
-					description: "created",
-					timestamp: Date.now(),
-					isVisible: true,
-				});
+					// activity (by_org_timestamp shape)
+					await ctx.db.insert("activities", {
+						orgId,
+						userId,
+						activityType: "client_created",
+						entityType: "client",
+						entityId: clientId,
+						entityName: "ACME",
+						description: "created",
+						timestamp: Date.now(),
+						isVisible: true,
+					});
 
-				// communityPage carrying storage ids (banner + gallery)
-				const bannerStorageId = await ctx.storage.store(
-					new Blob(["banner"], { type: "image/png" })
-				);
-				const galleryStorageId = await ctx.storage.store(
-					new Blob(["gallery"], { type: "image/png" })
-				);
-				await ctx.db.insert("communityPages", {
-					orgId,
-					slug: "acme",
-					isPublic: true,
-					bannerStorageId,
-					galleryItemsDraft: [
-						{
-							storageId: galleryStorageId,
-							sortOrder: 0,
-						},
-					],
-					createdAt: Date.now(),
-					updatedAt: Date.now(),
-				});
+					// communityPage carrying storage ids (banner + gallery)
+					const bannerStorageId = await ctx.storage.store(
+						new Blob(["banner"], { type: "image/png" }),
+					);
+					const galleryStorageId = await ctx.storage.store(
+						new Blob(["gallery"], { type: "image/png" }),
+					);
+					await ctx.db.insert("communityPages", {
+						orgId,
+						slug: "acme",
+						isPublic: true,
+						bannerStorageId,
+						galleryItemsDraft: [
+							{
+								storageId: galleryStorageId,
+								sortOrder: 0,
+							},
+						],
+						createdAt: Date.now(),
+						updatedAt: Date.now(),
+					});
 
-				// portalSessions + portalOtpCodes + userFavorites (exercise new by_org)
-				await ctx.db.insert("portalSessions", {
-					orgId,
-					clientId,
-					clientContactId: contactId,
-					clientPortalId: "portal-1",
-					tokenJti: "jti-1",
-					createdAt: Date.now(),
-					lastActivityAt: Date.now(),
-					expiresAt: Date.now() + 1000,
-				});
-				await ctx.db.insert("portalOtpCodes", {
-					orgId,
-					clientId,
-					clientContactId: contactId,
-					clientPortalId: "portal-1",
-					email: "jane@example.com",
-					codeHash: "hash",
-					salt: "salt",
-					attempts: 0,
-					expiresAt: Date.now() + 1000,
-					createdAt: Date.now(),
-				});
-				await ctx.db.insert("userFavorites", {
-					userId,
-					orgId,
-					clientId,
-					createdAt: Date.now(),
-				});
+					// portalSessions + portalOtpCodes + userFavorites (exercise new by_org)
+					await ctx.db.insert("portalSessions", {
+						orgId,
+						clientId,
+						clientContactId: contactId,
+						clientPortalId: "portal-1",
+						tokenJti: "jti-1",
+						createdAt: Date.now(),
+						lastActivityAt: Date.now(),
+						expiresAt: Date.now() + 1000,
+					});
+					await ctx.db.insert("portalOtpCodes", {
+						orgId,
+						clientId,
+						clientContactId: contactId,
+						clientPortalId: "portal-1",
+						email: "jane@example.com",
+						codeHash: "hash",
+						salt: "salt",
+						attempts: 0,
+						expiresAt: Date.now() + 1000,
+						createdAt: Date.now(),
+					});
+					await ctx.db.insert("userFavorites", {
+						userId,
+						orgId,
+						clientId,
+						createdAt: Date.now(),
+					});
 
-				// mutationReceipts (PRD-mobile-offline §4.6) — no by_org index, drained via by_org_user_key.
-				await ctx.db.insert("mutationReceipts", {
-					orgId,
-					userId,
-					key: "cascade-test-key",
-					operation: "tasks.complete",
-					argsHash: "abc123",
-					createdAt: Date.now(),
-				});
+					// mutationReceipts (PRD-mobile-offline §4.6) — no by_org index, drained via by_org_user_key.
+					await ctx.db.insert("mutationReceipts", {
+						orgId,
+						userId,
+						key: "cascade-test-key",
+						operation: "tasks.complete",
+						argsHash: "abc123",
+						createdAt: Date.now(),
+					});
 
-				return { orgId, docStorageId, bannerStorageId, galleryStorageId };
-			});
+					return { orgId, docStorageId, bannerStorageId, galleryStorageId };
+				});
 
 			// Delete the org row synchronously (entry-point behaviour), then drain.
 			await t.run(async (ctx) => {
@@ -301,7 +301,7 @@ describe("orgCascade", () => {
 				for (const table of tables) {
 					const rows = await ctx.db.query(table).collect();
 					result[table] = rows.filter(
-						(r) => (r as { orgId?: unknown }).orgId === orgId
+						(r) => (r as { orgId?: unknown }).orgId === orgId,
 					).length;
 				}
 				const org = await ctx.db.get(orgId);
@@ -404,11 +404,9 @@ describe("orgCascade", () => {
 					.query("organizationMemberships")
 					.collect();
 				return {
-					clientCount: clients.filter((c) => c.orgId === danglingOrgId)
+					clientCount: clients.filter((c) => c.orgId === danglingOrgId).length,
+					membershipCount: memberships.filter((m) => m.orgId === danglingOrgId)
 						.length,
-					membershipCount: memberships.filter(
-						(m) => m.orgId === danglingOrgId
-					).length,
 				};
 			});
 
@@ -459,7 +457,7 @@ describe("orgCascade", () => {
 
 			const result = await t.mutation(
 				internal.orgCascade.reconcileOrphanedOrgData,
-				{}
+				{},
 			);
 			expect(result.orphanOrgCount).toBe(2);
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
@@ -536,10 +534,7 @@ describe("orgCascade", () => {
 
 	describe("schema-coverage guard", () => {
 		it("ORG_SCOPED_CASCADE_TABLES covers every org-scoped table in schema.ts (minus org + memberships)", () => {
-			const schemaText = readFileSync(
-				join(__dirname, "schema.ts"),
-				"utf8"
-			);
+			const schemaText = readFileSync(join(__dirname, "schema.ts"), "utf8");
 
 			// Parse table names that declare orgId: v.id("organizations").
 			const orgScoped = new Set<string>();
@@ -560,7 +555,7 @@ describe("orgCascade", () => {
 				if (
 					/orgId:\s*v\.id\(\s*["']organizations["']\s*\)/.test(block) ||
 					/orgId:\s*v\.optional\(\s*v\.id\(\s*["']organizations["']\s*\)\s*\)/.test(
-						block
+						block,
 					)
 				) {
 					orgScoped.add(matches[i].name);

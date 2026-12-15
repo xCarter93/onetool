@@ -27,7 +27,7 @@ function useBelowMd(): boolean | undefined {
 	return React.useSyncExternalStore(
 		subscribeBelowMd,
 		() => window.innerWidth < MD_BREAKPOINT,
-		() => undefined
+		() => undefined,
 	);
 }
 
@@ -35,7 +35,7 @@ function useBelowXl(): boolean | undefined {
 	return React.useSyncExternalStore(
 		subscribeBelowXl,
 		() => window.innerWidth < XL_BREAKPOINT,
-		() => undefined
+		() => undefined,
 	);
 }
 
@@ -66,7 +66,7 @@ export function useAssistantSurface(): AssistantSurfaceContextValue {
 	const ctx = React.useContext(AssistantSurfaceContext);
 	if (!ctx) {
 		throw new Error(
-			"useAssistantSurface must be used within AssistantSurfaceProvider"
+			"useAssistantSurface must be used within AssistantSurfaceProvider",
 		);
 	}
 	return ctx;
@@ -93,7 +93,7 @@ export function AssistantSurfaceProvider({
 	const [pinned, setPinned] = React.useState(
 		() =>
 			typeof window !== "undefined" &&
-			localStorage.getItem(ASSISTANT_PINNED_KEY) === "true"
+			localStorage.getItem(ASSISTANT_PINNED_KEY) === "true",
 	);
 	const togglePinned = React.useCallback(() => {
 		setPinned((prev) => {
@@ -112,7 +112,7 @@ export function AssistantSurfaceProvider({
 	const open = belowMd ? sheetOpen : desktopOpen;
 	const setOpen = React.useCallback(
 		(next: boolean) => (belowMd ? setSheetOpen(next) : setDesktopOpen(next)),
-		[belowMd]
+		[belowMd],
 	);
 	const openAssistant = React.useCallback(() => setOpen(true), [setOpen]);
 	const [dockAnchor, setDockAnchor] = React.useState<HTMLElement | null>(null);
@@ -128,7 +128,7 @@ export function AssistantSurfaceProvider({
 			dockAnchor,
 			setDockAnchor,
 		}),
-		[surface, open, setOpen, pinned, togglePinned, canDock, dockAnchor]
+		[surface, open, setOpen, pinned, togglePinned, canDock, dockAnchor],
 	);
 
 	return (

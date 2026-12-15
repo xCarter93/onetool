@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
-import { generateKeyPair, exportPKCS8, exportJWK, decodeJwt } from "jose";
 import { randomUUID } from "crypto";
 import { readFileSync } from "fs";
+import { decodeJwt, exportJWK, exportPKCS8, generateKeyPair } from "jose";
 import { resolve } from "path";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 let pkcs8Pem: string;
 let jwksJson: string;
@@ -151,9 +151,7 @@ describe("portal middleware isolation", () => {
 		const src = readFileSync(middlewarePath, "utf8");
 		expect(src).toMatch(/export default async function proxy/);
 		expect(src).not.toMatch(/export default clerkMiddleware/);
-		const dispatcherIdx = src.indexOf(
-			"export default async function proxy",
-		);
+		const dispatcherIdx = src.indexOf("export default async function proxy");
 		const portalCheckIdx = src.indexOf(
 			"if (isPortalRoute(request))",
 			dispatcherIdx,

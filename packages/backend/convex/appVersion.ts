@@ -1,6 +1,6 @@
+import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { internalMutation } from "./lib/triggers";
-import { v } from "convex/values";
 
 // Deliberately public raw query: returns only the live deployment's generated
 // URL (no org data) so workspace clients can compare against their own build.

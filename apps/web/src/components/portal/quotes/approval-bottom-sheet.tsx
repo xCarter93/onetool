@@ -10,27 +10,24 @@
  * is expanded — prevents touch-scroll fight in docked state.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Loader2, X } from "lucide-react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { formatMoney } from "@/lib/portal/format";
-import {
-	SignatureCard,
-	type SignaturePayload,
-} from "./signature-card";
 import { ApprovalConsent } from "./approval-consent";
+import { ApprovalErrorBanner } from "./approval-error-banner";
 import { ApprovalReceipt } from "./approval-receipt";
 import { DeclineModal, type DeclineModalConfirmResult } from "./decline-modal";
-import { StaleVersionBanner } from "./stale-version-banner";
 import { RateLimitBanner } from "./rate-limit-banner";
-import { ApprovalErrorBanner } from "./approval-error-banner";
 import { ResolvedStatusPanel } from "./resolved-status-panel";
+import { SignatureCard, type SignaturePayload } from "./signature-card";
+import { StaleVersionBanner } from "./stale-version-banner";
 import {
-	useQuoteDecision,
 	type ApprovalReceipt as ApprovalReceiptType,
+	useQuoteDecision,
 } from "./use-quote-decision";
 
 export interface ApprovalBottomSheetProps {
@@ -188,10 +185,7 @@ export function ApprovalBottomSheet({
 		// Stale and rate_limited are surfaced at the sheet layer (banners) —
 		// let the modal close so the louder UI is visible. Other codes
 		// (unauthenticated / not_pending / unknown) keep the modal open.
-		if (
-			result.error.code === "stale" ||
-			result.error.code === "rate_limited"
-		) {
+		if (result.error.code === "stale" || result.error.code === "rate_limited") {
 			return { ok: true };
 		}
 		return {

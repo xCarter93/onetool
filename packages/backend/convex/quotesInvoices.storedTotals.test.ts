@@ -1,9 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import type { Id } from "./_generated/dataModel";
-import { createTestOrg, createTestClient, createTestIdentity } from "./test.helpers";
+import {
+	createTestClient,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * quotes.list / invoices.list return STORED subtotal/taxAmount/total instead
@@ -29,7 +33,7 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 		return await t.run(async (ctx) => {
 			const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(
 				ctx,
-				overrides
+				overrides,
 			);
 			const clientId = await createTestClient(ctx, orgId);
 			return { orgId, clientId, clerkUserId, clerkOrgId };
@@ -43,7 +47,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 	describe("quotes", () => {
 		it("1. plain quote, several line items, no discount/tax: list == get == hand-computed sum", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const quoteId = await asUser.mutation(api.quotes.create, {
 				clientId,
@@ -103,7 +109,7 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 		 */
 		async function createDiscountedTaxedQuote(
 			asUser: ReturnType<typeof t.withIdentity>,
-			clientId: Id<"clients">
+			clientId: Id<"clients">,
 		): Promise<Id<"quotes">> {
 			const quoteId = await asUser.mutation(api.quotes.create, {
 				clientId,
@@ -143,7 +149,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 
 		it("2. percentage discount + tax (half-cent tie) applied via update: list == get == hand-computed", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const quoteId = await createDiscountedTaxedQuote(asUser, clientId);
 
@@ -163,7 +171,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 
 		it("3. fixed (dollar) discount: list == get == hand-computed", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const quoteId = await asUser.mutation(api.quotes.create, {
 				clientId,
@@ -211,7 +221,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 
 		it("4. adding a line item after discount/tax were set updates list and get consistently", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const quoteId = await createDiscountedTaxedQuote(asUser, clientId);
 
@@ -241,7 +253,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 
 		it("5. turning a discount OFF drops it from both list and get", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const quoteId = await createDiscountedTaxedQuote(asUser, clientId);
 			await asUser.mutation(api.quoteLineItems.create, {
@@ -282,7 +296,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 	describe("invoices", () => {
 		it("6. invoice with line items, no discount/tax: list == get == hand-computed sum", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -323,7 +339,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 
 		it("7. discountAmount + taxAmount set through invoices.update: list == get == hand-computed", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -375,7 +393,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 			// frontend sends `discountAmount: 0`, which `filterUndefined` KEEPS
 			// (only `undefined` is stripped), so it actually clears the discount.
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -433,7 +453,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 
 		it("9. deleting the last line item zeroes stored totals in both list and get", async () => {
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -476,7 +498,9 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 			// same fallback so they agree with list. Zeroing here would also destroy
 			// the amount payments.ts enforces against.
 			const { clientId, clerkUserId, clerkOrgId } = await seedOrg();
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const now = Date.now();
 
 			const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -525,10 +549,10 @@ describe("quotes.list / invoices.list agree with get on stored totals", () => {
 			});
 
 			const asUserA = t.withIdentity(
-				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId)
+				createTestIdentity(orgA.clerkUserId, orgA.clerkOrgId),
 			);
 			const asUserB = t.withIdentity(
-				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId)
+				createTestIdentity(orgB.clerkUserId, orgB.clerkOrgId),
 			);
 			const now = Date.now();
 

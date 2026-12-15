@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { ConvexReactClient } from "convex/react";
 import { useConvexAuth, useQuery } from "convex/react";
 import {
-	getFunctionName,
 	type FunctionArgs,
 	type FunctionReference,
 	type FunctionReturnType,
+	getFunctionName,
 } from "convex/server";
-import type { ConvexReactClient } from "convex/react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { readCache, writeCache } from "./db";
 import { useOfflinePartition } from "./partition-context";
 
@@ -26,7 +26,10 @@ function canonical(value: unknown): unknown {
 	return value;
 }
 
-export function cacheKey(query: FunctionReference<"query">, args: unknown): string {
+export function cacheKey(
+	query: FunctionReference<"query">,
+	args: unknown,
+): string {
 	return `${getFunctionName(query)}:${JSON.stringify(canonical(args ?? {}))}`;
 }
 
@@ -55,7 +58,8 @@ export function useOldestCachedRead(): number | null {
 
 function readFreshCache(partition: string, key: string) {
 	const entry = readCache(partition, key);
-	if (!entry || Date.now() - entry.fetchedAt > MAX_OFFLINE_READ_AGE_MS) return null;
+	if (!entry || Date.now() - entry.fetchedAt > MAX_OFFLINE_READ_AGE_MS)
+		return null;
 	return entry;
 }
 
@@ -66,7 +70,10 @@ export function useCachedQuery<Query extends FunctionReference<"query">>(
 	const partition = useOfflinePartition();
 	const { isAuthenticated } = useConvexAuth();
 	// Unauthenticated queries throw in render; wait for auth and serve the cache.
-	const live = useQuery(query, ...([isAuthenticated ? args : "skip"] as [FunctionArgs<Query> | "skip"]));
+	const live = useQuery(
+		query,
+		...([isAuthenticated ? args : "skip"] as [FunctionArgs<Query> | "skip"]),
+	);
 	const key = args === "skip" ? null : cacheKey(query, args);
 
 	const cached = useMemo(
@@ -76,7 +83,10 @@ export function useCachedQuery<Query extends FunctionReference<"query">>(
 
 	useEffect(() => {
 		if (live === undefined || !partition || !key) return;
-		const timer = setTimeout(() => void writeCache(partition, key, live, Date.now()), 500);
+		const timer = setTimeout(
+			() => void writeCache(partition, key, live, Date.now()),
+			500,
+		);
 		return () => clearTimeout(timer);
 	}, [live, partition, key]);
 

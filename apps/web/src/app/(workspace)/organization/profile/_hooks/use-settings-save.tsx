@@ -31,10 +31,7 @@ export function SettingsSaveProvider({
 		(next: SettingsSaveHandle | null) => setHandle(next),
 		[],
 	);
-	const value = React.useMemo(
-		() => ({ handle, register }),
-		[handle, register],
-	);
+	const value = React.useMemo(() => ({ handle, register }), [handle, register]);
 	return (
 		<SettingsSaveContext.Provider value={value}>
 			{children}

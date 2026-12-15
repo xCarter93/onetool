@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
-	DEFAULT_RECURRENCE_FORM,
 	applyMonthlyChoice,
 	applyPreset,
+	DEFAULT_RECURRENCE_FORM,
 	describeRecurrence,
 	durationCountFromOffset,
 	durationOffsetFromCount,
@@ -146,36 +146,36 @@ describe("recurrence form", () => {
 			monthDays: [15],
 		};
 		expect(
-			reanchorRecurrenceForm(monthly, "2026-09-15", "2026-09-20").monthDays
+			reanchorRecurrenceForm(monthly, "2026-09-15", "2026-09-20").monthDays,
 		).toEqual([20]);
 		expect(
 			reanchorRecurrenceForm(
 				{ ...monthly, monthDays: [1, 15] },
 				"2026-09-15",
-				"2026-09-20"
-			).monthDays
+				"2026-09-20",
+			).monthDays,
 		).toEqual([1, 15]);
 		// 2026-09-15 is the third Tuesday; 2026-09-30 is the fifth Wednesday.
 		expect(
 			reanchorRecurrenceForm(
 				{ ...monthly, monthlyMode: "ordinal", ordinal: 3, ordinalWeekday: 2 },
 				"2026-09-15",
-				"2026-09-30"
-			)
+				"2026-09-30",
+			),
 		).toMatchObject({ ordinal: 5, ordinalWeekday: 3 });
 		expect(
 			reanchorRecurrenceForm(
 				{ ...DEFAULT_RECURRENCE_FORM, weekdays: [2] },
 				"2026-09-15",
-				"2026-09-16"
-			).weekdays
+				"2026-09-16",
+			).weekdays,
 		).toEqual([3]);
 		expect(
 			reanchorRecurrenceForm(
 				{ ...DEFAULT_RECURRENCE_FORM, weekdays: [1, 2] },
 				"2026-09-15",
-				"2026-09-16"
-			).weekdays
+				"2026-09-16",
+			).weekdays,
 		).toEqual([1, 2]);
 	});
 

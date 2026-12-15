@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { useState } from "react";
 
@@ -36,7 +37,9 @@ function Publisher({
  *  builder (which publishes its own) mounts in its place while editing. */
 function ReportSurface({ editing }: { editing: boolean }) {
 	usePublishAssistantDockFrame(
-		editing ? null : { title: "View", description: "Ask me about this report." }
+		editing
+			? null
+			: { title: "View", description: "Ask me about this report." },
 	);
 	if (editing) {
 		return <Publisher title="Builder" description="Describe the report." />;
@@ -50,10 +53,10 @@ describe("assistant dock frame context", () => {
 			<AssistantDockFrameProvider>
 				<Publisher title="Report assistant" description="Ask me anything." />
 				<FrameReadout />
-			</AssistantDockFrameProvider>
+			</AssistantDockFrameProvider>,
 		);
 		expect(screen.getByTestId("readout")).toHaveTextContent(
-			"Report assistant|Ask me anything."
+			"Report assistant|Ask me anything.",
 		);
 	});
 
@@ -93,7 +96,7 @@ describe("assistant dock frame context", () => {
 		expect(screen.getByTestId("readout")).toHaveTextContent("View|");
 		fireEvent.click(screen.getByRole("button", { name: "edit" }));
 		expect(screen.getByTestId("readout")).toHaveTextContent(
-			"Builder|Describe the report."
+			"Builder|Describe the report.",
 		);
 	});
 

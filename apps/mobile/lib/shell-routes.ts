@@ -6,12 +6,7 @@ import type { RecordRef } from "@/lib/selection-context";
 
 /** Rail tabs + Profile (reached via the rail footer, highlights no nav row). */
 export type ShellTab =
-	| "today"
-	| "work"
-	| "money"
-	| "routes"
-	| "activity"
-	| "profile";
+	"today" | "work" | "money" | "routes" | "activity" | "profile";
 
 /**
  * Route → active rail tab. Every RECORD route resolves to Work, because records
@@ -70,7 +65,11 @@ export function isStackRoute(pathname: string): boolean {
  * crashing with "Maximum update depth exceeded".
  */
 export function isOverlayRoute(pathname: string): boolean {
-	if (/^\/(notifications|notification-preferences|sync-issues|sign-quote|assistant|org-switch|community-qr)(\/|$)/.test(pathname)) {
+	if (
+		/^\/(notifications|notification-preferences|sync-issues|sign-quote|assistant|org-switch|community-qr)(\/|$)/.test(
+			pathname,
+		)
+	) {
 		return true;
 	}
 	// Create sheets present as transparentModal like tasks/form; without this,

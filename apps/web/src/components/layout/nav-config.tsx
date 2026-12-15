@@ -1,22 +1,22 @@
+import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
 import type { LucideIcon } from "lucide-react";
 import {
+	BarChart3,
+	Briefcase,
+	FileText,
+	FolderOpen,
+	Globe,
 	Home,
 	Inbox,
+	ListCheck,
+	Receipt,
+	Route,
 	Settings,
 	Users,
-	FileText,
-	Receipt,
-	Briefcase,
-	ListCheck,
-	FolderOpen,
-	BarChart3,
-	Globe,
 	Zap,
-	Route,
 } from "lucide-react";
 // Aliased: lucide-react also exports a `Route` icon, used below.
 import type { Route as AppRoute } from "next";
-import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
 
 export interface NavSubItem {
 	title: string;
@@ -200,7 +200,8 @@ export function canViewNavItem(
 	if (ctx.permissionsLoading) {
 		return !ctx.isMember || item.title === "Projects" || item.title === "Tasks";
 	}
-	if (item.anyOfPermissions) return item.anyOfPermissions.some((p) => ctx.can(p));
+	if (item.anyOfPermissions)
+		return item.anyOfPermissions.some((p) => ctx.can(p));
 	if (item.permission) return ctx.can(item.permission);
 	// Items with no permission object (Home, Settings) were admin-only
 	// under the old gate.

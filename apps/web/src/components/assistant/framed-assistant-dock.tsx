@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { BarChart3, X } from "lucide-react";
+import { useState } from "react";
 import { useEntitlements } from "@/hooks/use-entitlements";
 import { cn } from "@/lib/utils";
 import { AssistantDock } from "./assistant-dock";
@@ -35,7 +35,7 @@ export function FramedAssistantDock({
 				<div
 					className={cn(
 						"pointer-events-auto rounded-t-2xl border border-b-0 border-border bg-popover shadow-lg transition-opacity duration-300 ease-out",
-						open && "pointer-events-none opacity-0 duration-150"
+						open && "pointer-events-none opacity-0 duration-150",
 					)}
 				>
 					<div className="flex items-center gap-2 rounded-t-2xl bg-primary/[0.04] py-1.5 pl-3 pr-1.5">

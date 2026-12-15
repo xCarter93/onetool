@@ -1,12 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { FieldMapping } from "@/types/csv-import";
 import {
 	cellKey,
+	getFieldMeta,
 	initializeCellValues,
 	rebuildRecordsFromCells,
 	validateCells,
-	getFieldMeta,
 } from "./editable-cells";
-import type { FieldMapping } from "@/types/csv-import";
 
 describe("cellKey", () => {
 	it("returns rowIndex-field format", () => {
@@ -48,9 +48,7 @@ describe("initializeCellValues", () => {
 	});
 
 	it("stores empty string for undefined/null values", () => {
-		const records: Record<string, unknown>[] = [
-			{ companyName: "Acme" },
-		];
+		const records: Record<string, unknown>[] = [{ companyName: "Acme" }];
 		const columns = ["companyName", "notes"];
 
 		const result = initializeCellValues(records, columns);

@@ -1,11 +1,11 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg } from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-	buildStripeEvent,
 	buildSignedWebhookRequest,
+	buildStripeEvent,
 } from "./__tests__/fixtures/stripeEvents";
+import { createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const TEST_SECRET = "whsec_test_http_secret";
 
@@ -69,7 +69,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		});
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
-			"whsec_WRONG_secret"
+			"whsec_WRONG_secret",
 		);
 		const res = await t.fetch("/stripe-webhook", {
 			method: "POST",
@@ -93,7 +93,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
 			TEST_SECRET,
-			staleTimestamp
+			staleTimestamp,
 		);
 		const res = await t.fetch("/stripe-webhook", {
 			method: "POST",
@@ -115,7 +115,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		});
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
-			TEST_SECRET
+			TEST_SECRET,
 		);
 		const res = await t.fetch("/stripe-webhook", {
 			method: "POST",
@@ -140,7 +140,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		});
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
-			"whsec_test_rotated"
+			"whsec_test_rotated",
 		);
 		const res = await t.fetch("/stripe-webhook", {
 			method: "POST",
@@ -171,7 +171,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		});
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
-			TEST_SECRET
+			TEST_SECRET,
 		);
 		const res = await t.fetch("/stripe-webhook", {
 			method: "POST",
@@ -205,7 +205,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		});
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
-			TEST_SECRET
+			TEST_SECRET,
 		);
 		const res = await t.fetch("/stripe-webhook", {
 			method: "POST",
@@ -293,7 +293,7 @@ describe("POST /stripe-webhook (Convex httpAction)", () => {
 		});
 		const { rawBody, signature } = buildSignedWebhookRequest(
 			event,
-			TEST_SECRET
+			TEST_SECRET,
 		);
 
 		const firstRes = await t.fetch("/stripe-webhook", {

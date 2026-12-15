@@ -1,11 +1,12 @@
 // Plan 13-02 Wave 1: PORTAL-03 portal session helpers + PORTAL-04 rate limit
 // guards — flipped from red stubs to green.
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "../_generated/api";
-import { rateLimiter } from "../rateLimits";
 import type { Id } from "../_generated/dataModel";
+import { rateLimiter } from "../rateLimits";
+import { setupConvexTest } from "../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 
@@ -22,7 +23,7 @@ type SessionSeed = {
 
 async function seedClientPortal(
 	t: ReturnType<typeof convexTest>,
-	overrides: Partial<{ portalId: string; orgName: string }> = {}
+	overrides: Partial<{ portalId: string; orgName: string }> = {},
 ): Promise<SessionSeed> {
 	const portalId = overrides.portalId ?? "portal-uuid-1";
 	return await t.run(async (ctx) => {
@@ -59,7 +60,7 @@ async function seedSession(
 	t: ReturnType<typeof convexTest>,
 	seed: SessionSeed,
 	jti: string,
-	expiresAt = Date.now() + 24 * 60 * 60 * 1000
+	expiresAt = Date.now() + 24 * 60 * 60 * 1000,
 ): Promise<Id<"portalSessions">> {
 	return await t.run(async (ctx) => {
 		return await ctx.db.insert("portalSessions", {
@@ -84,7 +85,7 @@ function portalIdentity(
 		orgId: string;
 		clientContactId: string;
 		clientPortalId: string;
-	}> = {}
+	}> = {},
 ) {
 	return {
 		issuer: overrides.issuer ?? PORTAL_ISSUER,
@@ -115,10 +116,10 @@ describe("portal sessions", () => {
 		// returned correctly.
 		const asPortal = t.withIdentity(portalIdentity(seed, jti));
 		const newExpiresAt = Date.now() + 48 * 60 * 60 * 1000;
-		const result = await asPortal.mutation(
-			api.portal.sessions.touchSession,
-			{ tokenJti: jti, newExpiresAt }
-		);
+		const result = await asPortal.mutation(api.portal.sessions.touchSession, {
+			tokenJti: jti,
+			newExpiresAt,
+		});
 		expect(result).toBeDefined();
 	});
 
@@ -128,13 +129,13 @@ describe("portal sessions", () => {
 		await seedSession(t, seed, jti);
 
 		const asClerk = t.withIdentity(
-			portalIdentity(seed, jti, { issuer: "https://clerk.example.com" })
+			portalIdentity(seed, jti, { issuer: "https://clerk.example.com" }),
 		);
 		await expect(
 			asClerk.mutation(api.portal.sessions.touchSession, {
 				tokenJti: jti,
 				newExpiresAt: Date.now() + 1000,
-			})
+			}),
 		).rejects.toThrow(/UNAUTHENTICATED/);
 	});
 
@@ -144,13 +145,13 @@ describe("portal sessions", () => {
 		await seedSession(t, seed, jti);
 
 		const wrongAud = t.withIdentity(
-			portalIdentity(seed, jti, { aud: "convex" })
+			portalIdentity(seed, jti, { aud: "convex" }),
 		);
 		await expect(
 			wrongAud.mutation(api.portal.sessions.touchSession, {
 				tokenJti: jti,
 				newExpiresAt: Date.now() + 1000,
-			})
+			}),
 		).rejects.toThrow(/UNAUTHENTICATED/);
 	});
 
@@ -161,24 +162,22 @@ describe("portal sessions", () => {
 
 		const { aud: _aud, ...identityWithoutAud } = portalIdentity(seed, jti);
 		const asPortal = t.withIdentity(identityWithoutAud);
-		const result = await asPortal.mutation(
-			api.portal.sessions.touchSession,
-			{ tokenJti: jti, newExpiresAt: Date.now() + 1000 }
-		);
+		const result = await asPortal.mutation(api.portal.sessions.touchSession, {
+			tokenJti: jti,
+			newExpiresAt: Date.now() + 1000,
+		});
 		expect(result).toBe(sessionId);
 	});
 
 	it("throws when no portalSessions row exists for the JWT's jti", async () => {
 		const seed = await seedClientPortal(t);
 		// Do NOT seed a session row for this jti.
-		const noRow = t.withIdentity(
-			portalIdentity(seed, "non-existent-jti")
-		);
+		const noRow = t.withIdentity(portalIdentity(seed, "non-existent-jti"));
 		await expect(
 			noRow.mutation(api.portal.sessions.touchSession, {
 				tokenJti: "non-existent-jti",
 				newExpiresAt: Date.now() + 1000,
-			})
+			}),
 		).rejects.toThrow(/UNAUTHENTICATED/);
 	});
 
@@ -192,7 +191,7 @@ describe("portal sessions", () => {
 			expired.mutation(api.portal.sessions.touchSession, {
 				tokenJti: jti,
 				newExpiresAt: Date.now() + 1000,
-			})
+			}),
 		).rejects.toThrow(/UNAUTHENTICATED/);
 	});
 
@@ -210,13 +209,13 @@ describe("portal sessions", () => {
 		await seedSession(t, seedA, jti);
 
 		const mismatch = t.withIdentity(
-			portalIdentity(seedA, jti, { orgId: seedB.orgId })
+			portalIdentity(seedA, jti, { orgId: seedB.orgId }),
 		);
 		await expect(
 			mismatch.mutation(api.portal.sessions.touchSession, {
 				tokenJti: jti,
 				newExpiresAt: Date.now() + 1000,
-			})
+			}),
 		).rejects.toThrow(/UNAUTHENTICATED/);
 	});
 
@@ -234,7 +233,7 @@ describe("portal sessions", () => {
 			asA.mutation(api.portal.sessions.touchSession, {
 				tokenJti: jtiB,
 				newExpiresAt: Date.now() + 99_999_999,
-			})
+			}),
 		).rejects.toThrow(/Cannot touch another session/);
 
 		// session-B's expiresAt must be unchanged.
@@ -251,10 +250,10 @@ describe("portal sessions", () => {
 		const asSelf = t.withIdentity(portalIdentity(seed, jti));
 		// Use a value within the 24h SESSION_TTL_MS cap so it lands verbatim.
 		const newExpiresAt = before + 12 * 60 * 60 * 1000;
-		const patchedId = await asSelf.mutation(
-			api.portal.sessions.touchSession,
-			{ tokenJti: jti, newExpiresAt }
-		);
+		const patchedId = await asSelf.mutation(api.portal.sessions.touchSession, {
+			tokenJti: jti,
+			newExpiresAt,
+		});
 		expect(patchedId).toBe(sessionId);
 
 		const row = await t.run((ctx) => ctx.db.get(sessionId));
@@ -281,7 +280,9 @@ describe("portal sessions", () => {
 		// Allow a small slack for handler-side Date.now() drift.
 		const ceiling = Date.now() + SESSION_TTL_MS;
 		expect(row?.expiresAt).toBeLessThanOrEqual(ceiling);
-		expect(row?.expiresAt).toBeGreaterThanOrEqual(before + SESSION_TTL_MS - 1000);
+		expect(row?.expiresAt).toBeGreaterThanOrEqual(
+			before + SESSION_TTL_MS - 1000,
+		);
 	});
 
 	it("revokeSessionByJti rejects when caller jti != target jti", async () => {
@@ -295,7 +296,7 @@ describe("portal sessions", () => {
 		await expect(
 			asA.mutation(api.portal.sessions.revokeSessionByJti, {
 				tokenJti: jtiB,
-			})
+			}),
 		).rejects.toThrow(/Cannot revoke another session/);
 
 		// session-B must still exist.
@@ -319,16 +320,13 @@ describe("portal sessions", () => {
 
 	it("createSession (internalMutation) inserts a row and returns sessionId", async () => {
 		const seed = await seedClientPortal(t);
-		const result = await t.mutation(
-			internal.portal.sessions.createSession,
-			{
-				orgId: seed.orgId,
-				clientId: seed.clientId,
-				clientContactId: seed.clientContactId,
-				clientPortalId: seed.clientPortalId,
-				tokenJti: "fresh-jti",
-			}
-		);
+		const result = await t.mutation(internal.portal.sessions.createSession, {
+			orgId: seed.orgId,
+			clientId: seed.clientId,
+			clientContactId: seed.clientContactId,
+			clientPortalId: seed.clientPortalId,
+			tokenJti: "fresh-jti",
+		});
 		expect(result.sessionId).toBeDefined();
 		expect(result.expiresAt).toBeGreaterThan(Date.now());
 	});
@@ -354,7 +352,7 @@ describe("portal rate limit send", () => {
 				rateLimiter.limit(ctx, "portalOtpSend", {
 					key: "alice@example.com",
 					throws: true,
-				})
+				}),
 			).rejects.toThrow();
 		});
 	});
@@ -379,7 +377,7 @@ describe("portal rate limit verify", () => {
 				rateLimiter.limit(ctx, "portalOtpVerify", {
 					key: "alice@example.com:portal-1",
 					throws: true,
-				})
+				}),
 			).rejects.toThrow();
 		});
 	});

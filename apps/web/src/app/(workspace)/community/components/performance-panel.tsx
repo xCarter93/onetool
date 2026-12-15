@@ -1,28 +1,34 @@
 "use client";
 
+import type {
+	CommunityDashboard,
+	ViewSource,
+} from "@onetool/backend/convex/communityAnalytics";
+import {
+	Clock,
+	Eye,
+	Percent,
+	Send,
+	TrendingDown,
+	TrendingUp,
+} from "lucide-react";
 import * as React from "react";
 import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
-import { Eye, Send, Percent, Clock, TrendingUp, TrendingDown } from "lucide-react";
-
-import {
-	ChartContainer,
-	ChartTooltip,
-	ChartTooltipContent,
-	type ChartConfig,
-} from "@/components/ui/chart";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import {
 	ChartStripeDefs,
 	stripeId,
 } from "@/components/charts/chart-stripe-defs";
 import { EmptyState } from "@/components/domain/empty-state";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import {
+	type ChartConfig,
+	ChartContainer,
+	ChartTooltip,
+	ChartTooltipContent,
+} from "@/components/ui/chart";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import { cn } from "@/lib/utils";
-import type {
-	CommunityDashboard,
-	ViewSource,
-} from "@onetool/backend/convex/communityAnalytics";
 
 export type RangeDays = 7 | 30 | 90;
 
@@ -82,7 +88,7 @@ function Delta({ current, previous }: { current: number; previous: number }) {
 		<span
 			className={cn(
 				"inline-flex items-center gap-1 text-xs font-medium",
-				up ? "text-success-foreground" : "text-muted-foreground"
+				up ? "text-success-foreground" : "text-muted-foreground",
 			)}
 		>
 			<Icon className="size-3.5" aria-hidden="true" />
@@ -139,7 +145,7 @@ export function PerformancePanel({
 				...point,
 				label: formatDayLabel(point.day),
 			})),
-		[stats]
+		[stats],
 	);
 	const hasViews = (stats?.views ?? 0) > 0;
 	const patternPrefix = React.useId();
@@ -231,7 +237,7 @@ export function PerformancePanel({
 						<div
 							className={cn(
 								"flex flex-col rounded-lg bg-background p-4",
-								hasViews ? "lg:col-span-2" : "lg:col-span-3"
+								hasViews ? "lg:col-span-2" : "lg:col-span-3",
 							)}
 						>
 							<p className="text-xs text-muted-foreground">

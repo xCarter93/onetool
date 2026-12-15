@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Hoisted mocks --------------------------------------------------------------
 const cookieHolder: { value: string | null } = { value: "test-cookie-jwt" };
@@ -64,10 +64,9 @@ beforeEach(() => {
 describe("POST /api/portal/quotes/[quoteId]/decline", () => {
 	it("zod-rejects body without expectedDocumentId returns 400", async () => {
 		const { POST } = await import("../route");
-		const res = await POST(
-			makeReq({ body: { declineReason: "no thanks" } }),
-			{ params },
-		);
+		const res = await POST(makeReq({ body: { declineReason: "no thanks" } }), {
+			params,
+		});
 		expect(res.status).toBe(400);
 	});
 
@@ -109,10 +108,9 @@ describe("POST /api/portal/quotes/[quoteId]/decline", () => {
 			new ConvexError({ code: "QUOTE_VERSION_STALE" }),
 		);
 		const { POST } = await import("../route");
-		const res = await POST(
-			makeReq({ body: { expectedDocumentId: "doc-1" } }),
-			{ params },
-		);
+		const res = await POST(makeReq({ body: { expectedDocumentId: "doc-1" } }), {
+			params,
+		});
 		expect(res.status).toBe(409);
 		const json = (await res.json()) as { code: string };
 		expect(json.code).toBe("stale");
@@ -123,10 +121,9 @@ describe("POST /api/portal/quotes/[quoteId]/decline", () => {
 			new ConvexError({ code: "RATE_LIMITED" }),
 		);
 		const { POST } = await import("../route");
-		const res = await POST(
-			makeReq({ body: { expectedDocumentId: "doc-1" } }),
-			{ params },
-		);
+		const res = await POST(makeReq({ body: { expectedDocumentId: "doc-1" } }), {
+			params,
+		});
 		expect(res.status).toBe(429);
 		const json = (await res.json()) as { code: string };
 		expect(json.code).toBe("rate_limited");

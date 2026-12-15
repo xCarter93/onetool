@@ -12,11 +12,12 @@
 //      the line items on every line-item mutation, so no per-row recompute
 //   C) tax is applied to recomputed subtotal (taxRate as percentage, e.g. 10
 //      means 10% — matches BusinessUtils.calculateTax in lib/shared.ts)
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 

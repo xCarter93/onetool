@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 import { definitionSignature } from "./editor-signature";
 import {
 	automationToReactFlow,
@@ -76,7 +76,7 @@ describe("definitionSignature", () => {
 		const a = definitionSignature(trigger, [node("n1")]);
 		const b = definitionSignature(
 			{ type: "record_created", objectType: "project" },
-			[node("n1")]
+			[node("n1")],
 		);
 		expect(a).not.toBe(b);
 	});
@@ -92,7 +92,7 @@ describe("definitionSignature", () => {
 				toStatus: "active",
 				fromStatus: undefined,
 			} as TriggerConfig,
-			[node("n1")]
+			[node("n1")],
 		);
 		const omitted = definitionSignature(
 			{
@@ -100,14 +100,20 @@ describe("definitionSignature", () => {
 				objectType: "client",
 				toStatus: "active",
 			} as TriggerConfig,
-			[node("n1")]
+			[node("n1")],
 		);
 		expect(explicit).toBe(omitted);
 	});
 
 	it("is stable regardless of object key insertion order", () => {
-		const a = definitionSignature({ objectType: "client", type: "record_created" } as TriggerConfig, [node("n1")]);
-		const b = definitionSignature({ type: "record_created", objectType: "client" } as TriggerConfig, [node("n1")]);
+		const a = definitionSignature(
+			{ objectType: "client", type: "record_created" } as TriggerConfig,
+			[node("n1")],
+		);
+		const b = definitionSignature(
+			{ type: "record_created", objectType: "client" } as TriggerConfig,
+			[node("n1")],
+		);
 		expect(a).toBe(b);
 	});
 });
@@ -219,18 +225,18 @@ describe("definitionSignature — load round-trip stability", () => {
 		// canonicalizes legacy configs).
 		const loadedSig = definitionSignature(
 			invoiceTrigger,
-			nodes.map(legacyNodeToV2)
+			nodes.map(legacyNodeToV2),
 		);
 
 		// Working signature: what the editor re-signs after the RF round-trip.
 		const { nodes: rfNodes, edges: rfEdges } = automationToReactFlow(
 			invoiceTrigger,
-			nodes
+			nodes,
 		);
 		const serialized = reactFlowToFlatArray(rfNodes, rfEdges);
 		const workingSig = definitionSignature(
 			serialized.trigger,
-			serialized.nodes
+			serialized.nodes,
 		);
 
 		// Stable => isDirty would be false immediately after load.
@@ -262,11 +268,11 @@ describe("stored scheduled triggers with a legacy objectType (A1)", () => {
 		const nodes: WorkflowNode[] = [node("n1")];
 		const legacySig = definitionSignature(
 			legacyTriggerToDraft(legacyStored),
-			nodes
+			nodes,
 		);
 		const cleanSig = definitionSignature(
 			legacyTriggerToDraft(cleanStored),
-			nodes
+			nodes,
 		);
 		expect(legacySig).toBe(cleanSig);
 	});
@@ -283,7 +289,7 @@ describe("stored single-field update_field upgrades (B2)", () => {
 		const savedSig = definitionSignature(trigger, loaded);
 		const workingSig = definitionSignature(
 			trigger,
-			serializeEditorNodes(loaded)
+			serializeEditorNodes(loaded),
 		);
 		expect(workingSig).toBe(savedSig);
 

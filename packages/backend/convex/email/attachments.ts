@@ -1,9 +1,9 @@
 import { ConvexError, v } from "convex/values";
-import { MutationCtx } from "../_generated/server";
-import { Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
-import type { OutboundAttachment } from "./types";
+import { Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 import { isBlockedAttachmentFilename } from "../lib/attachmentPolicy";
+import type { OutboundAttachment } from "./types";
 
 /**
  * Total raw bytes allowed per email. Resend's own ceiling is 40MB *after*
@@ -34,7 +34,7 @@ async function ownsStorage(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
 	storageId: Id<"_storage">,
-	entity: AttachmentEntity | undefined
+	entity: AttachmentEntity | undefined,
 ): Promise<boolean> {
 	const claim = await ctx.db
 		.query("emailUploads")
@@ -46,13 +46,13 @@ async function ownsStorage(
 	const documents = await ctx.db
 		.query("documents")
 		.withIndex("by_document", (q) =>
-			q.eq("documentType", entity.type).eq("documentId", entity.id)
+			q.eq("documentType", entity.type).eq("documentId", entity.id),
 		)
 		.collect();
 	return documents.some(
 		(doc) =>
 			doc.orgId === orgId &&
-			(doc.storageId === storageId || doc.signedStorageId === storageId)
+			(doc.storageId === storageId || doc.signedStorageId === storageId),
 	);
 }
 
@@ -66,7 +66,7 @@ export async function resolveOutboundAttachments(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
 	attachments: OutboundAttachment[] | undefined,
-	entity?: AttachmentEntity
+	entity?: AttachmentEntity,
 ): Promise<OutboundAttachment[] | undefined> {
 	if (!attachments || attachments.length === 0) return undefined;
 
@@ -133,7 +133,7 @@ export async function recordOutboundAttachments(
 		text?: string;
 		inReplyTo?: string;
 		references?: string[];
-	}
+	},
 ): Promise<void> {
 	const now = Date.now();
 	for (const attachment of args.attachments) {

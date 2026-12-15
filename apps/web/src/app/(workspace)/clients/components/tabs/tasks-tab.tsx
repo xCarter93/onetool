@@ -10,10 +10,6 @@ interface TasksTabProps {
 
 export function TasksTab({ tasks, onAddTask }: TasksTabProps) {
 	return (
-		<RecordTasksTab
-			tasks={tasks}
-			onAddTask={onAddTask}
-			entityType="client"
-		/>
+		<RecordTasksTab tasks={tasks} onAddTask={onAddTask} entityType="client" />
 	);
 }

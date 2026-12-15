@@ -4,8 +4,9 @@
  * (scoped to the report tables) so reports never `.collect()` a whole
  * org table into memory.
  */
-import { QueryCtx } from "../_generated/server";
+
 import { Id } from "../_generated/dataModel";
+import { QueryCtx } from "../_generated/server";
 
 export type ReportTable =
 	| "clients"
@@ -40,7 +41,7 @@ async function takeOrgPage(
 	table: NonActivityTable,
 	orgId: Id<"organizations">,
 	before: number | undefined,
-	count: number
+	count: number,
 ): Promise<ScanRow[]> {
 	switch (table) {
 		case "clients":
@@ -131,7 +132,7 @@ async function scanActivities(
 	ctx: { db: QueryCtx["db"] },
 	orgId: Id<"organizations">,
 	predicate: (row: ScanRow) => boolean,
-	maxScan: number
+	maxScan: number,
 ): Promise<OrgScanResult> {
 	const rows = (await ctx.db
 		.query("activities")
@@ -178,7 +179,7 @@ export async function scanOrgTable(
 	ctx: { db: QueryCtx["db"] },
 	table: ReportTable,
 	orgId: Id<"organizations">,
-	opts: OrgScanOptions = {}
+	opts: OrgScanOptions = {},
 ): Promise<OrgScanResult> {
 	const predicate = opts.predicate ?? (() => true);
 	const maxScan = opts.maxScan ?? REPORT_SCAN_CEILING;

@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import {
 	endOfDay,
 	startOfISOWeek,
@@ -10,6 +9,7 @@ import {
 	subMonths,
 	subYears,
 } from "date-fns";
+import { useMemo, useState } from "react";
 
 export type DashboardPeriod = "week" | "month" | "year";
 
@@ -37,7 +37,7 @@ export interface PeriodRange {
  */
 export function resolvePeriodRange(
 	period: DashboardPeriod,
-	now: number
+	now: number,
 ): PeriodRange {
 	const reference = new Date(now);
 	const start =
@@ -97,7 +97,7 @@ export function bucketDatesForRange(range: PeriodRange): string[] {
 		cursor.setDate(1);
 		while (cursor <= end) {
 			keys.push(
-				`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`
+				`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`,
 			);
 			cursor.setMonth(cursor.getMonth() + 1);
 		}
@@ -105,7 +105,7 @@ export function bucketDatesForRange(range: PeriodRange): string[] {
 	}
 	while (cursor <= end) {
 		keys.push(
-			`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`
+			`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}-${String(cursor.getDate()).padStart(2, "0")}`,
 		);
 		cursor.setDate(cursor.getDate() + 1);
 	}

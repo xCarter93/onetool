@@ -1,12 +1,12 @@
 import { ConvexError, v } from "convex/values";
+import { isBlockedAttachmentFilename } from "./lib/attachmentPolicy";
 import { getCurrentUser } from "./lib/auth";
-import { getOptionalOrgId } from "./lib/queries";
 import {
 	optionalUserQuery,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
-import { isBlockedAttachmentFilename } from "./lib/attachmentPolicy";
+import { getOptionalOrgId } from "./lib/queries";
 
 /** Reachable from inbox compose and the quote/invoice modals. */
 async function requireComposeAccess(ctx: UserMutationCtx): Promise<void> {
@@ -125,7 +125,7 @@ export const listByEmail = optionalUserQuery({
 				downloadUrl: attachment.storageId
 					? await ctx.storage.getUrl(attachment.storageId)
 					: null,
-			}))
+			})),
 		);
 	},
 });
@@ -190,4 +190,3 @@ export const markAsDownloaded = userMutation({
 		return { success: true };
 	},
 });
-

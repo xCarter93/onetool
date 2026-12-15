@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
-	createTestIdentity,
 	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
 	TestOrgSetup,
 } from "./test.helpers";
-import { Id } from "./_generated/dataModel";
+import { setupConvexTest } from "./test.setup";
 
 describe("Activities", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -56,7 +56,7 @@ describe("Activities", () => {
 			description?: string;
 			timestamp?: number;
 			isVisible?: boolean;
-		} = {}
+		} = {},
 	): Promise<Id<"activities">> {
 		return await ctx.db.insert("activities", {
 			orgId,
@@ -77,7 +77,9 @@ describe("Activities", () => {
 				return await createTestOrg(ctx);
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getRecent, {});
 			expect(activities).toEqual([]);
@@ -94,10 +96,12 @@ describe("Activities", () => {
 						description: "Created new client Acme Corp",
 					});
 					return setup;
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getRecent, {});
 
@@ -128,7 +132,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getRecent, {
 				limit: 3,
@@ -158,7 +164,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getRecent, {});
 
@@ -184,7 +192,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getRecent, {});
 
@@ -212,11 +222,11 @@ describe("Activities", () => {
 			});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(memberClerkUserId, clerkOrgId)
+				createTestIdentity(memberClerkUserId, clerkOrgId),
 			);
 			const memberActivities = await asMember.query(
 				api.activities.getRecent,
-				{}
+				{},
 			);
 			expect(memberActivities).toHaveLength(0);
 		});
@@ -227,7 +237,7 @@ describe("Activities", () => {
 				const { userId: targetUserId } = await addMemberToOrg(
 					ctx,
 					setup.orgId,
-					{ userName: "Target Member" }
+					{ userName: "Target Member" },
 				);
 				await createTestActivity(ctx, setup.orgId, setup.userId, {
 					activityType: "user_removed",
@@ -239,7 +249,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asAdmin = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asAdmin = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const adminActivities = await asAdmin.query(api.activities.getRecent, {});
 
 			expect(adminActivities).toHaveLength(1);
@@ -260,7 +272,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const first = await asUser.query(api.activities.feed, {
 				paginationOpts: { numItems: 3, cursor: null },
@@ -305,7 +319,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.activities.feed, {
 				paginationOpts: { numItems: 10, cursor: null },
 				entityType: "invoice",
@@ -329,13 +345,17 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.activities.feed, {
 				paginationOpts: { numItems: 10, cursor: null },
 				entityType: "invoice",
 			});
 
-			expect(result.page.map((a) => a.entityName)).toEqual(["Invoice activity"]);
+			expect(result.page.map((a) => a.entityName)).toEqual([
+				"Invoice activity",
+			]);
 		});
 
 		it("drops rows older than `since`, with and without an entity filter", async () => {
@@ -356,7 +376,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const orgWide = await asUser.query(api.activities.feed, {
 				paginationOpts: { numItems: 10, cursor: null },
@@ -382,15 +404,17 @@ describe("Activities", () => {
 
 		it("rejects entityId without entityType", async () => {
 			const { clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.query(api.activities.feed, {
 					paginationOpts: { numItems: 10, cursor: null },
 					entityId: "inv_1",
-				})
+				}),
 			).rejects.toThrow(/entityId requires entityType/);
 
 			// Empty string is still a present filter, not "no filter".
@@ -398,7 +422,7 @@ describe("Activities", () => {
 				asUser.query(api.activities.feed, {
 					paginationOpts: { numItems: 10, cursor: null },
 					entityId: "",
-				})
+				}),
 			).rejects.toThrow(/entityId requires entityType/);
 		});
 
@@ -426,7 +450,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const result = await asUser.query(api.activities.feed, {
 				paginationOpts: { numItems: 10, cursor: null },
 				entityType: "invoice",
@@ -461,7 +487,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getByEntity, {
 				entityType: "client",
@@ -485,7 +513,9 @@ describe("Activities", () => {
 				return setup;
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const activities = await asUser.query(api.activities.getByEntity, {
 				entityType: "project",
@@ -530,14 +560,18 @@ describe("Activities", () => {
 				});
 
 			// User from org 1 should only see org 1's activities
-			const asUser1 = t.withIdentity(createTestIdentity(user1ClerkId, org1ClerkId));
+			const asUser1 = t.withIdentity(
+				createTestIdentity(user1ClerkId, org1ClerkId),
+			);
 			const org1Activities = await asUser1.query(api.activities.getRecent, {});
 
 			expect(org1Activities).toHaveLength(1);
 			expect(org1Activities[0].entityName).toBe("Org 1 Activity");
 
 			// User from org 2 should only see org 2's activities
-			const asUser2 = t.withIdentity(createTestIdentity(user2ClerkId, org2ClerkId));
+			const asUser2 = t.withIdentity(
+				createTestIdentity(user2ClerkId, org2ClerkId),
+			);
 			const org2Activities = await asUser2.query(api.activities.getRecent, {});
 
 			expect(org2Activities).toHaveLength(1);
@@ -582,7 +616,9 @@ describe("Activities", () => {
 				});
 
 			// User from org 2 should only see their own activity, not org 1's
-			const asUser2 = t.withIdentity(createTestIdentity(user2ClerkId, org2ClerkId));
+			const asUser2 = t.withIdentity(
+				createTestIdentity(user2ClerkId, org2ClerkId),
+			);
 			const activities = await asUser2.query(api.activities.getByEntity, {
 				entityType: "client",
 				entityId: sharedEntityId,

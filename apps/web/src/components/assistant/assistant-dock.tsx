@@ -34,8 +34,10 @@ export function AssistantDock({
 				"hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
 				// Framed, the dock is the bottom half of a taller unit — lifting it
 				// would tear it away from its header.
-				framed ? "rounded-t-none" : "hover:-translate-y-0.5 focus-visible:-translate-y-0.5",
-				open && "pointer-events-none opacity-0 duration-150"
+				framed
+					? "rounded-t-none"
+					: "hover:-translate-y-0.5 focus-visible:-translate-y-0.5",
+				open && "pointer-events-none opacity-0 duration-150",
 			)}
 		>
 			<span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10">

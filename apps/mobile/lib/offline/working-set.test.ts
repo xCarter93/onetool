@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { selectWorkingSet } from "./working-set";
 
-const empty = { calendar: null, sentQuotes: [], overdueInvoices: [], recents: [] };
+const empty = {
+	calendar: null,
+	sentQuotes: [],
+	overdueInvoices: [],
+	recents: [],
+};
 
 describe("selectWorkingSet", () => {
 	it("puts the day's tasks and projects before linked records and recents", () => {
@@ -39,7 +44,10 @@ describe("selectWorkingSet", () => {
 	});
 
 	it("caps the set", () => {
-		const recents = Array.from({ length: 10 }, (_, i) => ({ kind: "task", id: `t${i}` }));
+		const recents = Array.from({ length: 10 }, (_, i) => ({
+			kind: "task",
+			id: `t${i}`,
+		}));
 		expect(selectWorkingSet({ ...empty, recents }, 3)).toHaveLength(3);
 	});
 });

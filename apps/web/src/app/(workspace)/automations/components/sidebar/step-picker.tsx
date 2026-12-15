@@ -1,36 +1,36 @@
 "use client";
 
-import React, { useRef, useState } from "react";
 import {
-	GitBranch,
-	Play,
-	Database,
-	Repeat,
-	CircleStop,
-	Search,
-	ListTodo,
-	FilePlus,
 	Bell,
+	CalendarClock,
+	CircleStop,
+	Clock3,
+	Database,
+	FilePlus,
+	GitBranch,
+	ListTodo,
+	type LucideIcon,
 	Mail,
 	MessagesSquare,
-	Timer,
-	CalendarClock,
+	Play,
+	Repeat,
+	Search,
 	Sigma,
-	Clock3,
 	SkipForward,
-	type LucideIcon,
+	Timer,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import React, { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
-import { STEP_FAMILY_STYLE, type StepFamily } from "../../lib/step-family";
+import { cn } from "@/lib/utils";
 import { ACTION_META } from "../../lib/action-meta";
 import type { ActionNodeConfig } from "../../lib/node-types";
+import { STEP_FAMILY_STYLE, type StepFamily } from "../../lib/step-family";
 
 const STEP_COLOR = Object.fromEntries(
 	(Object.keys(STEP_FAMILY_STYLE) as StepFamily[]).map((family) => [
 		family,
 		STEP_FAMILY_STYLE[family].band,
-	])
+	]),
 ) as Record<StepFamily, string>;
 
 export type StepGroupItem = {
@@ -214,7 +214,7 @@ export function StepPicker({
 							...item,
 							disabledReason: "Needs a record — add Find Records, then a Loop",
 						}
-					: item
+					: item,
 			),
 	})).filter((group) => group.items.length > 0);
 
@@ -224,9 +224,12 @@ export function StepPicker({
 
 	function focusRow(offset: number) {
 		const rows = Array.from(
-			listRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []
+			listRef.current?.querySelectorAll<HTMLButtonElement>(
+				"button:not(:disabled)",
+			) ?? [],
 		);
-		const next = rows[rows.indexOf(document.activeElement as HTMLButtonElement) + offset];
+		const next =
+			rows[rows.indexOf(document.activeElement as HTMLButtonElement) + offset];
 		if (next) next.focus();
 		else if (offset < 0) searchRef.current?.focus();
 	}
@@ -279,7 +282,9 @@ export function StepPicker({
 								const description =
 									item.disabledReason ??
 									(item.actionType
-										? ACTION_META[item.actionType as ActionNodeConfig["action"]["type"]]?.description
+										? ACTION_META[
+												item.actionType as ActionNodeConfig["action"]["type"]
+											]?.description
 										: undefined);
 								return (
 									<button
@@ -287,18 +292,20 @@ export function StepPicker({
 										type="button"
 										disabled={disabled}
 										title={item.disabledReason}
-										onClick={() => !disabled && onSelect(item.type, item.actionType)}
+										onClick={() =>
+											!disabled && onSelect(item.type, item.actionType)
+										}
 										className={cn(
 											"w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors text-left",
 											disabled
 												? "opacity-50 cursor-not-allowed"
-												: "hover:bg-accent"
+												: "hover:bg-accent",
 										)}
 									>
 										<div
 											className={cn(
 												"w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
-												item.color
+												item.color,
 											)}
 										>
 											<Icon className="h-4 w-4" />

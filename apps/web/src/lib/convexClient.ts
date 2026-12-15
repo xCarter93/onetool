@@ -8,7 +8,7 @@ export function getConvexClient() {
 	const url = process.env.NEXT_PUBLIC_CONVEX_URL;
 	if (!url) {
 		throw new Error(
-			"NEXT_PUBLIC_CONVEX_URL is missing. Add it to your environment to use public pay links."
+			"NEXT_PUBLIC_CONVEX_URL is missing. Add it to your environment to use public pay links.",
 		);
 	}
 	return new ConvexHttpClient(url);
@@ -22,7 +22,7 @@ export function getConvexHttpUrl(): string {
 	const url = process.env.NEXT_PUBLIC_CONVEX_URL;
 	if (!url) {
 		throw new Error(
-			"NEXT_PUBLIC_CONVEX_URL is missing. Add it to your environment to reach Convex HTTP endpoints."
+			"NEXT_PUBLIC_CONVEX_URL is missing. Add it to your environment to reach Convex HTTP endpoints.",
 		);
 	}
 	return url.replace(/\.convex\.cloud(\/?$)/, ".convex.site$1");

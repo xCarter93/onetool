@@ -42,7 +42,9 @@ function RowLine({ row }: { row: Row }) {
 			<div className="min-w-0">
 				<p className="truncate text-sm text-foreground">{row.primary}</p>
 				{row.secondary && (
-					<p className="truncate text-xs text-muted-foreground">{row.secondary}</p>
+					<p className="truncate text-xs text-muted-foreground">
+						{row.secondary}
+					</p>
 				)}
 			</div>
 			<div className="flex shrink-0 flex-col items-end gap-1">
@@ -87,7 +89,8 @@ function createRecordListRenderer<T>(config: {
 		}
 
 		const shown = Math.min(items.length, ROW_CAP);
-		const hidden = Math.max(result?.totalCount ?? items.length, items.length) - shown;
+		const hidden =
+			Math.max(result?.totalCount ?? items.length, items.length) - shown;
 
 		return (
 			<div className="rounded-xl border border-border bg-card px-3.5 py-1">
@@ -98,7 +101,9 @@ function createRecordListRenderer<T>(config: {
 					})}
 				</div>
 				{hidden > 0 && (
-					<p className="pb-2 pt-1 text-xs text-muted-foreground">+{hidden} more</p>
+					<p className="pb-2 pt-1 text-xs text-muted-foreground">
+						+{hidden} more
+					</p>
 				)}
 			</div>
 		);

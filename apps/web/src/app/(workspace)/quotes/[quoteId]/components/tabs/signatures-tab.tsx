@@ -1,37 +1,36 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
-import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useAction, useMutation, useQuery } from "convex/react";
+import {
+	FileSignature,
+	Mail,
+	PenLine,
+	Trash2,
+	User,
+	Users,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { SignatureProgressBar } from "@/app/(workspace)/quotes/components/signature-progress-bar";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { MultiSelector } from "@/components/shared/multi-selector";
 import { ListProvider } from "@/components/shared/sortable-list";
-import { SignatureProgressBar } from "@/app/(workspace)/quotes/components/signature-progress-bar";
 import {
 	Accordion,
+	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	AccordionContent,
 } from "@/components/ui/accordion";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { getSignatureDisplay } from "@/lib/signature-draft-display";
-import {
-	Users,
-	User,
-	Mail,
-	FileSignature,
-	PenLine,
-	Trash2,
-} from "lucide-react";
 
 type SignatureStatus =
 	| "Draft"

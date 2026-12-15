@@ -1,44 +1,40 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
+import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import { mutation, internalMutation } from "./lib/triggers";
-import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { normalizeContactEmail } from "./clientContacts";
-import { ActivityHelpers } from "./lib/activities";
-import { calculateQuoteTotals } from "./lib/quoteTotals";
 import {
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { getOptionalOrgId, emptyListResult } from "./lib/queries";
-import {
-	emitStatusChangeEvent,
 	emitRecordCreatedEvent,
 	emitRecordUpdatedEvent,
+	emitStatusChangeEvent,
 } from "./eventBus";
-import { trackServerEvent, SERVER_EVENTS } from "./lib/posthog";
+import { ActivityHelpers } from "./lib/activities";
+import { getCurrentUserOrgId } from "./lib/auth";
 import { computeFieldChanges } from "./lib/changeTracking";
-import { assertExpectedValues, withReceipt } from "./lib/mutationReceipts";
-import {
-	maybeEnqueueQboSync,
-	kickQboSyncWorker,
-} from "./lib/quickbooksEnqueue";
-import {
-	optionalUserQuery,
-	userMutation,
-	type UserMutationCtx,
-} from "./lib/factories";
-import {
-	assertClientCapacity,
-	assertClientCapacityForTransition,
-} from "./lib/planCaps";
-import { ConvexError } from "convex/values";
+import { filterUndefined, requireUpdates } from "./lib/crud";
 import {
 	consumeMeter,
 	entitlementsFromIdentity,
 	requireMeterCapacity,
 } from "./lib/entitlements";
+import {
+	optionalUserQuery,
+	type UserMutationCtx,
+	userMutation,
+} from "./lib/factories";
+import { assertExpectedValues, withReceipt } from "./lib/mutationReceipts";
+import {
+	assertClientCapacity,
+	assertClientCapacityForTransition,
+} from "./lib/planCaps";
+import { SERVER_EVENTS, trackServerEvent } from "./lib/posthog";
+import { emptyListResult, getOptionalOrgId } from "./lib/queries";
+import {
+	kickQboSyncWorker,
+	maybeEnqueueQboSync,
+} from "./lib/quickbooksEnqueue";
+import { calculateQuoteTotals } from "./lib/quoteTotals";
+import { internalMutation, mutation } from "./lib/triggers";
 import {
 	IMPORT_MAX_ROWS_PER_CALL,
 	IMPORT_MAX_ROWS_PER_DAY,
@@ -62,7 +58,7 @@ import {
 async function listClientsForOrg(
 	ctx: QueryCtx,
 	indexName?: "by_org" | "by_status",
-	includeArchived: boolean = false
+	includeArchived: boolean = false,
 ): Promise<Doc<"clients">[]> {
 	const orgId = await getOptionalOrgId(ctx);
 	if (!orgId) return emptyListResult();
@@ -103,14 +99,14 @@ async function listClientsForOrg(
  * other tenant's portal offline entirely — shell, sign-in, and pay links.
  */
 export async function mintPortalAccessId(
-	ctx: UserMutationCtx
+	ctx: UserMutationCtx,
 ): Promise<string> {
 	for (let attempt = 0; attempt < 5; attempt++) {
 		const candidate = crypto.randomUUID();
 		const collision = await ctx.db
 			.query("clients")
 			.withIndex("by_portal_access_id", (q) =>
-				q.eq("portalAccessId", candidate)
+				q.eq("portalAccessId", candidate),
 			)
 			.first();
 		if (!collision) return candidate;
@@ -123,7 +119,7 @@ export async function mintPortalAccessId(
  */
 async function createClientWithOrg(
 	ctx: UserMutationCtx,
-	data: Omit<Doc<"clients">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"clients">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"clients">> {
 	const clientData = {
 		...data,
@@ -145,7 +141,7 @@ async function createClientWithOrg(
 async function updateClientWithValidation(
 	ctx: UserMutationCtx,
 	id: Id<"clients">,
-	updates: Partial<Doc<"clients">>
+	updates: Partial<Doc<"clients">>,
 ): Promise<void> {
 	// Validate client exists and belongs to user's org
 	await ctx.orgEntity("clients", id);
@@ -185,8 +181,8 @@ export const list = optionalUserQuery({
 				v.literal("lead"),
 				v.literal("active"),
 				v.literal("inactive"),
-				v.literal("archived")
-			)
+				v.literal("archived"),
+			),
 		),
 		includeArchived: v.optional(v.boolean()),
 	},
@@ -199,7 +195,7 @@ export const list = optionalUserQuery({
 			? await listClientsForOrg(ctx, "by_status", includeArchived)
 			: await listClientsForOrg(ctx, "by_org", includeArchived);
 		return await ctx.applyReadScope("clients", clients, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 	},
 });
@@ -220,7 +216,7 @@ export const listNamesForOrg = optionalUserQuery({
 			.withIndex("by_org", (q) => q.eq("orgId", orgId))
 			.collect();
 		const visible = await ctx.applyReadScope("clients", clients, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 
 		return visible
@@ -246,11 +242,11 @@ export const listArchived = optionalUserQuery({
 		const clients = await ctx.db
 			.query("clients")
 			.withIndex("by_status", (q) =>
-				q.eq("orgId", orgId).eq("status", "archived")
+				q.eq("orgId", orgId).eq("status", "archived"),
 			)
 			.collect();
 		return await ctx.applyReadScope("clients", clients, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 	},
 });
@@ -267,7 +263,10 @@ export const get = optionalUserQuery({
 		try {
 			client = await ctx.orgEntity("clients", args.id);
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in clients:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in clients:")
+			) {
 				return null;
 			}
 			throw error;
@@ -344,7 +343,7 @@ export const getPreview = optionalUserQuery({
 		const primaryContactDoc = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q: any) =>
-				q.eq("clientId", args.id).eq("isPrimary", true)
+				q.eq("clientId", args.id).eq("isPrimary", true),
 			)
 			.first();
 		const primaryContact: ClientPreview["primaryContact"] = primaryContactDoc
@@ -361,7 +360,7 @@ export const getPreview = optionalUserQuery({
 		const primaryProperty = await ctx.db
 			.query("clientProperties")
 			.withIndex("by_primary", (q: any) =>
-				q.eq("clientId", args.id).eq("isPrimary", true)
+				q.eq("clientId", args.id).eq("isPrimary", true),
 			)
 			.first();
 		if (primaryProperty) {
@@ -384,7 +383,7 @@ export const getPreview = optionalUserQuery({
 			.collect();
 		const activeProjects = projects.filter(
 			(p: Doc<"projects">) =>
-				p.status === "planned" || p.status === "in-progress"
+				p.status === "planned" || p.status === "in-progress",
 		).length;
 
 		// Related quotes: recompute each total from current line items
@@ -402,8 +401,8 @@ export const getPreview = optionalUserQuery({
 					discountType: quote.discountType,
 					taxEnabled: quote.taxEnabled,
 					taxRate: quote.taxRate,
-				})
-			)
+				}),
+			),
 		);
 		const quotesTotal = quoteTotals.reduce((sum, { total }) => sum + total, 0);
 
@@ -423,13 +422,13 @@ export const getPreview = optionalUserQuery({
 					.collect();
 				const subtotal = lineItems.reduce(
 					(sum: number, li: Doc<"invoiceLineItems">) => sum + li.total,
-					0
+					0,
 				);
 				let total = subtotal;
 				if (invoice.discountAmount) total -= invoice.discountAmount;
 				if (invoice.taxAmount) total += invoice.taxAmount;
 				return { total, status: invoice.status };
-			})
+			}),
 		);
 		let invoicesTotal = 0;
 		let invoicesOutstanding = 0;
@@ -446,14 +445,14 @@ export const getPreview = optionalUserQuery({
 		const activityRows = await ctx.db
 			.query("activities")
 			.withIndex("by_entity", (q: any) =>
-				q.eq("entityType", "client").eq("entityId", args.id as string)
+				q.eq("entityType", "client").eq("entityId", args.id as string),
 			)
 			.filter((q: any) =>
 				q.and(
 					q.eq(q.field("orgId"), orgId),
 					q.eq(q.field("isVisible"), true),
-					q.gte(q.field("timestamp"), cutoff)
-				)
+					q.gte(q.field("timestamp"), cutoff),
+				),
 			)
 			.order("desc")
 			.take(20);
@@ -516,7 +515,7 @@ export const create = userMutation({
 			v.literal("lead"),
 			v.literal("active"),
 			v.literal("inactive"),
-			v.literal("archived")
+			v.literal("archived"),
 		),
 		leadSource: v.optional(
 			v.union(
@@ -528,8 +527,8 @@ export const create = userMutation({
 				v.literal("trade-show"),
 				v.literal("cold-outreach"),
 				v.literal("community-page"),
-				v.literal("other")
-			)
+				v.literal("other"),
+			),
 		),
 
 		// Classification
@@ -537,7 +536,7 @@ export const create = userMutation({
 
 		// Communication preferences
 		communicationPreference: v.optional(
-			v.union(v.literal("email"), v.literal("phone"), v.literal("both"))
+			v.union(v.literal("email"), v.literal("phone"), v.literal("both")),
 		),
 
 		// Metadata
@@ -572,7 +571,7 @@ export async function createClient(
 		| "createdByUserId"
 		| "searchText"
 	>,
-	source: string
+	source: string,
 ): Promise<ClientId> {
 	await ctx.requireLevel("clients", "modify");
 	const clientId = await createClientWithOrg(ctx, {
@@ -584,7 +583,13 @@ export async function createClient(
 	const client = await ctx.db.get(clientId);
 	if (client) {
 		await ActivityHelpers.clientCreated(ctx, client as ClientDocument);
-		await emitRecordCreatedEvent(ctx, client.orgId, "client", client._id, source);
+		await emitRecordCreatedEvent(
+			ctx,
+			client.orgId,
+			"client",
+			client._id,
+			source,
+		);
 		await maybeEnqueueQboSync(ctx, client.orgId, "client", client._id);
 	}
 
@@ -607,7 +612,7 @@ export const bulkCreate = userMutation({
 					v.literal("lead"),
 					v.literal("active"),
 					v.literal("inactive"),
-					v.literal("archived")
+					v.literal("archived"),
 				),
 				leadSource: v.optional(
 					v.union(
@@ -619,8 +624,8 @@ export const bulkCreate = userMutation({
 						v.literal("trade-show"),
 						v.literal("cold-outreach"),
 						v.literal("community-page"),
-						v.literal("other")
-					)
+						v.literal("other"),
+					),
 				),
 
 				// Classification
@@ -628,7 +633,7 @@ export const bulkCreate = userMutation({
 
 				// Communication preferences
 				communicationPreference: v.optional(
-					v.union(v.literal("email"), v.literal("phone"), v.literal("both"))
+					v.union(v.literal("email"), v.literal("phone"), v.literal("both")),
 				),
 
 				// Metadata
@@ -647,8 +652,8 @@ export const bulkCreate = userMutation({
 							email: v.optional(v.string()),
 							phone: v.optional(v.string()),
 							jobTitle: v.optional(v.string()),
-						})
-					)
+						}),
+					),
 				),
 				properties: v.optional(
 					v.array(
@@ -661,23 +666,23 @@ export const bulkCreate = userMutation({
 									v.literal("industrial"),
 									v.literal("retail"),
 									v.literal("office"),
-									v.literal("mixed-use")
-								)
+									v.literal("mixed-use"),
+								),
 							),
 							streetAddress: v.string(),
 							city: v.string(),
 							state: v.string(),
 							zipCode: v.string(),
 							country: v.optional(v.string()),
-						})
-					)
+						}),
+					),
 				),
-			})
+			}),
 		),
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<
 		Array<{
 			success: boolean;
@@ -715,7 +720,7 @@ export const bulkCreate = userMutation({
 			userOrgId,
 			"importedRows",
 			plan,
-			args.clients.length
+			args.clients.length,
 		);
 
 		const results: Array<{
@@ -741,10 +746,10 @@ export const bulkCreate = userMutation({
 				const { contacts, properties, ...clientFields } = clientData;
 
 				// Type assertion needed because schema still has deprecated fields
-				const clientId = await createClientWithOrg(
-					ctx,
-					{ ...clientFields, createdByUserId: ctx.user._id } as any
-				);
+				const clientId = await createClientWithOrg(ctx, {
+					...clientFields,
+					createdByUserId: ctx.user._id,
+				} as any);
 
 				// Get the created client for activity logging
 				const client = await ctx.db.get(clientId);
@@ -768,7 +773,7 @@ export const bulkCreate = userMutation({
 								!contact.lastName.trim()
 							) {
 								warnings.push(
-									`Contact creation skipped: firstName and lastName are both required`
+									`Contact creation skipped: firstName and lastName are both required`,
 								);
 								continue;
 							}
@@ -781,7 +786,7 @@ export const bulkCreate = userMutation({
 							});
 						} catch (err) {
 							warnings.push(
-								`Contact creation failed: ${err instanceof Error ? err.message : "Unknown error"}`
+								`Contact creation failed: ${err instanceof Error ? err.message : "Unknown error"}`,
 							);
 						}
 					}
@@ -804,29 +809,26 @@ export const bulkCreate = userMutation({
 								!property.zipCode.trim()
 							) {
 								warnings.push(
-									`Property creation skipped: streetAddress, city, state, and zipCode are all required`
+									`Property creation skipped: streetAddress, city, state, and zipCode are all required`,
 								);
 								continue;
 							}
-							const propertyId = await ctx.db.insert(
-								"clientProperties",
-								{
-									...property,
-									clientId,
-									orgId: userOrgId,
-									isPrimary: i === 0,
-								}
-							);
+							const propertyId = await ctx.db.insert("clientProperties", {
+								...property,
+								clientId,
+								orgId: userOrgId,
+								isPrimary: i === 0,
+							});
 							// CSV addresses carry no coordinates (manual entry gets
 							// them from Mapbox autofill); backfill out of band.
 							await ctx.scheduler.runAfter(
 								0,
 								internal.geocodeActions.geocodeClientProperty,
-								{ propertyId }
+								{ propertyId },
 							);
 						} catch (err) {
 							warnings.push(
-								`Property creation failed: ${err instanceof Error ? err.message : "Unknown error"}`
+								`Property creation failed: ${err instanceof Error ? err.message : "Unknown error"}`,
 							);
 						}
 					}
@@ -843,7 +845,7 @@ export const bulkCreate = userMutation({
 					}
 				} catch (err) {
 					warnings.push(
-						`QuickBooks sync not queued: ${err instanceof Error ? err.message : "Unknown error"}`
+						`QuickBooks sync not queued: ${err instanceof Error ? err.message : "Unknown error"}`,
 					);
 				}
 
@@ -887,8 +889,8 @@ export const update = userMutation({
 				v.literal("lead"),
 				v.literal("active"),
 				v.literal("inactive"),
-				v.literal("archived")
-			)
+				v.literal("archived"),
+			),
 		),
 		leadSource: v.optional(
 			v.union(
@@ -899,12 +901,12 @@ export const update = userMutation({
 				v.literal("advertising"),
 				v.literal("trade-show"),
 				v.literal("cold-outreach"),
-				v.literal("other")
-			)
+				v.literal("other"),
+			),
 		),
 		isActive: v.optional(v.boolean()),
 		communicationPreference: v.optional(
-			v.union(v.literal("email"), v.literal("phone"), v.literal("both"))
+			v.union(v.literal("email"), v.literal("phone"), v.literal("both")),
 		),
 		tags: v.optional(v.array(v.string())),
 		notes: v.optional(v.string()),
@@ -915,71 +917,81 @@ export const update = userMutation({
 		await ctx.requireLevel("clients", "modify");
 		const { id, idempotencyKey, expectedValues, ...updates } = args;
 
-		return withReceipt(ctx, idempotencyKey, "clients.update", args, async () => {
-			// Filter and validate updates
-			const filteredUpdates = filterUndefined(updates);
-			requireUpdates(filteredUpdates);
+		return withReceipt(
+			ctx,
+			idempotencyKey,
+			"clients.update",
+			args,
+			async () => {
+				// Filter and validate updates
+				const filteredUpdates = filterUndefined(updates);
+				requireUpdates(filteredUpdates);
 
-			// Get existing client to track status changes
-			const existingClient = await ctx.orgEntity("clients", id);
-			await ctx.requireRecordScope("clients", { clientId: id });
-			assertExpectedValues(
-				existingClient as unknown as Record<string, unknown>,
-				expectedValues
-			);
-			const oldStatus = existingClient.status;
-
-			// Un-archiving through a status edit re-occupies a slot, so it faces the
-			// same ceiling as clients.create.
-			if (args.status) {
-				await assertClientCapacityForTransition(
-					ctx,
-					ctx.orgId,
-					oldStatus,
-					args.status
+				// Get existing client to track status changes
+				const existingClient = await ctx.orgEntity("clients", id);
+				await ctx.requireRecordScope("clients", { clientId: id });
+				assertExpectedValues(
+					existingClient as unknown as Record<string, unknown>,
+					expectedValues,
 				);
-			}
+				const oldStatus = existingClient.status;
 
-			// Compute field-level changes before applying the update
-			const changes = computeFieldChanges(
-				"client",
-				existingClient as unknown as Record<string, unknown>,
-				filteredUpdates as Record<string, unknown>
-			);
+				// Un-archiving through a status edit re-occupies a slot, so it faces the
+				// same ceiling as clients.create.
+				if (args.status) {
+					await assertClientCapacityForTransition(
+						ctx,
+						ctx.orgId,
+						oldStatus,
+						args.status,
+					);
+				}
 
-			await updateClientWithValidation(ctx, id, filteredUpdates);
+				// Compute field-level changes before applying the update
+				const changes = computeFieldChanges(
+					"client",
+					existingClient as unknown as Record<string, unknown>,
+					filteredUpdates as Record<string, unknown>,
+				);
 
-			// Get the updated client for activity logging
-			const client = await ctx.db.get(id);
-			if (client) {
-				await ActivityHelpers.clientUpdated(ctx, client as ClientDocument, changes);
+				await updateClientWithValidation(ctx, id, filteredUpdates);
 
-				// Emit status change event if status changed
-				if (args.status && args.status !== oldStatus) {
-					await emitStatusChangeEvent(
+				// Get the updated client for activity logging
+				const client = await ctx.db.get(id);
+				if (client) {
+					await ActivityHelpers.clientUpdated(
+						ctx,
+						client as ClientDocument,
+						changes,
+					);
+
+					// Emit status change event if status changed
+					if (args.status && args.status !== oldStatus) {
+						await emitStatusChangeEvent(
+							ctx,
+							client.orgId,
+							"client",
+							client._id,
+							oldStatus,
+							args.status,
+							"clients.update",
+						);
+					}
+
+					await emitRecordUpdatedEvent(
 						ctx,
 						client.orgId,
 						"client",
 						client._id,
-						oldStatus,
-						args.status,
-						"clients.update"
+						Object.keys(filteredUpdates).filter((key) => key !== "updatedAt"),
+						"clients.update",
 					);
+					await maybeEnqueueQboSync(ctx, client.orgId, "client", client._id);
 				}
 
-				await emitRecordUpdatedEvent(
-					ctx,
-					client.orgId,
-					"client",
-					client._id,
-					Object.keys(filteredUpdates).filter((key) => key !== "updatedAt"),
-					"clients.update"
-				);
-				await maybeEnqueueQboSync(ctx, client.orgId, "client", client._id);
-			}
-
-			return id;
-		});
+				return id;
+			},
+		);
 	},
 });
 
@@ -1043,18 +1055,14 @@ export const revokePortalAccess = userMutation({
 		for (const contact of contacts) {
 			const sessions = await ctx.db
 				.query("portalSessions")
-				.withIndex("by_contact", (q) =>
-					q.eq("clientContactId", contact._id)
-				)
+				.withIndex("by_contact", (q) => q.eq("clientContactId", contact._id))
 				.collect();
 			for (const session of sessions) {
 				await ctx.db.delete(session._id);
 			}
 			const otps = await ctx.db
 				.query("portalOtpCodes")
-				.withIndex("by_contact", (q) =>
-					q.eq("clientContactId", contact._id)
-				)
+				.withIndex("by_contact", (q) => q.eq("clientContactId", contact._id))
 				.collect();
 			for (const otp of otps) {
 				await ctx.db.delete(otp._id);
@@ -1087,7 +1095,7 @@ export const restore = userMutation({
 			ctx,
 			ctx.orgId,
 			client.status,
-			"active"
+			"active",
 		);
 
 		// Restore the client by setting status back to active and removing archivedAt
@@ -1111,7 +1119,7 @@ export const restore = userMutation({
  */
 async function permanentlyDeleteHandler(
 	ctx: UserMutationCtx,
-	args: { id: Id<"clients"> }
+	args: { id: Id<"clients"> },
 ): Promise<ClientId> {
 	// Validate client exists and belongs to user's org
 	const client = await ctx.orgEntity("clients", args.id);
@@ -1130,7 +1138,7 @@ async function permanentlyDeleteHandler(
  */
 async function permanentlyDeleteSystemHandler(
 	ctx: MutationCtx,
-	args: { id: Id<"clients"> }
+	args: { id: Id<"clients"> },
 ): Promise<ClientId> {
 	// Get client directly without user validation (system operation)
 	const client = await ctx.db.get(args.id);
@@ -1181,18 +1189,14 @@ async function permanentlyDeleteSystemHandler(
 		// the org-delete cascade cleared these tables).
 		const portalSessions = await ctx.db
 			.query("portalSessions")
-			.withIndex("by_contact", (q) =>
-				q.eq("clientContactId", contact._id)
-			)
+			.withIndex("by_contact", (q) => q.eq("clientContactId", contact._id))
 			.collect();
 		for (const session of portalSessions) {
 			await ctx.db.delete(session._id);
 		}
 		const portalOtpCodes = await ctx.db
 			.query("portalOtpCodes")
-			.withIndex("by_contact", (q) =>
-				q.eq("clientContactId", contact._id)
-			)
+			.withIndex("by_contact", (q) => q.eq("clientContactId", contact._id))
 			.collect();
 		for (const otp of portalOtpCodes) {
 			await ctx.db.delete(otp._id);
@@ -1223,7 +1227,7 @@ async function permanentlyDeleteSystemHandler(
 		const documents = await ctx.db
 			.query("documents")
 			.withIndex("by_document", (q) =>
-				q.eq("documentType", "quote").eq("documentId", quote._id)
+				q.eq("documentType", "quote").eq("documentId", quote._id),
 			)
 			.collect();
 
@@ -1249,7 +1253,7 @@ async function permanentlyDeleteSystemHandler(
 		const documents = await ctx.db
 			.query("documents")
 			.withIndex("by_document", (q) =>
-				q.eq("documentType", "invoice").eq("documentId", invoice._id)
+				q.eq("documentType", "invoice").eq("documentId", invoice._id),
 			)
 			.collect();
 
@@ -1332,8 +1336,8 @@ export const search = optionalUserQuery({
 				v.literal("lead"),
 				v.literal("active"),
 				v.literal("inactive"),
-				v.literal("archived")
-			)
+				v.literal("archived"),
+			),
 		),
 	},
 	handler: async (ctx, args): Promise<ClientDocument[]> => {
@@ -1341,13 +1345,13 @@ export const search = optionalUserQuery({
 		await ctx.requireLevel("clients", "view");
 		let clients = await listClientsForOrg(ctx, "by_org");
 		clients = await ctx.applyReadScope("clients", clients, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 
 		// Type-safe filtering using proper type guards
 		if (args.status) {
 			clients = clients.filter(
-				(client: ClientDocument) => client.status === args.status
+				(client: ClientDocument) => client.status === args.status,
 			);
 		}
 
@@ -1359,8 +1363,8 @@ export const search = optionalUserQuery({
 				(client.notes && client.notes.toLowerCase().includes(searchQuery)) ||
 				(client.tags &&
 					client.tags.some((tag: string) =>
-						tag.toLowerCase().includes(searchQuery)
-					))
+						tag.toLowerCase().includes(searchQuery),
+					)),
 		);
 	},
 });
@@ -1383,7 +1387,7 @@ export const getStats = optionalUserQuery({
 		await ctx.requireLevel("clients", "view");
 		const allClients = await listClientsForOrg(ctx, "by_org", true);
 		const clients = await ctx.applyReadScope("clients", allClients, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 
 		const stats: ClientStats = {
@@ -1452,23 +1456,23 @@ export const getRecentActivity = optionalUserQuery({
 		const activities = await ctx.db
 			.query("activities")
 			.withIndex("by_type", (q) =>
-				q.eq("orgId", orgId).eq("activityType", "client_created")
+				q.eq("orgId", orgId).eq("activityType", "client_created"),
 			)
 			.order("desc")
 			.take(limit);
 
 		// Get the clients for these activities with proper typing
 		const clientPromises = activities.map((activity) =>
-			ctx.db.get(activity.entityId as ClientId)
+			ctx.db.get(activity.entityId as ClientId),
 		);
 
 		const clients = await Promise.all(clientPromises);
 
 		const found = clients.filter(
-			(client): client is ClientDocument => client !== null
+			(client): client is ClientDocument => client !== null,
 		);
 		return await ctx.applyReadScope("clients", found, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 	},
 });
@@ -1500,8 +1504,8 @@ export const listWithProjectCounts = optionalUserQuery({
 				v.literal("lead"),
 				v.literal("active"),
 				v.literal("inactive"),
-				v.literal("archived")
-			)
+				v.literal("archived"),
+			),
 		),
 		includeArchived: v.optional(v.boolean()),
 	},
@@ -1520,7 +1524,7 @@ export const listWithProjectCounts = optionalUserQuery({
 			clients = await ctx.db
 				.query("clients")
 				.withIndex("by_status", (q) =>
-					q.eq("orgId", orgId).eq("status", args.status!)
+					q.eq("orgId", orgId).eq("status", args.status!),
 				)
 				.collect();
 		} else {
@@ -1536,7 +1540,7 @@ export const listWithProjectCounts = optionalUserQuery({
 		}
 
 		clients = await ctx.applyReadScope("clients", clients, (c, s) =>
-			s.clientIds.has(c._id)
+			s.clientIds.has(c._id),
 		);
 
 		// Active project counts for the whole org in two index reads, grouped in
@@ -1547,12 +1551,14 @@ export const listWithProjectCounts = optionalUserQuery({
 		for (const status of ["planned", "in-progress"] as const) {
 			const projects = await ctx.db
 				.query("projects")
-				.withIndex("by_status", (q) => q.eq("orgId", orgId).eq("status", status))
+				.withIndex("by_status", (q) =>
+					q.eq("orgId", orgId).eq("status", status),
+				)
 				.collect();
 			for (const project of projects) {
 				activeProjectCounts.set(
 					project.clientId,
-					(activeProjectCounts.get(project.clientId) ?? 0) + 1
+					(activeProjectCounts.get(project.clientId) ?? 0) + 1,
 				);
 			}
 		}
@@ -1563,7 +1569,7 @@ export const listWithProjectCounts = optionalUserQuery({
 				const primaryContact = await ctx.db
 					.query("clientContacts")
 					.withIndex("by_primary", (q) =>
-						q.eq("clientId", client._id).eq("isPrimary", true)
+						q.eq("clientId", client._id).eq("isPrimary", true),
 					)
 					.first();
 
@@ -1577,7 +1583,7 @@ export const listWithProjectCounts = optionalUserQuery({
 				const lastActivity = await ctx.db
 					.query("activities")
 					.withIndex("by_entity", (q) =>
-						q.eq("entityType", "client").eq("entityId", client._id)
+						q.eq("entityType", "client").eq("entityId", client._id),
 					)
 					.order("desc")
 					.first();
@@ -1611,7 +1617,7 @@ export const listWithProjectCounts = optionalUserQuery({
 							}
 						: null,
 				};
-			})
+			}),
 		);
 
 		return clientsWithProjectCounts;
@@ -1631,11 +1637,9 @@ export const cleanupArchivedClients = internalMutation({
 	args: {},
 	returns: v.null(),
 	handler: async (ctx): Promise<null> => {
-		await ctx.scheduler.runAfter(
-			0,
-			internal.clients.sweepArchivedClientOrgs,
-			{ cutoff: Date.now() - ARCHIVE_RETENTION_MS }
-		);
+		await ctx.scheduler.runAfter(0, internal.clients.sweepArchivedClientOrgs, {
+			cutoff: Date.now() - ARCHIVE_RETENTION_MS,
+		});
 		return null;
 	},
 });
@@ -1645,10 +1649,7 @@ export const sweepArchivedClientOrgs = internalMutation({
 	// `cutoff` is threaded through continuations so every page uses one instant.
 	args: { cursor: v.optional(v.string()), cutoff: v.number() },
 	returns: v.object({ scanned: v.number(), isDone: v.boolean() }),
-	handler: async (
-		ctx,
-		args
-	): Promise<{ scanned: number; isDone: boolean }> => {
+	handler: async (ctx, args): Promise<{ scanned: number; isDone: boolean }> => {
 		const cutoff = args.cutoff;
 		const page = await ctx.db.query("organizations").paginate({
 			numItems: CLEANUP_ORG_PAGE_SIZE,
@@ -1659,7 +1660,7 @@ export const sweepArchivedClientOrgs = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.clients.cleanupOrgArchivedClients,
-				{ orgId: org._id, cutoff }
+				{ orgId: org._id, cutoff },
 			);
 		}
 
@@ -1667,7 +1668,7 @@ export const sweepArchivedClientOrgs = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.clients.sweepArchivedClientOrgs,
-				{ cursor: page.continueCursor, cutoff }
+				{ cursor: page.continueCursor, cutoff },
 			);
 		}
 
@@ -1687,7 +1688,7 @@ export const cleanupOrgArchivedClients = internalMutation({
 				q
 					.eq("orgId", args.orgId)
 					.eq("status", "archived")
-					.lt("archivedAt", args.cutoff)
+					.lt("archivedAt", args.cutoff),
 			)
 			.take(CLEANUP_ORG_CAP);
 
@@ -1695,7 +1696,7 @@ export const cleanupOrgArchivedClients = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.clients.permanentlyDeleteArchivedClient,
-				{ id: client._id }
+				{ id: client._id },
 			);
 		}
 

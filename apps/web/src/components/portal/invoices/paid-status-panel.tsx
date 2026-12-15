@@ -44,9 +44,7 @@ export function PaidStatusPanel({ data, hasPdf }: PaidStatusPanelProps) {
 						Payment records will appear here.
 					</p>
 				) : (
-					paidPayments.map((p) => (
-						<PaymentReceipt key={p._id} payment={p} />
-					))
+					paidPayments.map((p) => <PaymentReceipt key={p._id} payment={p} />)
 				)}
 			</div>
 

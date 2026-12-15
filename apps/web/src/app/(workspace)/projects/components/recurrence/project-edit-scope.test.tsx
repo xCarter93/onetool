@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import * as React from "react";
+
 import {
 	cleanup,
 	fireEvent,
@@ -7,11 +7,12 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import * as React from "react";
 import "@testing-library/jest-dom/vitest";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { getFunctionName } from "convex/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("convex/react", () => ({ useMutation: vi.fn() }));
 
@@ -75,7 +76,7 @@ function PendingEditor({ onResult }: { onResult: (saved: boolean) => void }) {
 		<button
 			onClick={() =>
 				void save("title", { title: "pending" }).then((result) =>
-					onResult(result.saved)
+					onResult(result.saved),
 				)
 			}
 		>
@@ -113,7 +114,7 @@ beforeEach(() => {
 		(reference) =>
 			(getFunctionName(reference) === "projectSeries:updateFuture"
 				? updateFuture
-				: updateCurrent) as unknown as ReturnType<typeof useMutation>
+				: updateCurrent) as unknown as ReturnType<typeof useMutation>,
 	);
 });
 
@@ -129,16 +130,16 @@ describe("recurring project edit scope", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Save title sidebar" }));
 		expect(screen.getAllByText("Apply this change to")).toHaveLength(1);
 		fireEvent.click(
-			screen.getByRole("button", { name: "This and future projects" })
+			screen.getByRole("button", { name: "This and future projects" }),
 		);
 		await waitFor(() => expect(updateFuture).toHaveBeenCalledTimes(1));
 
 		for (let index = 0; index < 4; index += 1) {
 			fireEvent.click(
-				screen.getByRole("button", { name: "Save title description" })
+				screen.getByRole("button", { name: "Save title description" }),
 			);
 			await waitFor(() =>
-				expect(updateFuture).toHaveBeenCalledTimes(index + 2)
+				expect(updateFuture).toHaveBeenCalledTimes(index + 2),
 			);
 		}
 
@@ -156,7 +157,7 @@ describe("recurring project edit scope", () => {
 			expect(updateCurrent).toHaveBeenCalledWith({
 				id: projectId,
 				startDate: 100,
-			})
+			}),
 		);
 		fireEvent.click(screen.getAllByRole("button", { name: "Save status" })[0]);
 		await waitFor(() => expect(updateCurrent).toHaveBeenCalledTimes(2));
@@ -171,7 +172,7 @@ describe("recurring project edit scope", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Rapid save" }));
 		expect(screen.getAllByText("Apply this change to")).toHaveLength(1);
 		fireEvent.click(
-			screen.getByRole("button", { name: "This and future projects" })
+			screen.getByRole("button", { name: "This and future projects" }),
 		);
 
 		await waitFor(() => expect(updateFuture).toHaveBeenCalledTimes(1));
@@ -181,15 +182,17 @@ describe("recurring project edit scope", () => {
 		render(<Harness />);
 
 		fireEvent.click(
-			screen.getAllByRole("button", { name: "Clear description" })[0]
+			screen.getAllByRole("button", { name: "Clear description" })[0],
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
 		await waitFor(() =>
-			expect(screen.queryByText("Apply this change to")).not.toBeInTheDocument()
+			expect(
+				screen.queryByText("Apply this change to"),
+			).not.toBeInTheDocument(),
 		);
 		expect(
-			screen.getAllByRole("button", { name: "Clear description" })[0]
+			screen.getAllByRole("button", { name: "Clear description" })[0],
 		).toBeInTheDocument();
 		expect(updateCurrent).not.toHaveBeenCalled();
 		expect(updateFuture).not.toHaveBeenCalled();
@@ -200,7 +203,7 @@ describe("recurring project edit scope", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Save title sidebar" }));
 		fireEvent.click(screen.getByRole("button", { name: "This project" }));
 		await waitFor(() =>
-			expect(screen.getByText("sidebar:current")).toBeInTheDocument()
+			expect(screen.getByText("sidebar:current")).toBeInTheDocument(),
 		);
 
 		view.rerender(<Harness visitKey="two" />);
@@ -213,14 +216,14 @@ describe("recurring project edit scope", () => {
 		render(<Harness />);
 		fireEvent.click(screen.getAllByRole("button", { name: "Save mixed" })[0]);
 		fireEvent.click(
-			screen.getByRole("button", { name: "This and future projects" })
+			screen.getByRole("button", { name: "This and future projects" }),
 		);
 
 		await waitFor(() =>
 			expect(updateFuture).toHaveBeenCalledWith({
 				projectId,
 				updates: { title: "sidebar" },
-			})
+			}),
 		);
 	});
 
@@ -228,10 +231,10 @@ describe("recurring project edit scope", () => {
 		const view = render(<Harness />);
 		fireEvent.click(screen.getByRole("button", { name: "Save title sidebar" }));
 		fireEvent.click(
-			screen.getByRole("button", { name: "This and future projects" })
+			screen.getByRole("button", { name: "This and future projects" }),
 		);
 		await waitFor(() =>
-			expect(screen.getByText("sidebar:future")).toBeInTheDocument()
+			expect(screen.getByText("sidebar:future")).toBeInTheDocument(),
 		);
 
 		view.rerender(<Harness canEditFuture={false} />);
@@ -249,7 +252,7 @@ describe("recurring project edit scope", () => {
 				canEditFuture
 			>
 				<PendingEditor onResult={onResult} />
-			</ProjectEditScopeProvider>
+			</ProjectEditScopeProvider>,
 		);
 		fireEvent.click(screen.getByRole("button", { name: "Pending save" }));
 		view.unmount();

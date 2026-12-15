@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { dateKeyFromTimestamp } from "@onetool/backend/convex/lib/projectRecurrence";
+import { useMutation, useQuery } from "convex/react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -64,12 +64,12 @@ export function SeriesLifecycleDialog({
 	const [renderedAt] = useState(Date.now);
 	const preview = useQuery(
 		api.projectSeries.previewLifecycle,
-		action ? { seriesId, action } : "skip"
+		action ? { seriesId, action } : "skip",
 	);
 	const lifecycle = useMutation(api.projectSeries.lifecycle);
 
 	const seriesToday = Date.parse(
-		`${dateKeyFromTimestamp(renderedAt, timezone)}T00:00:00Z`
+		`${dateKeyFromTimestamp(renderedAt, timezone)}T00:00:00Z`,
 	);
 	const upcoming =
 		preview?.visits.filter((visit) => (visit.startDate ?? 0) >= seriesToday)
@@ -82,12 +82,15 @@ export function SeriesLifecycleDialog({
 		setIsSaving(true);
 		try {
 			await lifecycle({ seriesId, action, expectedVersion: preview.revision });
-			toast.success(COPY[action].done, "The recurring schedule has been updated.");
+			toast.success(
+				COPY[action].done,
+				"The recurring schedule has been updated.",
+			);
 			onClose();
 		} catch (error) {
 			toast.error(
 				"Update failed",
-				convexErrorMessage(error, "Refresh the page and try again.")
+				convexErrorMessage(error, "Refresh the page and try again."),
 			);
 		} finally {
 			setIsSaving(false);
@@ -113,8 +116,8 @@ export function SeriesLifecycleDialog({
 									</p>
 									{upcoming === 0 && (
 										<p className="mt-1 text-sm text-muted-foreground">
-											No existing upcoming visits will be restored. If the
-											saved count or end date is exhausted, resuming adds no
+											No existing upcoming visits will be restored. If the saved
+											count or end date is exhausted, resuming adds no
 											occurrences. After resuming, restore a visit individually
 											or edit the schedule deliberately.
 										</p>

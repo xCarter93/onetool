@@ -23,10 +23,7 @@ export function MediaPlaceholder({
 			<div className="flex aspect-video items-center justify-center overflow-hidden rounded-[8px] border border-border bg-muted">
 				<div className="flex flex-col items-center gap-2.5">
 					<span className="flex size-11 items-center justify-center rounded-[8px] border border-border bg-background">
-						<Icon
-							className="size-5 text-muted-foreground"
-							aria-hidden="true"
-						/>
+						<Icon className="size-5 text-muted-foreground" aria-hidden="true" />
 					</span>
 					<span className="text-xs font-medium text-muted-foreground">
 						{media === "video" ? "Video coming soon" : "Screenshot coming soon"}

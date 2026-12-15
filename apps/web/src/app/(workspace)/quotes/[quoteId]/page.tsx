@@ -1,36 +1,38 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useParams, useRouter } from "next/navigation";
-import { useQuery, useMutation, useConvex } from "convex/react";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useToast } from "@/hooks/use-toast";
-import { useEntitlements } from "@/hooks/use-entitlements";
-import { useClientSendMeter } from "@/hooks/use-client-send-meter";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import type { Id as StorageId } from "@onetool/backend/convex/_generated/dataModel";
+import type {
+	Id,
+	Id as StorageId,
+} from "@onetool/backend/convex/_generated/dataModel";
 import {
 	buildQuoteContentSnapshot,
-	quoteContentSnapshotsEqual,
 	type QuoteContentSnapshot,
+	quoteContentSnapshotsEqual,
 } from "@onetool/backend/convex/lib/quoteContentSnapshot";
-import { useState, useMemo, useCallback, useRef } from "react";
+import { useConvex, useMutation, useQuery } from "convex/react";
+import { useParams, useRouter } from "next/navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { DocumentSelectionModal } from "@/app/(workspace)/quotes/components/document-selection-modal";
+import { PermissionGate } from "@/components/domain/permission-gate";
 import { DocumentPreviewModal } from "@/components/shared/document-preview-modal";
 import { EntityEmailModal } from "@/components/shared/email/entity-email-modal";
-import { buildQuotePdfBlob } from "./components/build-quote-pdf-blob";
 import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { QuoteDetailHeader } from "./components/quote-detail-header";
-import {
-	RecurringQuoteCopyGate,
-	type RecurringQuoteActions,
-} from "./components/recurring-quote-copy-gate";
-import { QuoteDetailTabs } from "./components/quote-detail-tabs";
-import { localDateToUtcMidnightMs, todayUtcMidnightMs } from "@/lib/dates";
+import { useClientSendMeter } from "@/hooks/use-client-send-meter";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
+import { localDateToUtcMidnightMs, todayUtcMidnightMs } from "@/lib/dates";
+import { buildQuotePdfBlob } from "./components/build-quote-pdf-blob";
+import { QuoteDetailHeader } from "./components/quote-detail-header";
+import { QuoteDetailTabs } from "./components/quote-detail-tabs";
+import {
+	type RecurringQuoteActions,
+	RecurringQuoteCopyGate,
+} from "./components/recurring-quote-copy-gate";
 
 type QuoteStatus = "draft" | "sent" | "approved" | "declined" | "expired";
 
@@ -185,8 +187,8 @@ function QuoteDetailPageContent() {
 	// after the newest document was stored. No stamp means nothing to compare.
 	const isPdfStale = Boolean(
 		latestDocument &&
-		quote?.contentUpdatedAt !== undefined &&
-		quote.contentUpdatedAt > latestDocument.generatedAt,
+			quote?.contentUpdatedAt !== undefined &&
+			quote.contentUpdatedAt > latestDocument.generatedAt,
 	);
 
 	// Derived state

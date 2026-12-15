@@ -1,5 +1,5 @@
-import { internalMutation } from "../lib/triggers";
 import { generateUniqueReceivingAddress } from "../email/receivingAddress";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Migration to add receiving addresses to organizations that don't have one
@@ -20,7 +20,7 @@ export const addReceivingAddresses = internalMutation({
 					receivingAddress,
 				});
 				console.log(
-					`Added receiving address for org ${org._id}: ${receivingAddress}`
+					`Added receiving address for org ${org._id}: ${receivingAddress}`,
 				);
 				updated++;
 				continue;
@@ -36,7 +36,7 @@ export const addReceivingAddresses = internalMutation({
 			const collision = await ctx.db
 				.query("organizations")
 				.withIndex("by_receiving_address", (q) =>
-					q.eq("receivingAddress", lowered)
+					q.eq("receivingAddress", lowered),
 				)
 				.first();
 			const receivingAddress =
@@ -46,7 +46,7 @@ export const addReceivingAddresses = internalMutation({
 
 			await ctx.db.patch(org._id, { receivingAddress });
 			console.log(
-				`Normalized receiving address for org ${org._id}: ${org.receivingAddress} -> ${receivingAddress}`
+				`Normalized receiving address for org ${org._id}: ${org.receivingAddress} -> ${receivingAddress}`,
 			);
 			updated++;
 		}

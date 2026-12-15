@@ -27,9 +27,9 @@ export async function hasCurrentQuoteApprovalEvidence(
 		.first();
 	return Boolean(
 		evidence &&
-		evidence.orgId === quote.orgId &&
-		evidence.action === "approved" &&
-		evidence.contentSnapshot?.approvalCycle === (quote.approvalCycle ?? 0),
+			evidence.orgId === quote.orgId &&
+			evidence.action === "approved" &&
+			evidence.contentSnapshot?.approvalCycle === (quote.approvalCycle ?? 0),
 	);
 }
 
@@ -216,7 +216,7 @@ async function pendingAgreementProposal(
 		quote.status === "sent" ||
 		Boolean(
 			document?.recurringSignatureSendState ||
-			(document?.boldsign && document.boldsign.status !== "Draft"),
+				(document?.boldsign && document.boldsign.status !== "Draft"),
 		);
 	return {
 		state: "agreement_pending" as const,

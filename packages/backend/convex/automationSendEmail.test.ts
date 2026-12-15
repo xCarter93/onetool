@@ -2,17 +2,17 @@
 // key at construction and sendEmail throws "API key is not set" on "".
 process.env.RESEND_API_KEY = process.env.RESEND_API_KEY ?? "re_test_dummy_key";
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestIdentity,
-	createPremiumTestIdentity,
-	createTestClientContact,
-} from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { AUTOMATION_EMAIL_DAILY_CAP, rateLimiter } from "./rateLimits";
+import {
+	createPremiumTestIdentity,
+	createTestClientContact,
+	createTestIdentity,
+	createTestOrg,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Coverage for the D1 send_email automation action
@@ -33,7 +33,7 @@ function sendEmailNode(
 		| { kind: "custom"; addresses: string[] },
 	subject: string,
 	body: string,
-	opts: { nextNodeId?: string } = {}
+	opts: { nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -80,7 +80,7 @@ describe("send_email automation action (D1)", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		return { ...setup, asUser };
 	}
@@ -91,7 +91,7 @@ describe("send_email automation action (D1)", () => {
 			ctx.db.patch(orgId, {
 				clerkPlanSlug: "onetool_business_plan_org",
 				subscriptionStatus: "active",
-			})
+			}),
 		);
 	}
 
@@ -144,7 +144,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -160,7 +160,7 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			await drainEvents();
@@ -168,7 +168,7 @@ describe("send_email automation action (D1)", () => {
 			const executions = await getExecutions();
 			expect(executions).toHaveLength(1);
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			expect(entry?.result).toBe("skipped");
 			expect(entry?.error).toMatch(/communication preference is phone/i);
@@ -187,7 +187,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -203,14 +203,14 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "",
-				})
+				}),
 			);
 
 			await drainEvents();
 
 			const executions = await getExecutions();
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			expect(entry?.result).toBe("skipped");
 			expect(entry?.error).toMatch(/no email address/i);
@@ -231,7 +231,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -239,7 +239,7 @@ describe("send_email automation action (D1)", () => {
 
 			// Downgrade after publishing, and no override on the creator user.
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 			);
 
 			const clientId = await asUser.mutation(api.clients.create, {
@@ -251,7 +251,7 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			await drainEvents();
@@ -260,7 +260,7 @@ describe("send_email automation action (D1)", () => {
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("skipped");
 			expect(executions[0].error).toBe(
-				"Skipped: automations require a premium plan"
+				"Skipped: automations require a premium plan",
 			);
 			expect(executions[0].nodesExecuted).toEqual([]);
 			expect(await getEmailMessages()).toHaveLength(0);
@@ -283,7 +283,7 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			const automationId = await asUser.mutation(api.automations.create, {
@@ -294,7 +294,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -302,20 +302,22 @@ describe("send_email automation action (D1)", () => {
 
 			// Org drops to free; the JWT override belongs to the caller only.
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 			);
 			const asPremiumCaller = t.withIdentity(
-				createPremiumTestIdentity(clerkUserId, clerkOrgId)
+				createPremiumTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const executionId = await asPremiumCaller.mutation(
 				api.automationExecutor.startManualRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
 			const execution = await t.run(async (ctx) => ctx.db.get(executionId));
-			const entry = execution?.nodesExecuted.find((n) => n.nodeId === "email-1");
+			const entry = execution?.nodesExecuted.find(
+				(n) => n.nodeId === "email-1",
+			);
 			expect(entry?.result).toBe("skipped");
 			expect(entry?.error).toMatch(/premium/i);
 			expect(await getEmailMessages()).toHaveLength(0);
@@ -340,7 +342,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Welcome {{trigger.record.companyName}}",
-						"Hi from the team, {{trigger.record.companyName}}!"
+						"Hi from the team, {{trigger.record.companyName}}!",
 					),
 				],
 				isActive: true,
@@ -355,7 +357,7 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			await drainEvents();
@@ -364,11 +366,11 @@ describe("send_email automation action (D1)", () => {
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			expect(entry?.result).toBe("success");
 			expect(
-				(entry?.output as { emailsSent?: number } | undefined)?.emailsSent
+				(entry?.output as { emailsSent?: number } | undefined)?.emailsSent,
 			).toBe(1);
 
 			const messages = await getEmailMessages();
@@ -382,7 +384,7 @@ describe("send_email automation action (D1)", () => {
 			expect(message.clientId).toBe(clientId);
 			expect(message.resendEmailId).toBeTruthy();
 			expect(message.idempotencyKey).toMatch(
-				/^automation-.+-email-1-rprimary@example\.com$/
+				/^automation-.+-email-1-rprimary@example\.com$/,
 			);
 			expect(message.threadDocId).toBeDefined();
 			// Automation sends land in the inbox marked as system-sent.
@@ -415,7 +417,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -430,7 +432,7 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			await drainEvents();
@@ -439,7 +441,7 @@ describe("send_email automation action (D1)", () => {
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("completed");
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			expect(entry?.result).toBe("skipped");
 			expect(entry?.error).toMatch(/daily automation email cap/i);
@@ -457,7 +459,7 @@ describe("send_email automation action (D1)", () => {
 					reason: "manual",
 					source: "test",
 					createdAt: Date.now(),
-				})
+				}),
 			);
 		}
 
@@ -477,7 +479,7 @@ describe("send_email automation action (D1)", () => {
 							addresses: ["blocked@example.com", "clean@example.com"],
 						},
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -493,7 +495,7 @@ describe("send_email automation action (D1)", () => {
 
 			const executions = await getExecutions();
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			const output = entry?.output as
 				| {
@@ -530,7 +532,7 @@ describe("send_email automation action (D1)", () => {
 							addresses: ["blocked-a@example.com", "blocked-b@example.com"],
 						},
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -546,7 +548,7 @@ describe("send_email automation action (D1)", () => {
 
 			const executions = await getExecutions();
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			expect(entry?.result).toBe("skipped");
 			expect(entry?.error).toMatch(/suppressed/i);
@@ -577,7 +579,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "custom", addresses: ["clean@example.com"] },
 						"{{trigger.record.nonexistentfield}}",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -595,7 +597,7 @@ describe("send_email automation action (D1)", () => {
 			expect(executions).toHaveLength(1);
 			expect(executions[0].status).toBe("failed");
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			expect(entry?.result).toBe("failed");
 			expect(entry?.error).toMatch(/subject resolved to an empty value/i);
@@ -611,7 +613,7 @@ describe("send_email automation action (D1)", () => {
 		it("a user-level override on the automation's creator passes the premium gate", async () => {
 			const { asUser, orgId, userId } = await setupUser();
 			await t.run(async (ctx) =>
-				ctx.db.patch(userId, { hasPremiumFeatureAccess: true })
+				ctx.db.patch(userId, { hasPremiumFeatureAccess: true }),
 			);
 
 			await asUser.mutation(api.automations.create, {
@@ -622,7 +624,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello",
-						"Body"
+						"Body",
 					),
 				],
 				isActive: true,
@@ -630,7 +632,7 @@ describe("send_email automation action (D1)", () => {
 
 			// Org drops back to free once published; only the creator user is flagged.
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 			);
 
 			const clientId = await asUser.mutation(api.clients.create, {
@@ -642,14 +644,14 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			await drainEvents();
 
 			const executions = await getExecutions();
 			const entry = executions[0].nodesExecuted.find(
-				(n) => n.nodeId === "email-1"
+				(n) => n.nodeId === "email-1",
 			);
 			// The creator-level override passes the gate and the send completes.
 			expect(entry?.result).toBe("success");
@@ -676,10 +678,10 @@ describe("send_email automation action (D1)", () => {
 							"email-1",
 							{ kind: "primary_contact" },
 							"   ",
-							"Body"
+							"Body",
 						),
 					],
-				})
+				}),
 			).rejects.toThrow(/subject is required/i);
 		});
 
@@ -694,10 +696,10 @@ describe("send_email automation action (D1)", () => {
 							"email-1",
 							{ kind: "primary_contact" },
 							"Subject",
-							"   "
+							"   ",
 						),
 					],
-				})
+				}),
 			).rejects.toThrow(/body is required/i);
 		});
 
@@ -712,10 +714,10 @@ describe("send_email automation action (D1)", () => {
 							"email-1",
 							{ kind: "custom", addresses: [] },
 							"Subject",
-							"Body"
+							"Body",
 						),
 					],
-				})
+				}),
 			).rejects.toThrow(/at least one recipient address/i);
 		});
 
@@ -723,7 +725,7 @@ describe("send_email automation action (D1)", () => {
 			const { asUser } = await setupUser();
 			const addresses = Array.from(
 				{ length: 11 },
-				(_, i) => `r${i}@example.com`
+				(_, i) => `r${i}@example.com`,
 			);
 			await expect(
 				asUser.mutation(api.automations.create, {
@@ -734,10 +736,10 @@ describe("send_email automation action (D1)", () => {
 							"email-1",
 							{ kind: "custom", addresses },
 							"Subject",
-							"Body"
+							"Body",
 						),
 					],
-				})
+				}),
 			).rejects.toThrow(/at most 10 recipient addresses/i);
 		});
 
@@ -752,10 +754,10 @@ describe("send_email automation action (D1)", () => {
 							"email-1",
 							{ kind: "custom", addresses: ["not-an-email"] },
 							"Subject",
-							"Body"
+							"Body",
 						),
 					],
-				})
+				}),
 			).rejects.toThrow(/not a valid email address/i);
 		});
 
@@ -777,10 +779,10 @@ describe("send_email automation action (D1)", () => {
 							"email-1",
 							{ kind: "primary_contact" },
 							"Subject",
-							"Body"
+							"Body",
 						),
 					],
-				})
+				}),
 			).rejects.toThrow(/needs a record in scope/i);
 		});
 
@@ -801,7 +803,7 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "custom", addresses: ["ops@example.com"] },
 						"Subject",
-						"Body"
+						"Body",
 					),
 				],
 			});
@@ -830,7 +832,7 @@ describe("send_email automation action (D1)", () => {
 				createTestClientContact(ctx, orgId, clientId, {
 					isPrimary: true,
 					email: "primary@example.com",
-				})
+				}),
 			);
 
 			const automationId = await asUser.mutation(api.automations.create, {
@@ -841,14 +843,14 @@ describe("send_email automation action (D1)", () => {
 						"email-1",
 						{ kind: "primary_contact" },
 						"Hello {{trigger.record.companyName}}",
-						"Body"
+						"Body",
 					),
 				],
 			});
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 

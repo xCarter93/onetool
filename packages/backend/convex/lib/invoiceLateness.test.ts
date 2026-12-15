@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
 	daysLate,
@@ -30,7 +30,7 @@ describe("isPastDue", () => {
 		const evening = AUG_27 + 24 * 3600_000; // Aug 28 00:00 UTC = Aug 27 8pm ET
 		expect(evening > AUG_27).toBe(true);
 		expect(
-			isPastDue(AUG_27, localTodayUtcMidnight(evening, "America/New_York"))
+			isPastDue(AUG_27, localTodayUtcMidnight(evening, "America/New_York")),
 		).toBe(false);
 	});
 });
@@ -38,7 +38,7 @@ describe("isPastDue", () => {
 describe("deriveInvoiceStatus", () => {
 	it("upgrades a past-due sent invoice to overdue", () => {
 		expect(deriveInvoiceStatus(invoice("sent", AUG_27), AUG_27 + DAY)).toBe(
-			"overdue"
+			"overdue",
 		);
 	});
 
@@ -48,15 +48,15 @@ describe("deriveInvoiceStatus", () => {
 
 	it("never un-flips a stored overdue against a future due date", () => {
 		// Rescheduling is a prompt (the banner), not an automatic transition.
-		expect(deriveInvoiceStatus(invoice("overdue", AUG_27 + 5 * DAY), AUG_27)).toBe(
-			"overdue"
-		);
+		expect(
+			deriveInvoiceStatus(invoice("overdue", AUG_27 + 5 * DAY), AUG_27),
+		).toBe("overdue");
 	});
 
 	it("leaves settled and unsent statuses alone", () => {
 		for (const status of ["draft", "paid", "cancelled"] as const) {
 			expect(deriveInvoiceStatus(invoice(status, AUG_27), AUG_27 + DAY)).toBe(
-				status
+				status,
 			);
 		}
 	});

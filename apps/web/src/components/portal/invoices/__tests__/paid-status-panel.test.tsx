@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
+
 import { render } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 vi.mock("framer-motion", () => ({
@@ -22,37 +23,37 @@ import {
 	type PaidStatusPanelData,
 } from "../paid-status-panel";
 
-function makeData(overrides: Partial<PaidStatusPanelData> = {}): PaidStatusPanelData {
+function makeData(
+	overrides: Partial<PaidStatusPanelData> = {},
+): PaidStatusPanelData {
 	return {
 		invoice: {
 			_id: "inv_paid_1",
 			...overrides.invoice,
 		},
 		businessName: overrides.businessName ?? "Acme Cleaning Co.",
-		payments:
-			overrides.payments ??
-			[
-				{
-					_id: "p_1",
-					status: "paid",
-					description: "Deposit",
-					paymentAmount: 250,
-					paidAt: new Date("2026-03-15T12:00:00Z").getTime(),
-					cardBrand: "visa",
-					cardLast4: "4242",
-					receiptUrl: "https://receipts.stripe.test/p1",
-				},
-				{
-					_id: "p_2",
-					status: "paid",
-					description: "Final",
-					paymentAmount: 500,
-					paidAt: new Date("2026-04-20T12:00:00Z").getTime(),
-					cardBrand: "mastercard",
-					cardLast4: "5555",
-					receiptUrl: "https://receipts.stripe.test/p2",
-				},
-			],
+		payments: overrides.payments ?? [
+			{
+				_id: "p_1",
+				status: "paid",
+				description: "Deposit",
+				paymentAmount: 250,
+				paidAt: new Date("2026-03-15T12:00:00Z").getTime(),
+				cardBrand: "visa",
+				cardLast4: "4242",
+				receiptUrl: "https://receipts.stripe.test/p1",
+			},
+			{
+				_id: "p_2",
+				status: "paid",
+				description: "Final",
+				paymentAmount: 500,
+				paidAt: new Date("2026-04-20T12:00:00Z").getTime(),
+				cardBrand: "mastercard",
+				cardLast4: "5555",
+				receiptUrl: "https://receipts.stripe.test/p2",
+			},
+		],
 	};
 }
 
@@ -103,17 +104,14 @@ describe("PaidStatusPanel", () => {
 		const { container } = render(<PaidStatusPanel data={data} hasPdf={true} />);
 		// PaymentReceipt rows are buttons exposing "View receipt" toggles.
 		const toggles = Array.from(
-			container.querySelectorAll('button[aria-expanded]'),
+			container.querySelectorAll("button[aria-expanded]"),
 		);
 		expect(toggles.length).toBe(2);
 	});
 
 	it("renders defensive empty-state copy when no paid payments are present", () => {
 		const { container } = render(
-			<PaidStatusPanel
-				data={makeData({ payments: [] })}
-				hasPdf={true}
-			/>,
+			<PaidStatusPanel data={makeData({ payments: [] })} hasPdf={true} />,
 		);
 		expect(container.textContent).toMatch(/payment records will appear here/i);
 	});

@@ -1,13 +1,13 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import React, {
-	ReactNode,
 	createContext,
+	ReactNode,
 	useContext,
 	useEffect,
 	useRef,
 } from "react";
-import { usePathname } from "next/navigation";
 import { toast as sonnerToast } from "sonner";
 
 import { Toaster } from "@/components/ui/sonner";
@@ -18,11 +18,7 @@ import { Toaster } from "@/components/ui/sonner";
  */
 
 export type NotificationType =
-	| "info"
-	| "success"
-	| "warning"
-	| "error"
-	| "loading";
+	"info" | "success" | "warning" | "error" | "loading";
 
 export type NotificationPosition =
 	| "top-left"
@@ -47,11 +43,23 @@ interface ToastContextType {
 	toasts: Toast[];
 	addToast: (toast: Omit<Toast, "id">) => string;
 	removeToast: (id: string) => void;
-	success: (title: string, message?: string, options?: Partial<Toast>) => string;
+	success: (
+		title: string,
+		message?: string,
+		options?: Partial<Toast>,
+	) => string;
 	error: (title: string, message?: string, options?: Partial<Toast>) => string;
-	warning: (title: string, message?: string, options?: Partial<Toast>) => string;
+	warning: (
+		title: string,
+		message?: string,
+		options?: Partial<Toast>,
+	) => string;
 	info: (title: string, message?: string, options?: Partial<Toast>) => string;
-	loading: (title: string, message?: string, options?: Partial<Toast>) => string;
+	loading: (
+		title: string,
+		message?: string,
+		options?: Partial<Toast>,
+	) => string;
 	updateToast: (id: string, updates: Partial<Toast>) => void;
 }
 
@@ -79,12 +87,16 @@ let toasterMounted = false;
 let warnedNoToaster = false;
 
 function warnIfNoToaster() {
-	if (process.env.NODE_ENV !== "development" || toasterMounted || warnedNoToaster) {
+	if (
+		process.env.NODE_ENV !== "development" ||
+		toasterMounted ||
+		warnedNoToaster
+	) {
 		return;
 	}
 	warnedNoToaster = true;
 	console.warn(
-		"useToast: no Toaster was mounted when this toast fired, so it was dropped. Check the route group layout has a <ToastProvider>."
+		"useToast: no Toaster was mounted when this toast fired, so it was dropped. Check the route group layout has a <ToastProvider>.",
 	);
 }
 
@@ -92,7 +104,7 @@ function show(
 	type: NotificationType,
 	title: string,
 	message?: string,
-	options?: Partial<Toast>
+	options?: Partial<Toast>,
 ): string {
 	const duration = options?.duration ?? DEFAULT_DURATION[type];
 	const id = `ot-toast-${++toastIdCounter}`;
@@ -123,11 +135,14 @@ const api: ToastContextType = {
 		sonnerToast.dismiss(id);
 		liveTransientIds.delete(id);
 	},
-	success: (title, message, options) => show("success", title, message, options),
+	success: (title, message, options) =>
+		show("success", title, message, options),
 	error: (title, message, options) => show("error", title, message, options),
-	warning: (title, message, options) => show("warning", title, message, options),
+	warning: (title, message, options) =>
+		show("warning", title, message, options),
 	info: (title, message, options) => show("info", title, message, options),
-	loading: (title, message, options) => show("loading", title, message, options),
+	loading: (title, message, options) =>
+		show("loading", title, message, options),
 	updateToast: (id, updates) => {
 		// Zero consumers today; best-effort re-render under the same id.
 		const type = updates.type ?? "info";
@@ -197,7 +212,7 @@ export const useToastOperations = () => {
 		showLoadingWithSuccess: async <T,>(
 			loadingMessage: string,
 			successMessage: string,
-			operation: () => Promise<T>
+			operation: () => Promise<T>,
 		): Promise<T> => {
 			const id = api.loading(loadingMessage);
 			try {
@@ -209,14 +224,14 @@ export const useToastOperations = () => {
 				api.removeToast(id);
 				api.error(
 					"Operation failed",
-					err instanceof Error ? err.message : "An unexpected error occurred"
+					err instanceof Error ? err.message : "An unexpected error occurred",
 				);
 				throw err;
 			}
 		},
 		confirmAction: async (
 			action: () => Promise<void>,
-			messages: { loading: string; success: string; error?: string }
+			messages: { loading: string; success: string; error?: string },
 		): Promise<void> => {
 			const id = api.loading(messages.loading);
 			try {
@@ -227,7 +242,7 @@ export const useToastOperations = () => {
 				api.removeToast(id);
 				api.error(
 					messages.error ?? "Action failed",
-					err instanceof Error ? err.message : "An unexpected error occurred"
+					err instanceof Error ? err.message : "An unexpected error occurred",
 				);
 				throw err;
 			}

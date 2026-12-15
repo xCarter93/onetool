@@ -1,16 +1,16 @@
 "use client";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { StatusBadge } from "@/components/domain/status-badge";
 import { FileSignature, FileText } from "lucide-react";
+import { SignatureProgressBar } from "@/app/(workspace)/quotes/components/signature-progress-bar";
+import { StatusBadge } from "@/components/domain/status-badge";
 import {
 	Accordion,
+	AccordionContent,
 	AccordionItem,
 	AccordionTrigger,
-	AccordionContent,
 } from "@/components/ui/accordion";
-import { SignatureProgressBar } from "@/app/(workspace)/quotes/components/signature-progress-bar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSignatureDisplay } from "@/lib/signature-draft-display";
 
 type SignatureStatus =
@@ -83,7 +83,7 @@ export function SignatureStatusCard({
 										<AccordionContent>
 											<div className="space-y-4">
 												{/* Status badges at top of content */}
-								<div className="flex items-center gap-3 pb-3 border-b border-border">
+												<div className="flex items-center gap-3 pb-3 border-b border-border">
 													<Badge variant="outline" className="text-xs">
 														v{doc.version}
 													</Badge>
@@ -103,7 +103,7 @@ export function SignatureStatusCard({
 															{statusLabel}
 														</StatusBadge>
 													)}
-									<span className="text-xs text-muted-foreground ml-auto">
+													<span className="text-xs text-muted-foreground ml-auto">
 														{timestampLabel}: {formattedDate}
 													</span>
 												</div>
@@ -135,8 +135,8 @@ export function SignatureStatusCard({
 												/>
 
 												{/* Recipients info */}
-								<div className="pt-4 border-t border-border">
-									<p className="font-semibold mb-3 text-sm text-foreground">
+												<div className="pt-4 border-t border-border">
+													<p className="font-semibold mb-3 text-sm text-foreground">
 														{recipientLabel}
 													</p>
 													<ul className="space-y-2">
@@ -145,11 +145,11 @@ export function SignatureStatusCard({
 																key={i}
 																className="flex items-center justify-between text-sm"
 															>
-													<span className="text-foreground">
+																<span className="text-foreground">
 																	<span className="font-medium">
 																		{recipient.name}
 																	</span>{" "}
-													<span className="text-muted-foreground">
+																	<span className="text-muted-foreground">
 																		({recipient.email})
 																	</span>
 																</span>

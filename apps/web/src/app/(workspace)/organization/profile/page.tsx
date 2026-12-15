@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
 import {
 	AlertTriangle,
 	Blocks,
@@ -13,30 +12,30 @@ import {
 	Tags,
 	Users,
 } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/reui/badge";
+import { useRouter, useSearchParams } from "next/navigation";
+import * as React from "react";
 import { EmptyState } from "@/components/domain/empty-state";
-import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/reui/badge";
+import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/hooks/use-permissions";
-import type { PermissionObject } from "@onetool/backend/convex/lib/permissionKeys";
+import { useToast } from "@/hooks/use-toast";
+import { BillingTab } from "./_components/billing-tab";
+import { BusinessInfoTab } from "./_components/business-info-tab";
+import { IntegrationsTab } from "./_components/integrations-tab";
+import { OverviewTab } from "./_components/overview-tab";
+import { PaymentsTab } from "./_components/payments-tab";
+import {
+	SettingsNavChips,
+	type SettingsNavItem,
+	SettingsNavRail,
+} from "./_components/settings-nav";
+import { SKUsTab } from "./_components/skus-tab";
+import { TeamTab } from "./_components/team-tab";
 import { useOrgOwner } from "./_hooks/use-org-owner";
 import {
 	SettingsSaveProvider,
 	useSettingsSaveFooter,
 } from "./_hooks/use-settings-save";
-import {
-	SettingsNavChips,
-	SettingsNavRail,
-	type SettingsNavItem,
-} from "./_components/settings-nav";
-import { OverviewTab } from "./_components/overview-tab";
-import { TeamTab } from "./_components/team-tab";
-import { BusinessInfoTab } from "./_components/business-info-tab";
-import { BillingTab } from "./_components/billing-tab";
-import { PaymentsTab } from "./_components/payments-tab";
-import { SKUsTab } from "./_components/skus-tab";
-import { IntegrationsTab } from "./_components/integrations-tab";
 
 const TAB_VALUES = [
 	"overview",
@@ -191,54 +190,54 @@ export default function OrganizationProfilePage() {
 	const navItems: SettingsNavItem[] = React.useMemo(
 		() =>
 			[
-			{
-				value: "overview",
-				label: "Overview",
-				sublabel: "Profile & branding",
-				icon: LayoutGrid,
-			},
-			{
-				value: "team",
-				label: "Team",
-				sublabel: "Members & access",
-				icon: Users,
-				locked: !permsLoading && !hasFullAccess,
-			},
-			{
-				value: "business",
-				label: "Business Info",
-				sublabel: "Contact & address",
-				icon: Briefcase,
-			},
-			{
-				value: "billing",
-				label: "Billing",
-				sublabel: "Plan & subscription",
-				icon: Crown,
-				locked: !permsLoading && !can("billing"),
-			},
-			{
-				value: "payments",
-				label: "Payments",
-				sublabel: "Stripe & payouts",
-				icon: CreditCard,
-				locked: !permsLoading && !hasFullAccess,
-			},
-			{
-				value: "skus",
-				label: "SKUs",
-				sublabel: "Reusable line items",
-				icon: Tags,
-				locked: !permsLoading && !can("skus"),
-			},
-			{
-				value: "integrations",
-				label: "Integrations",
-				sublabel: "Payments & accounting",
-				icon: Blocks,
-				// Admin-only, never plan-locked: free orgs connect Stripe here.
-				locked: !permsLoading && !hasFullAccess,
-			},
+				{
+					value: "overview",
+					label: "Overview",
+					sublabel: "Profile & branding",
+					icon: LayoutGrid,
+				},
+				{
+					value: "team",
+					label: "Team",
+					sublabel: "Members & access",
+					icon: Users,
+					locked: !permsLoading && !hasFullAccess,
+				},
+				{
+					value: "business",
+					label: "Business Info",
+					sublabel: "Contact & address",
+					icon: Briefcase,
+				},
+				{
+					value: "billing",
+					label: "Billing",
+					sublabel: "Plan & subscription",
+					icon: Crown,
+					locked: !permsLoading && !can("billing"),
+				},
+				{
+					value: "payments",
+					label: "Payments",
+					sublabel: "Stripe & payouts",
+					icon: CreditCard,
+					locked: !permsLoading && !hasFullAccess,
+				},
+				{
+					value: "skus",
+					label: "SKUs",
+					sublabel: "Reusable line items",
+					icon: Tags,
+					locked: !permsLoading && !can("skus"),
+				},
+				{
+					value: "integrations",
+					label: "Integrations",
+					sublabel: "Payments & accounting",
+					icon: Blocks,
+					// Admin-only, never plan-locked: free orgs connect Stripe here.
+					locked: !permsLoading && !hasFullAccess,
+				},
 			].filter((item) => item.value !== "payments" || hasStripeAccount),
 		[can, permsLoading, hasFullAccess, hasStripeAccount],
 	);
@@ -289,13 +288,14 @@ export default function OrganizationProfilePage() {
 							Organization Settings
 						</h1>
 						<p className="mt-2 max-w-2xl leading-relaxed text-muted-foreground">
-							Manage your organization&apos;s profile, team, and operational preferences.
+							Manage your organization&apos;s profile, team, and operational
+							preferences.
 						</p>
 					</div>
 				</div>
 
 				{/* Unified settings container: nav rail + scrolling content + footer */}
-			<div className="relative flex min-h-0 flex-1 flex-col">
+				<div className="relative flex min-h-0 flex-1 flex-col">
 					<div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:overflow-hidden">
 						<SettingsNavRail
 							items={navItems}
@@ -310,8 +310,7 @@ export default function OrganizationProfilePage() {
 									onSelect={handleTabChange}
 								/>
 							</div>
-							<div
-								className="min-h-0 flex-1 p-5 sm:p-6 lg:overflow-y-auto lg:p-8">
+							<div className="min-h-0 flex-1 p-5 sm:p-6 lg:overflow-y-auto lg:p-8">
 								{deniedAccess ? (
 									<div className="flex min-h-[40vh] items-center justify-center">
 										<EmptyState
@@ -325,7 +324,7 @@ export default function OrganizationProfilePage() {
 														? "Only organization admins can access payment settings."
 														: activeTab === "integrations"
 															? "Only organization admins can manage integrations."
-														: "Ask an organization admin to grant you access from the team settings."
+															: "Ask an organization admin to grant you access from the team settings."
 											}
 										/>
 									</div>

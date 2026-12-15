@@ -88,7 +88,10 @@ const TOOL_VERBS: Record<string, { done: string; active: string }> = {
 
 /** "getSchedule" → { done: "Checked schedule", active: "Checking schedule…" }. */
 export function toolChipLabels(name: string): { done: string; active: string } {
-	const words = name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").split(" ").filter(Boolean);
+	const words = name
+		.replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+		.split(" ")
+		.filter(Boolean);
 	const verb = TOOL_VERBS[words[0]?.toLowerCase() ?? ""];
 	const rest = (verb ? words.slice(1) : words).join(" ").toLowerCase();
 	const { done, active } = verb ?? { done: "Ran", active: "Running" };
@@ -107,13 +110,7 @@ export function helpArticleUrl(ref: string): string {
 // ---------------------------------------------------------------------------
 
 export type ReportVisualization =
-	| "bar"
-	| "column"
-	| "line"
-	| "pie"
-	| "radar"
-	| "radial"
-	| "table";
+	"bar" | "column" | "line" | "pie" | "radar" | "radial" | "table";
 
 export interface ReportOutput {
 	data: { label: string; value: number }[];

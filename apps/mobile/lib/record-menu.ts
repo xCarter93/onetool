@@ -16,7 +16,9 @@ export type RecordMenuInput = {
 };
 
 /** The long-press menu for one Work row: "Open", plus the done toggle for tasks. */
-export function buildRecordMenuActions(input: RecordMenuInput): RecordMenuAction[] {
+export function buildRecordMenuActions(
+	input: RecordMenuInput,
+): RecordMenuAction[] {
 	const actions: RecordMenuAction[] = [{ type: "open", label: "Open" }];
 
 	if (input.kind === "task" && input.done !== undefined) {

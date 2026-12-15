@@ -1,15 +1,15 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { setupConvexTest } from "../test.setup";
-import { createTestOrg, createTestIdentity } from "../test.helpers";
 import {
 	clientCountsAggregate,
+	invoiceRevenueAggregate,
 	projectCountsAggregate,
 	quoteCountsAggregate,
-	invoiceRevenueAggregate,
 } from "../aggregates";
+import { createTestIdentity, createTestOrg } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 /**
  * Coverage for migrations/rebuildAggregates.ts: the clear-then-reseed chain
@@ -39,7 +39,7 @@ describe("rebuildAggregates", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `user_rebuild_${suffix}`,
 				clerkOrgId: `org_rebuild_${suffix}`,
-			})
+			}),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		return { orgId, asUser };
@@ -47,7 +47,7 @@ describe("rebuildAggregates", () => {
 
 	async function createClientViaApi(
 		asUser: ReturnType<typeof t.withIdentity>,
-		companyName: string
+		companyName: string,
 	): Promise<Id<"clients">> {
 		return await asUser.mutation(api.clients.create, {
 			companyName,
@@ -59,7 +59,11 @@ describe("rebuildAggregates", () => {
 	async function createInvoiceViaApi(
 		asUser: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
-		opts: { invoiceNumber: string; total: number; status: "draft" | "sent" | "paid" | "overdue" | "cancelled" }
+		opts: {
+			invoiceNumber: string;
+			total: number;
+			status: "draft" | "sent" | "paid" | "overdue" | "cancelled";
+		},
 	): Promise<Id<"invoices">> {
 		const now = Date.now();
 		return await asUser.mutation(api.invoices.create, {
@@ -76,7 +80,10 @@ describe("rebuildAggregates", () => {
 
 	/** Runs startAggregateRebuild and drains the self-scheduling chain to completion. */
 	async function runRebuild() {
-		await t.mutation(internal.migrations.rebuildAggregates.startAggregateRebuild, {});
+		await t.mutation(
+			internal.migrations.rebuildAggregates.startAggregateRebuild,
+			{},
+		);
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
 	}
 
@@ -99,12 +106,12 @@ describe("rebuildAggregates", () => {
 
 		await t.mutation(
 			internal.migrations.rebuildAggregates.rebuildAggregatesBatch,
-			{ generation }
+			{ generation },
 		);
 
 		const status = await t.query(
 			internal.migrations.rebuildAggregates.aggregateRebuildStatus,
-			{}
+			{},
 		);
 		expect(status?.status).toBe("failed");
 		// Recorded messages are capped at 20; the count is not.
@@ -122,36 +129,53 @@ describe("rebuildAggregates", () => {
 
 		expect(
 			await t.run((ctx) =>
-				invoiceRevenueAggregate.sum(ctx, { namespace: orgId, bounds: { prefix: ["sent"] } })
-			)
+				invoiceRevenueAggregate.sum(ctx, {
+					namespace: orgId,
+					bounds: { prefix: ["sent"] },
+				}),
+			),
 		).toBe(900);
 
 		// Raw patch bypasses lib/triggers.ts — the aggregate entry stays under
 		// the old "sent" key even though the document is now "paid".
-		await t.run((ctx) => ctx.db.patch(invoiceId, { status: "paid", paidAt: Date.now() }));
+		await t.run((ctx) =>
+			ctx.db.patch(invoiceId, { status: "paid", paidAt: Date.now() }),
+		);
 
 		expect(
 			await t.run((ctx) =>
-				invoiceRevenueAggregate.sum(ctx, { namespace: orgId, bounds: { prefix: ["sent"] } })
-			)
+				invoiceRevenueAggregate.sum(ctx, {
+					namespace: orgId,
+					bounds: { prefix: ["sent"] },
+				}),
+			),
 		).toBe(900); // stale: still under the old key
 		expect(
 			await t.run((ctx) =>
-				invoiceRevenueAggregate.sum(ctx, { namespace: orgId, bounds: { prefix: ["paid"] } })
-			)
+				invoiceRevenueAggregate.sum(ctx, {
+					namespace: orgId,
+					bounds: { prefix: ["paid"] },
+				}),
+			),
 		).toBe(0);
 
 		await runRebuild();
 
 		expect(
 			await t.run((ctx) =>
-				invoiceRevenueAggregate.sum(ctx, { namespace: orgId, bounds: { prefix: ["sent"] } })
-			)
+				invoiceRevenueAggregate.sum(ctx, {
+					namespace: orgId,
+					bounds: { prefix: ["sent"] },
+				}),
+			),
 		).toBe(0);
 		expect(
 			await t.run((ctx) =>
-				invoiceRevenueAggregate.sum(ctx, { namespace: orgId, bounds: { prefix: ["paid"] } })
-			)
+				invoiceRevenueAggregate.sum(ctx, {
+					namespace: orgId,
+					bounds: { prefix: ["paid"] },
+				}),
+			),
 		).toBe(900);
 	});
 
@@ -170,23 +194,31 @@ describe("rebuildAggregates", () => {
 		});
 
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(2);
 
 		// Raw delete bypasses the trigger — the aggregate entry survives as a phantom.
 		await t.run((ctx) => ctx.db.delete(deleteId));
 
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(2);
 
 		await runRebuild();
 
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(1);
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.sum(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.sum(ctx, { namespace: orgId }),
+			),
 		).toBe(100);
 	});
 
@@ -217,12 +249,34 @@ describe("rebuildAggregates", () => {
 		await runRebuild();
 		await runRebuild();
 
-		expect(await t.run((ctx) => clientCountsAggregate.count(ctx, { namespace: orgId }))).toBe(1);
-		expect(await t.run((ctx) => projectCountsAggregate.count(ctx, { namespace: orgId }))).toBe(1);
-		expect(await t.run((ctx) => quoteCountsAggregate.count(ctx, { namespace: orgId }))).toBe(1);
-		expect(await t.run((ctx) => quoteCountsAggregate.sum(ctx, { namespace: orgId }))).toBe(500);
-		expect(await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgId }))).toBe(1);
-		expect(await t.run((ctx) => invoiceRevenueAggregate.sum(ctx, { namespace: orgId }))).toBe(300);
+		expect(
+			await t.run((ctx) =>
+				clientCountsAggregate.count(ctx, { namespace: orgId }),
+			),
+		).toBe(1);
+		expect(
+			await t.run((ctx) =>
+				projectCountsAggregate.count(ctx, { namespace: orgId }),
+			),
+		).toBe(1);
+		expect(
+			await t.run((ctx) =>
+				quoteCountsAggregate.count(ctx, { namespace: orgId }),
+			),
+		).toBe(1);
+		expect(
+			await t.run((ctx) => quoteCountsAggregate.sum(ctx, { namespace: orgId })),
+		).toBe(500);
+		expect(
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgId }),
+			),
+		).toBe(1);
+		expect(
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.sum(ctx, { namespace: orgId }),
+			),
+		).toBe(300);
 	});
 
 	it("pause stops the chain mid-flight; resume finishes it", async () => {
@@ -236,30 +290,51 @@ describe("rebuildAggregates", () => {
 
 		// Pause before the chain's first batch runs (mutations run synchronously;
 		// only the scheduler.runAfter callback is deferred).
-		await t.mutation(internal.migrations.rebuildAggregates.startAggregateRebuild, {});
-		await t.mutation(internal.migrations.rebuildAggregates.pauseAggregateRebuild, {});
+		await t.mutation(
+			internal.migrations.rebuildAggregates.startAggregateRebuild,
+			{},
+		);
+		await t.mutation(
+			internal.migrations.rebuildAggregates.pauseAggregateRebuild,
+			{},
+		);
 		// Draining now only runs the already-queued batch, which no-ops because
 		// status is "paused" — it must not re-arm itself.
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-		let status = await t.query(internal.migrations.rebuildAggregates.aggregateRebuildStatus, {});
+		let status = await t.query(
+			internal.migrations.rebuildAggregates.aggregateRebuildStatus,
+			{},
+		);
 		expect(status?.status).toBe("paused");
 		// Pause landed before the chain's first batch (which would clear the
 		// invoices step) ran at all, so the trigger-seeded value is untouched.
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(1);
 
-		await t.mutation(internal.migrations.rebuildAggregates.resumeAggregateRebuild, {});
+		await t.mutation(
+			internal.migrations.rebuildAggregates.resumeAggregateRebuild,
+			{},
+		);
 		await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-		status = await t.query(internal.migrations.rebuildAggregates.aggregateRebuildStatus, {});
+		status = await t.query(
+			internal.migrations.rebuildAggregates.aggregateRebuildStatus,
+			{},
+		);
 		expect(status?.status).toBe("done");
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(1);
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.sum(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.sum(ctx, { namespace: orgId }),
+			),
 		).toBe(400);
 	});
 
@@ -279,17 +354,21 @@ describe("rebuildAggregates", () => {
 		});
 
 		expect(
-			await t.run((ctx) => clientCountsAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				clientCountsAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(0);
 
 		await runRebuild();
 
 		expect(
-			await t.run((ctx) => clientCountsAggregate.count(ctx, { namespace: orgId }))
+			await t.run((ctx) =>
+				clientCountsAggregate.count(ctx, { namespace: orgId }),
+			),
 		).toBe(250);
 		const status = await t.query(
 			internal.migrations.rebuildAggregates.aggregateRebuildStatus,
-			{}
+			{},
 		);
 		expect(status?.status).toBe("done");
 		expect(status?.processed).toBe(250);
@@ -321,22 +400,34 @@ describe("rebuildAggregates", () => {
 		await runRebuild();
 
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgA.orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgA.orgId }),
+			),
 		).toBe(1);
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.sum(ctx, { namespace: orgA.orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.sum(ctx, { namespace: orgA.orgId }),
+			),
 		).toBe(111);
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.count(ctx, { namespace: orgB.orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.count(ctx, { namespace: orgB.orgId }),
+			),
 		).toBe(2);
 		expect(
-			await t.run((ctx) => invoiceRevenueAggregate.sum(ctx, { namespace: orgB.orgId }))
+			await t.run((ctx) =>
+				invoiceRevenueAggregate.sum(ctx, { namespace: orgB.orgId }),
+			),
 		).toBe(555);
 		expect(
-			await t.run((ctx) => clientCountsAggregate.count(ctx, { namespace: orgA.orgId }))
+			await t.run((ctx) =>
+				clientCountsAggregate.count(ctx, { namespace: orgA.orgId }),
+			),
 		).toBe(1);
 		expect(
-			await t.run((ctx) => clientCountsAggregate.count(ctx, { namespace: orgB.orgId }))
+			await t.run((ctx) =>
+				clientCountsAggregate.count(ctx, { namespace: orgB.orgId }),
+			),
 		).toBe(1);
 	});
 });

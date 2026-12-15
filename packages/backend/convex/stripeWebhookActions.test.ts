@@ -1,19 +1,19 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { convexTest } from "convex-test";
-import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg } from "./test.helpers";
+import type Stripe from "stripe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-	buildStripeEvent,
-	buildPayoutPaidEvent,
-	buildPayoutFailedEvent,
 	buildCapabilityUpdatedEvent,
 	buildExternalAccountCreatedEvent,
 	buildExternalAccountUpdatedEvent,
+	buildPayoutFailedEvent,
+	buildPayoutPaidEvent,
+	buildStripeEvent,
 } from "./__tests__/fixtures/stripeEvents";
+import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import type Stripe from "stripe";
 import { __setStripeClientForTests } from "./stripeWebhookActions";
+import { createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Webhook integration tests for `stripeWebhookActions.handleEvent` covering
@@ -32,7 +32,7 @@ import { __setStripeClientForTests } from "./stripeWebhookActions";
 
 async function seedConnectedOrg(
 	t: ReturnType<typeof convexTest>,
-	overrides: { accountId: string } = { accountId: "acct_test_webhook" }
+	overrides: { accountId: string } = { accountId: "acct_test_webhook" },
 ) {
 	return await t.run(async (ctx) => {
 		const { orgId, userId } = await createTestOrg(ctx, {
@@ -47,7 +47,7 @@ async function seedConnectedOrg(
 
 /** charge.refund.updated reads the charge's live refunds to see what still stands. */
 function mockRefundList(
-	refunds: { id: string; amount: number; status: string }[]
+	refunds: { id: string; amount: number; status: string }[],
 ) {
 	__setStripeClientForTests({
 		refunds: {
@@ -65,7 +65,7 @@ async function seedPayment(
 		publicToken: string;
 		paymentAmount: number;
 		paymentIntentId?: string;
-	}
+	},
 ) {
 	return await t.run(async (ctx) => {
 		const clientId = await ctx.db.insert("clients", {
@@ -143,7 +143,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const first = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(first.duplicate).toBe(false);
 		expect(first.orgFound).toBe(true);
@@ -154,7 +154,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const second = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(second.duplicate).toBe(true);
 
@@ -186,7 +186,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		const res = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(res.orgFound).toBe(true);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
@@ -204,7 +204,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentIntentId: "pi_disp_won",
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { disputed: true, disputeId: "dp_won_1" })
+			ctx.db.patch(paymentId, { disputed: true, disputeId: "dp_won_1" }),
 		);
 		const event = buildStripeEvent({
 			id: "evt_disp_won",
@@ -220,7 +220,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.disputeStatus).toBe("won");
@@ -238,7 +238,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		// A row refunded before `refundedAmount` existed: the whole amount is
 		// implied, and unwinding it must still land on zero.
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { status: "refunded", refundedAt: Date.now() })
+			ctx.db.patch(paymentId, { status: "refunded", refundedAt: Date.now() }),
 		);
 		mockRefundList([{ id: "re_fail_1", amount: 12000, status: "failed" }]);
 		const event = buildStripeEvent({
@@ -258,7 +258,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.status).toBe("paid");
@@ -283,7 +283,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				status: "refunded",
 				refundedAt: Date.now(),
 				refundedAmount: 120,
-			})
+			}),
 		);
 		// The $50 refund still stands; only the $70 came back.
 		mockRefundList([
@@ -307,8 +307,8 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							failure_reason: "declined",
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.status).toBe("paid");
@@ -322,7 +322,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db.patch(orgId, {
 				stripeChargesEnabled: true,
 				stripePayoutsEnabled: true,
-			})
+			}),
 		);
 		const event = buildStripeEvent({
 			id: "evt_deauth",
@@ -332,21 +332,19 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		const res = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(res.orgFound).toBe(true);
 		const org = await t.run((ctx) => ctx.db.get(orgId));
 		expect(org?.stripeChargesEnabled).toBe(false);
 		expect(org?.stripePayoutsEnabled).toBe(false);
-		expect(org?.stripeRequirementsDisabledReason).toBe(
-			"platform.disconnected"
-		);
+		expect(org?.stripeRequirementsDisabledReason).toBe("platform.disconnected");
 		expect(org?.stripeStatusEventCreated).toBe(event.created);
 		const notifications = await t.run((ctx) =>
-			ctx.db.query("notifications").collect()
+			ctx.db.query("notifications").collect(),
 		);
 		const disconnected = notifications.find(
-			(n) => n.notificationType === "stripe_disconnected"
+			(n) => n.notificationType === "stripe_disconnected",
 		);
 		expect(disconnected).toBeDefined();
 		expect(disconnected?.priority).toBe("high");
@@ -360,7 +358,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				stripeChargesEnabled: true,
 				stripePayoutsEnabled: true,
 				stripeStatusEventCreated: nowSec,
-			})
+			}),
 		);
 		const event = buildStripeEvent({
 			id: "evt_deauth_stale",
@@ -371,7 +369,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		const org = await t.run((ctx) => ctx.db.get(orgId));
 		expect(org?.stripeChargesEnabled).toBe(true);
@@ -399,11 +397,13 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		const after = await t.run((ctx) => ctx.db.get(orgId));
 		expect(after?.stripeChargesEnabled).toBe(true);
-		expect(after?.stripeStatusEventCreated).toBe(before?.stripeStatusEventCreated);
+		expect(after?.stripeStatusEventCreated).toBe(
+			before?.stripeStatusEventCreated,
+		);
 	});
 
 	it("capability.updated advances the watermark so an older account.updated cannot undo it", async () => {
@@ -427,7 +427,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(capabilityEvent)
+			buildHandleEventArgs(capabilityEvent),
 		);
 		const afterCapability = await t.run((ctx) => ctx.db.get(orgId));
 		expect(afterCapability?.stripeChargesEnabled).toBe(true);
@@ -451,7 +451,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(staleAccountEvent)
+			buildHandleEventArgs(staleAccountEvent),
 		);
 		const afterStale = await t.run((ctx) => ctx.db.get(orgId));
 		expect(afterStale?.stripeChargesEnabled).toBe(true);
@@ -466,7 +466,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentIntentId: "pi_disp_open",
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { disputed: true, disputeId: "dp_open_1" })
+			ctx.db.patch(paymentId, { disputed: true, disputeId: "dp_open_1" }),
 		);
 		const event = buildStripeEvent({
 			id: "evt_disp_open",
@@ -482,7 +482,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.disputeStatus).toBe("needs_response");
@@ -512,7 +512,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(closedEvent)
+			buildHandleEventArgs(closedEvent),
 		);
 		const lateUpdate = buildStripeEvent({
 			id: "evt_disp_late_update",
@@ -528,7 +528,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(lateUpdate)
+			buildHandleEventArgs(lateUpdate),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.disputeStatus).toBe("lost");
@@ -558,8 +558,8 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							status: "won",
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		// The second dispute's created event is late; its update lands first.
 		await t.action(
@@ -576,8 +576,8 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							status: "needs_response",
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.disputeId).toBe("dp_second_2");
@@ -598,7 +598,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				pendingCheckoutSessionId: "cs_expired_1",
 				pendingCheckoutSessionUrl: "https://checkout.stripe.com/c/expired",
 				pendingCheckoutSessionExpiresAt: Date.now() + 60_000,
-			})
+			}),
 		);
 		const event = buildStripeEvent({
 			id: "evt_cs_expired",
@@ -608,7 +608,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.pendingCheckoutSessionId).toBeUndefined();
@@ -636,7 +636,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		const org = await t.run((ctx) => ctx.db.get(orgId));
@@ -679,7 +679,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 						},
 					} as never,
 				},
-			})
+			}),
 		);
 	}
 
@@ -692,7 +692,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentIntentId: "pi_refund_list",
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() })
+			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() }),
 		);
 		mockRefundList([{ id: "re_listed", amount: 3000, status: "succeeded" }]);
 		await t.action(
@@ -712,8 +712,8 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							refunded: false,
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.refundedAmount).toBe(30);
@@ -728,7 +728,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentIntentId: "pi_refund_more",
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() })
+			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() }),
 		);
 		mockRefundList([
 			{ id: "re_more_1", amount: 1000, status: "succeeded" },
@@ -751,14 +751,12 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							refunded: false,
 							refunds: {
 								has_more: true,
-								data: [
-									{ id: "re_more_1", amount: 1000, status: "succeeded" },
-								],
+								data: [{ id: "re_more_1", amount: 1000, status: "succeeded" }],
 							},
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.refundedAmount).toBe(30);
@@ -773,7 +771,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentIntentId: "pi_refund_settled",
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() })
+			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() }),
 		);
 		mockRefundList([{ id: "re_settled", amount: 2000, status: "succeeded" }]);
 		await t.action(
@@ -792,13 +790,13 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							status: "succeeded",
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const { payment, ledger } = await t.run(async (ctx) => ({
 			payment: await ctx.db.get(paymentId),
 			ledger: (await ctx.db.query("stripeRefunds").collect()).find(
-				(r) => r.refundId === "re_settled"
+				(r) => r.refundId === "re_settled",
 			),
 		}));
 		expect(payment?.refundedAmount).toBe(20);
@@ -814,7 +812,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentAmount: 200,
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { pendingPaymentIntentId: "pi_refund_early" })
+			ctx.db.patch(paymentId, { pendingPaymentIntentId: "pi_refund_early" }),
 		);
 
 		const early = await t.action(
@@ -825,17 +823,19 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				paymentIntentId: "pi_refund_early",
 				amountCents: 20000,
 				amountRefundedCents: 6000,
-			})
+			}),
 		);
 		expect(early.orgFound).toBe(true);
 		const parked = await t.run(async (ctx) =>
 			(await ctx.db.query("stripeWebhookEvents").collect()).find(
-				(r) => r.stripeEventId === "evt_refund_early"
-			)
+				(r) => r.stripeEventId === "evt_refund_early",
+			),
 		);
 		expect(parked?.status).toBe("unresolved");
 		expect(parked?.paymentIntentId).toBe("pi_refund_early");
-		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.refundedAmount).toBeUndefined();
+		expect(
+			(await t.run((ctx) => ctx.db.get(paymentId)))?.refundedAmount,
+		).toBeUndefined();
 
 		__setStripeClientForTests({
 			charges: { retrieve: vi.fn().mockResolvedValue({}) },
@@ -855,8 +855,8 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							metadata: { paymentId },
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
@@ -882,7 +882,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				status: "refunded",
 				refundedAt: Date.now(),
 				refundedAmount: 120,
-			})
+			}),
 		);
 		mockRefundList([
 			{ id: "re_stale_ok", amount: 5000, status: "succeeded" },
@@ -905,10 +905,12 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							failure_reason: "declined",
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
-		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.refundedAmount).toBe(50);
+		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.refundedAmount).toBe(
+			50,
+		);
 
 		// An older snapshot in which the $70 refund was still pending.
 		await t.action(
@@ -923,7 +925,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 					{ id: "re_stale_ok", amount: 5000, status: "succeeded" },
 					{ id: "re_stale_fail", amount: 7000, status: "pending" },
 				],
-			})
+			}),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.refundedAmount).toBe(50);
@@ -943,7 +945,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				status: "refunded",
 				refundedAt: Date.now(),
 				refundedAmount: 90,
-			})
+			}),
 		);
 		const refundUpdated = (id: string, status: string) =>
 			buildHandleEventArgs(
@@ -960,19 +962,21 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							status,
 						} as never,
 					},
-				})
+				}),
 			);
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			refundUpdated("evt_refund_upd_pending", "pending")
+			refundUpdated("evt_refund_upd_pending", "pending"),
 		);
-		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.status).toBe("refunded");
+		expect((await t.run((ctx) => ctx.db.get(paymentId)))?.status).toBe(
+			"refunded",
+		);
 
 		mockRefundList([{ id: "re_cancel_1", amount: 9000, status: "canceled" }]);
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			refundUpdated("evt_refund_upd_canceled", "canceled")
+			refundUpdated("evt_refund_upd_canceled", "canceled"),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.status).toBe("paid");
@@ -980,8 +984,8 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		expect(payment?.revertedRefundIds).toEqual(["re_cancel_1"]);
 		const refundNotifications = await t.run(async (ctx) =>
 			(await ctx.db.query("notifications").collect()).filter(
-				(n) => n.notificationType === "refund_failed"
-			)
+				(n) => n.notificationType === "refund_failed",
+			),
 		);
 		expect(refundNotifications).toHaveLength(1);
 		expect(refundNotifications[0]?.message).toContain("was canceled");
@@ -1011,15 +1015,15 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							evidence_details: { due_by: dueBySec },
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.disputed).toBe(true);
 		expect(payment?.disputeStatus).toBe("needs_response");
 		expect(payment?.disputeEvidenceDueBy).toBe(dueBySec * 1000);
 		const notifications = await t.run((ctx) =>
-			ctx.db.query("notifications").collect()
+			ctx.db.query("notifications").collect(),
 		);
 		expect(notifications).toHaveLength(1);
 		const message = notifications[0]!.message;
@@ -1031,7 +1035,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				hour: "numeric",
 				minute: "2-digit",
 				timeZone: "UTC",
-			}) + " UTC"
+			}) + " UTC",
 		);
 		expect(message).toContain("Payments");
 		expect(message).not.toContain("7 days");
@@ -1052,7 +1056,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				disputeId: "dp_reopen_1",
 				disputeStatus: "won",
 				disputeResolvedAt: Date.now(),
-			})
+			}),
 		);
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
@@ -1069,13 +1073,15 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 							evidence_details: { due_by: null },
 						} as never,
 					},
-				})
-			)
+				}),
+			),
 		);
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(payment?.disputed).toBe(false);
 		expect(payment?.disputeStatus).toBe("won");
-		expect(await t.run((ctx) => ctx.db.query("notifications").collect())).toHaveLength(0);
+		expect(
+			await t.run((ctx) => ctx.db.query("notifications").collect()),
+		).toHaveLength(0);
 	});
 
 	it("charge.refunded transitions a fully refunded payment to refunded", async () => {
@@ -1095,7 +1101,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				paymentIntentId: "pi_refund_1",
 				amountCents: 2500,
 				amountRefundedCents: 2500,
-			})
+			}),
 		);
 
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
@@ -1125,7 +1131,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				paymentIntentId: "pi_refund_partial",
 				amountCents: 20000,
 				amountRefundedCents: 6000,
-			})
+			}),
 		);
 
 		const payment = await t.run((ctx) => ctx.db.get(paymentId));
@@ -1145,14 +1151,14 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			paymentIntentId: "pi_refund_replay",
 		});
 		await t.run((ctx) =>
-			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() })
+			ctx.db.patch(paymentId, { status: "paid", paidAt: Date.now() }),
 		);
 
 		const refundNotifications = () =>
 			t.run(async (ctx) =>
 				(await ctx.db.query("notifications").collect()).filter(
-					(n) => n.notificationType === "charge_refunded"
-				)
+					(n) => n.notificationType === "charge_refunded",
+				),
 			);
 
 		for (const eventId of ["evt_replay_a", "evt_replay_b"]) {
@@ -1164,7 +1170,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 					paymentIntentId: "pi_refund_replay",
 					amountCents: 20000,
 					amountRefundedCents: 5000,
-				})
+				}),
 			);
 		}
 
@@ -1185,7 +1191,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 					{ id: "re_ch_refund_replay", amount: 5000, status: "succeeded" },
 					{ id: "re_replay_second", amount: 15000, status: "succeeded" },
 				],
-			})
+			}),
 		);
 		const after = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(after?.status).toBe("refunded");
@@ -1217,7 +1223,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const res = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(res.duplicate).toBe(false);
 		expect(res.orgFound).toBe(true);
@@ -1258,12 +1264,12 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const res = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(failingEvent)
+			buildHandleEventArgs(failingEvent),
 		);
 		expect(res).toEqual({ duplicate: false, orgFound: true });
 
 		const allRows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		const row = allRows.find((r) => r.stripeEventId === "evt_w1_retry");
 		expect(row?.status).toBe("processed");
@@ -1287,12 +1293,12 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const attempt1 = await t.mutation(
 			internal.payments.incrementCheckoutAttemptCounter,
-			{ paymentId }
+			{ paymentId },
 		);
 		expect(attempt1).toBe(1);
 		const attempt2 = await t.mutation(
 			internal.payments.incrementCheckoutAttemptCounter,
-			{ paymentId }
+			{ paymentId },
 		);
 		expect(attempt2).toBe(2);
 		const counted = await t.run((ctx) => ctx.db.get(paymentId));
@@ -1306,7 +1312,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				pendingCheckoutSessionId: "cs_test_w4abc1",
 				pendingCheckoutSessionUrl: "https://checkout.stripe.com/cs_test_w4abc1",
 				pendingCheckoutSessionExpiresAt: expiresAt,
-			})
+			}),
 		);
 
 		// `markPaidFromWebhookInternal` clears the three pending fields when
@@ -1326,7 +1332,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		});
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(completedEvent)
+			buildHandleEventArgs(completedEvent),
 		);
 		const cleared = await t.run((ctx) => ctx.db.get(paymentId));
 		expect(cleared?.pendingCheckoutSessionId).toBeUndefined();
@@ -1350,7 +1356,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const result = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(result).toEqual({ duplicate: false, orgFound: true });
 
@@ -1358,7 +1364,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		expect(notifications).toHaveLength(1);
 		expect(notifications[0].notificationType).toBe("payout_paid");
@@ -1382,27 +1388,27 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		const notifications = await t.run(async (ctx) =>
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		expect(notifications).toHaveLength(1);
 		expect(notifications[0].notificationType).toBe("payout_failed");
 		expect(notifications[0].priority).toBe("high");
-		expect(notifications[0].message).toMatch(/insufficient_funds: Bank rejected/);
+		expect(notifications[0].message).toMatch(
+			/insufficient_funds: Bank rejected/,
+		);
 	});
 
 	it("T-14.2.1-03: capability.updated card_payments active->inactive patches charges-enabled cache + emits capability_degraded", async () => {
 		const accountId = "acct_test_t03";
 		const { orgId } = await seedConnectedOrg(t, { accountId });
-		await t.run((ctx) =>
-			ctx.db.patch(orgId, { stripeChargesEnabled: true })
-		);
+		await t.run((ctx) => ctx.db.patch(orgId, { stripeChargesEnabled: true }));
 
 		const event = buildCapabilityUpdatedEvent({
 			accountId,
@@ -1414,7 +1420,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		const org = await t.run((ctx) => ctx.db.get(orgId));
@@ -1426,15 +1432,15 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		const degraded = notifications.filter(
-			(n) => n.notificationType === "capability_degraded"
+			(n) => n.notificationType === "capability_degraded",
 		);
 		expect(degraded).toHaveLength(1);
 		expect(degraded[0].priority).toBe("high");
 		expect(degraded[0].message).toMatch(
-			/Stripe charges have been disabled.*requirements\.past_due/
+			/Stripe charges have been disabled.*requirements\.past_due/,
 		);
 	});
 
@@ -1446,7 +1452,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				stripeChargesEnabled: false,
 				stripeRequirementsCurrentlyDue: ["existing_value"],
 				stripeRequirementsDisabledReason: "existing_reason",
-			})
+			}),
 		);
 
 		const event = buildCapabilityUpdatedEvent({
@@ -1459,7 +1465,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		const org = await t.run((ctx) => ctx.db.get(orgId));
@@ -1473,10 +1479,10 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		const degraded = notifications.filter(
-			(n) => n.notificationType === "capability_degraded"
+			(n) => n.notificationType === "capability_degraded",
 		);
 		expect(degraded).toHaveLength(0);
 	});
@@ -1496,7 +1502,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		const org = await t.run((ctx) => ctx.db.get(orgId));
@@ -1508,10 +1514,10 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		const bankNotifs = notifications.filter(
-			(n) => n.notificationType === "bank_account_changed"
+			(n) => n.notificationType === "bank_account_changed",
 		);
 		expect(bankNotifs).toHaveLength(1);
 		expect(bankNotifs[0].priority).toBe("normal");
@@ -1525,7 +1531,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 				stripeExternalAccountLast4: "0002",
 				stripeExternalAccountBankName: "OLD",
 				stripeExternalAccountUpdatedAt: 1700000000000,
-			})
+			}),
 		);
 
 		const event = buildExternalAccountUpdatedEvent({
@@ -1537,7 +1543,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		const org = await t.run((ctx) => ctx.db.get(orgId));
@@ -1552,7 +1558,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db.patch(orgId, {
 				stripeExternalAccountLast4: "0002",
 				stripeExternalAccountBankName: "EXISTING BANK",
-			})
+			}),
 		);
 
 		const event = buildExternalAccountCreatedEvent({
@@ -1563,7 +1569,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const result = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(result).toEqual({ duplicate: false, orgFound: true });
 
@@ -1576,10 +1582,10 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		const bankNotifs = notifications.filter(
-			(n) => n.notificationType === "bank_account_changed"
+			(n) => n.notificationType === "bank_account_changed",
 		);
 		expect(bankNotifs).toHaveLength(0);
 	});
@@ -1591,7 +1597,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db.patch(orgId, {
 				stripeChargesEnabled: true,
 				stripePayoutsEnabled: true,
-			})
+			}),
 		);
 
 		const event = buildCapabilityUpdatedEvent({
@@ -1604,7 +1610,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 
 		// Payout readiness follows account.updated's payouts_enabled, not the
@@ -1617,19 +1623,17 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 			ctx.db
 				.query("notifications")
 				.filter((q) => q.eq(q.field("orgId"), orgId))
-				.collect()
+				.collect(),
 		);
 		expect(
-			notifications.filter((n) => n.notificationType === "capability_degraded")
+			notifications.filter((n) => n.notificationType === "capability_degraded"),
 		).toHaveLength(0);
 	});
 
 	it("T-14.2.1-10: capability.updated with null event.account resolves org via data.object.account fallback (L-3 extension)", async () => {
 		const accountId = "acct_test_l3";
 		const { orgId } = await seedConnectedOrg(t, { accountId });
-		await t.run((ctx) =>
-			ctx.db.patch(orgId, { stripeChargesEnabled: true })
-		);
+		await t.run((ctx) => ctx.db.patch(orgId, { stripeChargesEnabled: true }));
 
 		const event = buildCapabilityUpdatedEvent({
 			accountId,
@@ -1644,7 +1648,7 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 
 		const result = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(result).toEqual({ duplicate: false, orgFound: true });
 
@@ -1652,7 +1656,6 @@ describe("stripeWebhookActions.handleEvent integration", () => {
 		expect(org?.stripeChargesEnabled).toBe(false);
 	});
 });
-
 
 /**
  * Regression tests for PRD-public-surface-security §4.
@@ -1671,7 +1674,7 @@ describe("PUB-34 public-surface security regression", () => {
 
 	async function seedLegacyInvoice(
 		tt: ReturnType<typeof convexTest>,
-		args: { orgId: Id<"organizations">; publicToken: string; total: number }
+		args: { orgId: Id<"organizations">; publicToken: string; total: number },
 	) {
 		return await tt.run(async (ctx) => {
 			const clientId = await ctx.db.insert("clients", {
@@ -1719,7 +1722,7 @@ describe("PUB-34 public-surface security regression", () => {
 
 		const res = await t.action(
 			internal.stripeWebhookActions.handleEvent,
-			buildHandleEventArgs(event)
+			buildHandleEventArgs(event),
 		);
 		expect(res).toEqual({ duplicate: false, orgFound: true });
 
@@ -1729,10 +1732,10 @@ describe("PUB-34 public-surface security regression", () => {
 		expect(invoice?.paidAt).toBeGreaterThan(0);
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(
-			rows.find((r) => r.stripeEventId === "evt_legacy_inv_paid")?.status
+			rows.find((r) => r.stripeEventId === "evt_legacy_inv_paid")?.status,
 		).toBe("processed");
 	});
 
@@ -1756,15 +1759,15 @@ describe("PUB-34 public-surface security regression", () => {
 		await expect(
 			t.action(
 				internal.stripeWebhookActions.handleEvent,
-				buildHandleEventArgs(event)
-			)
+				buildHandleEventArgs(event),
+			),
 		).rejects.toThrow();
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(
-			rows.find((r) => r.stripeEventId === "evt_legacy_inv_miss")?.status
+			rows.find((r) => r.stripeEventId === "evt_legacy_inv_miss")?.status,
 		).toBe("failed");
 	});
 
@@ -1788,15 +1791,15 @@ describe("PUB-34 public-surface security regression", () => {
 		await expect(
 			t.action(
 				internal.stripeWebhookActions.handleEvent,
-				buildHandleEventArgs(event)
-			)
+				buildHandleEventArgs(event),
+			),
 		).rejects.toThrow();
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
-		expect(
-			rows.find((r) => r.stripeEventId === "evt_pay_miss")?.status
-		).toBe("failed");
+		expect(rows.find((r) => r.stripeEventId === "evt_pay_miss")?.status).toBe(
+			"failed",
+		);
 	});
 });

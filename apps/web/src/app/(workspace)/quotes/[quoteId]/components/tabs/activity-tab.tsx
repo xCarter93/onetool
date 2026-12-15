@@ -1,9 +1,9 @@
 "use client";
 
+import { Activity, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import type { ActivityWithUser } from "@/app/(workspace)/home/components/activity-item";
 import ActivityItem from "@/app/(workspace)/home/components/activity-item";
-import { Activity, ChevronLeft, ChevronRight } from "lucide-react";
 
 const ACTIVITIES_PER_PAGE = 15;
 
@@ -17,7 +17,7 @@ export function ActivityTab({ activities }: ActivityTabProps) {
 	const totalActivities = activities?.length ?? 0;
 	const totalPages = Math.max(
 		1,
-		Math.ceil(totalActivities / ACTIVITIES_PER_PAGE)
+		Math.ceil(totalActivities / ACTIVITIES_PER_PAGE),
 	);
 	const startIdx = (currentPage - 1) * ACTIVITIES_PER_PAGE;
 	const paginatedActivities =
@@ -38,9 +38,7 @@ export function ActivityTab({ activities }: ActivityTabProps) {
 							<ActivityItem
 								key={activity._id}
 								activity={activity}
-								isLast={
-									idx === paginatedActivities.length - 1
-								}
+								isLast={idx === paginatedActivities.length - 1}
 							/>
 						))}
 					</ul>
@@ -49,19 +47,12 @@ export function ActivityTab({ activities }: ActivityTabProps) {
 						<div className="flex items-center justify-between pt-4 mt-4 border-t border-border">
 							<span className="text-xs text-muted-foreground">
 								{startIdx + 1}–
-								{Math.min(
-									startIdx + ACTIVITIES_PER_PAGE,
-									totalActivities
-								)}{" "}
-								of {totalActivities}
+								{Math.min(startIdx + ACTIVITIES_PER_PAGE, totalActivities)} of{" "}
+								{totalActivities}
 							</span>
 							<div className="flex items-center gap-1">
 								<button
-									onClick={() =>
-										setCurrentPage((p) =>
-											Math.max(1, p - 1)
-										)
-									}
+									onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
 									disabled={currentPage === 1}
 									className="p-1.5 rounded-md hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
 								>
@@ -72,9 +63,7 @@ export function ActivityTab({ activities }: ActivityTabProps) {
 								</span>
 								<button
 									onClick={() =>
-										setCurrentPage((p) =>
-											Math.min(totalPages, p + 1)
-										)
+										setCurrentPage((p) => Math.min(totalPages, p + 1))
 									}
 									disabled={currentPage === totalPages}
 									className="p-1.5 rounded-md hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed transition-colors"

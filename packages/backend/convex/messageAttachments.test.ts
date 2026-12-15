@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import type { convexTest } from "convex-test";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import type { MutationCtx } from "./_generated/server";
 import {
-	createTestOrg,
-	createTestIdentity,
 	addMemberToOrg,
+	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * messageAttachments.listByEntity — pinned by shipped mobile binaries, so the
@@ -39,7 +39,7 @@ describe("messageAttachments.listByEntity", () => {
 	async function postAttachment(
 		asAdmin: Actor,
 		clientId: Id<"clients">,
-		fileName: string
+		fileName: string,
 	) {
 		await asAdmin.mutation(api.notifications.createMention, {
 			message: `see ${fileName}`,
@@ -62,10 +62,10 @@ describe("messageAttachments.listByEntity", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "user_ma_admin",
 				clerkOrgId: "org_ma_admin",
-			})
+			}),
 		);
 		const asAdmin = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const clientId = await createClient(asAdmin, "Acme");
 		await postAttachment(asAdmin, clientId, "first.pdf");
@@ -77,7 +77,10 @@ describe("messageAttachments.listByEntity", () => {
 		});
 
 		// Both uploads can share a millisecond, so order between them is not asserted.
-		expect(rows.map((r) => r.fileName).sort()).toEqual(["first.pdf", "second.pdf"]);
+		expect(rows.map((r) => r.fileName).sort()).toEqual([
+			"first.pdf",
+			"second.pdf",
+		]);
 		for (const row of rows) {
 			expect(row.orgId).toBe(org.orgId);
 			expect(row.downloadUrl).toEqual(expect.any(String));
@@ -96,7 +99,7 @@ describe("messageAttachments.listByEntity", () => {
 			return { org, member };
 		});
 		const asAdmin = t.withIdentity(
-			createTestIdentity(setup.org.clerkUserId, setup.org.clerkOrgId)
+			createTestIdentity(setup.org.clerkUserId, setup.org.clerkOrgId),
 		);
 		const assignedClientId = await createClient(asAdmin, "Assigned Co");
 		const otherClientId = await createClient(asAdmin, "Other Co");
@@ -114,7 +117,7 @@ describe("messageAttachments.listByEntity", () => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", setup.org.orgId).eq("userId", setup.member.userId)
+					q.eq("orgId", setup.org.orgId).eq("userId", setup.member.userId),
 				)
 				.unique();
 			// View without allRecords: only assigned records are in scope.
@@ -124,7 +127,7 @@ describe("messageAttachments.listByEntity", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(setup.member.clerkUserId, setup.org.clerkOrgId)
+			createTestIdentity(setup.member.clerkUserId, setup.org.clerkOrgId),
 		);
 		const assigned = await asMember.query(api.messageAttachments.listByEntity, {
 			entityType: "client",
@@ -135,12 +138,12 @@ describe("messageAttachments.listByEntity", () => {
 			await asMember.query(api.messageAttachments.listByEntity, {
 				entityType: "client",
 				entityId: otherClientId,
-			})
+			}),
 		).toEqual([]);
 
 		const asAdminAgain = await asAdmin.query(
 			api.messageAttachments.listByEntity,
-			{ entityType: "client", entityId: otherClientId }
+			{ entityType: "client", entityId: otherClientId },
 		);
 		expect(asAdminAgain.map((r) => r.fileName)).toEqual(["other.pdf"]);
 	});

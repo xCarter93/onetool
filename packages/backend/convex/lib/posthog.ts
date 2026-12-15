@@ -1,8 +1,8 @@
 import { PostHog } from "@posthog/convex";
 import type { Scheduler } from "convex/server";
 import { components } from "../_generated/api";
-import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { MutationCtx } from "../_generated/server";
 
 /** Minimal ctx for capture — satisfied by MutationCtx and (http)ActionCtx. */
 export type SchedulerCtx = { scheduler: Scheduler };
@@ -71,7 +71,7 @@ export async function isServerFlagEnabled(
 		key: FeatureFlagKey;
 		orgId: Id<"organizations">;
 		userId?: Id<"users">;
-	}
+	},
 ): Promise<boolean> {
 	if (process.env.VITEST) return true;
 
@@ -87,7 +87,10 @@ export async function isServerFlagEnabled(
 		});
 		return enabled !== false;
 	} catch (error) {
-		console.warn(`PostHog flag "${args.key}" evaluation failed; allowing`, error);
+		console.warn(
+			`PostHog flag "${args.key}" evaluation failed; allowing`,
+			error,
+		);
 		return true;
 	}
 }
@@ -98,7 +101,7 @@ export async function isServerFlagEnabled(
  */
 export function statusChangeEvent(
 	entityType: string,
-	newStatus: string
+	newStatus: string,
 ): ServerEventName | null {
 	switch (entityType) {
 		case "quote":
@@ -170,7 +173,7 @@ export async function trackAiGeneration(
 		provider: string;
 		inputTokens: number;
 		outputTokens: number;
-	}
+	},
 ): Promise<void> {
 	if (process.env.VITEST) return;
 
@@ -207,7 +210,7 @@ export async function trackServerException(
 		distinctId?: string;
 		groups?: Record<string, string>;
 		properties?: Record<string, unknown>;
-	}
+	},
 ): Promise<void> {
 	if (process.env.VITEST) return;
 	try {
@@ -232,7 +235,7 @@ export async function trackServerEvent(
 		orgId: Id<"organizations">;
 		actorUserId?: Id<"users">;
 		properties?: Record<string, unknown>;
-	}
+	},
 ): Promise<void> {
 	// Same guard as eventBus: never schedule actions after a test transaction.
 	if (process.env.VITEST) return;

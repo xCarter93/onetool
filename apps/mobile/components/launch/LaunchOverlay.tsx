@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { StyleSheet, type LayoutChangeEvent } from "react-native";
+import { type LayoutChangeEvent, StyleSheet } from "react-native";
 import Animated, {
 	runOnJS,
 	useAnimatedStyle,
@@ -91,7 +91,7 @@ export function LaunchOverlay({
 			firedFirstFrame.current = true;
 			onFirstFrameReady();
 		},
-		[onFirstFrameReady]
+		[onFirstFrameReady],
 	);
 
 	const fadeStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));

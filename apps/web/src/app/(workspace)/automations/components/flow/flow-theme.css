@@ -22,7 +22,11 @@
 	/* Connector palette — the single source every edge stroke, arrowhead, and
 	   label pill reads from (see edge-style.ts). */
 	--flow-edge: color-mix(in oklch, var(--muted-foreground) 55%, transparent);
-	--flow-edge-strong: color-mix(in oklch, var(--muted-foreground) 85%, transparent);
+	--flow-edge-strong: color-mix(
+		in oklch,
+		var(--muted-foreground) 85%,
+		transparent
+	);
 	--flow-edge-selected: var(--primary);
 	--flow-edge-loop: var(--color-orange-400);
 	--flow-edge-loop-strong: var(--color-orange-500);
@@ -39,8 +43,13 @@
 	--xy-connectionline-stroke-width-default: 1.5;
 
 	/* Marquee / box selection. */
-	--xy-selection-background-color-default: color-mix(in oklch, var(--primary) 8%, transparent);
-	--xy-selection-border-default: 1px dashed color-mix(in oklch, var(--primary) 55%, transparent);
+	--xy-selection-background-color-default: color-mix(
+		in oklch,
+		var(--primary) 8%,
+		transparent
+	);
+	--xy-selection-border-default: 1px dashed
+		color-mix(in oklch, var(--primary) 55%, transparent);
 
 	/* Dot grid color is set via className on <Background /> in
 	   automation-flow.tsx (dual-mode there), not via --xy-* vars. */

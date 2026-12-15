@@ -6,12 +6,12 @@ import { convexTest } from "convex-test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { setupConvexTest } from "../test.setup";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 
@@ -35,7 +35,7 @@ describe("portal.quotes.list totals", () => {
 			};
 		});
 		const asOwner = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 
 		const quoteId = await asOwner.mutation(api.quotes.create, {
@@ -97,7 +97,7 @@ describe("portal.quotes.list totals", () => {
 
 	async function listedTotal(
 		asClient: Awaited<ReturnType<typeof seed>>["asClient"],
-		quoteId: Id<"quotes">
+		quoteId: Id<"quotes">,
 	) {
 		const rows = await asClient.query(api.portal.quotes.list, {});
 		return rows.find((row) => row._id === quoteId)?.total;
@@ -124,7 +124,9 @@ describe("portal.quotes.list totals", () => {
 		});
 		await setStatus(quoteId, "sent");
 
-		const afterCreate = await asClient.query(api.portal.quotes.get, { quoteId });
+		const afterCreate = await asClient.query(api.portal.quotes.get, {
+			quoteId,
+		});
 		expect(afterCreate.quote.total).toBe(413.05); // (300 + 75.50) * 1.10
 		expect(await listedTotal(asClient, quoteId)).toBe(afterCreate.quote.total);
 
@@ -134,14 +136,18 @@ describe("portal.quotes.list totals", () => {
 			quantity: 3,
 		});
 		await setStatus(quoteId, "sent");
-		const afterUpdate = await asClient.query(api.portal.quotes.get, { quoteId });
+		const afterUpdate = await asClient.query(api.portal.quotes.get, {
+			quoteId,
+		});
 		expect(afterUpdate.quote.total).toBe(578.05); // (450 + 75.50) * 1.10
 		expect(await listedTotal(asClient, quoteId)).toBe(afterUpdate.quote.total);
 
 		await setStatus(quoteId, "draft");
 		await asOwner.mutation(api.quoteLineItems.remove, { id: firstItem });
 		await setStatus(quoteId, "sent");
-		const afterRemove = await asClient.query(api.portal.quotes.get, { quoteId });
+		const afterRemove = await asClient.query(api.portal.quotes.get, {
+			quoteId,
+		});
 		expect(afterRemove.quote.total).toBe(83.05); // 75.50 * 1.10
 		expect(await listedTotal(asClient, quoteId)).toBe(afterRemove.quote.total);
 	});

@@ -1,14 +1,14 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useQuery } from "convex/react";
+import { useCallback, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { filterThreads, type InboxFilter } from "../lib/inbox-utils";
+import { NewEmailDialog } from "./new-email-dialog";
 import { ThreadList } from "./thread-list";
 import { ThreadView, ThreadViewEmpty } from "./thread-view";
-import { NewEmailDialog } from "./new-email-dialog";
 
 interface InboxScreenProps {
 	/** Deep link (e.g. from the home dashboard): thread to open on load. */
@@ -20,7 +20,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 	const [searchQuery, setSearchQuery] = useState("");
 	const [selectedThreadId, setSelectedThreadId] =
 		useState<Id<"emailThreads"> | null>(
-			(initialThreadId as Id<"emailThreads"> | null) ?? null
+			(initialThreadId as Id<"emailThreads"> | null) ?? null,
 		);
 	const [composeOpen, setComposeOpen] = useState(false);
 	// Per-thread reply drafts (TipTap HTML) so switching threads never loses
@@ -32,12 +32,12 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 	// One derivation feeds both the rendered rows and the keyboard-nav order.
 	const visibleThreads = useMemo(
 		() => filterThreads(threads ?? [], searchQuery),
-		[threads, searchQuery]
+		[threads, searchQuery],
 	);
 
 	const selectedFromList = useMemo(
 		() => threads?.find((t) => t.threadDocId === selectedThreadId) ?? null,
-		[threads, selectedThreadId]
+		[threads, selectedThreadId],
 	);
 
 	// Subscribe to the selected thread directly for the whole selection: when a
@@ -46,7 +46,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 	// with no flash and no render-time caching tricks.
 	const fetchedThread = useQuery(
 		api.emailThreads.getThread,
-		selectedThreadId ? { threadDocId: selectedThreadId } : "skip"
+		selectedThreadId ? { threadDocId: selectedThreadId } : "skip",
 	);
 	const selectedThread = selectedFromList ?? fetchedThread ?? null;
 
@@ -68,7 +68,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 				return next;
 			});
 		},
-		[]
+		[],
 	);
 
 	const handleKeyDown = useCallback(
@@ -88,7 +88,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 			}
 
 			const currentIndex = visibleThreads.findIndex(
-				(t) => t.threadDocId === selectedThreadId
+				(t) => t.threadDocId === selectedThreadId,
 			);
 
 			// Enter falls through to the focused ThreadRow button's own activation.
@@ -106,7 +106,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 			}
 			setSelectedThreadId(visibleThreads[nextIndex]!.threadDocId);
 		},
-		[visibleThreads, selectedThreadId]
+		[visibleThreads, selectedThreadId],
 	);
 
 	const hasSelection = selectedThreadId !== null;
@@ -121,7 +121,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 				className={cn(
 					"w-full flex-col overflow-hidden border border-border bg-card md:flex md:w-[340px] md:border-r-0 md:shrink-0",
 					"min-h-0",
-					hasSelection ? "hidden md:flex" : "flex"
+					hasSelection ? "hidden md:flex" : "flex",
 				)}
 			>
 				<ThreadList
@@ -141,7 +141,7 @@ export function InboxScreen({ initialThreadId = null }: InboxScreenProps) {
 				className={cn(
 					"min-w-0 flex-1 flex-col overflow-hidden border border-border bg-card md:flex",
 					"min-h-0",
-					hasSelection ? "flex" : "hidden md:flex"
+					hasSelection ? "flex" : "hidden md:flex",
 				)}
 			>
 				{selectedThread ? (

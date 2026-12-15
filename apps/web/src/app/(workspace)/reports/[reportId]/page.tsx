@@ -1,24 +1,24 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Copy, Loader2, Pencil } from "lucide-react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { ArrowLeft, Copy, Loader2, Pencil } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
 import { usePublishAssistantDockFrame } from "@/components/assistant/assistant-dock-frame-context";
+import { PermissionGate } from "@/components/domain/permission-gate";
 import { Button } from "@/components/ui/button";
 import {
 	ReportBuilder,
 	type ReportBuilderSavePayload,
 } from "../components/report-builder";
+import {
+	type ContributingScope,
+	ReportContributingSheet,
+} from "../components/report-contributing-sheet";
 import { ReportPreview } from "../components/report-preview";
 import { ReportUtilityBar } from "../components/report-utility-bar";
-import {
-	ReportContributingSheet,
-	type ContributingScope,
-} from "../components/report-contributing-sheet";
 import {
 	dateRangeOptions,
 	entityLabels,
@@ -137,7 +137,7 @@ function ReportViewPageContent() {
 			? (dateRangeOptions.find((o) => o.value === range.preset)?.label ??
 				"All Time")
 			: range?.kind === "absolute" &&
-				  (range.start !== undefined || range.end !== undefined)
+					(range.start !== undefined || range.end !== undefined)
 				? "Custom Range"
 				: "All Time";
 	const vizLabel =

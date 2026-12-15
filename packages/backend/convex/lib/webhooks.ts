@@ -7,7 +7,7 @@
 
 import type { WebhookEvent } from "@clerk/backend";
 import { Webhook } from "svix";
-import { trackServerException, type SchedulerCtx } from "./posthog";
+import { type SchedulerCtx, trackServerException } from "./posthog";
 
 // ============================================================================
 // Types
@@ -41,7 +41,7 @@ export interface WebhookResponse {
  */
 export async function verifySvixWebhook(
 	request: Request,
-	secret: string
+	secret: string,
 ): Promise<WebhookVerificationResult<WebhookEvent>> {
 	const payloadString = await request.text();
 	const svixHeaders = {
@@ -50,7 +50,11 @@ export async function verifySvixWebhook(
 		"svix-signature": request.headers.get("svix-signature") ?? "",
 	};
 
-	if (!svixHeaders["svix-id"] || !svixHeaders["svix-timestamp"] || !svixHeaders["svix-signature"]) {
+	if (
+		!svixHeaders["svix-id"] ||
+		!svixHeaders["svix-timestamp"] ||
+		!svixHeaders["svix-signature"]
+	) {
 		return {
 			valid: false,
 			error: "Missing required Svix headers",
@@ -60,7 +64,10 @@ export async function verifySvixWebhook(
 	const wh = new Webhook(secret);
 
 	try {
-		const payload = wh.verify(payloadString, svixHeaders) as unknown as WebhookEvent;
+		const payload = wh.verify(
+			payloadString,
+			svixHeaders,
+		) as unknown as WebhookEvent;
 		return { valid: true, payload, rawBody: payloadString };
 	} catch (error) {
 		console.error("Svix webhook verification failed:", error);
@@ -82,7 +89,7 @@ export async function verifySvixWebhook(
  */
 export async function verifyBoldSignWebhook(
 	request: Request,
-	secret: string
+	secret: string,
 ): Promise<WebhookVerificationResult<Record<string, unknown>>> {
 	const payloadString = await request.text();
 	const signatureHeader = request.headers.get("x-boldsign-signature");
@@ -121,13 +128,13 @@ export async function verifyBoldSignWebhook(
 			encoder.encode(secret),
 			{ name: "HMAC", hash: "SHA-256" },
 			false,
-			["sign"]
+			["sign"],
 		);
 
 		const signatureBytes = await crypto.subtle.sign(
 			"HMAC",
 			key,
-			encoder.encode(signedPayload)
+			encoder.encode(signedPayload),
 		);
 
 		const expectedSignature = Array.from(new Uint8Array(signatureBytes))
@@ -182,7 +189,7 @@ function bytesToHex(bytes: ArrayBuffer): string {
 export async function verifyStripeWebhook(
 	request: Request,
 	secret: string | readonly string[],
-	nowMs: number = Date.now()
+	nowMs: number = Date.now(),
 ): Promise<WebhookVerificationResult<Record<string, unknown>>> {
 	const secrets = typeof secret === "string" ? [secret] : secret;
 	if (secrets.length === 0) {
@@ -214,7 +221,10 @@ export async function verifyStripeWebhook(
 	}
 	const ageSec = Math.abs(nowMs / 1000 - tsSeconds);
 	if (ageSec > STRIPE_WEBHOOK_TOLERANCE_SEC) {
-		return { valid: false, error: "Stripe webhook timestamp outside tolerance" };
+		return {
+			valid: false,
+			error: "Stripe webhook timestamp outside tolerance",
+		};
 	}
 
 	const encoder = new TextEncoder();
@@ -228,12 +238,12 @@ export async function verifyStripeWebhook(
 				encoder.encode(candidate),
 				{ name: "HMAC", hash: "SHA-256" },
 				false,
-				["sign"]
+				["sign"],
 			);
 			const expectedBytes = await crypto.subtle.sign(
 				"HMAC",
 				key,
-				encoder.encode(signedPayload)
+				encoder.encode(signedPayload),
 			);
 			const expectedHex = bytesToHex(expectedBytes);
 			if (signatures.some((sig) => constantTimeEqualHex(sig, expectedHex))) {
@@ -297,10 +307,10 @@ export function webhookBadRequest(message?: string): Response {
 export function logWebhookReceived(
 	service: string,
 	eventType: string,
-	identifier?: string
+	identifier?: string,
 ): void {
 	console.log(
-		`${service} webhook received: ${eventType}${identifier ? ` for ${identifier}` : ""}`
+		`${service} webhook received: ${eventType}${identifier ? ` for ${identifier}` : ""}`,
 	);
 }
 
@@ -310,10 +320,10 @@ export function logWebhookReceived(
 export function logWebhookSuccess(
 	service: string,
 	eventType: string,
-	identifier?: string
+	identifier?: string,
 ): void {
 	console.log(
-		`${service} webhook processed: ${eventType}${identifier ? ` for ${identifier}` : ""}`
+		`${service} webhook processed: ${eventType}${identifier ? ` for ${identifier}` : ""}`,
 	);
 }
 
@@ -328,11 +338,11 @@ export async function logWebhookError(
 	// When provided, also captures to PostHog error tracking. Pass only at
 	// terminal catch sites (route-level / swallowed errors) — rethrown errors
 	// are captured upstream, so passing ctx on both would double-count.
-	ctx?: SchedulerCtx
+	ctx?: SchedulerCtx,
 ): Promise<void> {
 	console.error(
 		`${service} webhook error: ${eventType}${identifier ? ` for ${identifier}` : ""}`,
-		error instanceof Error ? error.message : String(error)
+		error instanceof Error ? error.message : String(error),
 	);
 	if (ctx) {
 		await trackServerException(ctx, {
@@ -385,7 +395,7 @@ export type WebhookEventStatus =
  * Map webhook event types to internal status
  */
 export function normalizeEventType(
-	eventType: string
+	eventType: string,
 ): WebhookEventStatus | null {
 	const normalized = eventType.toLowerCase().replace(/[._]/g, "");
 

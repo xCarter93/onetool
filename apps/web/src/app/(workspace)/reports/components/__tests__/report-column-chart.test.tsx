@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll } from "vitest";
+
 import { cleanup, render, screen } from "@testing-library/react";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -19,11 +20,17 @@ let originalOffsetHeight: PropertyDescriptor | undefined;
 let originalGetBoundingClientRect: PropertyDescriptor | undefined;
 beforeAll(() => {
 	globalThis.ResizeObserver = ResizeObserverStub;
-	originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
-	originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+	originalOffsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	originalOffsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
 	originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
 		HTMLElement.prototype,
-		"getBoundingClientRect"
+		"getBoundingClientRect",
 	);
 	// Give recharts a real box: jsdom reports 0x0 otherwise.
 	Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
@@ -51,14 +58,29 @@ beforeAll(() => {
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
-	if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
-	if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalOffsetHeight);
+	if (originalOffsetWidth)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetWidth",
+			originalOffsetWidth,
+		);
+	if (originalOffsetHeight)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetHeight",
+			originalOffsetHeight,
+		);
 	// getBoundingClientRect is inherited from Element.prototype, so there is no
 	// HTMLElement descriptor to restore — deleting the stub restores inheritance.
 	if (originalGetBoundingClientRect) {
-		Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalGetBoundingClientRect);
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"getBoundingClientRect",
+			originalGetBoundingClientRect,
+		);
 	} else {
-		delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
+		delete (HTMLElement.prototype as Partial<HTMLElement>)
+			.getBoundingClientRect;
 	}
 });
 
@@ -72,7 +94,7 @@ describe("ReportColumnChart", () => {
 				total={5}
 				entityType="projects"
 				groupBy="completedAt_month"
-			/>
+			/>,
 		);
 		const chart = container.querySelector('[data-slot="chart"]');
 		expect(chart).toHaveClass("grow", "shrink-0", "min-h-[300px]");
@@ -92,10 +114,12 @@ describe("ReportColumnChart", () => {
 				groupBy="completedAt_month"
 				totalIsCurrency={false}
 				itemValueIsCurrency={false}
-			/>
+			/>,
 		);
 
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(3);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			3,
+		);
 		expect(screen.getByText("Total: 14")).toBeInTheDocument();
 	});
 
@@ -109,16 +133,25 @@ describe("ReportColumnChart", () => {
 				total={0}
 				entityType="projects"
 				groupBy="completedAt_month"
-			/>
+			/>,
 		);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	it("empty data array renders the no-data hint", () => {
 		render(
-			<ReportColumnChart data={[]} total={0} entityType="projects" groupBy="completedAt_month" />
+			<ReportColumnChart
+				data={[]}
+				total={0}
+				entityType="projects"
+				groupBy="completedAt_month"
+			/>,
 		);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	it("segments prop stacks one rect per segment per bucket, keyed by segment", () => {
@@ -136,10 +169,12 @@ describe("ReportColumnChart", () => {
 					{ key: "active", label: "Active" },
 					{ key: "closed", label: "Closed" },
 				]}
-			/>
+			/>,
 		);
 
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(6);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			6,
+		);
 		expect(container.querySelectorAll(".recharts-bar")).toHaveLength(2);
 		const style = container.querySelector("style")?.textContent ?? "";
 		expect(style).toContain("--color-active:");
@@ -158,12 +193,14 @@ describe("ReportColumnChart", () => {
 				groupBy="completedAt_month"
 				axisLabels={{ x: "Completed by Month", y: "Count of records" }}
 				targetLine={40}
-			/>
+			/>,
 		);
 
 		expect(container.textContent).toContain("Completed by Month");
 		expect(container.textContent).toContain("Count of records");
-		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(1);
+		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(
+			1,
+		);
 	});
 
 	it("neither prop set: no axis titles and no reference line", () => {
@@ -176,10 +213,12 @@ describe("ReportColumnChart", () => {
 				total={12}
 				entityType="projects"
 				groupBy="completedAt_month"
-			/>
+			/>,
 		);
 
 		expect(container.textContent).not.toContain("Count of records");
-		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(0);
+		expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(
+			0,
+		);
 	});
 });

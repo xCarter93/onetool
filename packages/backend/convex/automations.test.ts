@@ -1,5 +1,6 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api, internal } from "./_generated/api";
+import { computeNextRunAt } from "./lib/schedule";
 import {
 	addMemberToOrg,
 	createTestClient,
@@ -8,8 +9,7 @@ import {
 	createTestProject,
 	createTestQuote,
 } from "./test.helpers";
-import { api, internal } from "./_generated/api";
-import { computeNextRunAt } from "./lib/schedule";
+import { setupConvexTest } from "./test.setup";
 
 // Valid v2 trigger: client statuses are lead/active/inactive/archived
 const clientTrigger = {
@@ -21,7 +21,7 @@ const clientTrigger = {
 function conditionNode(
 	id: string,
 	nextNodeId?: string,
-	opts: { elseNodeId?: string; mergeNodeId?: string } = {}
+	opts: { elseNodeId?: string; mergeNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -51,7 +51,7 @@ function conditionNode(
 function fetchNode(
 	id: string,
 	objectType: "client" | "project" | "quote" | "invoice" | "task",
-	opts: { nextNodeId?: string } = {}
+	opts: { nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -68,7 +68,7 @@ function fetchNode(
 function loopNode(
 	id: string,
 	sourceNodeId: string,
-	opts: { bodyStartNodeId?: string; nextNodeId?: string } = {}
+	opts: { bodyStartNodeId?: string; nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -87,7 +87,7 @@ function delayNode(
 	id: string,
 	amount: number,
 	unit: "minutes" | "hours" | "days",
-	opts: { nextNodeId?: string } = {}
+	opts: { nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -100,7 +100,7 @@ function delayNode(
 function delayUntilNode(
 	id: string,
 	until: { kind: "static"; value: string | number },
-	opts: { nextNodeId?: string } = {}
+	opts: { nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -113,7 +113,7 @@ function delayUntilNode(
 function createTaskNode(
 	id: string,
 	title: string | null,
-	opts: { dueInDays?: number; nextNodeId?: string } = {}
+	opts: { dueInDays?: number; nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -164,7 +164,7 @@ function actionNode(id: string, statusValue = "inactive") {
 
 function updateFieldsNode(
 	id: string,
-	fields: Array<{ field: string; value: string | number | boolean }>
+	fields: Array<{ field: string; value: string | number | boolean }>,
 ) {
 	return {
 		id,
@@ -202,7 +202,7 @@ describe("Automations", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		return { ...setup, asUser };
 	}
@@ -318,7 +318,7 @@ describe("Automations", () => {
 							},
 						},
 					] as never,
-				})
+				}),
 			).rejects.toThrow();
 		});
 	});
@@ -347,7 +347,7 @@ describe("Automations", () => {
 					name: "Bad recordField",
 					trigger: clientTrigger,
 					nodes: [recordFieldNode("self", "assignedUserIds")],
-				})
+				}),
 			).rejects.toThrow();
 		});
 
@@ -366,7 +366,7 @@ describe("Automations", () => {
 
 	describe("send_team_message validation (recipients retired) — C1", () => {
 		function teamMessageNode(
-			mention: { kind: "none" } | { kind: "created_by" }
+			mention: { kind: "none" } | { kind: "created_by" },
 		) {
 			return {
 				id: "msg-1",
@@ -441,9 +441,14 @@ describe("Automations", () => {
 					trigger: clientTrigger,
 					nodes: [actionNode("act-1")],
 					formulas: [
-						{ id: "f1", name: "Broken", returnType: "number", expression: "1 +" },
+						{
+							id: "f1",
+							name: "Broken",
+							returnType: "number",
+							expression: "1 +",
+						},
 					],
-				})
+				}),
 			).rejects.toThrow(/syntax error/i);
 		});
 
@@ -468,7 +473,7 @@ describe("Automations", () => {
 							expression: "{formula.a} + 1",
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/cycle/i);
 		});
 	});
@@ -485,7 +490,7 @@ describe("Automations", () => {
 					name: "Bad field",
 					trigger: clientTrigger,
 					nodes: [node],
-				})
+				}),
 			).rejects.toThrow(/unknown field/i);
 		});
 
@@ -497,7 +502,7 @@ describe("Automations", () => {
 					name: "Bad status",
 					trigger: clientTrigger,
 					nodes: [actionNode("act-1", "prospect")],
-				})
+				}),
 			).rejects.toThrow(/not a valid value/i);
 		});
 
@@ -531,7 +536,7 @@ describe("Automations", () => {
 							{ field: "notes", value: "b" },
 						]),
 					],
-				})
+				}),
 			).rejects.toThrow(/appears more than once/i);
 		});
 
@@ -543,7 +548,7 @@ describe("Automations", () => {
 					name: "Empty update",
 					trigger: clientTrigger,
 					nodes: [updateFieldsNode("act-1", [])],
-				})
+				}),
 			).rejects.toThrow(/at least one field/i);
 		});
 
@@ -560,7 +565,7 @@ describe("Automations", () => {
 							{ field: "completedAt", value: 0 },
 						]),
 					],
-				})
+				}),
 			).rejects.toThrow(/cannot be updated/i);
 		});
 
@@ -574,7 +579,7 @@ describe("Automations", () => {
 					nodes: [
 						updateFieldsNode("act-1", [{ field: "status", value: "bogus" }]),
 					],
-				})
+				}),
 			).rejects.toThrow(/not a valid value/i);
 		});
 
@@ -593,7 +598,7 @@ describe("Automations", () => {
 						},
 					},
 					nodes: [actionNode("act-1", "inactive")],
-				})
+				}),
 			).rejects.toThrow(/timezone/i);
 		});
 
@@ -613,7 +618,7 @@ describe("Automations", () => {
 					name: "Bad operator",
 					trigger: clientTrigger,
 					nodes: [node],
-				})
+				}),
 			).rejects.toThrow(/not valid for field/i);
 		});
 
@@ -631,7 +636,7 @@ describe("Automations", () => {
 							config: conditionNode("act-1").config,
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/does not match node type/i);
 		});
 
@@ -643,7 +648,7 @@ describe("Automations", () => {
 					name: "Dangling ref",
 					trigger: clientTrigger,
 					nodes: [conditionNode("cond-1", "ghost")],
-				})
+				}),
 			).rejects.toThrow(/references missing node/i);
 		});
 
@@ -658,7 +663,7 @@ describe("Automations", () => {
 						conditionNode("cond-1", "cond-2"),
 						conditionNode("cond-2", "cond-1"),
 					],
-				})
+				}),
 			).rejects.toThrow(/cycle/i);
 		});
 
@@ -674,7 +679,7 @@ describe("Automations", () => {
 							{ ...actionNode("act-1"), mergeNodeId: "act-2" },
 							actionNode("act-2"),
 						],
-					})
+					}),
 				).rejects.toThrow(/only conditions can have a merge continuation/i);
 			});
 
@@ -689,7 +694,7 @@ describe("Automations", () => {
 							conditionNode("cond-1", "act-1", { mergeNodeId: "ghost" }),
 							actionNode("act-1"),
 						],
-					})
+					}),
 				).rejects.toThrow(/references missing node/i);
 			});
 
@@ -706,7 +711,7 @@ describe("Automations", () => {
 							{ ...actionNode("other-1"), nextNodeId: "merge-1" },
 							actionNode("merge-1"),
 						],
-					})
+					}),
 				).rejects.toThrow(/already reachable from another step/i);
 			});
 
@@ -722,7 +727,7 @@ describe("Automations", () => {
 							actionNode("act-1"),
 							{ ...actionNode("merge-1"), nextNodeId: "cond-1" },
 						],
-					})
+					}),
 				).rejects.toThrow(/cycle/i);
 			});
 		});
@@ -736,7 +741,7 @@ describe("Automations", () => {
 					trigger: clientTrigger,
 					nodes: [],
 					isActive: true,
-				})
+				}),
 			).rejects.toThrow(/at least one step/i);
 
 			const id = await asUser.mutation(api.automations.create, {
@@ -796,7 +801,7 @@ describe("Automations", () => {
 				asUser.mutation(api.automations.update, {
 					id,
 					trigger: scheduledTrigger,
-				})
+				}),
 			).rejects.toThrow(/no record to update/i);
 		});
 
@@ -808,7 +813,7 @@ describe("Automations", () => {
 					name: "Multi on a schedule",
 					trigger: scheduledTrigger,
 					nodes: [updateFieldsNode("act-1", [{ field: "notes", value: "x" }])],
-				})
+				}),
 			).rejects.toThrow(/no record to update/i);
 		});
 
@@ -839,7 +844,7 @@ describe("Automations", () => {
 					name: "Record-reading condition",
 					trigger: scheduledTrigger,
 					nodes: [conditionNode("cond-1")],
-				})
+				}),
 			).rejects.toThrow(/nothing to test/i);
 		});
 
@@ -864,7 +869,7 @@ describe("Automations", () => {
 					trigger: scheduledTrigger,
 					// Not a ValueRef — a path-only scan would sail right past this.
 					nodes: [notifyNode("notify-1", "Total: {{trigger.record.total}}")],
-				})
+				}),
 			).rejects.toThrow(/always empty/i);
 		});
 
@@ -884,7 +889,7 @@ describe("Automations", () => {
 							expression: "{trigger.record.budget} * 2",
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/always empty/i);
 		});
 
@@ -908,7 +913,10 @@ describe("Automations", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.automations.update, { id, trigger: scheduledTrigger })
+				asUser.mutation(api.automations.update, {
+					id,
+					trigger: scheduledTrigger,
+				}),
 			).rejects.toThrow(/always empty/i);
 		});
 
@@ -942,7 +950,7 @@ describe("Automations", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/must compare a field/i);
 		});
 
@@ -972,7 +980,7 @@ describe("Automations", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.automations.toggleActive, { id })
+				asUser.mutation(api.automations.toggleActive, { id }),
 			).rejects.toThrow(/no record to update/i);
 
 			const after = await t.run(async (ctx) => ctx.db.get(id));
@@ -1005,7 +1013,7 @@ describe("Automations", () => {
 						},
 					},
 					nodes: [notifyNode("notify-1")],
-				})
+				}),
 			).rejects.toThrow(/must compare a field/i);
 		});
 	});
@@ -1020,10 +1028,12 @@ describe("Automations", () => {
 					trigger: clientTrigger,
 					nodes: [
 						fetchNode("fetch-1", "project", { nextNodeId: "loop-outer" }),
-						loopNode("loop-outer", "fetch-1", { bodyStartNodeId: "loop-inner" }),
+						loopNode("loop-outer", "fetch-1", {
+							bodyStartNodeId: "loop-inner",
+						}),
 						loopNode("loop-inner", "fetch-1"),
 					],
-				})
+				}),
 			).rejects.toThrow(/loops cannot contain other loops/i);
 		});
 
@@ -1039,7 +1049,7 @@ describe("Automations", () => {
 						loopNode("loop-1", "fetch-1", { bodyStartNodeId: "delay-1" }),
 						delayNode("delay-1", 1, "hours"),
 					],
-				})
+				}),
 			).rejects.toThrow(/delay steps aren't supported inside loops/i);
 		});
 
@@ -1063,7 +1073,7 @@ describe("Automations", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/number or currency field/i);
 		});
 
@@ -1086,7 +1096,7 @@ describe("Automations", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/must reference a "Find records" node/i);
 		});
 
@@ -1110,7 +1120,7 @@ describe("Automations", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/needs a valid date/i);
 		});
 
@@ -1142,7 +1152,7 @@ describe("Automations", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/is inside a loop but also reachable outside it/i);
 		});
 
@@ -1155,7 +1165,7 @@ describe("Automations", () => {
 					trigger: clientTrigger,
 					// 2161 hours ≈ 90.04 days > MAX_DELAY_MS (90 days).
 					nodes: [delayNode("delay-1", 2161, "hours")],
-				})
+				}),
 			).rejects.toThrow(/capped at 90 days/i);
 		});
 
@@ -1167,7 +1177,7 @@ describe("Automations", () => {
 					name: "Zero delay",
 					trigger: clientTrigger,
 					nodes: [delayNode("delay-1", 0, "minutes")],
-				})
+				}),
 			).rejects.toThrow(/delay must be a whole number/i);
 		});
 
@@ -1181,7 +1191,7 @@ describe("Automations", () => {
 					nodes: [
 						delayUntilNode("du-1", { kind: "static", value: "not-a-date" }),
 					],
-				})
+				}),
 			).rejects.toThrow(/needs a valid date/i);
 		});
 
@@ -1193,7 +1203,7 @@ describe("Automations", () => {
 					name: "Empty task title",
 					trigger: clientTrigger,
 					nodes: [createTaskNode("task-1", "")],
-				})
+				}),
 			).rejects.toThrow(/task title is required/i);
 		});
 
@@ -1205,7 +1215,7 @@ describe("Automations", () => {
 					name: "Due too far out",
 					trigger: clientTrigger,
 					nodes: [createTaskNode("task-1", "Follow up", { dueInDays: 400 })],
-				})
+				}),
 			).rejects.toThrow(/due date must be/i);
 		});
 
@@ -1299,7 +1309,7 @@ describe("Automations", () => {
 							},
 						},
 					],
-				})
+				}),
 			).rejects.toThrow(/not a valid value/i);
 		});
 	});
@@ -1485,7 +1495,7 @@ describe("Automations", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.automations.toggleActive, { id })
+				asUser.mutation(api.automations.toggleActive, { id }),
 			).rejects.toThrow(/at least one step/i);
 		});
 	});
@@ -1510,10 +1520,10 @@ describe("Automations", () => {
 
 			expect(await org2.asUser.query(api.automations.list, {})).toHaveLength(0);
 			await expect(
-				org2.asUser.query(api.automations.get, { id })
+				org2.asUser.query(api.automations.get, { id }),
 			).rejects.toThrow(/does not belong/i);
 			await expect(
-				org2.asUser.mutation(api.automations.update, { id, name: "Hijack" })
+				org2.asUser.mutation(api.automations.update, { id, name: "Hijack" }),
 			).rejects.toThrow(/does not belong/i);
 		});
 	});
@@ -1537,13 +1547,13 @@ describe("Automations", () => {
 					triggeredAt: Date.now(),
 					status: "completed",
 					nodesExecuted: [],
-				})
+				}),
 			);
 
 			await asUser.mutation(api.automations.remove, { id });
 
 			const [automation, execution] = await t.run(async (ctx) =>
-				Promise.all([ctx.db.get(id), ctx.db.get(executionId)])
+				Promise.all([ctx.db.get(id), ctx.db.get(executionId)]),
 			);
 			expect(automation).toBeNull();
 			expect(execution).toBeNull();
@@ -1591,11 +1601,9 @@ describe("Automations", () => {
 				ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_automation", (q) => q.eq("automationId", id))
-					.collect()
+					.collect(),
 			);
-			expect(remainingAfterInline).toHaveLength(
-				TOTAL_EXECUTIONS - 100
-			);
+			expect(remainingAfterInline).toHaveLength(TOTAL_EXECUTIONS - 100);
 
 			await t.finishAllScheduledFunctions(vi.runAllTimers);
 
@@ -1606,7 +1614,7 @@ describe("Automations", () => {
 						.query("workflowExecutions")
 						.withIndex("by_automation", (q) => q.eq("automationId", id))
 						.collect(),
-				])
+				]),
 			);
 			expect(automation).toBeNull();
 			expect(remainingAfterDrain).toHaveLength(0);
@@ -1646,7 +1654,7 @@ describe("Automations", () => {
 						.query("workflowExecutions")
 						.withIndex("by_automation", (q) => q.eq("automationId", id))
 						.collect(),
-				])
+				]),
 			);
 			expect(automation).not.toBeNull();
 			expect(executions).toHaveLength(5);
@@ -1677,7 +1685,11 @@ describe("Automations", () => {
 			await asUser.mutation(api.automations.toggleActive, { id: pausedId });
 
 			const all = await asUser.query(api.automations.list, {});
-			expect(all.map((a) => a.name)).toEqual(["A draft", "B active", "C paused"]);
+			expect(all.map((a) => a.name)).toEqual([
+				"A draft",
+				"B active",
+				"C paused",
+			]);
 
 			const active = await asUser.query(api.automations.listActive, {});
 			expect(active.map((a) => a.name)).toEqual(["B active"]);
@@ -1689,7 +1701,7 @@ describe("Automations", () => {
 		async function setupFreeUser() {
 			const setup = await t.run(async (ctx) => createTestOrg(ctx));
 			const asUser = t.withIdentity(
-				createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+				createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 			);
 			return { ...setup, asUser };
 		}
@@ -1703,7 +1715,7 @@ describe("Automations", () => {
 					trigger: clientTrigger,
 					nodes: [actionNode("act-1")],
 					isActive: true,
-				})
+				}),
 			).rejects.toThrow(/Business plan/);
 
 			// The gate is activation-only: drafting stays free.
@@ -1726,7 +1738,7 @@ describe("Automations", () => {
 			});
 
 			await expect(
-				asUser.mutation(api.automations.publish, { id })
+				asUser.mutation(api.automations.publish, { id }),
 			).rejects.toThrow(/Business plan/);
 
 			const automation = await asUser.query(api.automations.get, { id });
@@ -1744,20 +1756,20 @@ describe("Automations", () => {
 				isActive: true,
 			});
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 			);
 
 			// Pausing is never gated — a downgraded org must keep control of it.
 			await asUser.mutation(api.automations.toggleActive, { id });
 			expect((await asUser.query(api.automations.get, { id }))?.status).toBe(
-				"paused"
+				"paused",
 			);
 
 			await expect(
-				asUser.mutation(api.automations.toggleActive, { id })
+				asUser.mutation(api.automations.toggleActive, { id }),
 			).rejects.toThrow(/Business plan/);
 			expect((await asUser.query(api.automations.get, { id }))?.status).toBe(
-				"paused"
+				"paused",
 			);
 		});
 	});
@@ -1781,14 +1793,14 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 			addMemberToOrg(ctx, org.orgId, {
 				clerkUserId: "user_preview_member",
 				userEmail: "preview-member@example.com",
-			})
+			}),
 		);
 
 		const ids = await t.run(async (ctx) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", org.orgId).eq("userId", member.userId)
+					q.eq("orgId", org.orgId).eq("userId", member.userId),
 				)
 				.unique();
 			if (!membership) throw new Error("membership not found");
@@ -1812,7 +1824,7 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 				ctx,
 				org.orgId,
 				assignedClientId,
-				{ title: "Assigned Project" }
+				{ title: "Assigned Project" },
 			);
 			await ctx.db.patch(assignedProjectId, {
 				assignedUserIds: [member.userId],
@@ -1821,7 +1833,7 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 				ctx,
 				org.orgId,
 				otherClientId,
-				{ title: "Unassigned Project" }
+				{ title: "Unassigned Project" },
 			);
 
 			return {
@@ -1829,26 +1841,24 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 					ctx,
 					org.orgId,
 					assignedClientId,
-					{ projectId: assignedProjectId, quoteNumber: "Q-200001" }
+					{ projectId: assignedProjectId, quoteNumber: "Q-200001" },
 				),
 				unassignedQuoteId: await createTestQuote(
 					ctx,
 					org.orgId,
 					otherClientId,
-					{ projectId: unassignedProjectId, quoteNumber: "Q-200002" }
+					{ projectId: unassignedProjectId, quoteNumber: "Q-200002" },
 				),
-				mixedQuoteId: await createTestQuote(
-					ctx,
-					org.orgId,
-					assignedClientId,
-					{ projectId: unassignedProjectId, quoteNumber: "Q-200003" }
-				),
+				mixedQuoteId: await createTestQuote(ctx, org.orgId, assignedClientId, {
+					projectId: unassignedProjectId,
+					quoteNumber: "Q-200003",
+				}),
 			};
 		});
 
 		return {
 			asMember: t.withIdentity(
-				createTestIdentity(member.clerkUserId, org.clerkOrgId)
+				createTestIdentity(member.clerkUserId, org.clerkOrgId),
 			),
 			...ids,
 		};
@@ -1857,10 +1867,13 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 	it("returns relations for a quote on an assigned project", async () => {
 		const { asMember, assignedQuoteId } = await seed();
 
-		const result = await asMember.query(api.automations.getSampleRelatedFields, {
-			entityType: "quote",
-			entityId: assignedQuoteId,
-		});
+		const result = await asMember.query(
+			api.automations.getSampleRelatedFields,
+			{
+				entityType: "quote",
+				entityId: assignedQuoteId,
+			},
+		);
 
 		expect(result.client).toMatchObject({ companyName: "Assigned Client" });
 		expect(result.project).toMatchObject({ title: "Assigned Project" });
@@ -1873,7 +1886,7 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 			await asMember.query(api.automations.getSampleRelatedFields, {
 				entityType: "quote",
 				entityId: unassignedQuoteId,
-			})
+			}),
 		).toEqual({});
 	});
 
@@ -1885,7 +1898,7 @@ describe("automations.getSampleRelatedFields — record scope", () => {
 			await asMember.query(api.automations.getSampleRelatedFields, {
 				entityType: "quote",
 				entityId: mixedQuoteId,
-			})
+			}),
 		).toEqual({});
 	});
 });

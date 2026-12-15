@@ -1,14 +1,18 @@
-import React, { useMemo } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { usePathname, useRouter, type Href } from "expo-router";
-import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { MenuView } from "@expo/ui/community/menu";
 import type { Button } from "@expo/ui/swift-ui";
+import { type Href, usePathname, useRouter } from "expo-router";
+import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { Plus, Sparkles } from "lucide-react-native";
-import { fontFamily, useTokens } from "@/lib/theme";
-import { runTrayAction, useFocusedChrome, type TrayAction } from "@/lib/shell-chrome";
-import { usePermissions } from "@/lib/use-permissions";
+import React, { useMemo } from "react";
+import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { useOnlineAction } from "@/lib/offline/hooks";
+import {
+	runTrayAction,
+	type TrayAction,
+	useFocusedChrome,
+} from "@/lib/shell-chrome";
+import { fontFamily, useTokens } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 export interface CreateMenuItem {
 	key: string;
@@ -29,16 +33,36 @@ export function useCreateItems(): CreateMenuItem[] {
 		// Quotes and projects need a client picked, which needs client access.
 		const canPickClient = can("clients", "view");
 		if (can("quotes", "modify") && canPickClient) {
-			items.push({ key: "quote", label: "New quote", symbol: "doc.text", run: open("New quote", "/quote/new") });
+			items.push({
+				key: "quote",
+				label: "New quote",
+				symbol: "doc.text",
+				run: open("New quote", "/quote/new"),
+			});
 		}
 		if (can("clients", "modify")) {
-			items.push({ key: "client", label: "New client", symbol: "building.2", run: open("New client", "/client/new") });
+			items.push({
+				key: "client",
+				label: "New client",
+				symbol: "building.2",
+				run: open("New client", "/client/new"),
+			});
 		}
 		if (can("tasks", "modify")) {
-			items.push({ key: "task", label: "New task", symbol: "checklist", run: open("New task", "/tasks/form") });
+			items.push({
+				key: "task",
+				label: "New task",
+				symbol: "checklist",
+				run: open("New task", "/tasks/form"),
+			});
 		}
 		if (can("projects", "modify") && canPickClient) {
-			items.push({ key: "project", label: "New project", symbol: "folder", run: open("New project", "/project/new") });
+			items.push({
+				key: "project",
+				label: "New project",
+				symbol: "folder",
+				run: open("New project", "/project/new"),
+			});
 		}
 		return items;
 	}, [can, isLoading, onlineAction, router]);
@@ -68,10 +92,22 @@ export function ShellAccessory() {
 			/>
 		);
 	}
-	return <Composer inline={inline} onAssistant={openAssistant} createItems={createItems} />;
+	return (
+		<Composer
+			inline={inline}
+			onAssistant={openAssistant}
+			createItems={createItems}
+		/>
+	);
 }
 
-function AssistantButton({ onPress, label }: { onPress: () => void; label?: string }) {
+function AssistantButton({
+	onPress,
+	label,
+}: {
+	onPress: () => void;
+	label?: string;
+}) {
 	const t = useTokens();
 	return (
 		<Pressable
@@ -79,7 +115,11 @@ function AssistantButton({ onPress, label }: { onPress: () => void; label?: stri
 			accessibilityRole="button"
 			accessibilityLabel="Ask the assistant"
 			hitSlop={6}
-			style={({ pressed }) => [styles.ghost, label ? styles.grow : null, pressed && styles.pressed]}
+			style={({ pressed }) => [
+				styles.ghost,
+				label ? styles.grow : null,
+				pressed && styles.pressed,
+			]}
 		>
 			<Sparkles size={18} color={t.primary} strokeWidth={2} />
 			{label ? (
@@ -97,10 +137,21 @@ function CreateMenu({ items }: { items: CreateMenuItem[] }) {
 	return (
 		<MenuView
 			title="Create"
-			onPressAction={({ nativeEvent }) => items.find((i) => i.key === nativeEvent.event)?.run()}
-			actions={items.map((i) => ({ id: i.key, title: i.label, image: i.symbol }))}
+			onPressAction={({ nativeEvent }) =>
+				items.find((i) => i.key === nativeEvent.event)?.run()
+			}
+			actions={items.map((i) => ({
+				id: i.key,
+				title: i.label,
+				image: i.symbol,
+			}))}
 		>
-			<View style={styles.ghost} accessible accessibilityRole="button" accessibilityLabel="Create">
+			<View
+				style={styles.ghost}
+				accessible
+				accessibilityRole="button"
+				accessibilityLabel="Create"
+			>
 				<Plus size={20} color={t.ink} strokeWidth={2.2} />
 			</View>
 		</MenuView>
@@ -118,7 +169,10 @@ function Composer({
 }) {
 	return (
 		<View style={[styles.row, inline && styles.rowInline]}>
-			<AssistantButton onPress={onAssistant} label={inline ? undefined : "Ask OneTool…"} />
+			<AssistantButton
+				onPress={onAssistant}
+				label={inline ? undefined : "Ask OneTool…"}
+			/>
 			<CreateMenu items={createItems} />
 		</View>
 	);
@@ -155,7 +209,9 @@ function ActionTray({
 					accessibilityState={{ disabled: !!primary.disabledReason }}
 					style={({ pressed }) => [
 						styles.primary,
-						{ backgroundColor: pressed ? t.primarySolidPressed : t.primarySolid },
+						{
+							backgroundColor: pressed ? t.primarySolidPressed : t.primarySolid,
+						},
 						primary.disabledReason ? styles.disabled : null,
 					]}
 				>
@@ -182,7 +238,10 @@ function ActionTray({
 				>
 					<a.icon size={16} color={t.ink} strokeWidth={2} />
 					{inline ? null : (
-						<Text style={[styles.secondaryText, { color: t.ink }]} numberOfLines={1}>
+						<Text
+							style={[styles.secondaryText, { color: t.ink }]}
+							numberOfLines={1}
+						>
 							{a.label}
 						</Text>
 					)}

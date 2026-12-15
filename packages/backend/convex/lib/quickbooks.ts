@@ -4,7 +4,8 @@
  */
 
 const QBO_MINOR_VERSION = "75"; // minimum since Aug 2025 deprecation; pin explicitly
-const OAUTH_TOKEN_URL = "https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
+const OAUTH_TOKEN_URL =
+	"https://oauth.platform.intuit.com/oauth2/v1/tokens/bearer";
 const OAUTH_REVOKE_URL =
 	"https://developer.api.intuit.com/v2/oauth2/tokens/revoke";
 
@@ -23,7 +24,7 @@ export function qboEnvironment(): QboEnvironment {
 		return raw;
 	}
 	throw new Error(
-		"QUICKBOOKS_ENVIRONMENT must be set to 'sandbox' or 'production' in the Convex deployment"
+		"QUICKBOOKS_ENVIRONMENT must be set to 'sandbox' or 'production' in the Convex deployment",
 	);
 }
 
@@ -32,7 +33,7 @@ function qboBasicAuthHeader(): string {
 	const clientSecret = process.env.QUICKBOOKS_CLIENT_SECRET;
 	if (!clientId || !clientSecret) {
 		throw new Error(
-			"QUICKBOOKS_CLIENT_ID / QUICKBOOKS_CLIENT_SECRET are not configured in the Convex deployment"
+			"QUICKBOOKS_CLIENT_ID / QUICKBOOKS_CLIENT_SECRET are not configured in the Convex deployment",
 		);
 	}
 	const encoded = Buffer.from(`${clientId}:${clientSecret}`).toString("base64");
@@ -50,7 +51,7 @@ export class QboRequestError extends Error {
 	constructor(
 		public readonly status: number,
 		public readonly faults: QboFaultError[],
-		public readonly intuitTid: string | null = null
+		public readonly intuitTid: string | null = null,
 	) {
 		const base = faults[0]?.message ?? `QBO request failed (${status})`;
 		super(intuitTid ? `${base} [intuit_tid=${intuitTid}]` : base);
@@ -101,7 +102,7 @@ export async function qboFetch<T>(args: {
 	const intuitTid = response.headers.get("intuit_tid");
 	const loggedPath = args.path.split("?")[0];
 	console.log(
-		`[qbo] realm=${args.realmId} ${args.method ?? "GET"} ${loggedPath} status=${response.status} intuit_tid=${intuitTid ?? "none"}`
+		`[qbo] realm=${args.realmId} ${args.method ?? "GET"} ${loggedPath} status=${response.status} intuit_tid=${intuitTid ?? "none"}`,
 	);
 
 	if (!response.ok) {
@@ -165,7 +166,7 @@ async function postTokenRequest(body: URLSearchParams): Promise<QboTokenSet> {
 
 	const intuitTid = response.headers.get("intuit_tid");
 	console.log(
-		`[qbo] oauth token grant=${body.get("grant_type")} status=${response.status} intuit_tid=${intuitTid ?? "none"}`
+		`[qbo] oauth token grant=${body.get("grant_type")} status=${response.status} intuit_tid=${intuitTid ?? "none"}`,
 	);
 
 	if (!response.ok) {
@@ -193,23 +194,25 @@ async function postTokenRequest(body: URLSearchParams): Promise<QboTokenSet> {
 
 export async function exchangeAuthCode(
 	code: string,
-	redirectUri: string
+	redirectUri: string,
 ): Promise<QboTokenSet> {
 	return postTokenRequest(
 		new URLSearchParams({
 			grant_type: "authorization_code",
 			code,
 			redirect_uri: redirectUri,
-		})
+		}),
 	);
 }
 
-export async function refreshTokens(refreshToken: string): Promise<QboTokenSet> {
+export async function refreshTokens(
+	refreshToken: string,
+): Promise<QboTokenSet> {
 	return postTokenRequest(
 		new URLSearchParams({
 			grant_type: "refresh_token",
 			refresh_token: refreshToken,
-		})
+		}),
 	);
 }
 
@@ -227,7 +230,7 @@ export async function revokeToken(refreshToken: string): Promise<boolean> {
 	});
 	const intuitTid = response.headers.get("intuit_tid");
 	console.log(
-		`[qbo] oauth revoke status=${response.status} intuit_tid=${intuitTid ?? "none"}`
+		`[qbo] oauth revoke status=${response.status} intuit_tid=${intuitTid ?? "none"}`,
 	);
 	return response.ok;
 }

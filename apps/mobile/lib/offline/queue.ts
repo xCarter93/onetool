@@ -1,6 +1,7 @@
 import type { ClassifiedError } from "./errors";
 
-export type OpStatus = "pending" | "syncing" | "synced" | "failed" | "conflict" | "auth_paused";
+export type OpStatus =
+	"pending" | "syncing" | "synced" | "failed" | "conflict" | "auth_paused";
 
 export type OutboxOp = {
 	id: number;
@@ -21,7 +22,11 @@ export type OutboxOp = {
 	syncedAt?: number;
 };
 
-export type QueueLimits = { maxOps: number; maxFileBytes: number; maxReplayAgeMs: number };
+export type QueueLimits = {
+	maxOps: number;
+	maxFileBytes: number;
+	maxReplayAgeMs: number;
+};
 
 export const DEFAULT_LIMITS: QueueLimits = {
 	maxOps: 500,
@@ -29,7 +34,8 @@ export const DEFAULT_LIMITS: QueueLimits = {
 	maxReplayAgeMs: 7 * 24 * 60 * 60 * 1000,
 };
 
-export type Outcome = { ok: true; result: unknown } | { ok: false; error: ClassifiedError };
+export type Outcome =
+	{ ok: true; result: unknown } | { ok: false; error: ClassifiedError };
 
 export function isOpen(op: OutboxOp): boolean {
 	return op.status !== "synced" && op.resolvedAt === undefined;
@@ -41,7 +47,7 @@ export function selectRunnable(
 	ops: OutboxOp[],
 	partition: string,
 	now: number,
-	limits: QueueLimits
+	limits: QueueLimits,
 ): OutboxOp[] {
 	const partitionOps = ops.filter((o) => o.partition === partition);
 	if (partitionOps.some((o) => o.status === "auth_paused")) return [];
@@ -69,9 +75,19 @@ export function selectRunnable(
 	return heads.sort((a, b) => a.id - b.id);
 }
 
-export function applyOutcome(op: OutboxOp, outcome: Outcome, now: number): OutboxOp {
+export function applyOutcome(
+	op: OutboxOp,
+	outcome: Outcome,
+	now: number,
+): OutboxOp {
 	if (outcome.ok) {
-		return { ...op, status: "synced", result: outcome.result, lastError: undefined, syncedAt: now };
+		return {
+			...op,
+			status: "synced",
+			result: outcome.result,
+			lastError: undefined,
+			syncedAt: now,
+		};
 	}
 	const { error } = outcome;
 	if (error.class === "already_applied") {
@@ -79,7 +95,13 @@ export function applyOutcome(op: OutboxOp, outcome: Outcome, now: number): Outbo
 	}
 	if (error.class === "temporary") {
 		const attempts = op.attempts + 1;
-		return { ...op, status: "pending", attempts, nextAttemptAt: now + backoffMs(attempts), lastError: error };
+		return {
+			...op,
+			status: "pending",
+			attempts,
+			nextAttemptAt: now + backoffMs(attempts),
+			lastError: error,
+		};
 	}
 	if (error.class === "auth") {
 		return { ...op, status: "auth_paused", lastError: error };
@@ -99,16 +121,22 @@ export function canEnqueue(
 	ops: OutboxOp[],
 	partition: string,
 	fileBytes: number,
-	limits: QueueLimits
+	limits: QueueLimits,
 ): { ok: true } | { ok: false; reason: "too_many_ops" | "too_many_bytes" } {
 	const open = ops.filter((o) => o.partition === partition && isOpen(o));
-	if (open.length + 1 > limits.maxOps) return { ok: false, reason: "too_many_ops" };
+	if (open.length + 1 > limits.maxOps)
+		return { ok: false, reason: "too_many_ops" };
 	const bytes = open.reduce((sum, o) => sum + o.fileBytes, 0) + fileBytes;
-	if (bytes > limits.maxFileBytes) return { ok: false, reason: "too_many_bytes" };
+	if (bytes > limits.maxFileBytes)
+		return { ok: false, reason: "too_many_bytes" };
 	return { ok: true };
 }
 
-export function needsReplayConfirmation(op: OutboxOp, now: number, limits: QueueLimits): boolean {
+export function needsReplayConfirmation(
+	op: OutboxOp,
+	now: number,
+	limits: QueueLimits,
+): boolean {
 	return (
 		isOpen(op) &&
 		op.status === "pending" &&
@@ -120,14 +148,19 @@ export function needsReplayConfirmation(op: OutboxOp, now: number, limits: Queue
 // Storage marks in-flight ops "syncing" then crashes before the response —
 // on restart there's no way to know if the server saw it, so retry as pending.
 export function recoverAfterRestart(ops: OutboxOp[]): OutboxOp[] {
-	return ops.map((op) => (op.status === "syncing" ? { ...op, status: "pending" } : op));
+	return ops.map((op) =>
+		op.status === "syncing" ? { ...op, status: "pending" } : op,
+	);
 }
 
-export function resumeAuthPaused(ops: OutboxOp[], partition: string): OutboxOp[] {
+export function resumeAuthPaused(
+	ops: OutboxOp[],
+	partition: string,
+): OutboxOp[] {
 	return ops.map((op) =>
 		op.partition === partition && op.status === "auth_paused"
 			? { ...op, status: "pending", nextAttemptAt: 0 }
-			: op
+			: op,
 	);
 }
 
@@ -145,7 +178,7 @@ export function summarize(
 	ops: OutboxOp[],
 	partition: string,
 	now: number,
-	limits: QueueLimits
+	limits: QueueLimits,
 ): QueueSummary {
 	const partitionOps = ops.filter((o) => o.partition === partition);
 	let pending = 0;
@@ -159,7 +192,10 @@ export function summarize(
 	for (const op of partitionOps) {
 		if (!isOpen(op)) {
 			if (op.status === "synced" && op.syncedAt !== undefined) {
-				lastSyncedAt = lastSyncedAt === undefined ? op.syncedAt : Math.max(lastSyncedAt, op.syncedAt);
+				lastSyncedAt =
+					lastSyncedAt === undefined
+						? op.syncedAt
+						: Math.max(lastSyncedAt, op.syncedAt);
 			}
 			continue;
 		}
@@ -183,5 +219,13 @@ export function summarize(
 		}
 	}
 
-	return { pending, syncing, failed, conflict, authPaused, needsConfirmation, lastSyncedAt };
+	return {
+		pending,
+		syncing,
+		failed,
+		conflict,
+		authPaused,
+		needsConfirmation,
+		lastSyncedAt,
+	};
 }

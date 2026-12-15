@@ -1,12 +1,12 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import { isPermissionObject } from "./permissionKeys";
 import {
-	PREMIUM_PLAN_SLUG,
 	isAdminRole,
 	orgHasPremiumPlan,
+	PREMIUM_PLAN_SLUG,
 	readPremiumOverride,
 	userHasPremiumOverride,
 } from "./permissions";
-import { isPermissionObject } from "./permissionKeys";
 
 describe("isAdminRole", () => {
 	it("matches admins regardless of stored format", () => {
@@ -41,7 +41,9 @@ describe("isAdminRole", () => {
 
 describe("readPremiumOverride", () => {
 	it("reads the granted flag out of Clerk public_metadata", () => {
-		expect(readPremiumOverride({ has_premium_feature_access: true })).toBe(true);
+		expect(readPremiumOverride({ has_premium_feature_access: true })).toBe(
+			true,
+		);
 	});
 
 	it("treats a revoke (key set to null) as not premium", () => {
@@ -49,13 +51,13 @@ describe("readPremiumOverride", () => {
 		// deleting it, so anything but `true` MUST read false or the revoke would
 		// never propagate to the doc mirror.
 		expect(readPremiumOverride({ has_premium_feature_access: null })).toBe(
-			false
+			false,
 		);
 		expect(readPremiumOverride({ has_premium_feature_access: false })).toBe(
-			false
+			false,
 		);
 		expect(readPremiumOverride({ has_premium_feature_access: "true" })).toBe(
-			false
+			false,
 		);
 		expect(readPremiumOverride({ has_premium_feature_access: 1 })).toBe(false);
 	});
@@ -80,7 +82,7 @@ describe("orgHasPremiumPlan", () => {
 			orgHasPremiumPlan({
 				clerkPlanSlug: PREMIUM_PLAN_SLUG,
 				subscriptionStatus: "active",
-			})
+			}),
 		).toBe(true);
 	});
 
@@ -90,7 +92,7 @@ describe("orgHasPremiumPlan", () => {
 			orgHasPremiumPlan({
 				clerkPlanSlug: PREMIUM_PLAN_SLUG,
 				subscriptionStatus: "canceled",
-			})
+			}),
 		).toBe(false);
 		expect(orgHasPremiumPlan({})).toBe(false);
 		expect(orgHasPremiumPlan(null)).toBe(false);
@@ -99,12 +101,14 @@ describe("orgHasPremiumPlan", () => {
 
 describe("userHasPremiumOverride", () => {
 	it("reads the user-level mirror", () => {
-		expect(userHasPremiumOverride({ hasPremiumFeatureAccess: true })).toBe(true);
+		expect(userHasPremiumOverride({ hasPremiumFeatureAccess: true })).toBe(
+			true,
+		);
 	});
 
 	it("is secure-by-default when unset or absent", () => {
 		expect(userHasPremiumOverride({ hasPremiumFeatureAccess: false })).toBe(
-			false
+			false,
 		);
 		expect(userHasPremiumOverride({})).toBe(false);
 		expect(userHasPremiumOverride(null)).toBe(false);

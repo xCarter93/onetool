@@ -1,6 +1,6 @@
+import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { Check } from "lucide-react";
 
 /* Shared landing building blocks; the type scale lives in landing.css so every section moves together. */
 
@@ -44,7 +44,7 @@ export function Section({
 				"relative",
 				divider && "border-b border-(--rule)",
 				scheme === "sheet" && "bg-(--sheet)",
-				className
+				className,
 			)}
 		>
 			<Container
@@ -52,7 +52,7 @@ export function Section({
 					"relative",
 					pad === "default" && "py-[clamp(64px,8vw,120px)]",
 					pad === "tight" && "py-[clamp(44px,5.5vw,80px)]",
-					containerClassName
+					containerClassName,
 				)}
 			>
 				{children}
@@ -78,7 +78,7 @@ export function SectionHeading({
 				"mt-4",
 				size === "sm" ? "lp-h2-sm" : "lp-h2",
 				size === "lg" ? "max-w-[18ch]" : "max-w-[22ch]",
-				className
+				className,
 			)}
 		>
 			{children}
@@ -90,7 +90,13 @@ export function Em({ children }: { children: ReactNode }) {
 	return <span className="lp-em">{children}</span>;
 }
 
-export function Lede({ className, children }: { className?: string; children: ReactNode }) {
+export function Lede({
+	className,
+	children,
+}: {
+	className?: string;
+	children: ReactNode;
+}) {
 	return <p className={cn("lp-lede mt-4", className)}>{children}</p>;
 }
 
@@ -104,12 +110,20 @@ export function CheckItem({
 	tone?: "paid" | "dim";
 }) {
 	return (
-		<li className={cn("flex items-center gap-[7px] text-sm text-(--ink-2)", className)}>
+		<li
+			className={cn(
+				"flex items-center gap-[7px] text-sm text-(--ink-2)",
+				className,
+			)}
+		>
 			<Check
 				aria-hidden="true"
 				size={16}
 				strokeWidth={2.5}
-				className={cn("mt-[calc((1lh-1rem)/2)] flex-none self-start", tone === "paid" ? "text-(--paid)" : "text-(--ink-3)")}
+				className={cn(
+					"mt-[calc((1lh-1rem)/2)] flex-none self-start",
+					tone === "paid" ? "text-(--paid)" : "text-(--ink-3)",
+				)}
 			/>
 			{children}
 		</li>

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 export const PILL_TAB_CONTAINER =
@@ -26,7 +26,11 @@ export function PillTabsList({
 }: React.ComponentProps<typeof TabsList>) {
 	return (
 		<TabsList
-			className={cn(PILL_TAB_CONTAINER, "workspace-record-tabs gap-0", className)}
+			className={cn(
+				PILL_TAB_CONTAINER,
+				"workspace-record-tabs gap-0",
+				className,
+			)}
 			{...props}
 		/>
 	);
@@ -42,7 +46,7 @@ export function PillTabsTrigger({
 				"rounded-sm px-3 py-1.5 font-medium transition-colors duration-150",
 				"data-active:border-border data-active:bg-background data-active:text-primary data-active:shadow-none",
 				"hover:bg-background/70 hover:text-foreground data-active:hover:bg-background data-active:hover:text-primary",
-				className
+				className,
 			)}
 			{...props}
 		/>
@@ -53,13 +57,5 @@ export function PillTabsContent({
 	className,
 	...props
 }: React.ComponentProps<typeof TabsContent>) {
-	return (
-		<TabsContent
-			className={cn(
-				"mt-6",
-				className
-			)}
-			{...props}
-		/>
-	);
+	return <TabsContent className={cn("mt-6", className)} {...props} />;
 }

@@ -5,19 +5,22 @@ import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
+	type EffectiveDecision,
 	effectiveDecision,
+	type ImportRowView,
 	isDecidable,
 	isJobSite,
 	isSubCustomer,
 	proposedDecision,
-	type EffectiveDecision,
-	type ImportRowView,
 } from "../utils/review-model";
-import { ImportClientPicker, type ClientOption } from "./import-client-picker";
+import { type ClientOption, ImportClientPicker } from "./import-client-picker";
 
 const BADGE: Record<
 	EffectiveDecision,
-	{ label: string; variant: "success-light" | "primary-light" | "warning-light" | "secondary" }
+	{
+		label: string;
+		variant: "success-light" | "primary-light" | "warning-light" | "secondary";
+	}
 > = {
 	link: { label: "Will link", variant: "success-light" },
 	import: { label: "New client", variant: "primary-light" },
@@ -122,22 +125,26 @@ function QboRow({
 		<li
 			className={cn(
 				"flex flex-col gap-2.5 py-3.5 sm:flex-row sm:items-center sm:gap-4",
-				jobSite && "sm:pl-8"
+				jobSite && "sm:pl-8",
 			)}
 		>
 			<div className="min-w-0 flex-1">
 				<p
 					className={cn(
 						"truncate text-sm font-medium",
-						muted ? "text-muted-foreground" : "text-foreground"
+						muted ? "text-muted-foreground" : "text-foreground",
 					)}
 				>
 					{row.qboDisplayName}
 				</p>
 				{row.qboEmail && (
-					<p className="truncate text-xs text-muted-foreground">{row.qboEmail}</p>
+					<p className="truncate text-xs text-muted-foreground">
+						{row.qboEmail}
+					</p>
 				)}
-				{note && <p className="truncate text-xs text-muted-foreground">{note}</p>}
+				{note && (
+					<p className="truncate text-xs text-muted-foreground">{note}</p>
+				)}
 			</div>
 
 			<div className="shrink-0">
@@ -150,18 +157,18 @@ function QboRow({
 				<div className="flex shrink-0 flex-wrap items-center gap-1.5">
 					{!jobSite && (
 						<ImportClientPicker
-						clients={clients}
-						value={
-							decision === "link"
-								? (row.decisionClientId ?? row.linkedClientId ?? null)
-								: null
-						}
-						valueLabel={decision === "link" ? linkedName : undefined}
-						disabled={pending}
-						ariaLabel={`Client for ${row.qboDisplayName}`}
-						onSelect={(clientId) =>
-							onDecide({ rowId: row._id, decision: "link", clientId })
-						}
+							clients={clients}
+							value={
+								decision === "link"
+									? (row.decisionClientId ?? row.linkedClientId ?? null)
+									: null
+							}
+							valueLabel={decision === "link" ? linkedName : undefined}
+							disabled={pending}
+							ariaLabel={`Client for ${row.qboDisplayName}`}
+							onSelect={(clientId) =>
+								onDecide({ rowId: row._id, decision: "link", clientId })
+							}
 						/>
 					)}
 					{row.outcome === "ambiguous" && decision !== "import" && (

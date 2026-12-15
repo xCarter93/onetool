@@ -1,8 +1,8 @@
 "use client";
 
+import { Check, Copy, Download, Loader2 } from "lucide-react";
 import * as React from "react";
-import { Copy, Check, Download, Loader2 } from "lucide-react";
-
+import { Button } from "@/components/ui/button";
 import {
 	Dialog,
 	DialogContent,
@@ -10,7 +10,6 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -127,12 +126,12 @@ export function ShareKitDialog({
 				toast.success("Copied", description);
 			})();
 		},
-		[toast]
+		[toast],
 	);
 
 	const blurbs = React.useMemo(
 		() => buildBlurbs(businessName, linkUrl),
-		[businessName, linkUrl]
+		[businessName, linkUrl],
 	);
 
 	return (
@@ -252,7 +251,7 @@ export function ShareKitDialog({
 											<p
 												className={cn(
 													"mt-1 text-sm text-foreground",
-													"break-words"
+													"break-words",
 												)}
 											>
 												{blurb.text}

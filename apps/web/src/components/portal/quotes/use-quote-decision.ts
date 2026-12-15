@@ -45,8 +45,7 @@ export interface ApprovalReceipt {
 }
 
 export type DecisionResult =
-	| { ok: true; receipt: ApprovalReceipt }
-	| { ok: false; error: DecisionError };
+	{ ok: true; receipt: ApprovalReceipt } | { ok: false; error: DecisionError };
 
 export function useQuoteDecision(
 	quoteId: string,

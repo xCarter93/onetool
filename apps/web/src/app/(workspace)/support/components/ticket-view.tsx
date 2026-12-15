@@ -1,15 +1,14 @@
 "use client";
 
-import * as React from "react";
 import { format } from "date-fns";
 import { ArrowLeft, Plus } from "lucide-react";
 import type { GetMessagesResponse, Message } from "posthog-js";
+import * as React from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { StatusBadge } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { EmptyState } from "@/components/domain/empty-state";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { SupportMessageBody } from "./support-message-body";
 import {
 	getSupportMessages,
 	intentFromMessage,
@@ -28,6 +27,7 @@ import {
 	isResolved,
 	ticketStatusBadge,
 } from "../lib/support-utils";
+import { SupportMessageBody } from "./support-message-body";
 
 const MAX_REPLY_LENGTH = 2000;
 
@@ -50,9 +50,9 @@ export function TicketView({
 	replyTraits,
 }: TicketViewProps) {
 	// undefined = loading, null = failed to load.
-	const [data, setData] = React.useState<GetMessagesResponse | null | undefined>(
-		undefined
-	);
+	const [data, setData] = React.useState<
+		GetMessagesResponse | null | undefined
+	>(undefined);
 	const [reply, setReply] = React.useState("");
 	const [sending, setSending] = React.useState(false);
 	const [sendError, setSendError] = React.useState<string | null>(null);
@@ -83,7 +83,7 @@ export function TicketView({
 			if (cancelled) return;
 			setData(response);
 			const opening = response?.messages.find(
-				(m) => m.author_type === "customer"
+				(m) => m.author_type === "customer",
 			);
 			const discovered = opening ? intentFromMessage(opening.content) : null;
 			if (discovered) {
@@ -102,7 +102,7 @@ export function TicketView({
 			[...(data?.messages ?? [])]
 				.filter((m) => !m.is_private)
 				.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)),
-		[data]
+		[data],
 	);
 
 	const meta = intentMeta(intent);
@@ -114,11 +114,15 @@ export function TicketView({
 		if (!canSend) return;
 		setSending(true);
 		setSendError(null);
-		const sent = await replyToSupportTicket(ticketId, reply.trim(), replyTraits);
+		const sent = await replyToSupportTicket(
+			ticketId,
+			reply.trim(),
+			replyTraits,
+		);
 		if (!sent) {
 			setSending(false);
 			setSendError(
-				"That didn't go through. Try again, or email support@onetool.biz."
+				"That didn't go through. Try again, or email support@onetool.biz.",
 			);
 			return;
 		}
@@ -248,7 +252,7 @@ function SupportMessage({ message }: { message: Message }) {
 				<span
 					className={cn(
 						"text-sm font-medium",
-						fromCustomer ? "text-foreground" : "text-primary"
+						fromCustomer ? "text-foreground" : "text-primary",
 					)}
 				>
 					{senderName}

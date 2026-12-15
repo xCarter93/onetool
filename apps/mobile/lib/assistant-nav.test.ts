@@ -20,7 +20,9 @@ describe("mapWebPathToMobileRoute", () => {
 
 	it("maps client and project detail ids into the tabs group", () => {
 		expect(mapWebPathToMobileRoute("/clients/abc123")).toBe("/clients/abc123");
-		expect(mapWebPathToMobileRoute("/projects/xyz_789")).toBe("/projects/xyz_789");
+		expect(mapWebPathToMobileRoute("/projects/xyz_789")).toBe(
+			"/projects/xyz_789",
+		);
 	});
 
 	it("maps quote and invoice detail ids to their top-level detail routes", () => {

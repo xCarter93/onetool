@@ -2,10 +2,10 @@ import {
 	Bell,
 	FilePlus,
 	ListTodo,
+	type LucideIcon,
 	Mail,
 	MessagesSquare,
 	Play,
-	type LucideIcon,
 } from "lucide-react";
 import type { ActionNodeConfig } from "./node-types";
 

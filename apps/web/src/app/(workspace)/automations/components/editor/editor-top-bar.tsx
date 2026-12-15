@@ -1,13 +1,23 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { ArrowLeft, Ellipsis, Eraser, Redo2, Save, Trash2, Undo2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useMutation } from "convex/react";
+import {
+	ArrowLeft,
+	Ellipsis,
+	Eraser,
+	Redo2,
+	Save,
+	Trash2,
+	Undo2,
+} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { type ReactNode, useState } from "react";
+import { StatusBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/reui/badge";
+import { Button } from "@/components/ui/button";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -20,14 +30,16 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from "@/components/ui/tooltip";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
-import { StatusBadge } from "@/components/domain/status-badge";
 import {
+	type LifecycleStatus,
 	STATUS_BADGE_PROPS,
 	STATUS_LABEL,
-	type LifecycleStatus,
 } from "../../lib/automation-display";
-import { FlowShortcuts, ShortcutKeys, useIsApplePlatform } from "../flow/flow-shortcuts";
+import {
+	FlowShortcuts,
+	ShortcutKeys,
+	useIsApplePlatform,
+} from "../flow/flow-shortcuts";
 
 interface EditorTopBarProps {
 	automationId: Id<"workflowAutomations"> | null;

@@ -1,12 +1,12 @@
-import Image from "next/image";
 import { Award, MapPin, MessageSquare, Phone, ShieldCheck } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { BusinessHoursCard } from "../components/business-hours-card";
-import { SocialLinks } from "../components/social-links";
-import { OwnerInfo } from "../components/owner-info";
-import { OpenToday } from "../components/open-today";
 import { CONTACT_FORM_ID } from "../community-page-view";
-import { SectionStack, type LayoutBodyProps } from "./layout-body";
+import { BusinessHoursCard } from "../components/business-hours-card";
+import { OpenToday } from "../components/open-today";
+import { OwnerInfo } from "../components/owner-info";
+import { SocialLinks } from "../components/social-links";
+import { type LayoutBodyProps, SectionStack } from "./layout-body";
 
 /**
  * Directory — a listing, for the owner who has no photographs yet. What sells
@@ -72,7 +72,7 @@ export function DirectoryBody(props: LayoutBodyProps) {
 								// as the ring so it reads as cut out of the photo.
 								data.bannerUrl
 									? "relative -mt-8 ring-4 ring-background"
-									: "ring-1 ring-border"
+									: "ring-1 ring-border",
 							)}
 						/>
 					) : null}
@@ -140,7 +140,9 @@ export function DirectoryBody(props: LayoutBodyProps) {
 
 					{hasCredentialCell && (
 						<div className="rounded-xl border border-border bg-background p-6">
-							<h2 className="text-lg font-semibold text-foreground">Credentials</h2>
+							<h2 className="text-lg font-semibold text-foreground">
+								Credentials
+							</h2>
 							<ul className="mt-4 space-y-2 text-sm text-muted-foreground">
 								{credentialLines.length > 0 && (
 									<li className="flex items-start gap-2">
@@ -166,7 +168,9 @@ export function DirectoryBody(props: LayoutBodyProps) {
 
 					{serviceTags.length > 0 && (
 						<div className="sm:col-span-2">
-							<h2 className="text-lg font-semibold text-foreground">Services</h2>
+							<h2 className="text-lg font-semibold text-foreground">
+								Services
+							</h2>
 							<ul className="mt-3 flex flex-wrap gap-2">
 								{serviceTags.map((tag) => (
 									<li
@@ -188,8 +192,10 @@ export function DirectoryBody(props: LayoutBodyProps) {
 							/>
 							<span>
 								Serving{" "}
-								<span className="font-medium text-foreground">{serviceArea}</span> and
-								the surrounding area.
+								<span className="font-medium text-foreground">
+									{serviceArea}
+								</span>{" "}
+								and the surrounding area.
 							</span>
 						</div>
 					)}

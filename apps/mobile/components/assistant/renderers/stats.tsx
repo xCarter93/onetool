@@ -15,14 +15,24 @@ interface HomeStatsOutput {
 
 const count = (n: number) => n.toLocaleString("en-US");
 
-function Figure({ label, value, secondary }: { label: string; value: string; secondary?: string }) {
+function Figure({
+	label,
+	value,
+	secondary,
+}: {
+	label: string;
+	value: string;
+	secondary?: string;
+}) {
 	const t = useTokens();
 	return (
 		<View style={styles.figure}>
 			<Text style={[styles.label, { color: t.sub }]}>{label}</Text>
 			<Text style={[text.number, { color: t.ink }]}>{value}</Text>
 			{secondary ? (
-				<Text style={[styles.label, styles.tabular, { color: t.sub }]}>{secondary}</Text>
+				<Text style={[styles.label, styles.tabular, { color: t.sub }]}>
+					{secondary}
+				</Text>
 			) : null}
 		</View>
 	);
@@ -53,7 +63,10 @@ export function BusinessStatsRenderer({ output }: { output: unknown }) {
 					value={count(stats.invoicesPaid.current)}
 					secondary={formatCurrency(stats.invoicesPaid.totalValue)}
 				/>
-				<Figure label="Outstanding" value={formatCurrency(stats.invoicesPaid.outstanding)} />
+				<Figure
+					label="Outstanding"
+					value={formatCurrency(stats.invoicesPaid.outstanding)}
+				/>
 				<Figure
 					label="Pending tasks"
 					value={count(stats.pendingTasks.total)}
@@ -71,12 +84,19 @@ export function BusinessStatsRenderer({ output }: { output: unknown }) {
 					<View
 						style={[styles.track, { backgroundColor: t.secondary }]}
 						accessibilityRole="progressbar"
-						accessibilityValue={{ min: 0, max: 100, now: Math.min(goal.percentage, 100) }}
+						accessibilityValue={{
+							min: 0,
+							max: 100,
+							now: Math.min(goal.percentage, 100),
+						}}
 					>
 						<View
 							style={[
 								styles.fill,
-								{ backgroundColor: t.primary, width: `${Math.min(goal.percentage, 100)}%` },
+								{
+									backgroundColor: t.primary,
+									width: `${Math.min(goal.percentage, 100)}%`,
+								},
 							]}
 						/>
 					</View>

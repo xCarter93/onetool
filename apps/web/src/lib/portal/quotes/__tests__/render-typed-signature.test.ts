@@ -4,7 +4,7 @@
 // Asserts (1) await order load → ready → fillText, (2) DPR-scaled backing
 // store, (3) PNG dataUrl prefix, (4) raw object shape.
 
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderTypedSignatureToPng } from "../render-typed-signature";
 

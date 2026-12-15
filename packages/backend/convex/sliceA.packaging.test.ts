@@ -1,35 +1,37 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
-	createTestOrg,
+	consumeMeter,
+	METERS,
+	type MeterKey,
+	periodKeyFor,
+} from "./lib/entitlements";
+import {
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 	createTestProject,
 } from "./test.helpers";
-import {
-	METERS,
-	consumeMeter,
-	periodKeyFor,
-	type MeterKey,
-} from "./lib/entitlements";
+import { setupConvexTest } from "./test.setup";
 
 // Slice A behavior suite (PRD §5): asserts external behavior per
 // (org-state, action) for the new meters and the reverse-trial signup hook.
 
 /** Clerk backend stub: records seat-cap writes so the sync action is
  * observable without the network. */
-const seatWrites: Array<{ organizationId: string; maxAllowedMemberships: number }> =
-	[];
+const seatWrites: Array<{
+	organizationId: string;
+	maxAllowedMemberships: number;
+}> = [];
 vi.mock("@clerk/backend", () => ({
 	createClerkClient: () => ({
 		organizations: {
 			updateOrganization: async (
 				organizationId: string,
-				params: { maxAllowedMemberships: number }
+				params: { maxAllowedMemberships: number },
 			) => {
 				seatWrites.push({ organizationId, ...params });
 				return {};
@@ -57,7 +59,7 @@ type TestActor = ReturnType<TestInstance["withIdentity"]>;
  * collides for a second org under frozen timers. */
 async function seedSendable(
 	t: TestInstance,
-	overrides: { clerkUserId?: string; clerkOrgId?: string } = {}
+	overrides: { clerkUserId?: string; clerkOrgId?: string } = {},
 ) {
 	const { orgId, clientId, clerkUserId, clerkOrgId } = await t.run(
 		async (ctx) => {
@@ -71,7 +73,7 @@ async function seedSendable(
 				email: "client@example.com",
 			});
 			return { ...seeded, clientId };
-		}
+		},
 	);
 	const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 	return { asUser, orgId, clientId };
@@ -83,16 +85,16 @@ async function usageRow(
 	t: TestInstance,
 	orgId: Id<"organizations">,
 	meter: MeterKey,
-	now: number = Date.now()
+	now: number = Date.now(),
 ) {
 	const periodKey = periodKeyFor(METERS[meter].period, now);
 	return await t.run(async (ctx) =>
 		ctx.db
 			.query("planUsage")
 			.withIndex("by_org_meter_period", (q) =>
-				q.eq("orgId", orgId).eq("meter", meter).eq("periodKey", periodKey)
+				q.eq("orgId", orgId).eq("meter", meter).eq("periodKey", periodKey),
 			)
-			.unique()
+			.unique(),
 	);
 }
 
@@ -211,7 +213,7 @@ describe("Slice A: send meter (clientSends)", () => {
 			total: 100,
 		});
 		await expect(
-			asUser.mutation(api.quotes.sendToClient, { id: quoteId })
+			asUser.mutation(api.quotes.sendToClient, { id: quoteId }),
 		).resolves.toBeDefined();
 	});
 
@@ -309,11 +311,20 @@ describe("Slice A: send meter (clientSends)", () => {
 			dueDate: Date.now() + 86_400_000,
 		});
 
-		await asUser.mutation(api.invoices.update, { id: invoiceId, status: "sent" });
+		await asUser.mutation(api.invoices.update, {
+			id: invoiceId,
+			status: "sent",
+		});
 		expect((await sendUsage(t, orgId))?.used).toBe(1);
 
-		await asUser.mutation(api.invoices.update, { id: invoiceId, status: "draft" });
-		await asUser.mutation(api.invoices.update, { id: invoiceId, status: "sent" });
+		await asUser.mutation(api.invoices.update, {
+			id: invoiceId,
+			status: "draft",
+		});
+		await asUser.mutation(api.invoices.update, {
+			id: invoiceId,
+			status: "sent",
+		});
 		expect((await sendUsage(t, orgId))?.used).toBe(1);
 
 		await t.run(async (ctx) => {
@@ -357,7 +368,7 @@ describe("Slice A: send meter (clientSends)", () => {
 		});
 		expect((await sendUsage(t, orgId))?.used).toBe(1);
 		expect(
-			(await t.run(async (ctx) => ctx.db.get(quoteId)))?.firstSentAt
+			(await t.run(async (ctx) => ctx.db.get(quoteId)))?.firstSentAt,
 		).toBeDefined();
 
 		const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -371,7 +382,7 @@ describe("Slice A: send meter (clientSends)", () => {
 		});
 		expect((await sendUsage(t, orgId))?.used).toBe(2);
 		expect(
-			(await t.run(async (ctx) => ctx.db.get(invoiceId)))?.firstSentAt
+			(await t.run(async (ctx) => ctx.db.get(invoiceId)))?.firstSentAt,
 		).toBeDefined();
 
 		await asUser.mutation(api.quotes.create, {
@@ -444,13 +455,13 @@ describe("Slice A: send meter (clientSends)", () => {
 				id: quoteId,
 				status: "sent",
 				projectId: foreignProjectId,
-			})
+			}),
 		).rejects.toThrow();
 
 		expect(await sendUsage(t, orgId)).toBeNull();
-		expect(
-			(await t.run(async (ctx) => ctx.db.get(quoteId)))?.status
-		).toBe("draft");
+		expect((await t.run(async (ctx) => ctx.db.get(quoteId)))?.status).toBe(
+			"draft",
+		);
 	});
 
 	// One sent quote per org below: the quotes aggregate keys every sent quote
@@ -473,7 +484,7 @@ describe("Slice A: send meter (clientSends)", () => {
 		});
 		expect((await sendUsage(t, orgId))?.used).toBe(1);
 		expect(
-			(await t.run(async (ctx) => ctx.db.get(declinedId)))?.firstSentAt
+			(await t.run(async (ctx) => ctx.db.get(declinedId)))?.firstSentAt,
 		).toBeDefined();
 	});
 
@@ -541,7 +552,7 @@ describe("Slice A: send meter (clientSends)", () => {
 		});
 		expect((await sendUsage(t, orgId))?.used).toBe(1);
 		expect(
-			(await t.run(async (ctx) => ctx.db.get(invoiceId)))?.firstSentAt
+			(await t.run(async (ctx) => ctx.db.get(invoiceId)))?.firstSentAt,
 		).toBeDefined();
 	});
 
@@ -563,7 +574,7 @@ describe("Slice A: send meter (clientSends)", () => {
 		});
 		expect((await sendUsage(t, orgId))?.used).toBe(1);
 		expect(
-			(await t.run(async (ctx) => ctx.db.get(invoiceId)))?.firstSentAt
+			(await t.run(async (ctx) => ctx.db.get(invoiceId)))?.firstSentAt,
 		).toBeDefined();
 		// Later sent↔overdue flips never re-debit: firstSentAt is stamped.
 		await asUser.mutation(api.invoices.update, {
@@ -613,7 +624,7 @@ describe("Slice A: send meter (clientSends)", () => {
 			total: 100,
 		});
 		await expect(
-			b.asUser.mutation(api.quotes.sendToClient, { id: quoteB })
+			b.asUser.mutation(api.quotes.sendToClient, { id: quoteB }),
 		).resolves.toBeDefined();
 
 		expect(await myMeter(a.asUser, "clientSends")).toMatchObject({
@@ -651,7 +662,7 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 
 	async function seed() {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		return { asUser, orgId };
@@ -665,7 +676,7 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 				await asUser.mutation(api.reports.create, {
 					...REPORT_ARGS,
 					name: `Report ${i}`,
-				})
+				}),
 			);
 		}
 
@@ -684,7 +695,7 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 
 		await asUser.mutation(api.reports.remove, { id: ids[0] });
 		await expect(
-			asUser.mutation(api.reports.create, { ...REPORT_ARGS, name: "Fits now" })
+			asUser.mutation(api.reports.create, { ...REPORT_ARGS, name: "Fits now" }),
 		).resolves.toBeDefined();
 	});
 
@@ -698,7 +709,7 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 			});
 		}
 		await expect(
-			asUser.mutation(api.reports.duplicate, { id: lastId! })
+			asUser.mutation(api.reports.duplicate, { id: lastId! }),
 		).rejects.toThrow();
 	});
 
@@ -715,7 +726,7 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 				await asUser.mutation(api.reports.create, {
 					...REPORT_ARGS,
 					name: `Report ${i}`,
-				})
+				}),
 			);
 		}
 		await t.run(async (ctx) => {
@@ -724,13 +735,13 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 
 		// Existing rows untouched, edits stay free at any count.
 		await expect(
-			asUser.mutation(api.reports.update, { id: ids[6], name: "Renamed" })
+			asUser.mutation(api.reports.update, { id: ids[6], name: "Renamed" }),
 		).resolves.toBeDefined();
 		const list = await asUser.query(api.reports.list, {});
 		expect(list).toHaveLength(7);
 
 		await expect(
-			asUser.mutation(api.reports.create, { ...REPORT_ARGS, name: "Nope" })
+			asUser.mutation(api.reports.create, { ...REPORT_ARGS, name: "Nope" }),
 		).rejects.toThrow();
 	});
 
@@ -761,7 +772,7 @@ describe("Slice A: saved-report slots (savedReports)", () => {
 		expect(result.detail?.rows).toHaveLength(1);
 
 		await expect(
-			asUser.mutation(api.reports.create, { ...REPORT_ARGS, name: "Nope" })
+			asUser.mutation(api.reports.create, { ...REPORT_ARGS, name: "Nope" }),
 		).rejects.toThrow();
 	});
 
@@ -795,7 +806,7 @@ describe("Slice A: import budget (importedRows + ops caps)", () => {
 
 	async function seed() {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		return { asUser, orgId };
@@ -816,7 +827,7 @@ describe("Slice A: import budget (importedRows + ops caps)", () => {
 					q
 						.eq("orgId", orgId)
 						.eq("meter", "importedRows")
-						.eq("periodKey", "lifetime")
+						.eq("periodKey", "lifetime"),
 				)
 				.unique();
 			return row?.used ?? 0;
@@ -839,7 +850,10 @@ describe("Slice A: import budget (importedRows + ops caps)", () => {
 
 	it("only rows actually written debit the lifetime budget", async () => {
 		const { asUser, orgId } = await seed();
-		const payload = [...rows(2), { companyName: "   ", status: "lead" as const }];
+		const payload = [
+			...rows(2),
+			{ companyName: "   ", status: "lead" as const },
+		];
 		const results = await asUser.mutation(api.clients.bulkCreate, {
 			clients: payload,
 		});
@@ -965,7 +979,9 @@ describe("Slice A: reverse trial + seat sync", () => {
 		await t.run(async (ctx) => {
 			await ctx.db.patch(orgId, { trialEndsAt: Date.now() + 60_000 });
 		});
-		const trialing = await t.query(internal.seatSync.getSeatSyncInfo, { orgId });
+		const trialing = await t.query(internal.seatSync.getSeatSyncInfo, {
+			orgId,
+		});
 		expect(trialing?.seats).toBe(20);
 
 		await t.run(async (ctx) => {
@@ -975,13 +991,17 @@ describe("Slice A: reverse trial + seat sync", () => {
 				subscriptionStatus: "active",
 			});
 		});
-		const business = await t.query(internal.seatSync.getSeatSyncInfo, { orgId });
+		const business = await t.query(internal.seatSync.getSeatSyncInfo, {
+			orgId,
+		});
 		expect(business?.seats).toBe(20);
 	});
 
 	it("syncSeatCap writes the resolved cap to Clerk", async () => {
 		vi.stubEnv("CLERK_SECRET_KEY", "sk_test_stub");
-		const { orgId, clerkOrgId } = await t.run(async (ctx) => createTestOrg(ctx));
+		const { orgId, clerkOrgId } = await t.run(async (ctx) =>
+			createTestOrg(ctx),
+		);
 		await t.action(internal.seatSync.syncSeatCap, { orgId });
 		expect(seatWrites).toEqual([
 			{ organizationId: clerkOrgId, maxAllowedMemberships: 5 },
@@ -1002,11 +1022,14 @@ describe("Slice A: NL report generation gate (nlReportGeneration)", () => {
 	// internalQuery boundary correctly for free, trial, and business orgs.
 	it("authContext resolves the plan the pipeline gate branches on", async () => {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
-		const free = await asUser.query(internal.reportConfigGeneration.authContext, {});
+		const free = await asUser.query(
+			internal.reportConfigGeneration.authContext,
+			{},
+		);
 		expect(free?.plan).toBe("free");
 
 		await t.run(async (ctx) => {
@@ -1014,7 +1037,7 @@ describe("Slice A: NL report generation gate (nlReportGeneration)", () => {
 		});
 		const trialing = await asUser.query(
 			internal.reportConfigGeneration.authContext,
-			{}
+			{},
 		);
 		expect(trialing?.plan).toBe("business");
 
@@ -1027,7 +1050,7 @@ describe("Slice A: NL report generation gate (nlReportGeneration)", () => {
 		});
 		const business = await asUser.query(
 			internal.reportConfigGeneration.authContext,
-			{}
+			{},
 		);
 		expect(business?.plan).toBe("business");
 	});
@@ -1051,7 +1074,7 @@ describe("Slice A: Stripe-collection bonus (+10 clientSends)", () => {
 				const seeded = await createTestOrg(ctx);
 				const clientId = await createTestClient(ctx, seeded.orgId);
 				return { ...seeded, clientId };
-			}
+			},
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		const invoiceId = await asUser.mutation(api.invoices.create, {
@@ -1163,7 +1186,7 @@ describe("Slice A: meter kill switches (enforce=false)", () => {
 		METERS.clientSends.enforce = false;
 		try {
 			await expect(
-				asUser.mutation(api.quotes.sendToClient, { id: quoteId })
+				asUser.mutation(api.quotes.sendToClient, { id: quoteId }),
 			).resolves.toBeDefined();
 			// The kill switch stops refusals, not counting.
 			expect((await sendUsage(t, orgId))?.used).toBe(21);
@@ -1174,7 +1197,7 @@ describe("Slice A: meter kill switches (enforce=false)", () => {
 
 	it("importedRows: bulkCreate lands over the lifetime budget", async () => {
 		const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) =>
-			createTestOrg(ctx)
+			createTestOrg(ctx),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		await t.run(async (ctx) => {

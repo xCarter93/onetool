@@ -252,7 +252,7 @@
 	--chart-3: oklch(0.746 0.16 232.661);
 	--chart-4: oklch(0.828 0.111 230.318);
 	--chart-5: oklch(0.901 0.058 230.902);
-	--chart-6: oklch(0.55 0.10 160);
+	--chart-6: oklch(0.55 0.1 160);
 	--sidebar-foreground: hsl(240 4.8% 95.9%);
 	--sidebar-primary-foreground: hsl(0 0% 100%);
 	--sidebar-accent-foreground: hsl(240 4.8% 95.9%);
@@ -284,11 +284,11 @@
 	textarea::placeholder {
 		color: var(--muted-foreground);
 	}
-  .maplibregl-popup-content {
-    @apply bg-transparent! shadow-none! p-0! rounded-none!;
+	.maplibregl-popup-content {
+		@apply bg-transparent! shadow-none! p-0! rounded-none!;
 	}
-  .maplibregl-popup-tip {
-    @apply hidden!;
+	.maplibregl-popup-tip {
+		@apply hidden!;
 	}
 }
 

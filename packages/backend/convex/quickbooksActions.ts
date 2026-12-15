@@ -1,20 +1,21 @@
 "use node";
 
 import { ConvexError, v } from "convex/values";
-import { action, internalAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
+import { type ActionCtx, action, internalAction } from "./_generated/server";
+import { formatCurrency, roundCents } from "./lib/money";
 import {
 	exchangeAuthCode,
-	qboEnvironment,
-	qboFetch,
+	type QboEnvironment,
 	QboInvalidGrantError,
 	QboRequestError,
+	qboEnvironment,
+	qboFetch,
 	refreshTokens,
 	revokeToken,
-	type QboEnvironment,
 } from "./lib/quickbooks";
-import { encryptToken, decryptToken } from "./lib/quickbooksCrypto";
+import { decryptToken, encryptToken } from "./lib/quickbooksCrypto";
 import {
 	buildQboCustomer,
 	buildQboInvoice,
@@ -24,7 +25,6 @@ import {
 	escapeQboQueryValue,
 	type QboCustomerPayload,
 } from "./lib/quickbooksMappers";
-import { formatCurrency, roundCents } from "./lib/money";
 
 /**
  * QuickBooks OAuth + token lifecycle actions (PRD §6.2).
@@ -53,7 +53,7 @@ export const completeConnection = action({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ ok: true; companyName: string | null }> => {
 		// Authorize BEFORE the exchange — auth codes are single-use.
 		await ctx.runQuery(internal.quickbooks.authorizeConnectionSetup, {});
@@ -105,7 +105,7 @@ export const completeConnection = action({
  */
 export async function ensureFreshAccessToken(
 	ctx: ActionCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<{
 	accessToken: string;
 	/** The stored (possibly encrypted) form, for compare-and-set guards. */
@@ -117,13 +117,16 @@ export async function ensureFreshAccessToken(
 } | null> {
 	const connection: Doc<"quickbooksConnections"> | null = await ctx.runQuery(
 		internal.quickbooks.getConnection,
-		{ orgId }
+		{ orgId },
 	);
 	if (!connection || connection.status !== "connected") {
 		return null;
 	}
 
-	if (connection.accessTokenExpiresAt > Date.now() + ACCESS_TOKEN_REFRESH_WINDOW_MS) {
+	if (
+		connection.accessTokenExpiresAt >
+		Date.now() + ACCESS_TOKEN_REFRESH_WINDOW_MS
+	) {
 		return {
 			accessToken: await decryptToken(connection.accessToken),
 			storedAccessToken: connection.accessToken,
@@ -149,7 +152,7 @@ export async function ensureFreshAccessToken(
 /** Refresh + persist rotated tokens. Null when the grant is dead (needs_reauth). */
 async function refreshConnection(
 	ctx: ActionCtx,
-	connection: Doc<"quickbooksConnections">
+	connection: Doc<"quickbooksConnections">,
 ): Promise<{
 	accessToken: string;
 	storedAccessToken: string;
@@ -157,7 +160,7 @@ async function refreshConnection(
 } | null> {
 	try {
 		const tokens = await refreshTokens(
-			await decryptToken(connection.refreshToken)
+			await decryptToken(connection.refreshToken),
 		);
 		// Rotation is also the lazy-migration point: legacy plaintext rows come
 		// back encrypted on their first refresh after the key is set.
@@ -173,7 +176,7 @@ async function refreshConnection(
 				refreshToken: await encryptToken(tokens.refreshToken),
 				refreshTokenExpiresAt: tokens.refreshTokenExpiresAt,
 				refreshTokenHardExpiresAt: tokens.refreshTokenHardExpiresAt,
-			}
+			},
 		);
 		if (applied) {
 			return {
@@ -186,9 +189,13 @@ async function refreshConnection(
 		// Lost the rotation race: use the stored tokens, unless a reconnect replaced the row.
 		const current: Doc<"quickbooksConnections"> | null = await ctx.runQuery(
 			internal.quickbooks.getConnection,
-			{ orgId: connection.orgId }
+			{ orgId: connection.orgId },
 		);
-		if (!current || current.status !== "connected" || current._id !== connection._id) {
+		if (
+			!current ||
+			current.status !== "connected" ||
+			current._id !== connection._id
+		) {
 			return null;
 		}
 		// A reconnect can flip environment in place, so read it off the live row.
@@ -217,7 +224,7 @@ export const refreshStaleConnections = internalAction({
 	handler: async (ctx): Promise<{ checked: number; refreshed: number }> => {
 		const connections: Doc<"quickbooksConnections">[] = await ctx.runQuery(
 			internal.quickbooks.listConnectionsForHealthCheck,
-			{}
+			{},
 		);
 		const cutoff = Date.now() - HEALTH_CHECK_STALE_MS;
 		let checked = 0;
@@ -238,7 +245,7 @@ export const refreshStaleConnections = internalAction({
 			} catch (error) {
 				console.error(
 					`QuickBooks health refresh failed for org ${connection.orgId}`,
-					error
+					error,
 				);
 			}
 		}
@@ -270,11 +277,15 @@ type QboQueryResponse<T> = {
 	};
 };
 
-type QboRef = { accessToken: string; realmId: string; environment: QboEnvironment };
+type QboRef = {
+	accessToken: string;
+	realmId: string;
+	environment: QboEnvironment;
+};
 
 async function qboQuery<T>(
 	tokens: QboRef,
-	statement: string
+	statement: string,
 ): Promise<QboQueryResponse<T>> {
 	return await qboFetch<QboQueryResponse<T>>({
 		accessToken: tokens.accessToken,
@@ -285,11 +296,11 @@ async function qboQuery<T>(
 }
 
 async function findUndepositedFundsAccount(
-	tokens: QboRef
+	tokens: QboRef,
 ): Promise<QboAccount | null> {
 	const result = await qboQuery<QboAccount>(
 		tokens,
-		"SELECT * FROM Account WHERE AccountSubType = 'UndepositedFunds'"
+		"SELECT * FROM Account WHERE AccountSubType = 'UndepositedFunds'",
 	);
 	return result.QueryResponse?.Account?.[0] ?? null;
 }
@@ -298,14 +309,14 @@ async function findUndepositedFundsAccount(
 export const listSetupAccounts = action({
 	args: {},
 	handler: async (
-		ctx
+		ctx,
 	): Promise<{
 		incomeAccounts: Array<{ qboId: string; name: string }>;
 		depositAccount: { qboId: string; name: string } | null;
 	}> => {
 		const { orgId } = await ctx.runQuery(
 			internal.quickbooks.authorizeConnectionSetup,
-			{}
+			{},
 		);
 		const tokens = await ensureFreshAccessToken(ctx, orgId);
 		if (!tokens) {
@@ -317,10 +328,14 @@ export const listSetupAccounts = action({
 		const PAGE_SIZE = 1000;
 		const MAX_PAGES = 10;
 		const incomeAccounts: QboAccount[] = [];
-		for (let start = 1, pages = 0; pages < MAX_PAGES; start += PAGE_SIZE, pages++) {
+		for (
+			let start = 1, pages = 0;
+			pages < MAX_PAGES;
+			start += PAGE_SIZE, pages++
+		) {
 			const page = await qboQuery<QboAccount>(
 				tokens,
-				`SELECT * FROM Account WHERE AccountType = 'Income' STARTPOSITION ${start} MAXRESULTS ${PAGE_SIZE}`
+				`SELECT * FROM Account WHERE AccountType = 'Income' STARTPOSITION ${start} MAXRESULTS ${PAGE_SIZE}`,
 			);
 			const accounts = page.QueryResponse?.Account ?? [];
 			incomeAccounts.push(...accounts);
@@ -343,7 +358,7 @@ export const listSetupAccounts = action({
 /** Find-or-create the single generic Service item every synced line references. */
 async function resolveServiceItem(
 	tokens: QboRef,
-	incomeAccountQboId: string
+	incomeAccountQboId: string,
 ): Promise<string> {
 	const found = await findItemByName(tokens, ONETOOL_SERVICE_ITEM_NAME);
 	if (found) return await adoptServiceItem(tokens, found, incomeAccountQboId);
@@ -366,7 +381,8 @@ async function resolveServiceItem(
 		// 6240: something already owns the name; re-query and adopt it.
 		if (error instanceof QboRequestError && error.isDuplicateName) {
 			const adopted = await findItemByName(tokens, ONETOOL_SERVICE_ITEM_NAME);
-			if (adopted) return await adoptServiceItem(tokens, adopted, incomeAccountQboId);
+			if (adopted)
+				return await adoptServiceItem(tokens, adopted, incomeAccountQboId);
 		}
 		throw error;
 	}
@@ -379,11 +395,11 @@ async function resolveServiceItem(
 async function adoptServiceItem(
 	tokens: QboRef,
 	item: QboItem,
-	incomeAccountQboId: string
+	incomeAccountQboId: string,
 ): Promise<string> {
 	if (item.Type !== "Service") {
 		throw new ConvexError(
-			`QuickBooks already has an item named "${ONETOOL_SERVICE_ITEM_NAME}" that is not a Service item. Rename it in QuickBooks, then finish setup again.`
+			`QuickBooks already has an item named "${ONETOOL_SERVICE_ITEM_NAME}" that is not a Service item. Rename it in QuickBooks, then finish setup again.`,
 		);
 	}
 	if (item.IncomeAccountRef?.value === incomeAccountQboId) return item.Id;
@@ -408,7 +424,7 @@ export const completeSetup = action({
 	handler: async (ctx, args): Promise<{ ok: true }> => {
 		const { orgId } = await ctx.runQuery(
 			internal.quickbooks.authorizeConnectionSetup,
-			{}
+			{},
 		);
 		const tokens = await ensureFreshAccessToken(ctx, orgId);
 		if (!tokens) {
@@ -417,7 +433,7 @@ export const completeSetup = action({
 
 		const serviceItemId = await resolveServiceItem(
 			tokens,
-			args.incomeAccountQboId
+			args.incomeAccountQboId,
 		);
 		const deposit = await findUndepositedFundsAccount(tokens);
 
@@ -429,11 +445,9 @@ export const completeSetup = action({
 			defaultServiceItemQboId: serviceItemId,
 		});
 
-		await ctx.scheduler.runAfter(
-			0,
-			internal.quickbooksActions.processOrgJobs,
-			{ orgId }
-		);
+		await ctx.scheduler.runAfter(0, internal.quickbooksActions.processOrgJobs, {
+			orgId,
+		});
 		return { ok: true };
 	},
 });
@@ -465,7 +479,7 @@ const CANCELLED_BEFORE_EXPORT =
 class TerminalSyncError extends Error {
 	constructor(
 		message: string,
-		public readonly code?: string
+		public readonly code?: string,
 	) {
 		super(message);
 		this.name = "TerminalSyncError";
@@ -489,7 +503,7 @@ function differsByACent(a: number, b: number): boolean {
 async function qboPost<T>(
 	tokens: QboRef,
 	path: string,
-	body: unknown
+	body: unknown,
 ): Promise<T> {
 	return await qboFetch<T>({
 		accessToken: tokens.accessToken,
@@ -514,7 +528,7 @@ async function sparseUpdate<K extends string>(
 	resource: K,
 	payload: Record<string, unknown>,
 	qboId: string,
-	syncToken: string
+	syncToken: string,
 ): Promise<QboEntityResponse<K>[K]> {
 	// resource is the capitalized response key ("Customer"); QBO URL paths must
 	// be lowercase or it answers 400 "Unsupported Operation".
@@ -565,7 +579,7 @@ async function syncClient(
 	connection: Connection,
 	tokens: QboRef,
 	clientId: Id<"clients">,
-	operationId: string
+	operationId: string,
 ): Promise<string> {
 	const payload = await ctx.runQuery(internal.quickbooks.getSyncJobPayload, {
 		orgId: connection.orgId,
@@ -574,7 +588,7 @@ async function syncClient(
 	});
 	if (!payload || payload.kind !== "client") {
 		throw new TerminalSyncError(
-			"This client no longer exists in OneTool, so it cannot be synced."
+			"This client no longer exists in OneTool, so it cannot be synced.",
 		);
 	}
 
@@ -600,7 +614,7 @@ async function syncClient(
 			"Customer",
 			customer as unknown as Record<string, unknown>,
 			link.qboId,
-			link.qboSyncToken
+			link.qboSyncToken,
 		);
 		await ctx.runMutation(internal.quickbooks.upsertEntityLink, {
 			orgId: connection.orgId,
@@ -621,7 +635,7 @@ async function syncClient(
 		const response = await qboPost<QboEntityResponse<"Customer">>(
 			tokens,
 			`/customer?requestid=${clientId}-${operationId}`,
-			customer
+			customer,
 		);
 		created = response.Customer;
 	} catch (error) {
@@ -635,7 +649,7 @@ async function syncClient(
 			clientId,
 			operationId,
 			customer,
-			error
+			error,
 		);
 	}
 
@@ -648,7 +662,7 @@ async function syncClient(
 			localId: clientId,
 			qboId: created.Id,
 			qboSyncToken: created.SyncToken,
-		}
+		},
 	);
 	// Activity entry on first link only — renames must not spam the feed.
 	if (firstLink) {
@@ -675,15 +689,19 @@ async function resolveDuplicateCustomer(
 	localId: Id<"clients">,
 	operationId: string,
 	payload: QboCustomerPayload,
-	original: QboRequestError
+	original: QboRequestError,
 ): Promise<{ Id: string; SyncToken: string }> {
 	const displayName = payload.DisplayName;
-	const match = await qboQuery<{ Id: string; SyncToken: string; DisplayName: string }>(
+	const match = await qboQuery<{
+		Id: string;
+		SyncToken: string;
+		DisplayName: string;
+	}>(
 		tokens,
-		`SELECT * FROM Customer WHERE DisplayName = '${escapeQboQueryValue(displayName)}'`
+		`SELECT * FROM Customer WHERE DisplayName = '${escapeQboQueryValue(displayName)}'`,
 	);
 	const existing = match.QueryResponse?.Customer?.find(
-		(candidate) => candidate.DisplayName === displayName
+		(candidate) => candidate.DisplayName === displayName,
 	);
 	const owner = existing
 		? await ctx.runQuery(internal.lib.quickbooksEnqueue.getEntityLinkByQboId, {
@@ -701,7 +719,7 @@ async function resolveDuplicateCustomer(
 			owner
 				? `QuickBooks already has a customer named "${displayName}", and it is linked to ${owner.label} in OneTool. Rename one of the clients, or link this one to the right QuickBooks customer, then retry.`
 				: `QuickBooks already has a different record named "${displayName}". Rename the client in OneTool or the record in QuickBooks, then retry.`,
-			original.faults[0]?.code ?? "6240"
+			original.faults[0]?.code ?? "6240",
 		);
 	}
 
@@ -710,7 +728,7 @@ async function resolveDuplicateCustomer(
 	const retryResponse = await qboPost<QboEntityResponse<"Customer">>(
 		tokens,
 		`/customer?requestid=${localId}-${operationId}-2`,
-		{ ...payload, DisplayName: `${displayName} - 2` }
+		{ ...payload, DisplayName: `${displayName} - 2` },
 	);
 	return retryResponse.Customer;
 }
@@ -718,11 +736,11 @@ async function resolveDuplicateCustomer(
 /** Name lookup for Items. QBO Item names are unique per company. */
 async function findItemByName(
 	tokens: QboRef,
-	name: string
+	name: string,
 ): Promise<QboItem | null> {
 	const result = await qboQuery<QboItem>(
 		tokens,
-		`SELECT * FROM Item WHERE Name = '${escapeQboQueryValue(name)}'`
+		`SELECT * FROM Item WHERE Name = '${escapeQboQueryValue(name)}'`,
 	);
 	return result.QueryResponse?.Item?.find((item) => item.Name === name) ?? null;
 }
@@ -741,7 +759,7 @@ async function ensureItemForSku(
 	connection: Connection,
 	tokens: QboRef,
 	sku: Doc<"skus">,
-	operationId: string
+	operationId: string,
 ): Promise<string | null> {
 	const link = await ctx.runQuery(internal.quickbooks.getEntityLinkInternal, {
 		orgId: connection.orgId,
@@ -766,7 +784,7 @@ async function ensureItemForSku(
 	const adoptItem = async (item: QboItem): Promise<string> => {
 		if (item.Type !== "Service") {
 			throw new TerminalSyncError(
-				`QuickBooks already has an item named "${sku.name}" that is not a Service item. Rename it in QuickBooks or rename the line item in OneTool, then retry.`
+				`QuickBooks already has an item named "${sku.name}" that is not a Service item. Rename it in QuickBooks or rename the line item in OneTool, then retry.`,
 			);
 		}
 		return await linkItem(item);
@@ -785,7 +803,7 @@ async function ensureItemForSku(
 				Name: sku.name,
 				Type: "Service",
 				IncomeAccountRef: { value: connection.incomeAccountQboId },
-			}
+			},
 		);
 		return await linkItem(created.Item);
 	} catch (error) {
@@ -803,7 +821,7 @@ async function syncInvoice(
 	tokens: QboRef,
 	invoiceId: Id<"invoices">,
 	requestId: string,
-	operationId: string
+	operationId: string,
 ): Promise<SyncOutcome> {
 	if (!connection.defaultServiceItemQboId) {
 		return { kind: "hold", delayMs: SETUP_HOLD_MS };
@@ -816,7 +834,7 @@ async function syncInvoice(
 	});
 	if (!payload || payload.kind !== "invoice") {
 		throw new TerminalSyncError(
-			"This invoice no longer exists in OneTool, so it cannot be synced."
+			"This invoice no longer exists in OneTool, so it cannot be synced.",
 		);
 	}
 	// Claimed before the cancel landed: the cancelled state must never be pushed.
@@ -836,7 +854,7 @@ async function syncInvoice(
 		connection,
 		tokens,
 		payload.clientId,
-		operationId
+		operationId,
 	);
 
 	// Per-SKU Items, resolved once per distinct SKU. A line whose SKU was
@@ -848,7 +866,7 @@ async function syncInvoice(
 			connection,
 			tokens,
 			sku,
-			operationId
+			operationId,
 		);
 		if (itemQboId) itemIdBySku.set(sku._id, itemQboId);
 	}
@@ -881,14 +899,14 @@ async function syncInvoice(
 				"Invoice",
 				body as unknown as Record<string, unknown>,
 				link.qboId,
-				link.qboSyncToken
+				link.qboSyncToken,
 			)
 		: (
 				await qboPost<QboEntityResponse<"Invoice">>(
 					tokens,
 					// requestid makes the create idempotent across crash-retries.
 					`/invoice?requestid=${requestId}`,
-					body
+					body,
 				)
 			).Invoice;
 
@@ -916,7 +934,8 @@ async function syncInvoice(
 		qboSyncToken: result.SyncToken,
 		syncWarning,
 	});
-	if (totalMismatch) throw new TerminalSyncError(syncWarning!, "total_mismatch");
+	if (totalMismatch)
+		throw new TerminalSyncError(syncWarning!, "total_mismatch");
 	return { kind: "done" };
 }
 
@@ -938,7 +957,7 @@ async function voidInvoice(
 	ctx: ActionCtx,
 	connection: Connection,
 	tokens: QboRef,
-	invoiceId: Id<"invoices">
+	invoiceId: Id<"invoices">,
 ): Promise<SyncOutcome> {
 	const link = await ctx.runQuery(internal.quickbooks.getEntityLinkInternal, {
 		orgId: connection.orgId,
@@ -981,10 +1000,14 @@ async function voidInvoice(
 	let voided: { Id: string; SyncToken: string };
 	try {
 		voided = (
-			await qboPost<QboEntityResponse<"Invoice">>(tokens, "/invoice?operation=void", {
-				Id: link.qboId,
-				SyncToken: syncToken,
-			})
+			await qboPost<QboEntityResponse<"Invoice">>(
+				tokens,
+				"/invoice?operation=void",
+				{
+					Id: link.qboId,
+					SyncToken: syncToken,
+				},
+			)
 		).Invoice;
 	} catch (error) {
 		if (isObjectNotFound(error)) return { kind: "done" };
@@ -995,10 +1018,14 @@ async function voidInvoice(
 		const retryToken = await getFreshToken();
 		if (retryToken === null) return { kind: "done" };
 		voided = (
-			await qboPost<QboEntityResponse<"Invoice">>(tokens, "/invoice?operation=void", {
-				Id: link.qboId,
-				SyncToken: retryToken,
-			})
+			await qboPost<QboEntityResponse<"Invoice">>(
+				tokens,
+				"/invoice?operation=void",
+				{
+					Id: link.qboId,
+					SyncToken: retryToken,
+				},
+			)
 		).Invoice;
 	}
 
@@ -1006,7 +1033,7 @@ async function voidInvoice(
 	// only the user can decide what to do with it.
 	const hasSyncedPayment: boolean = await ctx.runQuery(
 		internal.quickbooks.hasSyncedPaymentForInvoice,
-		{ orgId: connection.orgId, invoiceId }
+		{ orgId: connection.orgId, invoiceId },
 	);
 
 	await ctx.runMutation(internal.quickbooks.upsertEntityLink, {
@@ -1031,13 +1058,13 @@ async function voidInvoice(
 async function resolveDepositAccount(
 	ctx: ActionCtx,
 	connection: Connection,
-	tokens: QboRef
+	tokens: QboRef,
 ): Promise<string> {
 	if (connection.depositAccountQboId) return connection.depositAccountQboId;
 	const deposit = await findUndepositedFundsAccount(tokens);
 	if (!deposit) {
 		throw new TerminalSyncError(
-			"Your QuickBooks company has no Undeposited Funds account, so payments cannot be recorded. Create one in QuickBooks, then retry."
+			"Your QuickBooks company has no Undeposited Funds account, so payments cannot be recorded. Create one in QuickBooks, then retry.",
 		);
 	}
 	await ctx.runMutation(internal.quickbooks.saveDepositAccount, {
@@ -1058,14 +1085,14 @@ async function syncRefund(
 	connection: Connection,
 	tokens: QboRef,
 	refundId: string,
-	requestId: string
+	requestId: string,
 ): Promise<SyncOutcome> {
 	if (!connection.defaultServiceItemQboId) {
 		return { kind: "hold", delayMs: SETUP_HOLD_MS };
 	}
 	const existingLink = await ctx.runQuery(
 		internal.quickbooks.getEntityLinkInternal,
-		{ orgId: connection.orgId, entityType: "refund", localId: refundId }
+		{ orgId: connection.orgId, entityType: "refund", localId: refundId },
 	);
 	if (existingLink) return { kind: "done" };
 
@@ -1076,7 +1103,7 @@ async function syncRefund(
 	});
 	if (!payload || payload.kind !== "refund") {
 		throw new TerminalSyncError(
-			"This refund no longer exists in OneTool, so it cannot be synced."
+			"This refund no longer exists in OneTool, so it cannot be synced.",
 		);
 	}
 	if (payload.refund.status !== "succeeded") {
@@ -1092,7 +1119,7 @@ async function syncRefund(
 			orgId: connection.orgId,
 			entityType: "payment",
 			localId: payload.payment._id,
-		}
+		},
 	);
 	if (!paymentLink) {
 		if (payload.payment.status !== "paid") {
@@ -1102,25 +1129,36 @@ async function syncRefund(
 					"The payment was refunded before it reached QuickBooks, so there is nothing to reverse",
 			};
 		}
-		const paymentFailed = await ctx.runQuery(internal.quickbooks.hasFailedSyncJob, {
-			orgId: connection.orgId,
-			entityType: "payment",
-			localId: payload.payment._id,
-		});
+		const paymentFailed = await ctx.runQuery(
+			internal.quickbooks.hasFailedSyncJob,
+			{
+				orgId: connection.orgId,
+				entityType: "payment",
+				localId: payload.payment._id,
+			},
+		);
 		if (paymentFailed) {
 			throw new TerminalSyncError(
-				"The payment for this refund failed to sync to QuickBooks; retry the payment sync first."
+				"The payment for this refund failed to sync to QuickBooks; retry the payment sync first.",
 			);
 		}
 		return { kind: "hold", delayMs: DEPENDENCY_HOLD_MS };
 	}
 	const clientLink = await ctx.runQuery(
 		internal.quickbooks.getEntityLinkInternal,
-		{ orgId: connection.orgId, entityType: "client", localId: payload.clientId }
+		{
+			orgId: connection.orgId,
+			entityType: "client",
+			localId: payload.clientId,
+		},
 	);
 	if (!clientLink) return { kind: "hold", delayMs: DEPENDENCY_HOLD_MS };
 
-	const depositAccountQboId = await resolveDepositAccount(ctx, connection, tokens);
+	const depositAccountQboId = await resolveDepositAccount(
+		ctx,
+		connection,
+		tokens,
+	);
 	const body = buildQboRefundReceipt({
 		refund: payload.refund,
 		customerQboId: clientLink.qboId,
@@ -1131,7 +1169,7 @@ async function syncRefund(
 	const created = await qboPost<QboEntityResponse<"RefundReceipt">>(
 		tokens,
 		`/refundreceipt?requestid=${requestId}`,
-		body
+		body,
 	);
 	await ctx.runMutation(internal.quickbooks.upsertEntityLink, {
 		orgId: connection.orgId,
@@ -1149,7 +1187,7 @@ async function syncPayment(
 	connection: Connection,
 	tokens: QboRef,
 	paymentId: Id<"payments">,
-	requestId: string
+	requestId: string,
 ): Promise<SyncOutcome> {
 	// Setup not finished at all: park until completeSetup releases the queue.
 	if (!connection.defaultServiceItemQboId) {
@@ -1159,7 +1197,7 @@ async function syncPayment(
 	// Payments are create-only in v1: a settled payment does not change.
 	const existingLink = await ctx.runQuery(
 		internal.quickbooks.getEntityLinkInternal,
-		{ orgId: connection.orgId, entityType: "payment", localId: paymentId }
+		{ orgId: connection.orgId, entityType: "payment", localId: paymentId },
 	);
 	if (existingLink) return { kind: "done" };
 
@@ -1170,7 +1208,7 @@ async function syncPayment(
 	});
 	if (!payload || payload.kind !== "payment") {
 		throw new TerminalSyncError(
-			"This payment no longer exists in OneTool, so it cannot be synced."
+			"This payment no longer exists in OneTool, so it cannot be synced.",
 		);
 	}
 	// Refunded or cancelled since it was queued: the original amount must not
@@ -1178,7 +1216,8 @@ async function syncPayment(
 	if (payload.payment.status !== "paid") {
 		return {
 			kind: "ignored",
-			reason: "Superseded: the payment was refunded or cancelled before it reached QuickBooks",
+			reason:
+				"Superseded: the payment was refunded or cancelled before it reached QuickBooks",
 		};
 	}
 
@@ -1188,7 +1227,7 @@ async function syncPayment(
 			orgId: connection.orgId,
 			entityType: "invoice",
 			localId: payload.invoiceId,
-		}
+		},
 	);
 	const clientLink = await ctx.runQuery(
 		internal.quickbooks.getEntityLinkInternal,
@@ -1196,18 +1235,21 @@ async function syncPayment(
 			orgId: connection.orgId,
 			entityType: "client",
 			localId: payload.clientId,
-		}
+		},
 	);
 	// Checked before the link: a linked invoice can still be in a failed state
 	// (total mismatch), and no payment should settle against it.
-	const invoiceFailed = await ctx.runQuery(internal.quickbooks.hasFailedSyncJob, {
-		orgId: connection.orgId,
-		entityType: "invoice",
-		localId: payload.invoiceId,
-	});
+	const invoiceFailed = await ctx.runQuery(
+		internal.quickbooks.hasFailedSyncJob,
+		{
+			orgId: connection.orgId,
+			entityType: "invoice",
+			localId: payload.invoiceId,
+		},
+	);
 	if (invoiceFailed) {
 		throw new TerminalSyncError(
-			"The invoice for this payment failed to sync to QuickBooks; retry the invoice sync first."
+			"The invoice for this payment failed to sync to QuickBooks; retry the invoice sync first.",
 		);
 	}
 	if (!invoiceLink || !clientLink) {
@@ -1221,7 +1263,11 @@ async function syncPayment(
 		return { kind: "hold", delayMs: DEPENDENCY_HOLD_MS };
 	}
 
-	const depositAccountQboId = await resolveDepositAccount(ctx, connection, tokens);
+	const depositAccountQboId = await resolveDepositAccount(
+		ctx,
+		connection,
+		tokens,
+	);
 	const body = buildQboPayment({
 		payment: payload.payment,
 		customerQboId: clientLink.qboId,
@@ -1233,7 +1279,7 @@ async function syncPayment(
 	const created = await qboPost<QboEntityResponse<"Payment">>(
 		tokens,
 		`/payment?requestid=${requestId}`,
-		body
+		body,
 	);
 
 	await ctx.runMutation(internal.quickbooks.upsertEntityLink, {
@@ -1256,7 +1302,7 @@ async function syncSku(
 	ctx: ActionCtx,
 	connection: Connection,
 	tokens: QboRef,
-	skuId: Id<"skus">
+	skuId: Id<"skus">,
 ): Promise<SyncOutcome> {
 	// Same hold as invoices: Item writes belong to a fully mapped connection.
 	if (!connection.defaultServiceItemQboId) {
@@ -1277,7 +1323,7 @@ async function syncSku(
 	});
 	if (!payload || payload.kind !== "sku") {
 		throw new TerminalSyncError(
-			"This line item no longer exists in OneTool, so it cannot be synced."
+			"This line item no longer exists in OneTool, so it cannot be synced.",
 		);
 	}
 
@@ -1291,7 +1337,7 @@ async function syncSku(
 			"Item",
 			{ Name: payload.sku.name },
 			link.qboId,
-			link.qboSyncToken
+			link.qboSyncToken,
 		);
 		await ctx.runMutation(internal.quickbooks.upsertEntityLink, {
 			orgId: connection.orgId,
@@ -1308,7 +1354,7 @@ async function syncSku(
 		if (error instanceof QboRequestError && error.isDuplicateName) {
 			throw new TerminalSyncError(
 				`An item named "${payload.sku.name}" already exists in QuickBooks. Rename it there or in OneTool, then retry.`,
-				error.faults[0]?.code ?? "6240"
+				error.faults[0]?.code ?? "6240",
 			);
 		}
 		throw error;
@@ -1319,7 +1365,7 @@ async function syncOne(
 	ctx: ActionCtx,
 	connection: Connection,
 	tokens: QboRef,
-	job: SyncJob
+	job: SyncJob,
 ): Promise<SyncOutcome> {
 	// Pre-operationId rows keep their attempt-numbered id until they drain.
 	const operationId = job.operationId ?? String(job.attempts);
@@ -1334,7 +1380,7 @@ async function syncOne(
 			connection,
 			tokens,
 			job.localId as Id<"clients">,
-			operationId
+			operationId,
 		);
 		return { kind: "done" };
 	}
@@ -1344,7 +1390,7 @@ async function syncOne(
 				ctx,
 				connection,
 				tokens,
-				job.localId as Id<"invoices">
+				job.localId as Id<"invoices">,
 			);
 		}
 		return await syncInvoice(
@@ -1353,7 +1399,7 @@ async function syncOne(
 			tokens,
 			job.localId as Id<"invoices">,
 			requestId,
-			operationId
+			operationId,
 		);
 	}
 	if (job.entityType === "refund") {
@@ -1364,7 +1410,7 @@ async function syncOne(
 		connection,
 		tokens,
 		job.localId as Id<"payments">,
-		requestId
+		requestId,
 	);
 }
 
@@ -1377,7 +1423,7 @@ async function handleJobFailure(
 	orgId: Id<"organizations">,
 	job: SyncJob,
 	error: unknown,
-	storedAccessToken: string | null
+	storedAccessToken: string | null,
 ): Promise<{ disposition: "continue" | "pause"; runAfter?: number }> {
 	// Dead or rejected grant: park the job untouched and stop the batch.
 	if (
@@ -1398,7 +1444,8 @@ async function handleJobFailure(
 	const nextAttempt = job.attempts + 1;
 
 	if (error instanceof QboRequestError && error.isRateLimited) {
-		const backoff = 2 ** nextAttempt * 30_000 + Math.floor(Math.random() * 5_000);
+		const backoff =
+			2 ** nextAttempt * 30_000 + Math.floor(Math.random() * 5_000);
 		const terminal = nextAttempt >= MAX_JOB_ATTEMPTS;
 		const runAfter = Date.now() + backoff;
 		await ctx.runMutation(internal.quickbooks.markJobFailed, {
@@ -1410,7 +1457,10 @@ async function handleJobFailure(
 				: "QuickBooks rate limit reached; the sync will retry shortly.",
 			lastErrorCode: "429",
 		});
-		return { disposition: "continue", runAfter: terminal ? undefined : runAfter };
+		return {
+			disposition: "continue",
+			runAfter: terminal ? undefined : runAfter,
+		};
 	}
 
 	// A reset mid-flight: the job is already being purged, so never retry it.
@@ -1468,11 +1518,11 @@ export const processOrgJobs = internalAction({
 	args: { orgId: v.id("organizations") },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ processed: number; held: number; failed: number }> => {
 		const connection: Connection | null = await ctx.runQuery(
 			internal.quickbooks.getConnection,
-			{ orgId: args.orgId }
+			{ orgId: args.orgId },
 		);
 		if (!connection || connection.status !== "connected") {
 			return { processed: 0, held: 0, failed: 0 };
@@ -1480,7 +1530,7 @@ export const processOrgJobs = internalAction({
 
 		const jobs: SyncJob[] = await ctx.runMutation(
 			internal.quickbooks.claimDueJobs,
-			{ orgId: args.orgId, limit: JOB_BATCH_SIZE }
+			{ orgId: args.orgId, limit: JOB_BATCH_SIZE },
 		);
 		if (jobs.length === 0) {
 			return { processed: 0, held: 0, failed: 0 };
@@ -1507,7 +1557,7 @@ export const processOrgJobs = internalAction({
 				// disconnect mutation's pending-job sweep could ignore them.
 				const current: Connection | null = await ctx.runQuery(
 					internal.quickbooks.getConnection,
-					{ orgId: args.orgId }
+					{ orgId: args.orgId },
 				);
 				const disconnected = !current || current.status === "disconnected";
 				for (let rest = index; rest < jobs.length; rest++) {
@@ -1555,7 +1605,7 @@ export const processOrgJobs = internalAction({
 					args.orgId,
 					job,
 					error,
-					tokens.storedAccessToken
+					tokens.storedAccessToken,
 				);
 				if (runAfter !== undefined) wakeups.push(runAfter);
 				if (disposition === "pause") {
@@ -1578,14 +1628,14 @@ export const processOrgJobs = internalAction({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.quickbooksActions.processOrgJobs,
-				{ orgId: args.orgId }
+				{ orgId: args.orgId },
 			);
 		}
 		if (wakeups.length > 0) {
 			await ctx.scheduler.runAt(
 				Math.min(...wakeups),
 				internal.quickbooksActions.processOrgJobs,
-				{ orgId: args.orgId }
+				{ orgId: args.orgId },
 			);
 		}
 
@@ -1599,7 +1649,7 @@ export const sweepSyncJobs = internalAction({
 	handler: async (ctx): Promise<{ reclaimed: number; kicked: number }> => {
 		const { reclaimed } = await ctx.runMutation(
 			internal.quickbooks.reclaimStuckJobs,
-			{ staleBeforeMs: Date.now() - 10 * 60 * 1000 }
+			{ staleBeforeMs: Date.now() - 10 * 60 * 1000 },
 		);
 
 		let kicked = 0;
@@ -1608,12 +1658,14 @@ export const sweepSyncJobs = internalAction({
 			const page: {
 				orgIds: Id<"organizations">[];
 				cursor: string | null;
-			} = await ctx.runQuery(internal.quickbooks.listOrgsWithDueJobs, { cursor });
+			} = await ctx.runQuery(internal.quickbooks.listOrgsWithDueJobs, {
+				cursor,
+			});
 			for (const orgId of page.orgIds) {
 				await ctx.scheduler.runAfter(
 					0,
 					internal.quickbooksActions.processOrgJobs,
-					{ orgId }
+					{ orgId },
 				);
 			}
 			kicked += page.orgIds.length;

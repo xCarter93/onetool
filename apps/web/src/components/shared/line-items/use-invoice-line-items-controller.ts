@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import type {
@@ -112,7 +112,7 @@ export function useInvoiceLineItemsController({
 		() => () => {
 			if (settleRef.current) clearTimeout(settleRef.current);
 		},
-		[]
+		[],
 	);
 
 	/**
@@ -121,9 +121,9 @@ export function useInvoiceLineItemsController({
 	 * like reorder) must still read as success to callers.
 	 */
 	const run = useCallback(
-		async <T,>(
+		async <T>(
 			label: string,
-			fn: () => Promise<T>
+			fn: () => Promise<T>,
 		): Promise<{ ok: true; value: T } | null> => {
 			pendingRef.current += 1;
 			if (settleRef.current) {
@@ -148,7 +148,7 @@ export function useInvoiceLineItemsController({
 				return null;
 			}
 		},
-		[toast]
+		[toast],
 	);
 
 	const serverItems: GridLineItem[] = useMemo(() => {
@@ -194,9 +194,9 @@ export function useInvoiceLineItemsController({
 			(payments ?? []).some(
 				(row) =>
 					SETTLED_PAYMENT_STATUSES.includes(row.status) ||
-					row.disputed === true
+					row.disputed === true,
 			),
-		[payments]
+		[payments],
 	);
 
 	const statusLocked = LOCKED_STATUSES.includes(invoice.status);
@@ -220,11 +220,11 @@ export function useInvoiceLineItemsController({
 				updateLineItem({
 					id: id as Id<"invoiceLineItems">,
 					...toMutationFields(patch),
-				})
+				}),
 			);
 			return result !== null;
 		},
-		[run, toast, updateLineItem]
+		[run, toast, updateLineItem],
 	);
 
 	const addItem = useCallback(async (): Promise<string | null> => {
@@ -237,7 +237,7 @@ export function useInvoiceLineItemsController({
 				unitPrice: 0,
 				cost: 0,
 				sortOrder: itemCount,
-			})
+			}),
 		);
 		return result ? String(result.value) : null;
 	}, [createLineItem, invoiceId, itemCount, run]);
@@ -250,7 +250,7 @@ export function useInvoiceLineItemsController({
 				}
 			});
 		},
-		[removeLineItem, run]
+		[removeLineItem, run],
 	);
 
 	const duplicateItems = useCallback(
@@ -261,7 +261,7 @@ export function useInvoiceLineItemsController({
 				}
 			});
 		},
-		[duplicateLineItem, run]
+		[duplicateLineItem, run],
 	);
 
 	const reorderItems = useCallback(
@@ -271,14 +271,14 @@ export function useInvoiceLineItemsController({
 				reorderLineItems({
 					invoiceId,
 					lineItemIds: orderedIds as Id<"invoiceLineItems">[],
-				})
+				}),
 			);
 			// Convex has already applied the write to the local query state by
 			// the time the mutation resolves, so dropping the override here
 			// either reconciles (success) or reverts (failure, already toasted).
 			setPendingOrder(null);
 		},
-		[invoiceId, reorderLineItems, run]
+		[invoiceId, reorderLineItems, run],
 	);
 
 	const applySku = useCallback(
@@ -291,11 +291,11 @@ export function useInvoiceLineItemsController({
 					unitPrice: sku.rate,
 					cost: sku.cost ?? 0,
 					skuId: sku.id as Id<"skus">,
-				})
+				}),
 			);
 			return result !== null;
 		},
-		[run, updateLineItem]
+		[run, updateLineItem],
 	);
 
 	const bulkAddRows = useCallback(
@@ -311,16 +311,16 @@ export function useInvoiceLineItemsController({
 			}));
 			if (payload.length === 0) return;
 			const created = await run("Couldn't paste the rows", () =>
-				bulkCreateLineItems({ invoiceId, lineItems: payload })
+				bulkCreateLineItems({ invoiceId, lineItems: payload }),
 			);
 			if (created) {
 				toast.success(
 					"Rows added",
-					`${payload.length} ${payload.length === 1 ? "line" : "lines"} pasted from your clipboard.`
+					`${payload.length} ${payload.length === 1 ? "line" : "lines"} pasted from your clipboard.`,
 				);
 			}
 		},
-		[bulkCreateLineItems, invoiceId, itemCount, run, toast]
+		[bulkCreateLineItems, invoiceId, itemCount, run, toast],
 	);
 
 	return useMemo(
@@ -351,6 +351,6 @@ export function useInvoiceLineItemsController({
 			reorderItems,
 			applySku,
 			bulkAddRows,
-		]
+		],
 	);
 }

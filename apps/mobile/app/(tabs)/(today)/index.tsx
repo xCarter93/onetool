@@ -1,46 +1,51 @@
-import { queueTaskToggle } from "@/lib/offline/task-toggle";
+import { useUser } from "@clerk/expo";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { type Href, router } from "expo-router";
+import { AlertCircle, CalendarDays, FileText } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { router, type Href } from "expo-router";
-import { useUser } from "@clerk/expo";
-import { AlertCircle, CalendarDays, FileText } from "lucide-react-native";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { useOpenOps } from "@/lib/offline/hooks";
-import { fontFamily, tracking, type, useTokens } from "@/lib/theme";
-import { formatCurrency } from "@/lib/format";
-import { CanvasScroll, MetricStrip, PageHeader, SectionLabel } from "@/components/canvas";
-import { SegmentedToggle } from "@/components/ui";
-import { useScreenChrome } from "@/lib/shell-chrome";
-import { useShellNav } from "@/lib/shell-nav";
-import { WeekStrip } from "@/components/today/week-strip";
-import { attentionItems } from "@/components/today/attention-line";
-import { NextDayPeek } from "@/components/today/next-day-peek";
-import { DayPlanView, type Assignee } from "@/components/today/day-plan";
-import { UpcomingList } from "@/components/today/upcoming-list";
-import { ScheduleSkeleton } from "@/components/today/schedule-skeleton";
+import { DAY_MS } from "@/components/calendar/dateUtils";
 import {
+	CanvasScroll,
+	MetricStrip,
+	PageHeader,
+	SectionLabel,
+} from "@/components/canvas";
+import { attentionItems } from "@/components/today/attention-line";
+import { type Assignee, DayPlanView } from "@/components/today/day-plan";
+import { NextDayPeek } from "@/components/today/next-day-peek";
+import { ScheduleSkeleton } from "@/components/today/schedule-skeleton";
+import { UpcomingList } from "@/components/today/upcoming-list";
+import { WeekStrip } from "@/components/today/week-strip";
+import { SegmentedToggle } from "@/components/ui";
+import {
+	type AgendaTask,
 	buildDayPlan,
 	buildUpcomingAgenda,
 	countScheduleByDay,
+	type DayScope,
+	dayLabel,
 	formatClockLabel,
 	isDoneStatus,
+	nextDayPeek,
 	projectsForDay,
+	scheduleWindow,
 	scopeCalendarEvents,
 	taskDoneOverlay,
 	taskInScope,
-	dayLabel,
-	nextDayPeek,
-	scheduleWindow,
-	weekDaysFor,
 	UPCOMING_DAYS,
-	type AgendaTask,
-	type DayScope,
+	weekDaysFor,
 } from "@/lib/agenda";
 import { localDayStartMs, utcDayStartMs } from "@/lib/date";
-import { DAY_MS } from "@/components/calendar/dateUtils";
-import { useDayScope } from "@/lib/useDayScope";
+import { formatCurrency } from "@/lib/format";
+import { useOpenOps } from "@/lib/offline/hooks";
+import { queueTaskToggle } from "@/lib/offline/task-toggle";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { useScreenChrome } from "@/lib/shell-chrome";
+import { useShellNav } from "@/lib/shell-nav";
+import { fontFamily, tracking, type, useTokens } from "@/lib/theme";
 import { useCachedCan } from "@/lib/use-permissions";
+import { useDayScope } from "@/lib/useDayScope";
 import { useScheduleView } from "@/lib/useScheduleView";
 
 const TASK_FORM: Href = "/tasks/form" as Href;
@@ -115,7 +120,10 @@ export default function TodayScreen({
 	// The strip is DERIVED from the selection, so jumping to a day in another
 	// week rolls the whole strip there.
 	const days = useMemo(() => weekDaysFor(selectedDayMs), [selectedDayMs]);
-	const scheduleArgs = useMemo(() => scheduleWindow(selectedDayMs), [selectedDayMs]);
+	const scheduleArgs = useMemo(
+		() => scheduleWindow(selectedDayMs),
+		[selectedDayMs],
+	);
 
 	// The one schedule subscription: the anchored week plus enough overflow for
 	// the List view's rolling window.
@@ -123,7 +131,10 @@ export default function TodayScreen({
 	// These queries throw for a role without view access.
 	const canView = useCachedCan();
 	// Spillover predates any window, so it needs its own query.
-	const overdue = useCachedQuery(api.tasks.getOverdue, canView("tasks") ? {} : "skip");
+	const overdue = useCachedQuery(
+		api.tasks.getOverdue,
+		canView("tasks") ? {} : "skip",
+	);
 	// Only used to name the overdue rows — getOverdue returns raw task docs, with
 	// no client name of their own. Names-only keeps this off Work's clients.list.
 	const clients = useCachedQuery(
@@ -226,7 +237,8 @@ export default function TodayScreen({
 			new Set(
 				dayTasks
 					.filter(
-						(task) => taskDoneOverlay(taskOps, task._id) ?? isDoneStatus(task.status),
+						(task) =>
+							taskDoneOverlay(taskOps, task._id) ?? isDoneStatus(task.status),
 					)
 					.map((task) => task._id),
 			),
@@ -379,7 +391,9 @@ export default function TodayScreen({
 			<PageHeader
 				title={firstName ? `${greeting}, ${firstName}` : greeting}
 				subtitle={summary}
-				eyebrow={<Text style={[styles.eyebrow, { color: t.sub }]}>{dateLabel}</Text>}
+				eyebrow={
+					<Text style={[styles.eyebrow, { color: t.sub }]}>{dateLabel}</Text>
+				}
 				right={
 					multiMember ? (
 						<SegmentedToggle
@@ -398,7 +412,11 @@ export default function TodayScreen({
 			<MetricStrip
 				cells={[
 					// The selected day: the window always contains it, not always today.
-					{ icon: CalendarDays, label: "Visits", value: String(dayProjects.length) },
+					{
+						icon: CalendarDays,
+						label: "Visits",
+						value: String(dayProjects.length),
+					},
 					{
 						icon: AlertCircle,
 						label: "Overdue",

@@ -1,11 +1,8 @@
 import { ConvexError } from "convex/values";
-import type { QueryCtx, MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { getCurrentUserOrgIdOrNull } from "./auth";
-import {
-	PREMIUM_PLAN_SLUG,
-	readPremiumOverride,
-} from "./permissions";
+import { PREMIUM_PLAN_SLUG, readPremiumOverride } from "./permissions";
 
 /**
  * Unified entitlement layer (PRD-packaging-entitlements P0).
@@ -23,12 +20,7 @@ import {
 export type PlanTier = "free" | "business";
 
 export type PlanSource =
-	| "actorOverride"
-	| "orgOverride"
-	| "subscription"
-	| "trial"
-	| "grace"
-	| "free";
+	"actorOverride" | "orgOverride" | "subscription" | "trial" | "grace" | "free";
 
 export interface ResolvedPlan {
 	plan: PlanTier;
@@ -119,15 +111,18 @@ export const FEATURES: Record<FeatureKey, SwitchRow> = {
 	// Access for all; volume rides the assistantMessages meter.
 	aiAssistant: freeForAll({
 		type: "error",
-		message: "The AI assistant is available on the Business plan. Upgrade to use it.",
+		message:
+			"The AI assistant is available on the Business plan. Upgrade to use it.",
 	}),
 	routing: businessSwitch({
 		type: "error",
-		message: "Route planning is available on the Business plan. Upgrade to use it.",
+		message:
+			"Route planning is available on the Business plan. Upgrade to use it.",
 	}),
 	quickbooks: businessSwitch({
 		type: "convexErrorString",
-		message: "QuickBooks sync is available on the Business plan. Upgrade to use it.",
+		message:
+			"QuickBooks sync is available on the Business plan. Upgrade to use it.",
 	}),
 	// Access for all; volume rides the importedRows meter + ops caps.
 	llmCsvImport: freeForAll({ type: "soft" }),
@@ -135,7 +130,8 @@ export const FEATURES: Record<FeatureKey, SwitchRow> = {
 	automationEmails: businessSwitch({ type: "soft" }),
 	automationPublish: businessSwitch({
 		type: "convexErrorString",
-		message: "Publishing automations is available on the Business plan. Upgrade to publish.",
+		message:
+			"Publishing automations is available on the Business plan. Upgrade to publish.",
 	}),
 	// Gated at the reportConfigGeneration pipeline entry; denial is a
 	// structured tool result the assistant relays — never a throw.
@@ -279,7 +275,7 @@ interface OrgPlanFields {
 export function entitlementsFromDocs(
 	org: OrgPlanFields | null,
 	actor?: { hasPremiumFeatureAccess?: boolean } | null,
-	now: number = Date.now()
+	now: number = Date.now(),
 ): ResolvedPlan {
 	return resolvePlan({
 		actorOverride: actor?.hasPremiumFeatureAccess,
@@ -307,7 +303,7 @@ interface IdentityMetadataBags {
  */
 export async function entitlementsFromIdentity(
 	ctx: QueryCtx | MutationCtx,
-	now: number = Date.now()
+	now: number = Date.now(),
 ): Promise<ResolvedPlan> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) {
@@ -317,7 +313,9 @@ export async function entitlementsFromIdentity(
 	if (readPremiumOverride(token.publicMetadata ?? token.public_metadata)) {
 		return { plan: "business", source: "actorOverride" };
 	}
-	if (readPremiumOverride(token.orgPublicMetadata ?? token.org_public_metadata)) {
+	if (
+		readPremiumOverride(token.orgPublicMetadata ?? token.org_public_metadata)
+	) {
 		return { plan: "business", source: "orgOverride" };
 	}
 	const orgId = await getCurrentUserOrgIdOrNull(ctx);
@@ -349,14 +347,16 @@ function throwDeny(deny: DenyShape): never {
 		case "soft":
 			// Soft rows never throw — their sites consult isFeatureAllowed and
 			// return result objects / record skips. Reaching here is a wiring bug.
-			throw new Error("Entitlement misconfiguration: soft-denied feature passed to requireFeature");
+			throw new Error(
+				"Entitlement misconfiguration: soft-denied feature passed to requireFeature",
+			);
 	}
 }
 
 /** Identity-path gate. Throws the site's existing denial shape (see DenyShape). */
 export async function requireFeature(
 	ctx: QueryCtx | MutationCtx,
-	key: FeatureKey
+	key: FeatureKey,
 ): Promise<void> {
 	const { plan } = await entitlementsFromIdentity(ctx);
 	if (isFeatureAllowed(plan, key)) return;
@@ -370,7 +370,7 @@ export async function requireFeature(
 /** UTC period key: "2026-08" (calendarMonth), "2026-08-22" (day), "lifetime". */
 export function periodKeyFor(
 	period: MeterRow["period"],
-	now: number = Date.now()
+	now: number = Date.now(),
 ): string {
 	if (period === "lifetime") return "lifetime";
 	const d = new Date(now);
@@ -382,7 +382,7 @@ export function periodKeyFor(
 /** First instant after the current period, for "resets on" display. */
 export function periodResetAt(
 	period: MeterRow["period"],
-	now: number = Date.now()
+	now: number = Date.now(),
 ): number | null {
 	const d = new Date(now);
 	if (period === "calendarMonth") {
@@ -398,13 +398,13 @@ async function getUsageRow(
 	ctx: QueryCtx | MutationCtx,
 	orgId: Id<"organizations">,
 	key: MeterKey,
-	now: number
+	now: number,
 ): Promise<Doc<"planUsage"> | null> {
 	const periodKey = periodKeyFor(METERS[key].period, now);
 	return await ctx.db
 		.query("planUsage")
 		.withIndex("by_org_meter_period", (q) =>
-			q.eq("orgId", orgId).eq("meter", key).eq("periodKey", periodKey)
+			q.eq("orgId", orgId).eq("meter", key).eq("periodKey", periodKey),
 		)
 		.unique();
 }
@@ -428,7 +428,7 @@ export async function getMeterUsage(
 	orgId: Id<"organizations">,
 	key: MeterKey,
 	plan: PlanTier,
-	options?: { now?: number; usedOverride?: number }
+	options?: { now?: number; usedOverride?: number },
 ): Promise<MeterUsage> {
 	const now = options?.now ?? Date.now();
 	const row = METERS[key];
@@ -455,7 +455,7 @@ export async function requireMeter(
 	orgId: Id<"organizations">,
 	key: MeterKey,
 	plan: PlanTier,
-	options?: { now?: number; usedOverride?: number }
+	options?: { now?: number; usedOverride?: number },
 ): Promise<void> {
 	const row = METERS[key];
 	if (!row.enforce) return;
@@ -478,7 +478,7 @@ export async function requireMeterCapacity(
 	key: MeterKey,
 	plan: PlanTier,
 	amount: number,
-	options?: { now?: number; usedOverride?: number }
+	options?: { now?: number; usedOverride?: number },
 ): Promise<void> {
 	const row = METERS[key];
 	if (!row.enforce) return;
@@ -527,7 +527,7 @@ export async function consumeMeter(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
 	key: MeterKey,
-	options?: { now?: number; amount?: number }
+	options?: { now?: number; amount?: number },
 ): Promise<void> {
 	const now = options?.now ?? Date.now();
 	const amount = options?.amount ?? 1;
@@ -553,7 +553,7 @@ export async function grantMeterBonus(
 	orgId: Id<"organizations">,
 	key: MeterKey,
 	amount: number,
-	options?: { now?: number; once?: boolean }
+	options?: { now?: number; once?: boolean },
 ): Promise<void> {
 	const now = options?.now ?? Date.now();
 	const existing = await getUsageRow(ctx, orgId, key, now);

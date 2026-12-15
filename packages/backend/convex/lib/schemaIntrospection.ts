@@ -32,7 +32,8 @@ export type DescribableTable = (typeof DESCRIBABLE_TABLES)[number];
 const TABLE_DESCRIPTIONS: Record<DescribableTable, string> = {
 	clients: "Customers and prospects the organization serves.",
 	clientContacts: "People associated with a client (name, email, phone, role).",
-	clientProperties: "Physical service locations/addresses belonging to a client.",
+	clientProperties:
+		"Physical service locations/addresses belonging to a client.",
 	projects: "Jobs/engagements for a client (one-off or recurring).",
 	tasks: "Scheduled work items or visits, optionally tied to a project.",
 	quotes: "Price quotes/proposals sent to clients.",
@@ -42,7 +43,8 @@ const TABLE_DESCRIPTIONS: Record<DescribableTable, string> = {
 	payments: "Payments recorded against invoices.",
 	activities: "Audit-trail log of changes to records.",
 	skus: "Reusable service/product templates (price book).",
-	emailMessages: "Email messages synced or sent for the org, linked to clients.",
+	emailMessages:
+		"Email messages synced or sent for the org, linked to clients.",
 };
 
 // Stop expanding nested objects past this depth to keep output bounded.
@@ -124,7 +126,10 @@ function unionEnumValues(members: RawValidator[]): string[] | null {
 	return values.length > 0 ? values : null;
 }
 
-function describeValidator(validator: RawValidator, depth: number): SchemaFieldInfo {
+function describeValidator(
+	validator: RawValidator,
+	depth: number,
+): SchemaFieldInfo {
 	const optional = validator.isOptional === "optional";
 
 	switch (validator.kind) {
@@ -142,7 +147,11 @@ function describeValidator(validator: RawValidator, depth: number): SchemaFieldI
 			return { type: "union", optional, of: memberTypes.join(" | ") };
 		}
 		case "literal":
-			return { type: "literal", optional, literal: literalToString(validator.value) };
+			return {
+				type: "literal",
+				optional,
+				literal: literalToString(validator.value),
+			};
 		case "id":
 			return { type: "id", optional, of: validator.tableName };
 		case "array": {
@@ -150,7 +159,8 @@ function describeValidator(validator: RawValidator, depth: number): SchemaFieldI
 			if (!el) return { type: "array", optional };
 			if (el.kind === "union") {
 				const enumValues = unionEnumValues(el.members ?? []);
-				if (enumValues) return { type: "array", optional, of: "enum", enumValues };
+				if (enumValues)
+					return { type: "array", optional, of: "enum", enumValues };
 			}
 			if (el.kind === "object" && depth < MAX_DEPTH) {
 				return {
@@ -164,7 +174,11 @@ function describeValidator(validator: RawValidator, depth: number): SchemaFieldI
 		}
 		case "object":
 			if (depth >= MAX_DEPTH) return { type: "object", optional };
-			return { type: "object", optional, fields: describeFields(validator.fields ?? {}, depth + 1) };
+			return {
+				type: "object",
+				optional,
+				fields: describeFields(validator.fields ?? {}, depth + 1),
+			};
 		case "record": {
 			// `.value` here is the value-validator (not a literal primitive).
 			const valueValidator = validator.value as RawValidator | undefined;
@@ -179,7 +193,7 @@ function describeValidator(validator: RawValidator, depth: number): SchemaFieldI
 
 function describeFields(
 	fields: Record<string, RawValidator>,
-	depth: number
+	depth: number,
 ): Record<string, SchemaFieldInfo> {
 	const out: Record<string, SchemaFieldInfo> = {};
 	for (const [name, validator] of Object.entries(fields)) {

@@ -5,11 +5,12 @@
 //  - Excludes quotes for other clients (even in the same org)
 //  - Excludes drafts (clients should never see workspace-only drafts)
 //  - Orders by sentAt desc
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 
@@ -61,7 +62,13 @@ async function seedTwoClients(
 			email: "pat@example.com",
 			isPrimary: true,
 		});
-		return { orgId, clientId, otherClientId, clientContactId, clientPortalId: portalId };
+		return {
+			orgId,
+			clientId,
+			otherClientId,
+			clientContactId,
+			clientPortalId: portalId,
+		};
 	});
 }
 

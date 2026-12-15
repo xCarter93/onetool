@@ -1,31 +1,31 @@
-import { internalQuery } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
+import { internalQuery } from "./_generated/server";
 import {
-	getCurrentUserOrThrow,
+	buildReceivingAddress,
+	generateUniqueReceivingAddress,
+	validateReceivingLocalPart,
+} from "./email/receivingAddress";
+import { ActivityHelpers } from "./lib/activities";
+import {
 	getCurrentUser,
 	getCurrentUserOrgId,
+	getCurrentUserOrThrow,
 } from "./lib/auth";
-import { ActivityHelpers } from "./lib/activities";
+import {
+	optionalUserQuery,
+	systemMutation,
+	userMutation,
+	userQuery,
+} from "./lib/factories";
 import {
 	ensureMembership,
 	listMembershipsByOrg,
 	removeMembership,
 	requireMembership,
 } from "./lib/memberships";
-import {
-	optionalUserQuery,
-	userMutation,
-	userQuery,
-	systemMutation,
-} from "./lib/factories";
-import {
-	buildReceivingAddress,
-	generateUniqueReceivingAddress,
-	validateReceivingLocalPart,
-} from "./email/receivingAddress";
-import { trackServerEvent, SERVER_EVENTS } from "./lib/posthog";
+import { SERVER_EVENTS, trackServerEvent } from "./lib/posthog";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * Get the current user's organization
@@ -95,13 +95,13 @@ export const createFromClerk = internalMutation({
 		const ownerUser = await ctx.db
 			.query("users")
 			.withIndex("by_external_id", (q) =>
-				q.eq("externalId", args.ownerClerkUserId)
+				q.eq("externalId", args.ownerClerkUserId),
 			)
 			.first();
 
 		if (!ownerUser) {
 			console.warn(
-				`Owner user not found for organization creation. User ID: ${args.ownerClerkUserId}. This might be a timing issue with webhooks.`
+				`Owner user not found for organization creation. User ID: ${args.ownerClerkUserId}. This might be a timing issue with webhooks.`,
 			);
 			throw new Error(`Owner user not found: ${args.ownerClerkUserId}`);
 		}
@@ -110,7 +110,7 @@ export const createFromClerk = internalMutation({
 		const existingOrg = await ctx.db
 			.query("organizations")
 			.withIndex("by_clerk_org", (q) =>
-				q.eq("clerkOrganizationId", args.clerkOrganizationId)
+				q.eq("clerkOrganizationId", args.clerkOrganizationId),
 			)
 			.first();
 
@@ -143,20 +143,24 @@ export const createFromClerk = internalMutation({
 		// when the trial lapses (a paying/override org resolves business then,
 		// so the second sync is a no-op for them).
 		await ctx.scheduler.runAfter(0, internal.seatSync.syncSeatCap, { orgId });
-		await ctx.scheduler.runAt(trialEndsAt + 60_000, internal.seatSync.syncSeatCap, {
-			orgId,
-		});
+		await ctx.scheduler.runAt(
+			trialEndsAt + 60_000,
+			internal.seatSync.syncSeatCap,
+			{
+				orgId,
+			},
+		);
 		// Same wake pauses the org's published automations if the lapse leaves it
 		// free; it re-resolves the plan at fire time, so an org that upgraded or
 		// got an override mid-trial is untouched.
 		await ctx.scheduler.runAt(
 			trialEndsAt + 60_000,
 			internal.automationExecutor.reclassifyAutomationsForOrg,
-			{ orgId }
+			{ orgId },
 		);
 
 		console.log(
-			`Created minimal organization record for Clerk org: ${args.clerkOrganizationId}`
+			`Created minimal organization record for Clerk org: ${args.clerkOrganizationId}`,
 		);
 
 		// NOTE: We don't create activities here because webhooks don't have user auth context
@@ -177,7 +181,7 @@ export const completeMetadata = userMutation({
 		address: v.optional(v.string()), // DEPRECATED: Use structured address fields
 		phone: v.optional(v.string()),
 		companySize: v.optional(
-			v.union(v.literal("1-10"), v.literal("10-100"), v.literal("100+"))
+			v.union(v.literal("1-10"), v.literal("10-100"), v.literal("100+")),
 		),
 		monthlyRevenueTarget: v.optional(v.number()),
 		logoUrl: v.optional(v.string()),
@@ -208,7 +212,12 @@ export const completeMetadata = userMutation({
 
 		// Build legacy address string from structured fields for backward compatibility
 		const legacyAddress = args.addressStreet
-			? [args.addressStreet, args.addressCity, args.addressState, args.addressZip]
+			? [
+					args.addressStreet,
+					args.addressCity,
+					args.addressState,
+					args.addressZip,
+				]
 					.filter(Boolean)
 					.join(", ")
 			: args.address;
@@ -270,13 +279,13 @@ export const updateFromClerk = internalMutation({
 		const organization = await ctx.db
 			.query("organizations")
 			.withIndex("by_clerk_org", (q) =>
-				q.eq("clerkOrganizationId", args.clerkOrganizationId)
+				q.eq("clerkOrganizationId", args.clerkOrganizationId),
 			)
 			.first();
 
 		if (!organization) {
 			console.error(
-				`Organization not found for Clerk ID: ${args.clerkOrganizationId}`
+				`Organization not found for Clerk ID: ${args.clerkOrganizationId}`,
 			);
 			return;
 		}
@@ -318,12 +327,12 @@ export const updateFromClerk = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.automationExecutor.reclassifyAutomationsForOrg,
-				{ orgId: organization._id }
+				{ orgId: organization._id },
 			);
 		}
 
 		console.log(
-			`Updated organization name for Clerk org: ${args.clerkOrganizationId}`
+			`Updated organization name for Clerk org: ${args.clerkOrganizationId}`,
 		);
 
 		// NOTE: We don't create activities here because webhooks don't have user auth context
@@ -344,13 +353,13 @@ export const deleteFromClerk = internalMutation({
 		const organization = await ctx.db
 			.query("organizations")
 			.withIndex("by_clerk_org", (q) =>
-				q.eq("clerkOrganizationId", args.clerkOrganizationId)
+				q.eq("clerkOrganizationId", args.clerkOrganizationId),
 			)
 			.first();
 
 		if (!organization) {
 			console.warn(
-				`Organization not found for Clerk ID: ${args.clerkOrganizationId}`
+				`Organization not found for Clerk ID: ${args.clerkOrganizationId}`,
 			);
 			return;
 		}
@@ -369,11 +378,11 @@ export const deleteFromClerk = internalMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.orgCascade.cascadeDeleteOrgDataChunk,
-			{ orgId: organization._id }
+			{ orgId: organization._id },
 		);
 
 		console.log(
-			`Successfully deleted organization: ${args.clerkOrganizationId}`
+			`Successfully deleted organization: ${args.clerkOrganizationId}`,
 		);
 		return { success: true };
 	},
@@ -391,7 +400,7 @@ export const retryPendingOrganizationCreation = internalMutation({
 		// This is a placeholder for now - in a production system, you might want to
 		// store pending organization creation requests and retry them here
 		console.log(
-			`Checking for pending organization creation for user: ${args.ownerClerkUserId}`
+			`Checking for pending organization creation for user: ${args.ownerClerkUserId}`,
 		);
 
 		// For now, just log that the user is available for organization creation
@@ -414,13 +423,13 @@ export const update = userMutation({
 		address: v.optional(v.string()), // DEPRECATED: Use structured address fields
 		phone: v.optional(v.string()),
 		companySize: v.optional(
-			v.union(v.literal("1-10"), v.literal("10-100"), v.literal("100+"))
+			v.union(v.literal("1-10"), v.literal("10-100"), v.literal("100+")),
 		),
 		monthlyRevenueTarget: v.optional(v.number()),
 		timezone: v.optional(v.string()), // IANA timezone (e.g., "America/New_York")
 		celebrationsEnabled: v.optional(v.boolean()),
 		celebrationsAudience: v.optional(
-			v.union(v.literal("admins"), v.literal("everyone"))
+			v.union(v.literal("admins"), v.literal("everyone")),
 		),
 		// Structured address fields (replaces legacy `address` string)
 		addressStreet: v.optional(v.string()),
@@ -445,13 +454,18 @@ export const update = userMutation({
 		// Only organization owner can update organization details
 		if (organization.ownerUserId !== user._id) {
 			throw new Error(
-				"Only organization owner can update organization details"
+				"Only organization owner can update organization details",
 			);
 		}
 
 		// Build legacy address string from structured fields for backward compatibility
 		const legacyAddress = args.addressStreet
-			? [args.addressStreet, args.addressCity, args.addressState, args.addressZip]
+			? [
+					args.addressStreet,
+					args.addressCity,
+					args.addressState,
+					args.addressZip,
+				]
 					.filter(Boolean)
 					.join(", ")
 			: args.address;
@@ -461,7 +475,7 @@ export const update = userMutation({
 			Object.entries({
 				...args,
 				address: legacyAddress,
-			}).filter(([, value]) => value !== undefined)
+			}).filter(([, value]) => value !== undefined),
 		);
 
 		if (Object.keys(updates).length === 0) {
@@ -494,7 +508,7 @@ export const setMonthlyRevenueTarget = userMutation({
 		}
 		if (organization.ownerUserId !== ctx.user._id) {
 			throw new Error(
-				"Only organization owner can update organization details"
+				"Only organization owner can update organization details",
 			);
 		}
 		if (
@@ -527,7 +541,7 @@ export const regenerateReceivingAddress = userMutation({
 		// Only organization owner can regenerate receiving address
 		if (organization.ownerUserId !== user._id) {
 			throw new Error(
-				"Only organization owner can regenerate receiving address"
+				"Only organization owner can regenerate receiving address",
 			);
 		}
 
@@ -550,7 +564,7 @@ export const checkReceivingAddressAvailable = userQuery({
 	args: { localPart: v.string() },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ available: boolean; reason?: string }> => {
 		const localPart = args.localPart.trim().toLowerCase();
 
@@ -562,7 +576,7 @@ export const checkReceivingAddressAvailable = userQuery({
 		const existing = await ctx.db
 			.query("organizations")
 			.withIndex("by_receiving_address", (q) =>
-				q.eq("receivingAddress", buildReceivingAddress(localPart))
+				q.eq("receivingAddress", buildReceivingAddress(localPart)),
 			)
 			.first();
 
@@ -605,7 +619,7 @@ export const setReceivingAddress = userMutation({
 		const existing = await ctx.db
 			.query("organizations")
 			.withIndex("by_receiving_address", (q) =>
-				q.eq("receivingAddress", receivingAddress)
+				q.eq("receivingAddress", receivingAddress),
 			)
 			.first();
 
@@ -629,7 +643,7 @@ export const getOrgForCallerInternal = optionalUserQuery({
 	handler: async (ctx) => {
 		if (!ctx.user || !ctx.orgId) {
 			throw new ConvexError(
-				(await getCurrentUser(ctx)) ? "ORG_NOT_FOUND" : "UNAUTHORIZED"
+				(await getCurrentUser(ctx)) ? "ORG_NOT_FOUND" : "UNAUTHORIZED",
 			);
 		}
 		const organization = await ctx.db.get(ctx.orgId);
@@ -669,7 +683,7 @@ export const bindStripeConnectAccountInternal = systemMutation({
 		const existing = await ctx.db
 			.query("organizations")
 			.withIndex("by_stripe_connect_account_id", (q) =>
-				q.eq("stripeConnectAccountId", args.accountId)
+				q.eq("stripeConnectAccountId", args.accountId),
 			)
 			.first();
 		if (existing && existing._id !== ctx.orgId) {
@@ -767,13 +781,13 @@ export const getByStripeConnectAccountIdInternal = internalQuery({
 		v.object({
 			_id: v.id("organizations"),
 			stripeConnectAccountId: v.optional(v.string()),
-		})
+		}),
 	),
 	handler: async (ctx, args) => {
 		const org = await ctx.db
 			.query("organizations")
 			.withIndex("by_stripe_connect_account_id", (q) =>
-				q.eq("stripeConnectAccountId", args.accountId)
+				q.eq("stripeConnectAccountId", args.accountId),
 			)
 			.first();
 		if (!org) return null;
@@ -833,7 +847,7 @@ export const updateStripeConnectStatusInternal = systemMutation({
 					type: "capability_degraded",
 					priority: "high",
 					message: `Stripe payouts have been disabled: ${args.requirementsDisabledReason ?? "reason unknown"}. Update onboarding to restore.`,
-				}
+				},
 			);
 		}
 		// Fire once on the false->true charges_enabled edge (actor-less webhook).
@@ -939,7 +953,7 @@ export const deleteOrganization = userMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.orgCascade.cascadeDeleteOrgDataChunk,
-			{ orgId: userOrgId }
+			{ orgId: userOrgId },
 		);
 
 		return { success: true };
@@ -958,7 +972,7 @@ export const listAllWithConnectAccountInternal = internalQuery({
 			name: v.string(),
 			email: v.optional(v.string()),
 			stripeConnectAccountId: v.optional(v.string()),
-		})
+		}),
 	),
 	handler: async (ctx) => {
 		const all = await ctx.db.query("organizations").collect();
@@ -983,7 +997,7 @@ export const updateStripeCapabilityInternal = systemMutation({
 			v.literal("active"),
 			v.literal("inactive"),
 			v.literal("pending"),
-			v.literal("unrequested")
+			v.literal("unrequested"),
 		),
 		requirementsCurrentlyDue: v.array(v.string()),
 		requirementsDisabledReason: v.optional(v.string()),
@@ -1004,7 +1018,7 @@ export const updateStripeCapabilityInternal = systemMutation({
 		}
 		if (args.capabilityId !== "card_payments") {
 			console.log(
-				`capability.updated: unhandled capability ${args.capabilityId}`
+				`capability.updated: unhandled capability ${args.capabilityId}`,
 			);
 			return null;
 		}
@@ -1036,7 +1050,7 @@ export const updateStripeCapabilityInternal = systemMutation({
 					type: "capability_degraded",
 					priority: "high",
 					message: `Stripe charges have been disabled: ${args.requirementsDisabledReason ?? "reason unknown"}. Update onboarding to restore.`,
-				}
+				},
 			);
 		}
 		return null;
@@ -1079,7 +1093,7 @@ export const markStripeConnectDeauthorizedInternal = systemMutation({
 				priority: "high",
 				message:
 					"Your Stripe account disconnected from OneTool, so invoice payments are disabled. Re-run onboarding from the Payments tab to reconnect.",
-			}
+			},
 		);
 		return null;
 	},

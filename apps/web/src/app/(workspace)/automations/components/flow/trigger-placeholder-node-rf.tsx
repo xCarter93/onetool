@@ -1,9 +1,9 @@
 "use client";
 
-import { memo } from "react";
 import { Zap } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { memo } from "react";
 import { BaseNode, BaseNodeContent } from "@/components/base-node";
+import { cn } from "@/lib/utils";
 
 export const TriggerPlaceholderNodeRF = memo(() => {
 	return (

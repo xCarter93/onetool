@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cookieHolder: { value: string | null } = { value: "test-cookie-jwt" };
 const fetchQueryMock = vi.fn();
@@ -66,9 +66,7 @@ describe("GET /api/portal/invoices/[invoiceId]/pdf", () => {
 	});
 
 	it("maps ConvexError code=FORBIDDEN to HTTP 404 via mapConvexError", async () => {
-		fetchQueryMock.mockRejectedValue(
-			new ConvexError({ code: "FORBIDDEN" }),
-		);
+		fetchQueryMock.mockRejectedValue(new ConvexError({ code: "FORBIDDEN" }));
 		const { GET } = await import("../route");
 		const res = await GET(makeReq(), { params });
 		expect(res.status).toBe(404);

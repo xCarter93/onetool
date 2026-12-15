@@ -1,15 +1,21 @@
-import { Pressable, View, TextInput, StyleSheet } from "react-native";
-import { FlashList } from "@shopify/flash-list";
-import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { FlashList } from "@shopify/flash-list";
 import { useRouter } from "expo-router";
-import { useState, useMemo } from "react";
 import { Search, X } from "lucide-react-native";
-import { GUTTER, EmptyPanel, PageHeader, RecordRow, CANVAS_HEADER as canvasHeader } from "@/components/canvas";
+import { useMemo, useState } from "react";
+import { Pressable, StyleSheet, TextInput, View } from "react-native";
+import {
+	CANVAS_HEADER as canvasHeader,
+	EmptyPanel,
+	GUTTER,
+	PageHeader,
+	RecordRow,
+} from "@/components/canvas";
 import { SegmentedToggle } from "@/components/ui";
-import { fontFamily, radii, useTokens } from "@/lib/theme";
 import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
+import { fontFamily, radii, useTokens } from "@/lib/theme";
 import { useCachedCan } from "@/lib/use-permissions";
 
 type Project = Doc<"projects">;
@@ -60,22 +66,30 @@ export default function ProjectsScreen({
 	const viewClients = canView("clients");
 	const clients = useCachedQuery(api.clients.list, viewClients ? {} : "skip");
 
-	const loading = projects === undefined || (viewClients && clients === undefined);
+	const loading =
+		projects === undefined || (viewClients && clients === undefined);
 
 	// Single org-scoped clients query → name map. No per-row clients.get (N+1).
 	const clientNameById = useMemo(
-		() => new Map<Id<"clients">, string>((clients ?? []).map((c) => [c._id, c.companyName])),
+		() =>
+			new Map<Id<"clients">, string>(
+				(clients ?? []).map((c) => [c._id, c.companyName]),
+			),
 		[clients],
 	);
-	const clientName = (p: Project) => clientNameById.get(p.clientId) ?? "Unknown client";
+	const clientName = (p: Project) =>
+		clientNameById.get(p.clientId) ?? "Unknown client";
 
 	const allProjects = useMemo(() => projects ?? [], [projects]);
 
 	const counts = useMemo(
 		() => ({
 			all: allProjects.length,
-			active: allProjects.filter((p) => p.status === "in-progress" || p.status === "planned").length,
-			"in-progress": allProjects.filter((p) => p.status === "in-progress").length,
+			active: allProjects.filter(
+				(p) => p.status === "in-progress" || p.status === "planned",
+			).length,
+			"in-progress": allProjects.filter((p) => p.status === "in-progress")
+				.length,
 			completed: allProjects.filter((p) => p.status === "completed").length,
 		}),
 		[allProjects],
@@ -84,27 +98,38 @@ export default function ProjectsScreen({
 	const visibleProjects = useMemo(() => {
 		let list = allProjects;
 		if (filter === "active") {
-			list = list.filter((p) => p.status === "in-progress" || p.status === "planned");
+			list = list.filter(
+				(p) => p.status === "in-progress" || p.status === "planned",
+			);
 		} else if (filter !== "all") {
 			list = list.filter((p) => p.status === filter);
 		}
 		const q = searchQuery.trim().toLowerCase();
 		if (q) {
 			list = list.filter(
-				(p) => p.title.toLowerCase().includes(q) || clientName(p).toLowerCase().includes(q),
+				(p) =>
+					p.title.toLowerCase().includes(q) ||
+					clientName(p).toLowerCase().includes(q),
 			);
 		}
 		return list;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [allProjects, filter, searchQuery, clientNameById]);
 
-	const openProject = (id: string) => (onSelect ? onSelect(id) : router.push(`/projects/${id}`));
+	const openProject = (id: string) =>
+		onSelect ? onSelect(id) : router.push(`/projects/${id}`);
 
 	const renderProject = ({ item, index }: { item: Project; index: number }) => {
 		const start = formatDate(item.startDate);
 		const end = formatDate(item.endDate);
 		const range =
-			start && end ? `${start} to ${end}` : start ? `Starts ${start}` : end ? `Due ${end}` : null;
+			start && end
+				? `${start} to ${end}`
+				: start
+					? `Starts ${start}`
+					: end
+						? `Due ${end}`
+						: null;
 		const isSelected = isPane && item._id === selectedId;
 		const first = index === 0;
 		const last = index === visibleProjects.length - 1;
@@ -137,7 +162,12 @@ export default function ProjectsScreen({
 					<PageHeader title="Projects" hairline={false} />
 				</View>
 			)}
-			<View style={[styles.searchBar, { borderColor: t.input, backgroundColor: t.card }]}>
+			<View
+				style={[
+					styles.searchBar,
+					{ borderColor: t.input, backgroundColor: t.card },
+				]}
+			>
 				<Search size={18} color={t.sub} strokeWidth={2} />
 				<TextInput
 					value={searchQuery}
@@ -170,7 +200,12 @@ export default function ProjectsScreen({
 			{loading ? (
 				<View style={[styles.listContent, { paddingTop: 12 }]}>
 					{ListHeader}
-					<View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}>
+					<View
+						style={[
+							styles.panel,
+							{ backgroundColor: t.card, borderColor: t.line },
+						]}
+					>
 						{[0, 1, 2].map((i) => (
 							<View
 								key={i}
@@ -179,13 +214,25 @@ export default function ProjectsScreen({
 									i > 0 && { borderTopWidth: 1, borderTopColor: t.lineSoft },
 								]}
 							>
-								<View style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]} />
+								<View
+									style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]}
+								/>
 								<View style={styles.skeletonBody}>
-									<View style={[styles.skeleton, { backgroundColor: t.lineSoft, width: "70%", height: 14 }]} />
 									<View
 										style={[
 											styles.skeleton,
-											{ backgroundColor: t.lineSoft, width: "45%", height: 12, marginTop: 6 },
+											{ backgroundColor: t.lineSoft, width: "70%", height: 14 },
+										]}
+									/>
+									<View
+										style={[
+											styles.skeleton,
+											{
+												backgroundColor: t.lineSoft,
+												width: "45%",
+												height: 12,
+												marginTop: 6,
+											},
 										]}
 									/>
 								</View>
@@ -208,9 +255,15 @@ export default function ProjectsScreen({
 					}}
 					ListEmptyComponent={
 						allProjects.length === 0 ? (
-							<EmptyPanel title="No work yet" body="Projects you create will show up here." />
+							<EmptyPanel
+								title="No work yet"
+								body="Projects you create will show up here."
+							/>
 						) : (
-							<EmptyPanel title="No projects found" body="Try a different search or filter." />
+							<EmptyPanel
+								title="No projects found"
+								body="Try a different search or filter."
+							/>
 						)
 					}
 				/>

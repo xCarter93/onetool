@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
-import { setupConvexTest } from "../test.setup";
 import {
 	addMemberToOrg,
-	createTestOrg,
 	createTestIdentity,
+	createTestOrg,
 } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 const pauseMigration =
 	internal.migrations.pausePublishedAutomationsOnFreeOrgs
@@ -61,7 +61,7 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 	 * the only way production reaches "free org with a published automation".
 	 */
 	async function seedOrgWithPublishedAutomation(
-		plan: Record<string, unknown> = {}
+		plan: Record<string, unknown> = {},
 	) {
 		// Frozen clock: createTestOrg's default ids are Date.now()-derived and
 		// would collide between orgs in one test.
@@ -75,7 +75,7 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const automationId = await asUser.mutation(api.automations.create, {
 			name: "Nightly",
@@ -87,7 +87,7 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 			ctx.db.patch(setup.orgId, {
 				hasPremiumFeatureAccess: false,
 				...plan,
-			})
+			}),
 		);
 		return { ...setup, asUser, automationId };
 	}
@@ -200,7 +200,8 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 	});
 
 	it("never touches drafts or manual pauses", async () => {
-		const { asUser, orgId, automationId } = await seedOrgWithPublishedAutomation();
+		const { asUser, orgId, automationId } =
+			await seedOrgWithPublishedAutomation();
 		const [draftId, pausedId] = await t.run(async (ctx) => {
 			const template = await ctx.db.get(automationId);
 			if (!template) throw new Error("seed automation missing");
@@ -257,7 +258,7 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		const automationId = await asUser.mutation(api.automations.create, {
 			name: "Welcome note",
@@ -281,7 +282,7 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 		});
 
 		await t.run(async (ctx) =>
-			ctx.db.patch(setup.orgId, { hasPremiumFeatureAccess: false })
+			ctx.db.patch(setup.orgId, { hasPremiumFeatureAccess: false }),
 		);
 		await t.mutation(pauseMigration, {});
 		expect((await getAutomation(automationId))?.status).toBe("paused_plan");
@@ -291,7 +292,7 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 			ctx.db.patch(setup.orgId, {
 				clerkPlanSlug: "onetool_business_plan_org",
 				subscriptionStatus: "active",
-			})
+			}),
 		);
 		await asUser.mutation(api.automations.toggleActive, { id: automationId });
 		expect((await getAutomation(automationId))?.status).toBe("active");
@@ -308,16 +309,16 @@ describe("pausePublishedAutomationsOnFreeOrgs", () => {
 				ctx.db
 					.query("domainEvents")
 					.withIndex("by_status", (q) => q.eq("status", "pending"))
-					.first()
+					.first(),
 			);
 			if (!pending) break;
 		}
 
 		expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes).toBe(
-			"Welcomed!"
+			"Welcomed!",
 		);
 		const executions = await t.run(async (ctx) =>
-			ctx.db.query("workflowExecutions").collect()
+			ctx.db.query("workflowExecutions").collect(),
 		);
 		expect(executions).toHaveLength(1);
 		expect(executions[0].status).toBe("completed");

@@ -1,8 +1,8 @@
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { fetchQuery } from "convex/nextjs";
+import { CheckCircle2 } from "lucide-react";
 import Image from "next/image";
 import { SecuredByOneTool } from "@/components/portal/powered-by-onetool";
-import { CheckCircle2 } from "lucide-react";
 
 export default async function SignedOutPage({
 	params,

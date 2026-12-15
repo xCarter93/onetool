@@ -1,20 +1,20 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { useCreateRecord } from "@/components/domain/create-record-provider";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useParams } from "next/navigation";
-import { useQuery } from "convex/react";
+import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { api } from "@onetool/backend/convex/_generated/api";
 import { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ExclamationTriangleIcon } from "@heroicons/react/24/outline";
-import { TaskSheet } from "@/components/shared/task-sheet";
-import { EmailThreadSheet } from "@/app/(workspace)/clients/components/email-thread-sheet";
 import type { EmailThreadSummary } from "@onetool/backend/convex/emailMessages";
+import { useQuery } from "convex/react";
+import { useParams } from "next/navigation";
+import { useState } from "react";
 import { ClientDetailHeader } from "@/app/(workspace)/clients/components/client-detail-header";
 import { ClientDetailTabs } from "@/app/(workspace)/clients/components/client-detail-tabs";
-import { useState } from "react";
+import { EmailThreadSheet } from "@/app/(workspace)/clients/components/email-thread-sheet";
+import { useCreateRecord } from "@/components/domain/create-record-provider";
+import { PermissionGate } from "@/components/domain/permission-gate";
+import { TaskSheet } from "@/components/shared/task-sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { usePermissions } from "@/hooks/use-permissions";
 
 function ClientDetailPageContent() {
 	const params = useParams();

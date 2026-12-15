@@ -1,21 +1,21 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { ActivityHelpers } from "./lib/activities";
-import {
-	validateParentAccess,
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
+import { getCurrentUserOrgId } from "./lib/auth";
 import { computeFieldChanges } from "./lib/changeTracking";
 import {
+	filterUndefined,
+	requireUpdates,
+	validateParentAccess,
+} from "./lib/crud";
+import {
 	optionalUserQuery,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
+import { emptyListResult } from "./lib/queries";
+import { mutation } from "./lib/triggers";
 
 /**
  * Client Property operations
@@ -34,7 +34,7 @@ import {
 async function validateClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	clientId: Id<"clients">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(ctx, "clients", clientId, "Client", existingOrgId);
 }
@@ -46,12 +46,12 @@ async function validateClientAccess(
 async function handlePrimaryProperty(
 	ctx: MutationCtx,
 	clientId: Id<"clients">,
-	currentPropertyId?: Id<"clientProperties">
+	currentPropertyId?: Id<"clientProperties">,
 ): Promise<void> {
 	const existingPrimary = await ctx.db
 		.query("clientProperties")
 		.withIndex("by_primary", (q) =>
-			q.eq("clientId", clientId).eq("isPrimary", true)
+			q.eq("clientId", clientId).eq("isPrimary", true),
 		)
 		.unique();
 
@@ -65,7 +65,7 @@ async function handlePrimaryProperty(
  */
 async function createPropertyWithOrg(
 	ctx: UserMutationCtx,
-	data: Omit<Doc<"clientProperties">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"clientProperties">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"clientProperties">> {
 	// Validate client access
 	await validateClientAccess(ctx, data.clientId, ctx.orgId);
@@ -102,7 +102,7 @@ export const listByClient = optionalUserQuery({
 			.withIndex("by_client", (q) => q.eq("clientId", args.clientId))
 			.collect();
 		return await ctx.applyReadScope("clients", properties, (row, s) =>
-			s.clientIds.has(row.clientId)
+			s.clientIds.has(row.clientId),
 		);
 	},
 });
@@ -124,29 +124,27 @@ export const listGeocodedWithClients = optionalUserQuery({
 		const allProperties = await ctx.applyReadScope(
 			"clients",
 			orgProperties,
-			(row, s) => s.clientIds.has(row.clientId)
+			(row, s) => s.clientIds.has(row.clientId),
 		);
 
 		const totalCount = allProperties.length;
 
 		// Filter to only geocoded properties
 		const geocodedProperties = allProperties.filter(
-			(p) => p.latitude !== undefined && p.longitude !== undefined
+			(p) => p.latitude !== undefined && p.longitude !== undefined,
 		);
 
 		// Get unique client IDs
 		const clientIds = [...new Set(geocodedProperties.map((p) => p.clientId))];
 
 		// Fetch all clients in parallel
-		const clients = await Promise.all(
-			clientIds.map((id) => ctx.db.get(id))
-		);
+		const clients = await Promise.all(clientIds.map((id) => ctx.db.get(id)));
 
 		// Create a map for quick lookup
 		const clientMap = new Map(
 			clients
 				.filter((c): c is NonNullable<typeof c> => c !== null)
-				.map((c) => [c._id, c])
+				.map((c) => [c._id, c]),
 		);
 
 		// Enrich properties with client info
@@ -187,7 +185,10 @@ export const get = optionalUserQuery({
 		try {
 			return await ctx.orgEntity("clientProperties", args.id);
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in clientProperties:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in clientProperties:")
+			) {
 				return null;
 			}
 			throw error;
@@ -212,7 +213,7 @@ export const getPrimaryProperty = optionalUserQuery({
 		return await ctx.db
 			.query("clientProperties")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", args.clientId).eq("isPrimary", true)
+				q.eq("clientId", args.clientId).eq("isPrimary", true),
 			)
 			.unique();
 	},
@@ -236,8 +237,8 @@ export const create = userMutation({
 				v.literal("industrial"),
 				v.literal("retail"),
 				v.literal("office"),
-				v.literal("mixed-use")
-			)
+				v.literal("mixed-use"),
+			),
 		),
 		streetAddress: v.string(),
 		city: v.string(),
@@ -298,8 +299,8 @@ export const update = userMutation({
 				v.literal("industrial"),
 				v.literal("retail"),
 				v.literal("office"),
-				v.literal("mixed-use")
-			)
+				v.literal("mixed-use"),
+			),
 		),
 		streetAddress: v.optional(v.string()),
 		city: v.optional(v.string()),
@@ -354,7 +355,7 @@ export const update = userMutation({
 		const changes = computeFieldChanges(
 			"clientProperty",
 			currentProperty as unknown as Record<string, unknown>,
-			filteredUpdates as Record<string, unknown>
+			filteredUpdates as Record<string, unknown>,
 		);
 
 		await ctx.db.patch(id, filteredUpdates);
@@ -436,8 +437,8 @@ export const bulkCreate = userMutation({
 						v.literal("industrial"),
 						v.literal("retail"),
 						v.literal("office"),
-						v.literal("mixed-use")
-					)
+						v.literal("mixed-use"),
+					),
 				),
 				streetAddress: v.string(),
 				city: v.string(),
@@ -449,7 +450,7 @@ export const bulkCreate = userMutation({
 				latitude: v.optional(v.number()),
 				longitude: v.optional(v.number()),
 				formattedAddress: v.optional(v.string()),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<ClientPropertyId[]> => {

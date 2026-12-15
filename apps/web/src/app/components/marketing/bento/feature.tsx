@@ -21,15 +21,24 @@ export function Feature({
 	children: ReactNode;
 }) {
 	return (
-		<article className={cn("row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0", className)}>
-			<Heading className="lp-h3 border-t border-(--rule) pt-5 text-(--ink) md:pt-6">{title}</Heading>
-			<p className="mt-2 max-w-[46ch] text-base leading-relaxed text-pretty text-(--ink-2)">{body}</p>
+		<article
+			className={cn(
+				"row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0",
+				className,
+			)}
+		>
+			<Heading className="lp-h3 border-t border-(--rule) pt-5 text-(--ink) md:pt-6">
+				{title}
+			</Heading>
+			<p className="mt-2 max-w-[46ch] text-base leading-relaxed text-pretty text-(--ink-2)">
+				{body}
+			</p>
 			<div
 				role="img"
 				aria-label={label}
 				className={cn(
 					"lp-feature-stage @container relative mt-4 min-w-0 overflow-hidden rounded-xl border border-(--rule-2) md:mt-6",
-					stageClassName
+					stageClassName,
 				)}
 			>
 				{children}
@@ -38,12 +47,18 @@ export function Feature({
 	);
 }
 
-export function PanelBar({ children, className }: { children: ReactNode; className?: string }) {
+export function PanelBar({
+	children,
+	className,
+}: {
+	children: ReactNode;
+	className?: string;
+}) {
 	return (
 		<div
 			className={cn(
 				"flex h-11 items-center justify-between gap-3 border-b border-(--rule) px-4",
-				className
+				className,
 			)}
 		>
 			{children}

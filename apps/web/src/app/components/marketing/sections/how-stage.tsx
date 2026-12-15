@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { isMotionPaused, subscribeMotionPaused } from "../motion-pause";
 
 // Frames waiting offscreen stay part-drawn, so a fast scroll never meets an empty panel.
@@ -28,7 +28,10 @@ function segments({ sweepMs, stops }: Pacing) {
 	let from = START;
 	let start = 0;
 	return stops.map((to) => {
-		const duration = Math.max(MIN_STEP_MS, ((to - from) / (1 - START)) * sweepMs);
+		const duration = Math.max(
+			MIN_STEP_MS,
+			((to - from) / (1 - START)) * sweepMs,
+		);
 		const segment = { from, to, start, end: start + duration };
 		from = to;
 		start = segment.end + HOLD_MS;
@@ -36,13 +39,21 @@ function segments({ sweepMs, stops }: Pacing) {
 	});
 }
 
-export function HowStage({ className, children }: { className?: string; children: ReactNode }) {
+export function HowStage({
+	className,
+	children,
+}: {
+	className?: string;
+	children: ReactNode;
+}) {
 	const ref = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		const root = ref.current;
 		if (!root) return;
-		const frames = Array.from(root.querySelectorAll<HTMLElement>("[data-how-scene]"));
+		const frames = Array.from(
+			root.querySelectorAll<HTMLElement>("[data-how-scene]"),
+		);
 		const running = new Map<HTMLElement, number>();
 
 		const play = (frame: HTMLElement) => {
@@ -51,8 +62,13 @@ export function HowStage({ className, children }: { className?: string; children
 			const start = performance.now();
 			const run = (now: number) => {
 				const elapsed = now - start;
-				const step = steps.find((segment) => elapsed < segment.end) ?? steps[steps.length - 1];
-				const t = Math.min(1, Math.max(0, (elapsed - step.start) / (step.end - step.start)));
+				const step =
+					steps.find((segment) => elapsed < segment.end) ??
+					steps[steps.length - 1];
+				const t = Math.min(
+					1,
+					Math.max(0, (elapsed - step.start) / (step.end - step.start)),
+				);
 				paint(frame, step.from + (step.to - step.from) * t);
 				if (elapsed < end) running.set(frame, requestAnimationFrame(run));
 				else running.delete(frame);
@@ -67,7 +83,7 @@ export function HowStage({ className, children }: { className?: string; children
 					play(entry.target as HTMLElement);
 				}
 			},
-			{ threshold: 0.2 }
+			{ threshold: 0.2 },
 		);
 		const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 		const still = reduceMotion.matches || isMotionPaused();

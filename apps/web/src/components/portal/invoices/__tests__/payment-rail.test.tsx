@@ -12,14 +12,7 @@
 //
 // Stripe SDK behavior is mocked at the package level so tests never network out.
 
-import {
-	afterEach,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import {
 	act,
@@ -54,11 +47,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
 		return <div data-testid="elements-provider">{children}</div>;
 	},
 	PaymentElement: () => <div data-testid="payment-element" />,
-	ExpressCheckoutElement: ({
-		onConfirm,
-	}: {
-		onConfirm?: () => void;
-	}) => (
+	ExpressCheckoutElement: ({ onConfirm }: { onConfirm?: () => void }) => (
 		<button
 			type="button"
 			data-testid="express-checkout"
@@ -68,8 +57,7 @@ vi.mock("@stripe/react-stripe-js", () => ({
 		</button>
 	),
 	useStripe: () => ({
-		confirmPayment: (args: Record<string, unknown>) =>
-			confirmPaymentSpy(args),
+		confirmPayment: (args: Record<string, unknown>) => confirmPaymentSpy(args),
 	}),
 	useElements: () => ({ submit: vi.fn() }),
 }));
@@ -161,7 +149,9 @@ describe("PaymentRail", () => {
 			"pk_test_pub",
 			{ stripeAccount: "acct_test_999" },
 		]);
-		await waitFor(() => expect(elementsOptionsCapture.length).toBeGreaterThan(0));
+		await waitFor(() =>
+			expect(elementsOptionsCapture.length).toBeGreaterThan(0),
+		);
 		const lastOpts = elementsOptionsCapture[elementsOptionsCapture.length - 1];
 		expect(lastOpts).toBeDefined();
 		expect(lastOpts).not.toHaveProperty("stripeAccount");
@@ -221,7 +211,9 @@ describe("PaymentRail", () => {
 			await screen.findByRole("button", { name: /Pay \$190\.00/ }),
 		);
 		const ec = await screen.findByTestId("express-checkout");
-		const divider = await screen.findByText(/or choose another payment method/i);
+		const divider = await screen.findByText(
+			/or choose another payment method/i,
+		);
 		const pe = await screen.findByTestId("payment-element");
 		// EC before divider before PE in document order.
 		const pos1 = ec.compareDocumentPosition(divider);
@@ -278,7 +270,9 @@ describe("PaymentRail", () => {
 		expect(status).toHaveTextContent(/processing/i);
 		expect(screen.queryByTestId("payment-element")).not.toBeInTheDocument();
 		expect(screen.queryByTestId("elements-provider")).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /Pay \$190\.00/ })).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: /Pay \$190\.00/ }),
+		).toBeDisabled();
 	});
 
 	it("Test 10: an intent Stripe already succeeded shows awaiting-confirmation, not a Pay form", async () => {
@@ -290,7 +284,9 @@ describe("PaymentRail", () => {
 		const status = await screen.findByRole("status");
 		expect(status).toHaveTextContent(/received/i);
 		expect(screen.queryByTestId("payment-element")).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /Pay \$190\.00/ })).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: /Pay \$190\.00/ }),
+		).toBeDisabled();
 	});
 
 	it("Test 11: confirmPayment returning 'processing' swaps the form for the pending state and disables Pay", async () => {
@@ -312,7 +308,9 @@ describe("PaymentRail", () => {
 		const status = await screen.findByRole("status");
 		expect(status).toHaveTextContent(/processing/i);
 		expect(screen.queryByTestId("payment-element")).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /Pay \$190\.00/ })).toBeDisabled();
+		expect(
+			screen.getByRole("button", { name: /Pay \$190\.00/ }),
+		).toBeDisabled();
 		expect(fetchSpy).toHaveBeenCalledTimes(1);
 	});
 
@@ -329,7 +327,9 @@ describe("PaymentRail", () => {
 		);
 		const alert = await screen.findByRole("alert");
 		expect(alert).toHaveTextContent(/temporarily unavailable/i);
-		expect(screen.getByRole("button", { name: /Try again/i })).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: /Try again/i }),
+		).toBeInTheDocument();
 	});
 
 	it("does not offer a retry when the invoice needs a review", async () => {
@@ -356,7 +356,9 @@ describe("PaymentRail", () => {
 		fireEvent.click(
 			await screen.findByRole("button", { name: /Pay \$190\.00/ }),
 		);
-		await waitFor(() => expect(elementsOptionsCapture.length).toBeGreaterThan(0));
+		await waitFor(() =>
+			expect(elementsOptionsCapture.length).toBeGreaterThan(0),
+		);
 		const opts = elementsOptionsCapture[elementsOptionsCapture.length - 1]!;
 		const serialized = JSON.stringify(opts);
 		expect(serialized).not.toContain("var(--");

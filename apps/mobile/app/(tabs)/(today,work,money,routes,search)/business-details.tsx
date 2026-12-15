@@ -1,19 +1,24 @@
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useMutation, useQuery } from "convex/react";
+import { useRouter } from "expo-router";
+import { Check } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { useRouter } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { Check } from "lucide-react-native";
 import {
 	AddressAutocomplete,
 	type AddressValue,
 } from "@/components/AddressAutocomplete.native";
-import { CanvasScroll, GUTTER, NOTCH_CLEARANCE, PageHeader } from "@/components/canvas";
+import {
+	CanvasScroll,
+	GUTTER,
+	NOTCH_CLEARANCE,
+	PageHeader,
+} from "@/components/canvas";
 import { SheetField, SheetInput } from "@/components/sheets/create-sheet";
 import { Button, SegmentedToggle } from "@/components/ui";
-import { useDevice } from "@/lib/use-device";
 import { useScreenChrome } from "@/lib/shell-chrome";
 import { fontFamily, useTokens } from "@/lib/theme";
+import { useDevice } from "@/lib/use-device";
 
 type CompanySize = "1-10" | "10-100" | "100+";
 const COMPANY_SIZES = [
@@ -29,7 +34,10 @@ const EMPTY_ADDRESS: AddressValue = {
 	zipCode: "",
 };
 
-function sameAddress(a: AddressValue, org: Parameters<typeof buildAddress>[0]): boolean {
+function sameAddress(
+	a: AddressValue,
+	org: Parameters<typeof buildAddress>[0],
+): boolean {
 	const b = buildAddress(org);
 	return (
 		a.streetAddress.trim() === b.streetAddress &&
@@ -60,7 +68,11 @@ function buildAddress(org: {
 // owner-gated). Saves via completeMetadata, which also sets isMetadataComplete,
 // clearing the Home prompt. Save lives in the iPhone tray; iPad has no tray.
 /** `onDone` replaces router.back() when the iPad shell hosts this in its Profile pane. */
-export default function BusinessDetailsScreen({ onDone }: { onDone?: () => void } = {}) {
+export default function BusinessDetailsScreen({
+	onDone,
+}: {
+	onDone?: () => void;
+} = {}) {
 	const router = useRouter();
 	const t = useTokens();
 	const { device } = useDevice();
@@ -157,7 +169,16 @@ export default function BusinessDetailsScreen({ onDone }: { onDone?: () => void 
 			setFormError("Couldn't save your business details. Try again.");
 			setSubmitting(false);
 		}
-	}, [address, email, phone, website, companySize, completeMetadata, router, onDone]);
+	}, [
+		address,
+		email,
+		phone,
+		website,
+		companySize,
+		completeMetadata,
+		router,
+		onDone,
+	]);
 
 	const canSave = isOwner && org !== undefined && org !== null;
 	const disabledReason = submitting
@@ -281,9 +302,15 @@ export default function BusinessDetailsScreen({ onDone }: { onDone?: () => void 
 				</SheetField>
 
 				{missing.length > 0 ? (
-					<Text style={[styles.errorText, { color: t.danger }]}>Please fill in the required fields.</Text>
+					<Text style={[styles.errorText, { color: t.danger }]}>
+						Please fill in the required fields.
+					</Text>
 				) : null}
-				{formError ? <Text style={[styles.errorText, { color: t.danger }]}>{formError}</Text> : null}
+				{formError ? (
+					<Text style={[styles.errorText, { color: t.danger }]}>
+						{formError}
+					</Text>
+				) : null}
 				{device === "ipad" ? (
 					<Button
 						title={submitting ? "Saving…" : "Save"}

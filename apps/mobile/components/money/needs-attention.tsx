@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View } from "react-native";
-import { CheckCircle2 } from "lucide-react-native";
-import type { FunctionReturnType } from "convex/server";
 import type { api } from "@onetool/backend/convex/_generated/api";
 import { daysLate } from "@onetool/backend/convex/lib/invoiceLateness";
-import { badgeTone, fontFamily, type, useTokens } from "@/lib/theme";
+import type { FunctionReturnType } from "convex/server";
+import { CheckCircle2 } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Panel, RecordRow } from "@/components/canvas";
 import { formatCurrency, formatShortDate } from "@/lib/format";
+import { badgeTone, fontFamily, type, useTokens } from "@/lib/theme";
 
 // Shape comes from the query itself — packages/backend does not export
 // businessHealth.ts as a deep entry point, and inferring beats re-declaring.

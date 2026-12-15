@@ -1,9 +1,17 @@
 "use client";
 
+import {
+	Check,
+	Clock,
+	Edit,
+	type LucideIcon,
+	Plus,
+	RefreshCw,
+	Search,
+} from "lucide-react";
 import React, { useState } from "react";
-import { RefreshCw, Plus, Edit, Clock, Search, Check, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { TRIGGER_TYPE_OPTIONS, type TriggerType } from "../../lib/node-types";
 import { STEP_FAMILY_STYLE } from "../../lib/step-family";
 
@@ -14,8 +22,7 @@ const TRIGGER_ICONS: Record<TriggerType, LucideIcon> = {
 	scheduled: Clock,
 };
 
-const TRIGGER_COLOR =
-	STEP_FAMILY_STYLE.trigger.band;
+const TRIGGER_COLOR = STEP_FAMILY_STYLE.trigger.band;
 
 interface TriggerPickerProps {
 	onSelect: (triggerType: string) => void;
@@ -30,7 +37,7 @@ export function TriggerPicker({
 	const lowerSearch = search.toLowerCase();
 
 	const filteredOptions = TRIGGER_TYPE_OPTIONS.filter((option) =>
-		option.label.toLowerCase().includes(lowerSearch)
+		option.label.toLowerCase().includes(lowerSearch),
 	);
 
 	return (
@@ -62,13 +69,13 @@ export function TriggerPicker({
 								"w-full flex items-center gap-3 px-3 py-2 rounded-md transition-colors text-left",
 								option.comingSoon
 									? "opacity-50 cursor-not-allowed"
-									: "hover:bg-accent"
+									: "hover:bg-accent",
 							)}
 						>
 							<div
 								className={cn(
 									"w-8 h-8 rounded-lg flex items-center justify-center shrink-0",
-									TRIGGER_COLOR
+									TRIGGER_COLOR,
 								)}
 							>
 								<Icon className="h-4 w-4" />

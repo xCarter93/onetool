@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 
 /**
  * Shared shape for the public community page's section list. The same object is
@@ -16,14 +16,14 @@ export const communitySectionIdValidator = v.union(
 	v.literal("pricing"),
 	v.literal("gallery"),
 	v.literal("faq"),
-	v.literal("team")
+	v.literal("team"),
 );
 
 export const communitySectionLayoutValidator = v.union(
 	v.literal("tiers"),
 	v.literal("compact"),
 	v.literal("carousel"),
-	v.literal("grid")
+	v.literal("grid"),
 );
 
 export const communitySectionConfigValidator = v.array(
@@ -31,7 +31,7 @@ export const communitySectionConfigValidator = v.array(
 		id: communitySectionIdValidator,
 		visible: v.boolean(),
 		layout: v.optional(communitySectionLayoutValidator),
-	})
+	}),
 );
 
 /**
@@ -57,7 +57,7 @@ export const communityFaqItemsValidator = v.array(
 	v.object({
 		question: v.string(),
 		answer: v.string(),
-	})
+	}),
 );
 
 export const communityTeamMembersValidator = v.array(
@@ -66,7 +66,7 @@ export const communityTeamMembersValidator = v.array(
 		role: v.optional(v.string()),
 		bio: v.optional(v.string()),
 		photoStorageId: v.optional(v.id("_storage")),
-	})
+	}),
 );
 
 /**
@@ -79,7 +79,7 @@ export const communityTeamMembersValidator = v.array(
  */
 export const communityColorModeValidator = v.union(
 	v.literal("light"),
-	v.literal("dark")
+	v.literal("dark"),
 );
 
 /**
@@ -93,5 +93,5 @@ export const communityColorModeValidator = v.union(
 export const communityLayoutValidator = v.union(
 	v.literal("showcase"),
 	v.literal("storefront"),
-	v.literal("directory")
+	v.literal("directory"),
 );

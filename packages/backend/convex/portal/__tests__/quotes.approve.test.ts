@@ -3,9 +3,9 @@
 // status-precondition + cross-tenant + rate-limit + event-emission +
 // receipt return shape.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { setupConvexTest } from "../../test.setup";
 import { api, internal } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 const TEST_ATTESTATION = "test-portal-attestation-0123456789";
@@ -120,7 +120,10 @@ async function seedSession(
 function ident(
 	s: Seed,
 	jti: string,
-	overrides: Partial<{ contactId: Id<"clientContacts">; clientPortalId: string }> = {},
+	overrides: Partial<{
+		contactId: Id<"clientContacts">;
+		clientPortalId: string;
+	}> = {},
 ) {
 	return {
 		issuer: PORTAL_ISSUER,
@@ -330,9 +333,9 @@ describe("portal.quotes.approve", () => {
 		};
 		const asPortal = t.withIdentity(ident(s, jti));
 		await asPortal.action(api.portal.quotes.approve, args);
-		await expect(asPortal.action(api.portal.quotes.approve, args)).rejects.toThrow(
-			/QUOTE_NOT_PENDING/,
-		);
+		await expect(
+			asPortal.action(api.portal.quotes.approve, args),
+		).rejects.toThrow(/QUOTE_NOT_PENDING/);
 		expect(
 			await t.run(async (ctx) => ctx.db.query("quoteApprovals").collect()),
 		).toHaveLength(1);
@@ -352,7 +355,10 @@ describe("portal.quotes.approve", () => {
 			expectedDocumentId: documentId,
 			signatureBase64: VALID_PNG_B64,
 			signatureMode: "typed",
-			signatureRawData: JSON.stringify({ typedName: "Jane Client", font: "Caveat" }),
+			signatureRawData: JSON.stringify({
+				typedName: "Jane Client",
+				font: "Caveat",
+			}),
 			ipAddress: "1.2.3.4",
 			userAgent: "test-ua",
 			termsAccepted: true,
@@ -363,7 +369,9 @@ describe("portal.quotes.approve", () => {
 		expect(result.lineItemsCount).toBe(2);
 		expect(result.total).toBe(110);
 		expect(result.signatureStorageId).toBeDefined();
-		expect(typeof result.signatureUrl === "string" || result.signatureUrl === null).toBe(true);
+		expect(
+			typeof result.signatureUrl === "string" || result.signatureUrl === null,
+		).toBe(true);
 
 		await t.run(async (ctx) => {
 			const audits = await ctx.db.query("quoteApprovals").collect();
@@ -499,8 +507,8 @@ describe("portal.quotes.approve", () => {
 		).rejects.toThrow();
 
 		// No audit row was inserted.
-		const auditCount = await t.run(async (ctx) =>
-			(await ctx.db.query("quoteApprovals").collect()).length,
+		const auditCount = await t.run(
+			async (ctx) => (await ctx.db.query("quoteApprovals").collect()).length,
 		);
 		expect(auditCount).toBe(0);
 		// Storage IDs unchanged → no orphan signature blob lingered.
@@ -529,8 +537,8 @@ describe("portal.quotes.approve", () => {
 			await ctx.db.patch(quoteId, { status: "approved" });
 		});
 
-		const preStorage = await t.run(async (ctx) =>
-			(await ctx.db.system.query("_storage").collect()).length,
+		const preStorage = await t.run(
+			async (ctx) => (await ctx.db.system.query("_storage").collect()).length,
 		);
 
 		const asPortal = t.withIdentity(ident(s, jti));
@@ -552,7 +560,8 @@ describe("portal.quotes.approve", () => {
 		await t.run(async (ctx) => {
 			const audits = await ctx.db.query("quoteApprovals").collect();
 			expect(audits.length).toBe(0);
-			const postStorage = (await ctx.db.system.query("_storage").collect()).length;
+			const postStorage = (await ctx.db.system.query("_storage").collect())
+				.length;
 			expect(postStorage).toBe(preStorage);
 		});
 	});
@@ -571,8 +580,8 @@ describe("portal.quotes.approve", () => {
 		);
 		const { quoteId, documentId } = await seedQuoteWithDoc(t, s, s.clientId);
 
-		const preStorage = await t.run(async (ctx) =>
-			(await ctx.db.system.query("_storage").collect()).length,
+		const preStorage = await t.run(
+			async (ctx) => (await ctx.db.system.query("_storage").collect()).length,
 		);
 
 		const asOther = t.withIdentity(
@@ -599,7 +608,8 @@ describe("portal.quotes.approve", () => {
 		await t.run(async (ctx) => {
 			const audits = await ctx.db.query("quoteApprovals").collect();
 			expect(audits.length).toBe(0);
-			const postStorage = (await ctx.db.system.query("_storage").collect()).length;
+			const postStorage = (await ctx.db.system.query("_storage").collect())
+				.length;
 			expect(postStorage).toBe(preStorage);
 		});
 	});
@@ -657,9 +667,17 @@ describe("portal.quotes.approve", () => {
 		const raw = e.data;
 		if (typeof raw === "string") {
 			let parsed: unknown = raw;
-			try { parsed = JSON.parse(parsed as string); } catch { /* noop */ }
+			try {
+				parsed = JSON.parse(parsed as string);
+			} catch {
+				/* noop */
+			}
 			if (typeof parsed === "string") {
-				try { parsed = JSON.parse(parsed); } catch { /* noop */ }
+				try {
+					parsed = JSON.parse(parsed);
+				} catch {
+					/* noop */
+				}
 			}
 			data = parsed as typeof data;
 		} else if (raw && typeof raw === "object") {
@@ -760,7 +778,10 @@ describe("portal.quotes.approve", () => {
 			expectedDocumentId: documentId,
 			signatureBase64: VALID_PNG_B64,
 			signatureMode: "typed",
-			signatureRawData: JSON.stringify({ typedName: "Fallback Client", font: "Caveat" }),
+			signatureRawData: JSON.stringify({
+				typedName: "Fallback Client",
+				font: "Caveat",
+			}),
 			ipAddress: "1.2.3.4",
 			userAgent: "test-ua",
 			termsAccepted: true,
@@ -828,7 +849,10 @@ describe("portal.quotes.approve", () => {
 			expectedDocumentId: documentId,
 			signatureBase64: VALID_PNG_B64,
 			signatureMode: "typed",
-			signatureRawData: JSON.stringify({ typedName: "Precision Client", font: "Caveat" }),
+			signatureRawData: JSON.stringify({
+				typedName: "Precision Client",
+				font: "Caveat",
+			}),
 			ipAddress: "1.2.3.4",
 			userAgent: "test-ua",
 			termsAccepted: true,
@@ -866,7 +890,9 @@ describe("portal.quotes.approve", () => {
 		expect(typeof r.createdAt).toBe("number");
 		expect(typeof r.signatureStorageId).toBe("string");
 		// signatureUrl is `string | null` — never `undefined`.
-		expect(r.signatureUrl === null || typeof r.signatureUrl === "string").toBe(true);
+		expect(r.signatureUrl === null || typeof r.signatureUrl === "string").toBe(
+			true,
+		);
 	});
 });
 
@@ -907,7 +933,9 @@ describe("portal.quotes.approve provenance (SEC-4)", () => {
 	});
 
 	const auditRowCount = (t: ReturnType<typeof setupConvexTest>) =>
-		t.run(async (ctx) => (await ctx.db.query("quoteApprovals").collect()).length);
+		t.run(
+			async (ctx) => (await ctx.db.query("quoteApprovals").collect()).length,
+		);
 
 	it("rejects an approve with no attestation", async () => {
 		const { asPortal, quoteId, documentId } = await setup();

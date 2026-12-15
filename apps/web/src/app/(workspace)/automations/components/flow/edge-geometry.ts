@@ -24,11 +24,13 @@ const BRANCH_PLUS_TARGET_CLEARANCE = 16;
 export function getBranchPlusY(
 	pillY: number,
 	targetY: number,
-	hasPill: boolean
+	hasPill: boolean,
 ) {
 	const midY = (pillY + targetY) / 2;
 	const clamped = Math.min(midY, targetY - BRANCH_PLUS_TARGET_CLEARANCE);
-	return hasPill ? Math.max(clamped, pillY + BRANCH_PLUS_PILL_CLEARANCE) : clamped;
+	return hasPill
+		? Math.max(clamped, pillY + BRANCH_PLUS_PILL_CLEARANCE)
+		: clamped;
 }
 
 /**
@@ -42,13 +44,13 @@ export function getAfterLastGeometry(
 	sourceY: number,
 	targetX: number,
 	targetY: number,
-	options?: { routeRightX?: number }
+	options?: { routeRightX?: number },
 ) {
 	const cr = 16;
 	const rightX = Math.max(
 		sourceX + AFTER_LAST_MIN_OFFSET_X,
 		targetX + cr * 2,
-		options?.routeRightX ?? Number.NEGATIVE_INFINITY
+		options?.routeRightX ?? Number.NEGATIVE_INFINITY,
 	);
 	// Horizontal run sits one entry-stub above the target's top edge. Clamps
 	// keep the path drawable if a caller ever feeds a target tighter than the
@@ -56,7 +58,7 @@ export function getAfterLastGeometry(
 	// always leaving room for the final corner + a visible drop.
 	const midY = Math.min(
 		Math.max(sourceY + cr * 2, targetY - AFTER_LAST_ENTRY_STUB),
-		targetY - cr - 4
+		targetY - cr - 4,
 	);
 	// Corridor descent never backtracks upward, even out of contract.
 	const corridorEndY = Math.max(sourceY + cr, midY - cr);

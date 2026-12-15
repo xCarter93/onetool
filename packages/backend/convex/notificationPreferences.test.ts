@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
+import { addMemberToOrg, createTestOrg } from "./test.helpers";
 import { setupConvexTest } from "./test.setup";
-import { createTestOrg, addMemberToOrg } from "./test.helpers";
 
 // Slice 8: per-category push preferences + the sendNotificationPush gate.
 //
@@ -21,7 +21,7 @@ describe("notificationPreferences", () => {
 	describe("get — defaults", () => {
 		it("returns all categories ON when no row exists", async () => {
 			const { clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 
 			const prefs = await t
@@ -37,7 +37,7 @@ describe("notificationPreferences", () => {
 
 		it("treats an ABSENT FIELD on an existing row as ON", async () => {
 			const { userId, orgId, clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			// Row exists but only carries `mentions` — a later-added category must
 			// not be silently muted for users who already have a row.
@@ -64,7 +64,7 @@ describe("notificationPreferences", () => {
 	describe("set — upsert semantics", () => {
 		it("inserts on first call and patches only the provided fields after", async () => {
 			const { userId, orgId, clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
+				async (ctx) => await createTestOrg(ctx),
 			);
 			const asUser = t.withIdentity({
 				subject: clerkUserId,
@@ -95,9 +95,9 @@ describe("notificationPreferences", () => {
 				ctx.db
 					.query("notificationPreferences")
 					.withIndex("by_user_org", (q) =>
-						q.eq("userId", userId).eq("orgId", orgId)
+						q.eq("userId", userId).eq("orgId", orgId),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(rows).toHaveLength(1);
 
@@ -141,11 +141,11 @@ describe("notificationPreferences", () => {
 			// Sequential awaits — never Promise.all across convex-test reads.
 			const inA = await t.query(
 				internal.notificationPreferences.effectiveForUserOrg,
-				{ userId, clerkOrgId: orgAClerk }
+				{ userId, clerkOrgId: orgAClerk },
 			);
 			const inB = await t.query(
 				internal.notificationPreferences.effectiveForUserOrg,
-				{ userId, clerkOrgId: orgBClerk }
+				{ userId, clerkOrgId: orgBClerk },
 			);
 
 			expect(inA.mentions).toBe(false);
@@ -158,12 +158,10 @@ describe("notificationPreferences", () => {
 		});
 
 		it("fails OPEN for an unresolvable clerk org id", async () => {
-			const { userId } = await t.run(
-				async (ctx) => await createTestOrg(ctx)
-			);
+			const { userId } = await t.run(async (ctx) => await createTestOrg(ctx));
 			const prefs = await t.query(
 				internal.notificationPreferences.effectiveForUserOrg,
-				{ userId, clerkOrgId: "org_does_not_exist" }
+				{ userId, clerkOrgId: "org_does_not_exist" },
 			);
 			expect(prefs).toEqual({
 				mentions: true,
@@ -183,7 +181,7 @@ describe("notificationPreferences", () => {
 					({
 						ok: true,
 						json: async () => ({ data: [{ status: "ok", id: "r1" }] }),
-					}) as unknown as Response
+					}) as unknown as Response,
 			);
 			vi.stubGlobal("fetch", fetchSpy);
 		});
@@ -255,7 +253,7 @@ describe("notificationPreferences", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_user_read", (q) => q.eq("userId", taggedId))
-					.collect()
+					.collect(),
 			);
 			expect(bells.length).toBeGreaterThan(0);
 
@@ -264,7 +262,7 @@ describe("notificationPreferences", () => {
 				const row = await ctx.db
 					.query("notificationPreferences")
 					.withIndex("by_user_org", (q) =>
-						q.eq("userId", taggedId).eq("orgId", orgId)
+						q.eq("userId", taggedId).eq("orgId", orgId),
 					)
 					.unique();
 				if (row) await ctx.db.patch(row._id, { mentions: true });
@@ -293,7 +291,7 @@ describe("notificationPreferences", () => {
 					({
 						ok: true,
 						json: async () => ({ data: [{ status: "ok", id: "r1" }] }),
-					}) as unknown as Response
+					}) as unknown as Response,
 			);
 			vi.stubGlobal("fetch", fetchSpy);
 		});
@@ -311,7 +309,7 @@ describe("notificationPreferences", () => {
 				.flatMap((c) => {
 					const body = JSON.parse(c[1].body);
 					return (Array.isArray(body) ? body : [body]).map(
-						(m: { to: string }) => m.to
+						(m: { to: string }) => m.to,
 					);
 				});
 
@@ -386,7 +384,7 @@ describe("notificationPreferences", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_user_read", (q) => q.eq("userId", actorId))
-					.collect()
+					.collect(),
 			);
 			expect(actorBells).toHaveLength(1);
 			expect(actorBells[0].notificationType).toBe("payment_received");
@@ -395,7 +393,7 @@ describe("notificationPreferences", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_user_read", (q) => q.eq("userId", peerId))
-					.collect()
+					.collect(),
 			);
 			expect(peerBells).toHaveLength(1);
 		});
@@ -426,7 +424,7 @@ describe("notificationPreferences", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_user_read", (q) => q.eq("userId", peerId))
-					.collect()
+					.collect(),
 			);
 			expect(peerBells).toHaveLength(1);
 		});

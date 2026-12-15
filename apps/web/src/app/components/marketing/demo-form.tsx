@@ -1,9 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
 
-const ScheduleDemoForm = dynamic(() => import("./schedule-demo-form").then((m) => m.ScheduleDemoForm));
+const ScheduleDemoForm = dynamic(() =>
+	import("./schedule-demo-form").then((m) => m.ScheduleDemoForm),
+);
 
 /** Mounts the demo form (and its phone-number bundle) only once it scrolls near the viewport. */
 export function DemoForm(props: ComponentProps<typeof ScheduleDemoForm>) {
@@ -19,7 +21,7 @@ export function DemoForm(props: ComponentProps<typeof ScheduleDemoForm>) {
 				setNear(true);
 				observer.disconnect();
 			},
-			{ rootMargin: "800px 0px" }
+			{ rootMargin: "800px 0px" },
 		);
 		observer.observe(el);
 		return () => observer.disconnect();

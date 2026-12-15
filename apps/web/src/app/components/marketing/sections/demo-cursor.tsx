@@ -15,10 +15,20 @@ type DemoCursorProps = {
 };
 
 /** The scripted collaborator cursor; glides on `at` changes via CSS transitions. */
-export function DemoCursor({ ref, at, name, color, textColor }: DemoCursorProps) {
+export function DemoCursor({
+	ref,
+	at,
+	name,
+	color,
+	textColor,
+}: DemoCursorProps) {
 	const translate = `${at.x}px ${at.y}px`;
 	return (
-		<div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 z-20">
+		<div
+			ref={ref}
+			aria-hidden="true"
+			className="pointer-events-none absolute inset-0 z-20"
+		>
 			<div
 				className="absolute left-0 top-0 -rotate-14 select-none will-change-transform starting:scale-60 starting:opacity-0"
 				style={{ translate, transition: ARROW_TRANSITION }}

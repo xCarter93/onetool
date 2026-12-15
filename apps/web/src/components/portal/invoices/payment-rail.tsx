@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import { Elements } from "@stripe/react-stripe-js";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Lock } from "lucide-react";
 import { useTheme } from "next-themes";
+import { useMemo, useState } from "react";
 
 import { formatMoney } from "@/lib/portal/format";
 import { buildPortalAppearance } from "@/lib/portal/invoices/build-appearance";
@@ -157,10 +157,7 @@ export function PaymentRail({
 	}
 
 	return (
-		<div
-			data-payment-rail
-			className="sticky top-4 flex flex-col gap-4 p-4"
-		>
+		<div data-payment-rail className="sticky top-4 flex flex-col gap-4 p-4">
 			<Elements
 				stripe={stripePromise}
 				options={{ clientSecret: pi.clientSecret, appearance }}

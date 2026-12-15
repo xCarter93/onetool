@@ -1,8 +1,8 @@
 "use client";
 
+import { PartyPopper, X } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
-import { PartyPopper, X } from "lucide-react";
 
 interface CelebrationToastProps {
 	title: string;
@@ -42,9 +42,7 @@ export function CelebrationToast({
 				{message ? (
 					<p className="mt-0.5 text-sm text-toast-muted">{message}</p>
 				) : null}
-				{flair ? (
-					<p className="mt-2 text-xs font-medium">{flair}</p>
-				) : null}
+				{flair ? <p className="mt-2 text-xs font-medium">{flair}</p> : null}
 				{extraCount > 0 ? (
 					<p className="mt-1 text-xs text-toast-muted">
 						+{extraCount} more {extraCount === 1 ? "win" : "wins"} in your

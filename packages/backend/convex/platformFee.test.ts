@@ -1,13 +1,13 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 async function readFee() {
 	const t = setupConvexTest();
 	const setup = await t.run(async (ctx) => await createTestOrg(ctx));
 	const asUser = t.withIdentity(
-		createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+		createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 	);
 	return await asUser.query(api.platformFee.get, {});
 }

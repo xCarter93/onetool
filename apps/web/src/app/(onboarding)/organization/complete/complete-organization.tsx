@@ -1,47 +1,52 @@
 "use client";
 
-import React, { useMemo, useState, useEffect, useSyncExternalStore } from "react";
 import {
-	useUser,
+	PricingTable,
+	useClerk,
 	useOrganization,
 	useOrganizationList,
-	useClerk,
+	useUser,
 } from "@clerk/nextjs";
-import { PricingTable } from "@clerk/nextjs";
-import { useTheme } from "next-themes";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { useMutation, useQuery } from "convex/react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Building2, Check, Globe, Loader2, Upload, Users } from "lucide-react";
+import Image from "next/image";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTheme } from "next-themes";
+import React, {
+	useEffect,
+	useMemo,
+	useState,
+	useSyncExternalStore,
+} from "react";
+import { ImportWizard } from "@/app/(workspace)/clients/import/components/import-wizard";
+import type { OnboardingStep } from "@/components/blocks/onboarding-2/components/data";
+import { OnboardingPageBackground } from "@/components/blocks/onboarding-2/components/onboarding-background";
+import { OnboardingHeader } from "@/components/blocks/onboarding-2/components/onboarding-header";
+import { OnboardingStepper } from "@/components/blocks/onboarding-2/components/onboarding-stepper";
 import { Frame, FramePanel } from "@/components/reui/frame";
+import { PhoneInput } from "@/components/reui/phone-input";
 import SelectService from "@/components/shared/choice-set";
 import { LaunchPromoBanner } from "@/components/shared/launch-promo";
-import { Input } from "@/components/ui/input";
-import { PhoneInput } from "@/components/reui/phone-input";
+import {
+	localPartOf,
+	MIN_LOCAL_PART_LENGTH,
+	ReceivingAddressField,
+	type ReceivingAddressState,
+	slugifyLocalPart,
+} from "@/components/shared/receiving-address-field";
 import {
 	AddressAutocomplete,
 	type AddressData,
 } from "@/components/ui/address-autocomplete";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import {
-	ReceivingAddressField,
-	localPartOf,
-	slugifyLocalPart,
-	MIN_LOCAL_PART_LENGTH,
-	type ReceivingAddressState,
-} from "@/components/shared/receiving-address-field";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { useAutoTimezone } from "@/hooks/use-auto-timezone";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { useAutoTimezone } from "@/hooks/use-auto-timezone";
-import { Users, Building2, Globe, Upload, Check, Loader2 } from "lucide-react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { ImportWizard } from "@/app/(workspace)/clients/import/components/import-wizard";
-import { OnboardingPageBackground } from "@/components/blocks/onboarding-2/components/onboarding-background";
-import { OnboardingHeader } from "@/components/blocks/onboarding-2/components/onboarding-header";
-import { OnboardingStepper } from "@/components/blocks/onboarding-2/components/onboarding-stepper";
-import type { OnboardingStep } from "@/components/blocks/onboarding-2/components/data";
-import Image from "next/image";
 
 const ONBOARDING_STEPS: OnboardingStep[] = [
 	{
@@ -56,14 +61,16 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
 		value: 2,
 		label: "Business info",
 		title: "Business information",
-		description: "Tell us more about your business to customize your experience.",
+		description:
+			"Tell us more about your business to customize your experience.",
 	},
 	{
 		id: "size",
 		value: 3,
 		label: "Company size",
 		title: "How big is your team?",
-		description: "Help us understand your team size to provide the best experience.",
+		description:
+			"Help us understand your team size to provide the best experience.",
 	},
 	{
 		id: "plan",
@@ -78,7 +85,8 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
 		value: 5,
 		label: "Import data",
 		title: "Import your data",
-		description: "Import existing clients from a CSV, or finish setup and add them later.",
+		description:
+			"Import existing clients from a CSV, or finish setup and add them later.",
 		optional: true,
 	},
 ];
@@ -86,11 +94,7 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
 const TOTAL_STEPS = ONBOARDING_STEPS.length;
 
 // Formats Clerk's setLogo accepts (SVG is not one of them).
-const SUPPORTED_LOGO_TYPES = new Set([
-	"image/png",
-	"image/jpeg",
-	"image/webp",
-]);
+const SUPPORTED_LOGO_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
 
 // Inner content column per step; the card itself is one fixed generous size.
 const STEP_WIDTHS: Record<number, string> = {
@@ -143,7 +147,9 @@ export function CompleteOrganizationMetadata() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const completeMetadata = useMutation(api.organizations.completeMetadata);
-	const setReceivingAddress = useMutation(api.organizations.setReceivingAddress);
+	const setReceivingAddress = useMutation(
+		api.organizations.setReceivingAddress,
+	);
 	const organization = useQuery(api.organizations.get);
 	const needsCompletion = useQuery(api.organizations.needsMetadataCompletion);
 	const toast = useToast();
@@ -160,7 +166,7 @@ export function CompleteOrganizationMetadata() {
 	const mounted = useSyncExternalStore(
 		() => () => {},
 		() => true,
-		() => false
+		() => false,
 	);
 	const [hasCreatedOrg, setHasCreatedOrg] = useState(false);
 
@@ -198,7 +204,7 @@ export function CompleteOrganizationMetadata() {
 		string | null
 	>(null);
 	const [createLastNameError, setCreateLastNameError] = useState<string | null>(
-		null
+		null,
 	);
 	const [nameSeeded, setNameSeeded] = useState(false);
 	const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -240,7 +246,9 @@ export function CompleteOrganizationMetadata() {
 		if (user.lastName && !lastName) setLastName(user.lastName);
 		const clerkEmail = user.primaryEmailAddress?.emailAddress;
 		if (clerkEmail && !formData.email) {
-			setFormData((prev) => (prev.email ? prev : { ...prev, email: clerkEmail }));
+			setFormData((prev) =>
+				prev.email ? prev : { ...prev, email: clerkEmail },
+			);
 		}
 	}
 
@@ -258,7 +266,9 @@ export function CompleteOrganizationMetadata() {
 	const orgReady = Boolean(organization);
 	const currentReceivingLocalPart = localPartOf(organization?.receivingAddress);
 	// `org-…` values are system-generated placeholders, not user-chosen names.
-	const editableReceivingLocalPart = currentReceivingLocalPart.startsWith("org-")
+	const editableReceivingLocalPart = currentReceivingLocalPart.startsWith(
+		"org-",
+	)
 		? ""
 		: currentReceivingLocalPart;
 
@@ -386,7 +396,7 @@ export function CompleteOrganizationMetadata() {
 		if (currentStep === 2 && !isStep2Complete()) {
 			toast.warning(
 				"Missing Required Information",
-				"Please complete business email, phone number, and full address to continue."
+				"Please complete business email, phone number, and full address to continue.",
 			);
 			return;
 		}
@@ -437,7 +447,7 @@ export function CompleteOrganizationMetadata() {
 		if (!isStep2Complete()) {
 			toast.warning(
 				"Missing Required Information",
-				"Please complete business email, phone number, and full address to finish setup."
+				"Please complete business email, phone number, and full address to finish setup.",
 			);
 			return false;
 		}
@@ -474,7 +484,8 @@ export function CompleteOrganizationMetadata() {
 			const addressChanged =
 				receivingLocalPart.length > 0 &&
 				receivingLocalPart !== editableReceivingLocalPart;
-			const wantsAddress = orgReady && addressChanged && receivingState.canClaim;
+			const wantsAddress =
+				orgReady && addressChanged && receivingState.canClaim;
 			if (wantsAddress) {
 				try {
 					const fullAddress = await setReceivingAddress({
@@ -503,8 +514,8 @@ export function CompleteOrganizationMetadata() {
 			setError(
 				convexErrorMessage(
 					err,
-					"Failed to save organization settings. Please try again."
-				)
+					"Failed to save organization settings. Please try again.",
+				),
 			);
 			return false;
 		} finally {
@@ -527,7 +538,9 @@ export function CompleteOrganizationMetadata() {
 		// instead of at upload time. The accept attr filters the picker but not
 		// drag-drop or "All Files" selections.
 		if (!SUPPORTED_LOGO_TYPES.has(file.type)) {
-			setCreateLogoError("Use a PNG, JPG, or WEBP image — other formats aren't supported");
+			setCreateLogoError(
+				"Use a PNG, JPG, or WEBP image — other formats aren't supported",
+			);
 			e.target.value = "";
 			return;
 		}
@@ -554,7 +567,7 @@ export function CompleteOrganizationMetadata() {
 		} catch (err) {
 			toast.error(
 				"Couldn't switch organization",
-				err instanceof Error ? err.message : "Please try again."
+				err instanceof Error ? err.message : "Please try again.",
 			);
 			setSwitchingOrgId(null);
 		}
@@ -631,7 +644,7 @@ export function CompleteOrganizationMetadata() {
 				} catch {
 					toast.warning(
 						"Couldn't upload the logo",
-						"Your organization was still created — you can add a logo later in Settings."
+						"Your organization was still created — you can add a logo later in Settings.",
 					);
 				}
 			}
@@ -1138,216 +1151,24 @@ export function CompleteOrganizationMetadata() {
 		<div className="space-y-6">
 			<LaunchPromoBanner />
 			<PricingTable
-			for="organization"
-			newSubscriptionRedirectUrl="/organization/complete"
-			fallback={
-				<div className="flex items-center justify-center py-12">
-					<div className="text-center">
-						<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-						<p className="text-muted-foreground">Loading plans...</p>
+				for="organization"
+				newSubscriptionRedirectUrl="/organization/complete"
+				fallback={
+					<div className="flex items-center justify-center py-12">
+						<div className="text-center">
+							<div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+							<p className="text-muted-foreground">Loading plans...</p>
+						</div>
 					</div>
-				</div>
-			}
-			appearance={{
-				elements: {
-					// Root container
-					rootBox: {
-						backgroundColor: "transparent",
-						border: "none",
-					},
-					// Card styling
-					card: {
-						backgroundColor: isDark
-							? "oklch(0.21 0.006 285.885)"
-							: "oklch(1 0 0)",
-						border: `1px solid ${
-							isDark
-								? "oklch(0.27 0.013 285.805)"
-								: "oklch(0.911 0.006 286.286)"
-						}`,
-						borderRadius: "var(--radius-lg)",
-						boxShadow: isDark
-							? "0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -1px rgb(0 0 0 / 0.2)"
-							: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06)",
-					},
-					cardBox: {
-						padding: "1.5rem",
-					},
-					// Popular badge
-					badge: {
-						backgroundColor: "rgb(0, 166, 244)",
-						color: "white",
-						borderRadius: "9999px",
-						padding: "0.25rem 0.75rem",
-						fontSize: "0.875rem",
-						fontWeight: "500",
-					},
-					// Plan name
-					planName: {
-						color: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
-						fontSize: "1.875rem",
-						fontWeight: "600",
-						marginBottom: "0.5rem",
-					},
-					// Plan description
-					planDescription: {
-						color: isDark
-							? "oklch(0.705 0.015 286.067)"
-							: "oklch(0.552 0.016 285.938)",
-						fontSize: "0.875rem",
-						lineHeight: "1.25rem",
-						marginBottom: "1rem",
-					},
-					// Price
-					planPrice: {
-						color: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
-						fontSize: "2.25rem",
-						fontWeight: "600",
-						display: "flex",
-						alignItems: "baseline",
-					},
-					planPriceCurrency: {
-						fontSize: "2.25rem",
-					},
-					planPriceText: {
-						fontSize: "2.25rem",
-					},
-					planPricePeriod: {
-						color: isDark
-							? "oklch(0.705 0.015 286.067)"
-							: "oklch(0.552 0.016 285.938)",
-						fontSize: "1rem",
-						marginLeft: "0.25rem",
-					},
-					// CTA Button
-					buttonPrimary: {
-						backgroundColor: "rgb(0, 166, 244)",
-						color: "white",
-						borderRadius: "var(--radius-md)",
-						padding: "0.625rem 3rem",
-						fontSize: "1rem",
-						fontWeight: "500",
-						transition: "all 0.2s",
-						border: "none",
-						"&:hover": {
-							opacity: "0.9",
-							transform: "translateY(-1px)",
-						},
-						"&:focus": {
-							outline: "2px solid rgb(0, 166, 244)",
-							outlineOffset: "2px",
-						},
-					},
-					buttonSecondary: {
-						backgroundColor: isDark
-							? "oklch(0.244 0.006 286.033)"
-							: "oklch(0.92 0.004 286.32)",
-						color: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
-						border: `1px solid ${
-							isDark
-								? "oklch(0.27 0.013 285.805)"
-								: "oklch(0.911 0.006 286.286)"
-						}`,
-						borderRadius: "var(--radius-md)",
-						padding: "0.625rem 3rem",
-						fontSize: "1rem",
-						fontWeight: "500",
-						transition: "all 0.2s",
-						"&:hover": {
-							backgroundColor: isDark
-								? "oklch(0.274 0.006 286.033)"
-								: "oklch(0.92 0.004 286.32)",
-						},
-						"&:focus": {
-							outline: "2px solid rgb(0, 166, 244)",
-							outlineOffset: "2px",
-						},
-					},
-					// Features list
-					featureList: {
-						marginTop: "1.5rem",
-						display: "flex",
-						flexDirection: "column",
-						gap: "0.5rem",
-					},
-					featureListItem: {
-						color: isDark
-							? "oklch(0.705 0.015 286.067)"
-							: "oklch(0.552 0.016 285.938)",
-						fontSize: "0.875rem",
-						display: "flex",
-						alignItems: "center",
-						gap: "0.75rem",
-					},
-					featureListItemIcon: {
-						color: "rgb(0, 166, 244)",
-						width: "1.25rem",
-						height: "1.25rem",
-						flexShrink: "0",
-					},
-					// Billing period toggle
-					switchContainer: {
-						display: "flex",
-						justifyContent: "center",
-						marginBottom: "2rem",
-					},
-					switchButton: {
-						backgroundColor: isDark
-							? "oklch(0.21 0.006 285.885)"
-							: "oklch(0.967 0.001 286.375)",
-						color: isDark
-							? "oklch(0.705 0.015 286.067)"
-							: "oklch(0.552 0.016 285.938)",
-						borderRadius: "9999px",
-						padding: "0.25rem",
-						border: `1px solid ${
-							isDark
-								? "oklch(0.27 0.013 285.805)"
-								: "oklch(0.911 0.006 286.286)"
-						}`,
-					},
-					switchButtonActive: {
-						backgroundColor: "rgb(0, 166, 244)",
-						color: "white",
-						boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1)",
-					},
-				},
-				variables: {
-					colorPrimary: "rgb(0, 166, 244)",
-					colorForeground: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
-					colorMutedForeground: isDark
-						? "oklch(0.705 0.015 286.067)"
-						: "oklch(0.552 0.016 285.938)",
-					colorBackground: isDark
-						? "oklch(0.091 0.005 285.823)"
-						: "oklch(1 0 0)",
-					colorInput: isDark
-						? "oklch(0.32 0.013 285.805)"
-						: "oklch(0.871 0.006 286.286)",
-					colorInputForeground: isDark
-						? "oklch(0.985 0 0)"
-						: "oklch(0.141 0.005 285.823)",
-					borderRadius: "0.5rem",
-					fontFamily: "var(--font-geist-sans)",
-					fontSize: "1rem",
-				},
-			}}
-			checkoutProps={{
-				appearance: {
+				}
+				appearance={{
 					elements: {
-						// Make checkout modal completely opaque
-						modalBackdrop: {
-							backgroundColor: isDark
-								? "rgba(0, 0, 0, 0.9)"
-								: "rgba(0, 0, 0, 0.7)",
-							backdropFilter: "blur(8px)",
+						// Root container
+						rootBox: {
+							backgroundColor: "transparent",
+							border: "none",
 						},
-						modalContent: {
-							backgroundColor: isDark
-								? "oklch(0.21 0.006 285.885)"
-								: "oklch(1 0 0)",
-							opacity: "1",
-						},
+						// Card styling
 						card: {
 							backgroundColor: isDark
 								? "oklch(0.21 0.006 285.885)"
@@ -1358,36 +1179,150 @@ export function CompleteOrganizationMetadata() {
 									: "oklch(0.911 0.006 286.286)"
 							}`,
 							borderRadius: "var(--radius-lg)",
-							opacity: "1",
+							boxShadow: isDark
+								? "0 4px 6px -1px rgb(0 0 0 / 0.3), 0 2px 4px -1px rgb(0 0 0 / 0.2)"
+								: "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06)",
 						},
-						rootBox: {
-							backgroundColor: isDark
-								? "oklch(0.21 0.006 285.885)"
-								: "oklch(1 0 0)",
-							opacity: "1",
+						cardBox: {
+							padding: "1.5rem",
 						},
-						formButtonPrimary: {
+						// Popular badge
+						badge: {
 							backgroundColor: "rgb(0, 166, 244)",
 							color: "white",
-							borderRadius: "var(--radius-md)",
-							fontSize: "1rem",
+							borderRadius: "9999px",
+							padding: "0.25rem 0.75rem",
+							fontSize: "0.875rem",
 							fontWeight: "500",
-							"&:hover": {
-								opacity: "0.9",
-							},
 						},
-						headerTitle: {
-							color: isDark
-								? "oklch(0.985 0 0)"
-								: "oklch(0.141 0.005 285.823)",
-							fontSize: "1.5rem",
+						// Plan name
+						planName: {
+							color: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
+							fontSize: "1.875rem",
 							fontWeight: "600",
+							marginBottom: "0.5rem",
 						},
-						headerSubtitle: {
+						// Plan description
+						planDescription: {
 							color: isDark
 								? "oklch(0.705 0.015 286.067)"
 								: "oklch(0.552 0.016 285.938)",
 							fontSize: "0.875rem",
+							lineHeight: "1.25rem",
+							marginBottom: "1rem",
+						},
+						// Price
+						planPrice: {
+							color: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
+							fontSize: "2.25rem",
+							fontWeight: "600",
+							display: "flex",
+							alignItems: "baseline",
+						},
+						planPriceCurrency: {
+							fontSize: "2.25rem",
+						},
+						planPriceText: {
+							fontSize: "2.25rem",
+						},
+						planPricePeriod: {
+							color: isDark
+								? "oklch(0.705 0.015 286.067)"
+								: "oklch(0.552 0.016 285.938)",
+							fontSize: "1rem",
+							marginLeft: "0.25rem",
+						},
+						// CTA Button
+						buttonPrimary: {
+							backgroundColor: "rgb(0, 166, 244)",
+							color: "white",
+							borderRadius: "var(--radius-md)",
+							padding: "0.625rem 3rem",
+							fontSize: "1rem",
+							fontWeight: "500",
+							transition: "all 0.2s",
+							border: "none",
+							"&:hover": {
+								opacity: "0.9",
+								transform: "translateY(-1px)",
+							},
+							"&:focus": {
+								outline: "2px solid rgb(0, 166, 244)",
+								outlineOffset: "2px",
+							},
+						},
+						buttonSecondary: {
+							backgroundColor: isDark
+								? "oklch(0.244 0.006 286.033)"
+								: "oklch(0.92 0.004 286.32)",
+							color: isDark ? "oklch(0.985 0 0)" : "oklch(0.141 0.005 285.823)",
+							border: `1px solid ${
+								isDark
+									? "oklch(0.27 0.013 285.805)"
+									: "oklch(0.911 0.006 286.286)"
+							}`,
+							borderRadius: "var(--radius-md)",
+							padding: "0.625rem 3rem",
+							fontSize: "1rem",
+							fontWeight: "500",
+							transition: "all 0.2s",
+							"&:hover": {
+								backgroundColor: isDark
+									? "oklch(0.274 0.006 286.033)"
+									: "oklch(0.92 0.004 286.32)",
+							},
+							"&:focus": {
+								outline: "2px solid rgb(0, 166, 244)",
+								outlineOffset: "2px",
+							},
+						},
+						// Features list
+						featureList: {
+							marginTop: "1.5rem",
+							display: "flex",
+							flexDirection: "column",
+							gap: "0.5rem",
+						},
+						featureListItem: {
+							color: isDark
+								? "oklch(0.705 0.015 286.067)"
+								: "oklch(0.552 0.016 285.938)",
+							fontSize: "0.875rem",
+							display: "flex",
+							alignItems: "center",
+							gap: "0.75rem",
+						},
+						featureListItemIcon: {
+							color: "rgb(0, 166, 244)",
+							width: "1.25rem",
+							height: "1.25rem",
+							flexShrink: "0",
+						},
+						// Billing period toggle
+						switchContainer: {
+							display: "flex",
+							justifyContent: "center",
+							marginBottom: "2rem",
+						},
+						switchButton: {
+							backgroundColor: isDark
+								? "oklch(0.21 0.006 285.885)"
+								: "oklch(0.967 0.001 286.375)",
+							color: isDark
+								? "oklch(0.705 0.015 286.067)"
+								: "oklch(0.552 0.016 285.938)",
+							borderRadius: "9999px",
+							padding: "0.25rem",
+							border: `1px solid ${
+								isDark
+									? "oklch(0.27 0.013 285.805)"
+									: "oklch(0.911 0.006 286.286)"
+							}`,
+						},
+						switchButtonActive: {
+							backgroundColor: "rgb(0, 166, 244)",
+							color: "white",
+							boxShadow: "0 1px 3px 0 rgb(0 0 0 / 0.1)",
 						},
 					},
 					variables: {
@@ -1395,15 +1330,95 @@ export function CompleteOrganizationMetadata() {
 						colorForeground: isDark
 							? "oklch(0.985 0 0)"
 							: "oklch(0.141 0.005 285.823)",
+						colorMutedForeground: isDark
+							? "oklch(0.705 0.015 286.067)"
+							: "oklch(0.552 0.016 285.938)",
 						colorBackground: isDark
-							? "oklch(0.21 0.006 285.885)"
+							? "oklch(0.091 0.005 285.823)"
 							: "oklch(1 0 0)",
+						colorInput: isDark
+							? "oklch(0.32 0.013 285.805)"
+							: "oklch(0.871 0.006 286.286)",
+						colorInputForeground: isDark
+							? "oklch(0.985 0 0)"
+							: "oklch(0.141 0.005 285.823)",
 						borderRadius: "0.5rem",
 						fontFamily: "var(--font-geist-sans)",
+						fontSize: "1rem",
 					},
-				},
-			}}
-		/>
+				}}
+				checkoutProps={{
+					appearance: {
+						elements: {
+							// Make checkout modal completely opaque
+							modalBackdrop: {
+								backgroundColor: isDark
+									? "rgba(0, 0, 0, 0.9)"
+									: "rgba(0, 0, 0, 0.7)",
+								backdropFilter: "blur(8px)",
+							},
+							modalContent: {
+								backgroundColor: isDark
+									? "oklch(0.21 0.006 285.885)"
+									: "oklch(1 0 0)",
+								opacity: "1",
+							},
+							card: {
+								backgroundColor: isDark
+									? "oklch(0.21 0.006 285.885)"
+									: "oklch(1 0 0)",
+								border: `1px solid ${
+									isDark
+										? "oklch(0.27 0.013 285.805)"
+										: "oklch(0.911 0.006 286.286)"
+								}`,
+								borderRadius: "var(--radius-lg)",
+								opacity: "1",
+							},
+							rootBox: {
+								backgroundColor: isDark
+									? "oklch(0.21 0.006 285.885)"
+									: "oklch(1 0 0)",
+								opacity: "1",
+							},
+							formButtonPrimary: {
+								backgroundColor: "rgb(0, 166, 244)",
+								color: "white",
+								borderRadius: "var(--radius-md)",
+								fontSize: "1rem",
+								fontWeight: "500",
+								"&:hover": {
+									opacity: "0.9",
+								},
+							},
+							headerTitle: {
+								color: isDark
+									? "oklch(0.985 0 0)"
+									: "oklch(0.141 0.005 285.823)",
+								fontSize: "1.5rem",
+								fontWeight: "600",
+							},
+							headerSubtitle: {
+								color: isDark
+									? "oklch(0.705 0.015 286.067)"
+									: "oklch(0.552 0.016 285.938)",
+								fontSize: "0.875rem",
+							},
+						},
+						variables: {
+							colorPrimary: "rgb(0, 166, 244)",
+							colorForeground: isDark
+								? "oklch(0.985 0 0)"
+								: "oklch(0.141 0.005 285.823)",
+							colorBackground: isDark
+								? "oklch(0.21 0.006 285.885)"
+								: "oklch(1 0 0)",
+							borderRadius: "0.5rem",
+							fontFamily: "var(--font-geist-sans)",
+						},
+					},
+				}}
+			/>
 		</div>
 	);
 

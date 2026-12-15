@@ -1,30 +1,30 @@
-import { Fragment } from "react";
-import Image from "next/image";
 import type { JSONContent } from "@tiptap/react";
-import Link from "next/link";
 import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { resolveColorMode } from "@/lib/community-theme";
+import Image from "next/image";
+import Link from "next/link";
+import { Fragment } from "react";
+import { CommunityPageContent } from "@/components/tiptap/community-editor";
 import { resolveAccent } from "@/lib/community-accent";
-import { resolvePageLayout, type PageLayout } from "@/lib/community-layouts";
+import { type PageLayout, resolvePageLayout } from "@/lib/community-layouts";
 import {
+	type CommunitySectionId,
 	hasRichTextContent,
 	sectionLayoutMap,
 	visibleSectionIds,
-	type CommunitySectionId,
 } from "@/lib/community-sections";
-import { CommunityPageContent } from "@/components/tiptap/community-editor";
+import { resolveColorMode } from "@/lib/community-theme";
+import { SITE_URL } from "@/lib/site-url";
+import { cn } from "@/lib/utils";
+import { MobileActionBar } from "./components/mobile-action-bar";
+import { SiteHeader } from "./components/site-header";
+import { ViewBeacon } from "./components/view-beacon";
+import { ContactForm } from "./contact-form";
 import { GalleryCarousel } from "./gallery-carousel";
 import { GalleryGrid } from "./gallery-grid";
-import { ContactForm } from "./contact-form";
-import { SiteHeader } from "./components/site-header";
-import { MobileActionBar } from "./components/mobile-action-bar";
-import { ViewBeacon } from "./components/view-beacon";
+import { DirectoryBody } from "./layouts/directory-body";
 import type { LayoutBodyProps } from "./layouts/layout-body";
 import { ShowcaseBody } from "./layouts/showcase-body";
 import { StorefrontBody } from "./layouts/storefront-body";
-import { DirectoryBody } from "./layouts/directory-body";
-import { SITE_URL } from "@/lib/site-url";
 
 export const CONTACT_FORM_ID = "contact-form-section";
 
@@ -196,7 +196,9 @@ export function CommunityPageView({
 	};
 	const orderedSections = visibleSectionIds(data.sectionConfig);
 	const layouts = sectionLayoutMap(data.sectionConfig);
-	const renderedSections = orderedSections.filter((id) => sectionHasContent[id]);
+	const renderedSections = orderedSections.filter(
+		(id) => sectionHasContent[id],
+	);
 
 	// Anchors follow the same order the sections render in.
 	const anchors = [
@@ -219,7 +221,11 @@ export function CommunityPageView({
 			</section>
 		) : null,
 		services: data.servicesContent ? (
-			<section id="services" aria-labelledby="services-heading" className="scroll-mt-20">
+			<section
+				id="services"
+				aria-labelledby="services-heading"
+				className="scroll-mt-20"
+			>
 				<h2
 					id="services-heading"
 					className="text-2xl font-semibold tracking-tight text-foreground"
@@ -232,7 +238,11 @@ export function CommunityPageView({
 			</section>
 		) : null,
 		pricing: (
-			<section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-20">
+			<section
+				id="pricing"
+				aria-labelledby="pricing-heading"
+				className="scroll-mt-20"
+			>
 				<h2
 					id="pricing-heading"
 					className="text-2xl font-semibold tracking-tight text-foreground"
@@ -289,7 +299,7 @@ export function CommunityPageView({
 									"relative flex flex-col rounded-2xl border p-5",
 									tier.highlighted
 										? "border-primary bg-primary/5"
-										: "border-border bg-background"
+										: "border-border bg-background",
 								)}
 							>
 								{tier.highlighted && (
@@ -381,7 +391,11 @@ export function CommunityPageView({
 			</section>
 		),
 		team: (
-			<section id="team" aria-labelledby="team-heading" className="scroll-mt-20">
+			<section
+				id="team"
+				aria-labelledby="team-heading"
+				className="scroll-mt-20"
+			>
 				<h2
 					id="team-heading"
 					className="text-2xl font-semibold tracking-tight text-foreground"
@@ -469,7 +483,6 @@ export function CommunityPageView({
 		serviceArea: serviceArea || undefined,
 		contactForm,
 	};
-
 
 	return (
 		<div

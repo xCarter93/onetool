@@ -17,7 +17,7 @@
 import type { BinaryOp, FormulaAst } from "./ast";
 import { FORMULA_LIMITS } from "./ast";
 import { FormulaError } from "./errors";
-import { tokenize, type Token } from "./tokenizer";
+import { type Token, tokenize } from "./tokenizer";
 
 const EQUALITY_OPS = new Set(["==", "!="]);
 const RELATIONAL_OPS = new Set(["<", "<=", ">", ">="]);
@@ -47,7 +47,7 @@ class Parser {
 		if (this.nodeCount > FORMULA_LIMITS.maxNodes) {
 			throw new FormulaError(
 				"LIMIT",
-				`Formula has too many nodes (limit ${FORMULA_LIMITS.maxNodes})`
+				`Formula has too many nodes (limit ${FORMULA_LIMITS.maxNodes})`,
 			);
 		}
 	}
@@ -57,7 +57,7 @@ class Parser {
 		if (this.depth > FORMULA_LIMITS.maxDepth) {
 			throw new FormulaError(
 				"LIMIT",
-				`Formula nesting is too deep (limit ${FORMULA_LIMITS.maxDepth})`
+				`Formula nesting is too deep (limit ${FORMULA_LIMITS.maxDepth})`,
 			);
 		}
 	}
@@ -75,13 +75,16 @@ class Parser {
 		if (tok.type !== "EOF") {
 			throw new FormulaError(
 				"SYNTAX",
-				`Unexpected token "${tok.value || tok.type}" at position ${tok.pos}`
+				`Unexpected token "${tok.value || tok.type}" at position ${tok.pos}`,
 			);
 		}
 		return expr;
 	}
 
-	private parseBinaryLevel(ops: Set<string>, nextLevel: () => FormulaAst): FormulaAst {
+	private parseBinaryLevel(
+		ops: Set<string>,
+		nextLevel: () => FormulaAst,
+	): FormulaAst {
 		this.enter();
 		let left = nextLevel();
 		while (this.peek().type === "OP" && ops.has(this.peek().value)) {
@@ -103,7 +106,9 @@ class Parser {
 	}
 
 	private parseAdditive(): FormulaAst {
-		return this.parseBinaryLevel(ADDITIVE_OPS, () => this.parseMultiplicative());
+		return this.parseBinaryLevel(ADDITIVE_OPS, () =>
+			this.parseMultiplicative(),
+		);
 	}
 
 	private parseMultiplicative(): FormulaAst {
@@ -122,7 +127,10 @@ class Parser {
 		}
 		// A leading "+" is not a valid unary operator in this grammar.
 		if (tok.type === "OP" && tok.value === "+") {
-			throw new FormulaError("SYNTAX", `Unexpected unary "+" at position ${tok.pos}`);
+			throw new FormulaError(
+				"SYNTAX",
+				`Unexpected unary "+" at position ${tok.pos}`,
+			);
 		}
 		return this.parsePrimary();
 	}
@@ -160,7 +168,7 @@ class Parser {
 				if (close.type !== "RPAREN") {
 					throw new FormulaError(
 						"SYNTAX",
-						`Expected ")" at position ${close.pos}`
+						`Expected ")" at position ${close.pos}`,
 					);
 				}
 				this.next();
@@ -174,7 +182,7 @@ class Parser {
 						"SYNTAX",
 						`Bare identifier "${tok.value}" at position ${tok.pos} is not allowed; ` +
 							`identifiers must be function calls, e.g. ${tok.value}(...). ` +
-							`Reference data with {path}.`
+							`Reference data with {path}.`,
 					);
 				}
 				this.next(); // consume "("
@@ -192,7 +200,7 @@ class Parser {
 				if (close.type !== "RPAREN") {
 					throw new FormulaError(
 						"SYNTAX",
-						`Expected ")" to close call to "${tok.value}" at position ${close.pos}`
+						`Expected ")" to close call to "${tok.value}" at position ${close.pos}`,
 					);
 				}
 				this.next();
@@ -202,18 +210,24 @@ class Parser {
 			case "OP":
 				throw new FormulaError(
 					"SYNTAX",
-					`Unexpected operator "${tok.value}" at position ${tok.pos}`
+					`Unexpected operator "${tok.value}" at position ${tok.pos}`,
 				);
 			case "RPAREN":
-				throw new FormulaError("SYNTAX", `Unexpected ")" at position ${tok.pos}`);
+				throw new FormulaError(
+					"SYNTAX",
+					`Unexpected ")" at position ${tok.pos}`,
+				);
 			case "COMMA":
-				throw new FormulaError("SYNTAX", `Unexpected "," at position ${tok.pos}`);
+				throw new FormulaError(
+					"SYNTAX",
+					`Unexpected "," at position ${tok.pos}`,
+				);
 			case "EOF":
 				throw new FormulaError("SYNTAX", `Unexpected end of formula`);
 			default:
 				throw new FormulaError(
 					"SYNTAX",
-					`Unexpected token at position ${tok.pos}`
+					`Unexpected token at position ${tok.pos}`,
 				);
 		}
 	}
@@ -226,7 +240,7 @@ export function parseFormula(src: string): FormulaAst {
 	if (src.length > FORMULA_LIMITS.maxLen) {
 		throw new FormulaError(
 			"LIMIT",
-			`Formula source is too long (${src.length} > ${FORMULA_LIMITS.maxLen})`
+			`Formula source is too long (${src.length} > ${FORMULA_LIMITS.maxLen})`,
 		);
 	}
 	const tokens = tokenize(src);

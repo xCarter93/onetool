@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalMutation } from "../lib/triggers";
 import { periodKeyFor } from "../lib/entitlements";
+import { internalMutation } from "../lib/triggers";
 
 const ORG_PAGE_SIZE = 20;
 
@@ -31,14 +31,17 @@ export const backfillEsignatureUsage = internalMutation({
 				.withIndex("by_org", (q) => q.eq("orgId", org._id))
 				.collect();
 			const used = documents.filter(
-				(doc) => (doc.boldsign?.sentAt ?? 0) >= monthStart
+				(doc) => (doc.boldsign?.sentAt ?? 0) >= monthStart,
 			).length;
 			if (used === 0) continue;
 
 			const existing = await ctx.db
 				.query("planUsage")
 				.withIndex("by_org_meter_period", (q) =>
-					q.eq("orgId", org._id).eq("meter", "esignatures").eq("periodKey", periodKey)
+					q
+						.eq("orgId", org._id)
+						.eq("meter", "esignatures")
+						.eq("periodKey", periodKey),
 				)
 				.unique();
 			if (existing) {
@@ -59,7 +62,7 @@ export const backfillEsignatureUsage = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.migrations.backfillEsignatureUsage.backfillEsignatureUsage,
-				{ cursor: page.continueCursor }
+				{ cursor: page.continueCursor },
 			);
 		}
 		return { scanned: page.page.length, seeded, isDone: page.isDone };

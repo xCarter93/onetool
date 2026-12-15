@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from "vitest";
+
 import { act, renderHook } from "@testing-library/react";
-import { toSavableNodes, useAutomationEditor } from "./use-automation-editor";
+import { describe, expect, it, vi } from "vitest";
 import type { ActionNodeConfig, WorkflowNode } from "../lib/node-types";
+import { toSavableNodes, useAutomationEditor } from "./use-automation-editor";
 
 const queryResults = vi.hoisted(() => ({ execution: undefined as unknown }));
 const routerReplace = vi.hoisted(() => vi.fn());
@@ -158,7 +159,9 @@ describe("multi-level undo/redo", () => {
 	it("coalesces rapid config edits on one node into a single undo step", () => {
 		const { result } = setup();
 		const nodeId = insertAction(result);
-		const original = result.current.nodes.find((n) => n.id === nodeId) as WorkflowNode;
+		const original = result.current.nodes.find(
+			(n) => n.id === nodeId,
+		) as WorkflowNode;
 		const originalConfig = original.config;
 
 		const edited = (message: string): ActionNodeConfig => ({
@@ -170,12 +173,18 @@ describe("multi-level undo/redo", () => {
 			},
 		});
 		act(() => result.current.handleNodeChange(nodeId, { config: edited("a") }));
-		act(() => result.current.handleNodeChange(nodeId, { config: edited("ab") }));
-		act(() => result.current.handleNodeChange(nodeId, { config: edited("abc") }));
+		act(() =>
+			result.current.handleNodeChange(nodeId, { config: edited("ab") }),
+		);
+		act(() =>
+			result.current.handleNodeChange(nodeId, { config: edited("abc") }),
+		);
 
 		// One undo jumps past the whole burst, back to the pre-edit config.
 		act(() => result.current.handleUndo());
-		const reverted = result.current.nodes.find((n) => n.id === nodeId) as WorkflowNode;
+		const reverted = result.current.nodes.find(
+			(n) => n.id === nodeId,
+		) as WorkflowNode;
 		expect(reverted.config).toEqual(originalConfig);
 	});
 
@@ -195,7 +204,7 @@ describe("multi-level undo/redo", () => {
 		// build a two-step chain and delete the child.
 		const rootId = insertAction(result);
 		const childEdge = result.current.layoutedEdges.find(
-			(e) => e.source === rootId
+			(e) => e.source === rootId,
 		);
 		let childId = "";
 		act(() => {
@@ -226,7 +235,10 @@ describe("viewing a past run from the run param", () => {
 		const { result } = renderHook(() => useAutomationEditor("auto1", "run1"));
 		expect(result.current.hasActiveRun).toBe(true);
 		expect(result.current.viewingPastRun).toBe(true);
-		expect(result.current.nodeResults.gone).toEqual({ status: "failed", error: "Boom" });
+		expect(result.current.nodeResults.gone).toEqual({
+			status: "failed",
+			error: "Boom",
+		});
 	});
 
 	it("ignores a run from another automation and drops the param", () => {
@@ -240,7 +252,9 @@ describe("viewing a past run from the run param", () => {
 
 	it("treats an unreadable run as not found instead of throwing", () => {
 		queryResults.execution = new Error("ArgumentValidationError");
-		const { result } = renderHook(() => useAutomationEditor("auto1", "not-an-id"));
+		const { result } = renderHook(() =>
+			useAutomationEditor("auto1", "not-an-id"),
+		);
 		expect(result.current.hasActiveRun).toBe(false);
 	});
 
@@ -254,8 +268,9 @@ describe("viewing a past run from the run param", () => {
 	it("drops the run when the run param goes away", () => {
 		queryResults.execution = run;
 		const { result, rerender } = renderHook(
-			({ runId }: { runId: string | null }) => useAutomationEditor("auto1", runId),
-			{ initialProps: { runId: "run1" as string | null } }
+			({ runId }: { runId: string | null }) =>
+				useAutomationEditor("auto1", runId),
+			{ initialProps: { runId: "run1" as string | null } },
 		);
 		rerender({ runId: null });
 		expect(result.current.hasActiveRun).toBe(false);

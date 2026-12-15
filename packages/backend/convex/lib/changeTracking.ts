@@ -125,7 +125,7 @@ function isEqual(a: unknown, b: unknown): boolean {
 export function computeFieldChanges(
 	entityType: string,
 	existingRecord: Record<string, unknown>,
-	updates: Record<string, unknown>
+	updates: Record<string, unknown>,
 ): FieldChange[] {
 	const labelMap = LABEL_MAPS[entityType];
 	if (!labelMap) return [];
@@ -157,7 +157,7 @@ export function computeFieldChanges(
  */
 export function buildChangeDescription(
 	entityName: string,
-	changes: FieldChange[]
+	changes: FieldChange[],
 ): string {
 	if (changes.length === 0) {
 		return `Updated ${entityName}`;

@@ -3,9 +3,10 @@
 // markPaidFromPaymentIntentWebhookInternal (webhook path). NOT a mutation —
 // plain async helper that runs inside the caller's mutation context, so no
 // nested ctx.runMutation between internal mutations.
-import type { MutationCtx } from "../_generated/server";
-import type { Doc, Id } from "../_generated/dataModel";
+
 import { internal } from "../_generated/api";
+import type { Doc, Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { grantMeterBonus } from "./entitlements";
 // Deliberate cycle with lib/invoiceTransitions.ts — see the note there.
 import { transitionInvoice } from "./invoiceTransitions";
@@ -152,7 +153,9 @@ export async function recordUnappliedPaymentIntent(
 	console.error(
 		`Stripe PaymentIntent ${paymentIntentId} succeeded for payment ${payment._id} ` +
 			`(status=${payment.status}) but could not be applied` +
-			(amountReceived !== undefined ? ` (${formatCurrency(amountReceived)} received)` : "") +
+			(amountReceived !== undefined
+				? ` (${formatCurrency(amountReceived)} received)`
+				: "") +
 			`. Refund or re-bill; see stripePaymentAttempts.`,
 	);
 	const invoice = await ctx.db.get(payment.invoiceId);
@@ -237,7 +240,11 @@ export async function applyChargeRefund(
 	);
 }
 
-export type StripeRefundState = { id: string; amountCents: number; status: string };
+export type StripeRefundState = {
+	id: string;
+	amountCents: number;
+	status: string;
+};
 
 /**
  * Keep the per-refund ledger current. A refund newly reported as succeeded
@@ -258,7 +265,8 @@ export async function recordStripeRefunds(
 			)
 			.unique();
 		if (existing?.status === refund.status) continue;
-		const retracted = refund.status === "failed" || refund.status === "canceled";
+		const retracted =
+			refund.status === "failed" || refund.status === "canceled";
 		// A failure for a refund never recorded here has nothing to retract.
 		if (!existing && retracted) continue;
 		if (existing) {
@@ -303,7 +311,11 @@ async function replayParkedRefundEvents(
 		)
 		.collect();
 	for (const event of parked) {
-		await applyChargeRefund(ctx, paymentId, event.payload as ChargeRefundSnapshot);
+		await applyChargeRefund(
+			ctx,
+			paymentId,
+			event.payload as ChargeRefundSnapshot,
+		);
 		await ctx.db.patch(event._id, {
 			status: "processed",
 			processedAt: Date.now(),

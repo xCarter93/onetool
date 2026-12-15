@@ -1,7 +1,7 @@
-import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
-import { sendOutbound } from "./outbound";
+import { MutationCtx } from "../_generated/server";
 import { recordOutboundAttachments } from "./attachments";
+import { sendOutbound } from "./outbound";
 import { bumpThread } from "./threads";
 import type { OutboundMessage } from "./types";
 
@@ -39,7 +39,7 @@ export async function deliverOutbound(
 			invoiceId?: Id<"invoices">;
 			projectId?: Id<"projects">;
 		};
-	}
+	},
 ): Promise<DeliverOutboundResult> {
 	const { message, record } = args;
 	const result = await sendOutbound(ctx, args.orgId, message);

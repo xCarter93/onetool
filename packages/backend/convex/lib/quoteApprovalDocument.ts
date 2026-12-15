@@ -4,8 +4,8 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import {
 	loadCurrentQuoteContentSnapshot,
 	loadQuoteDocumentSnapshot,
-	quoteContentSnapshotsEqual,
 	type QuoteContentSnapshot,
+	quoteContentSnapshotsEqual,
 } from "./quoteContentSnapshot";
 
 type QuoteApprovalDocumentResult = {
@@ -40,10 +40,21 @@ export async function quoteDocumentIsCurrent(
 	quote: Doc<"quotes">,
 	currentContent: QuoteContentSnapshot,
 ): Promise<boolean> {
-	if (!belongsToQuote(document, quote) || document.generatedAt < (quote.contentUpdatedAt ?? 0)) return false;
+	if (
+		!belongsToQuote(document, quote) ||
+		document.generatedAt < (quote.contentUpdatedAt ?? 0)
+	)
+		return false;
 	const documentContent = await loadQuoteDocumentSnapshot(ctx, document);
-	if (quote.recurringAgreementTerms && (document.quoteSnapshotSource !== "server" || !documentContent)) return false;
-	return !documentContent || quoteContentSnapshotsEqual(documentContent, currentContent);
+	if (
+		quote.recurringAgreementTerms &&
+		(document.quoteSnapshotSource !== "server" || !documentContent)
+	)
+		return false;
+	return (
+		!documentContent ||
+		quoteContentSnapshotsEqual(documentContent, currentContent)
+	);
 }
 
 export async function selectPresentedQuoteDocument(
@@ -82,7 +93,11 @@ export async function resolveQuoteApprovalDocument(
 ): Promise<QuoteApprovalDocumentResult> {
 	const document = await ctx.db.get(expectedDocumentId);
 	const currentContent = await loadCurrentQuoteContentSnapshot(ctx, quote._id);
-	if (!document || !currentContent || !(await quoteDocumentIsCurrent(ctx, document, quote, currentContent)))
+	if (
+		!document ||
+		!currentContent ||
+		!(await quoteDocumentIsCurrent(ctx, document, quote, currentContent))
+	)
 		return stale(quote.latestDocumentId);
 
 	if (quote.latestDocumentId == null) {
@@ -94,7 +109,11 @@ export async function resolveQuoteApprovalDocument(
 
 	// A stale pin (revert→edit→resend) yields to the current requested document.
 	const pinned = await ctx.db.get(quote.latestDocumentId);
-	if (!pinned || !belongsToQuote(pinned, quote) || (await quoteDocumentIsCurrent(ctx, pinned, quote, currentContent)))
+	if (
+		!pinned ||
+		!belongsToQuote(pinned, quote) ||
+		(await quoteDocumentIsCurrent(ctx, pinned, quote, currentContent))
+	)
 		return stale(quote.latestDocumentId);
 	return { document, shouldPin: true };
 }

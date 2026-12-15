@@ -1,15 +1,15 @@
 import React from "react";
 import {
 	ISO_T,
-	isoGrid,
 	type IsoGrid,
+	isoGrid,
 } from "../../components/illustrations/art/iso";
 import type { JobPalette } from "./theme";
 
 /* Compositions can't reach `.ot-illo` or CSS vars, so the paint is inlined; the
  * Player halves the 700px frame, so strokes and offsets are double the system's. */
 
-export { ISO_T, isoGrid, type IsoGrid };
+export { ISO_T, type IsoGrid, isoGrid };
 
 export interface StagePaint {
 	line: string;
@@ -76,7 +76,7 @@ export const onAccentStyle = (P: StagePaint): React.CSSProperties => ({
 
 /** ±`amp` px hover on a 2.8s cycle, `phase` in turns so floaters desync. */
 export const bob = (frame: number, fps: number, phase: number, amp = 5) =>
-	r2(Math.sin(((frame / fps) / 2.8 + phase) * Math.PI * 2) * amp);
+	r2(Math.sin((frame / fps / 2.8 + phase) * Math.PI * 2) * amp);
 
 /** The two top-face edges the silhouette outline skips, plus the front vertical. */
 export function innerEdges(
@@ -201,7 +201,18 @@ export const Plate: React.FC<{
 	opacity?: number;
 	castDrop?: number;
 	children?: React.ReactNode;
-}> = ({ x, y, unit, hw, ht, P, lift, opacity = 1, castDrop = 52, children }) => {
+}> = ({
+	x,
+	y,
+	unit,
+	hw,
+	ht,
+	P,
+	lift,
+	opacity = 1,
+	castDrop = 52,
+	children,
+}) => {
 	const g = isoGrid(x, y, unit);
 	return (
 		<g style={{ opacity }}>
@@ -215,7 +226,16 @@ export const Plate: React.FC<{
 				P={P}
 			/>
 			<g style={{ translate: `0 ${r2(-lift)}px` }}>
-				<Slab g={g} a={-hw} b={-hw} w={hw * 2} d={hw * 2} h={-ht} ht={ht} P={P} />
+				<Slab
+					g={g}
+					a={-hw}
+					b={-hw}
+					w={hw * 2}
+					d={hw * 2}
+					h={-ht}
+					ht={ht}
+					P={P}
+				/>
 				<g transform={g.topMatrix(0, 0, 0)}>{children}</g>
 			</g>
 		</g>

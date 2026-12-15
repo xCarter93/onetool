@@ -31,7 +31,7 @@ export default function ProgressBarItem({
 				className={classNames(
 					stepIdx === 0 ? "rounded-t-lg border-b-0" : "",
 					stepIdx === totalSteps - 1 ? "rounded-b-lg border-t-0" : "",
-					"overflow-hidden border border-border bg-card lg:border-0"
+					"overflow-hidden border border-border bg-card lg:border-0",
 				)}
 			>
 				{step.status === "complete" ? (
@@ -43,7 +43,7 @@ export default function ProgressBarItem({
 						<span
 							className={classNames(
 								stepIdx !== 0 ? "lg:pl-9" : "",
-								"flex items-start px-6 py-5 text-sm font-medium"
+								"flex items-start px-6 py-5 text-sm font-medium",
 							)}
 						>
 							<span className="shrink-0">
@@ -73,7 +73,7 @@ export default function ProgressBarItem({
 						<span
 							className={classNames(
 								stepIdx !== 0 ? "lg:pl-9" : "",
-								"flex items-start px-6 py-5 text-sm font-medium"
+								"flex items-start px-6 py-5 text-sm font-medium",
 							)}
 						>
 							<span className="shrink-0">
@@ -102,7 +102,7 @@ export default function ProgressBarItem({
 						<span
 							className={classNames(
 								stepIdx !== 0 ? "lg:pl-9" : "",
-								"flex items-start px-6 py-5 text-sm font-medium"
+								"flex items-start px-6 py-5 text-sm font-medium",
 							)}
 						>
 							<span className="shrink-0">

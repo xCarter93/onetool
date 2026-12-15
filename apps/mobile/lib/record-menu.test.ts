@@ -13,7 +13,11 @@ describe("buildRecordMenuActions", () => {
 		).toMatchObject({ type: "toggle-done", label: "Mark done", done: false });
 		expect(
 			buildRecordMenuActions({ kind: "task", done: true }).at(-1),
-		).toMatchObject({ type: "toggle-done", label: "Mark not done", done: true });
+		).toMatchObject({
+			type: "toggle-done",
+			label: "Mark not done",
+			done: true,
+		});
 	});
 
 	it("never adds the toggle for a non-task kind, even if done is set", () => {

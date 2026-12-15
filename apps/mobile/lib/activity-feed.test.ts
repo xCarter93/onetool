@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+	type ActivityFeedInput,
 	absoluteDayLabel,
 	buildActivityFeed,
 	compactRelativeTime,
@@ -9,7 +10,6 @@ import {
 	knownActivityTypes,
 	linkForActivity,
 	toActivityDisplay,
-	type ActivityFeedInput,
 } from "./activity-feed";
 
 const DAY = 86_400_000;

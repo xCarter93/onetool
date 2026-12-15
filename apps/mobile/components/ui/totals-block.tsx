@@ -26,10 +26,7 @@ export function TotalsBlock({ rows, total }: TotalsBlockProps) {
 				<View key={`${row.label}-${i}`} style={styles.row}>
 					<Text style={[styles.label, { color: t.sub }]}>{row.label}</Text>
 					<Text
-						style={[
-							styles.value,
-							{ color: row.negative ? t.danger : t.ink },
-						]}
+						style={[styles.value, { color: row.negative ? t.danger : t.ink }]}
 					>
 						{row.negative ? "−" : ""}
 						{row.value}
@@ -38,12 +35,8 @@ export function TotalsBlock({ rows, total }: TotalsBlockProps) {
 			))}
 			<View style={[styles.divider, { backgroundColor: t.lineSoft }]} />
 			<View style={styles.totalRow}>
-				<Text style={[styles.totalLabel, { color: t.ink }]}>
-					{total.label}
-				</Text>
-				<Text style={[styles.totalValue, { color: t.ink }]}>
-					{total.value}
-				</Text>
+				<Text style={[styles.totalLabel, { color: t.ink }]}>{total.label}</Text>
+				<Text style={[styles.totalValue, { color: t.ink }]}>{total.value}</Text>
 			</View>
 		</View>
 	);

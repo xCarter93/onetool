@@ -1,8 +1,6 @@
-import React, { useState } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { Image as ExpoImage } from "expo-image";
-import { useRouter, type Href } from "expo-router";
 import { useOrganization, useUser } from "@clerk/expo";
+import { Image as ExpoImage } from "expo-image";
+import { type Href, useRouter } from "expo-router";
 import {
 	Activity,
 	Bell,
@@ -12,10 +10,12 @@ import {
 	Route as RouteIcon,
 	Wallet,
 } from "lucide-react-native";
-import { fontFamily, frame } from "@/lib/theme";
-import { useNotificationData } from "@/lib/use-notification-data";
+import React, { useState } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { initialsFrom } from "@/components/frame/rail-header";
 import { SyncStatusRow } from "@/components/offline/sync-status-row";
+import { fontFamily, frame } from "@/lib/theme";
+import { useNotificationData } from "@/lib/use-notification-data";
 
 // Web's workspace sidebar on the graphite rail: brand, org switcher, one nav
 // group, profile and notifications in the footer. Routing is injected by the shell.
@@ -125,11 +125,19 @@ export function PadSidebar({
 							accessibilityLabel={label}
 							accessibilityState={{ selected: active }}
 						>
-							<Icon size={18} color={active ? frame.railAccent : frame.railMuted} strokeWidth={2} />
+							<Icon
+								size={18}
+								color={active ? frame.railAccent : frame.railMuted}
+								strokeWidth={2}
+							/>
 							<Text
 								style={[
 									styles.navLabel,
-									{ fontFamily: active ? fontFamily.semibold : fontFamily.medium },
+									{
+										fontFamily: active
+											? fontFamily.semibold
+											: fontFamily.medium,
+									},
 								]}
 							>
 								{label}
@@ -149,7 +157,10 @@ export function PadSidebar({
 				>
 					<View style={styles.avatar}>
 						{user?.hasImage ? (
-							<ExpoImage source={{ uri: user.imageUrl }} style={styles.avatarImage} />
+							<ExpoImage
+								source={{ uri: user.imageUrl }}
+								style={styles.avatarImage}
+							/>
 						) : (
 							<Text style={styles.avatarText}>{initialsFrom(userName)}</Text>
 						)}
@@ -166,7 +177,9 @@ export function PadSidebar({
 				<Pressable
 					onPress={onNotifications}
 					accessibilityRole="button"
-					accessibilityLabel={unread ? "Notifications, unread" : "Notifications"}
+					accessibilityLabel={
+						unread ? "Notifications, unread" : "Notifications"
+					}
 					style={({ pressed }) => [styles.bell, pressed && styles.pressed]}
 				>
 					<Bell size={18} color={frame.railMuted} strokeWidth={2} />

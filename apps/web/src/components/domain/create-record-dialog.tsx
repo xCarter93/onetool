@@ -58,7 +58,7 @@ export function CreateRecordDialog({
 			<DialogContent
 				className={cn(
 					"workspace-record-form flex max-h-[min(90dvh,48rem)] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 overflow-hidden p-0",
-					className
+					className,
 				)}
 			>
 				<DialogHeader className="gap-1 border-b border-border bg-muted px-6 py-4">
@@ -76,7 +76,6 @@ export function CreateRecordDialog({
 					}}
 					className="flex min-h-0 flex-1 flex-col"
 				>
-
 					<div className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 py-5 [&_[data-slot=field-legend]]:mb-4 [&_[data-slot=field-legend]]:text-lg [&_[data-slot=field-legend]]:font-semibold [&_[data-slot=field-legend]]:tracking-tight">
 						{children}
 					</div>

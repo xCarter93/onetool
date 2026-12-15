@@ -1,13 +1,9 @@
 "use node";
-import { internalAction } from "./_generated/server";
 import { internal } from "./_generated/api";
+import { internalAction } from "./_generated/server";
 
 type ServiceStatus =
-	| "operational"
-	| "degraded"
-	| "partial_outage"
-	| "major_outage"
-	| "unknown";
+	"operational" | "degraded" | "partial_outage" | "major_outage" | "unknown";
 
 type StatuspageSummary = {
 	status: { indicator: string; description: string };
@@ -57,10 +53,13 @@ function normalizeStatus(raw: string | undefined): ServiceStatus {
 // gracefully instead of silently reporting an outage.
 function resolve(
 	component: { status: string; updated_at?: string } | undefined,
-	pageIndicator: string | undefined
+	pageIndicator: string | undefined,
 ): { status: ServiceStatus; updated?: string } {
 	return component
-		? { status: normalizeStatus(component.status), updated: component.updated_at }
+		? {
+				status: normalizeStatus(component.status),
+				updated: component.updated_at,
+			}
 		: { status: normalizeStatus(pageIndicator), updated: undefined };
 }
 
@@ -86,13 +85,13 @@ export const checkServiceStatus = internalAction({
 			const [convexResult, clerkResult, boldsignResult, stripeResult] =
 				await Promise.allSettled([
 					fetch("https://status.convex.dev/api/v2/summary.json").then((r) =>
-						r.json()
+						r.json(),
 					),
 					fetch("https://status.clerk.com/api/v2/summary.json").then((r) =>
-						r.json()
+						r.json(),
 					),
 					fetch("https://status.boldsign.com/api/v2/summary.json").then((r) =>
-						r.json()
+						r.json(),
 					),
 					fetch("https://status.stripe.com/current").then((r) => r.json()),
 				]);
@@ -104,7 +103,10 @@ export const checkServiceStatus = internalAction({
 
 			// Any missing/undefined field flows through normalizeStatus(undefined)
 			// → "unknown", so a failed provider degrades cleanly.
-			const statuses: Record<string, { status: ServiceStatus; updated?: string }> = {
+			const statuses: Record<
+				string,
+				{ status: ServiceStatus; updated?: string }
+			> = {
 				// Convex no longer exposes per-subsystem components (Database/Functions);
 				// its summary groups by plan tier, so use the page-level indicator.
 				convex: {
@@ -112,23 +114,25 @@ export const checkServiceStatus = internalAction({
 					updated: convexData?.page?.updated_at,
 				},
 				clerk_auth: resolve(
-					clerkData?.components?.find((c) => c.name === "User and authentication"),
-					clerkData?.status?.indicator
+					clerkData?.components?.find(
+						(c) => c.name === "User and authentication",
+					),
+					clerkData?.status?.indicator,
 				),
 				clerk_billing: resolve(
 					clerkData?.components?.find((c) => c.name === "Billing"),
-					clerkData?.status?.indicator
+					clerkData?.status?.indicator,
 				),
 				boldsign_esignature: resolve(
 					boldsignData?.components?.find(
-						(c) => c.name === "API" && c.group === true
+						(c) => c.name === "API" && c.group === true,
 					),
-					boldsignData?.status?.indicator
+					boldsignData?.status?.indicator,
 				),
 				// Stripe's overall indicator; fall back to its payments API component.
 				stripe: {
 					status: normalizeStatus(
-						stripeData?.largestatus ?? stripeData?.statuses?.api
+						stripeData?.largestatus ?? stripeData?.statuses?.api,
 					),
 					updated: undefined,
 				},

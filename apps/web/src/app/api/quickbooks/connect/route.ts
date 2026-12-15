@@ -1,8 +1,8 @@
 import "server-only";
+import crypto from "node:crypto";
 import { auth } from "@clerk/nextjs/server";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import crypto from "node:crypto";
 import { FLAG_QUICKBOOKS } from "@/lib/feature-flags";
 import { isFlagEnabledForUser } from "@/lib/posthog-server";
 
@@ -28,7 +28,7 @@ export async function GET(request: Request) {
 	// callback — so refusing here keeps the feature off no matter what the UI does.
 	if (!(await isFlagEnabledForUser(FLAG_QUICKBOOKS, userId))) {
 		return NextResponse.redirect(
-			new URL(`${SETTINGS_TAB}&qbo=error&reason=unavailable`, request.url)
+			new URL(`${SETTINGS_TAB}&qbo=error&reason=unavailable`, request.url),
 		);
 	}
 
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
 	const redirectUri = process.env.QUICKBOOKS_REDIRECT_URI;
 	if (!clientId || !redirectUri) {
 		return NextResponse.redirect(
-			new URL(`${SETTINGS_TAB}&qbo=error&reason=config`, request.url)
+			new URL(`${SETTINGS_TAB}&qbo=error&reason=config`, request.url),
 		);
 	}
 

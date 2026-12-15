@@ -13,20 +13,20 @@ export const MAX_TOTAL_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
 /** Re-exported so the pick-time block list stays identical to the send-time one. */
 export {
-	BLOCKED_ATTACHMENT_EXTENSIONS,
 	attachmentExtension,
+	BLOCKED_ATTACHMENT_EXTENSIONS,
 	isBlockedAttachmentFilename,
 } from "@onetool/backend/convex/lib/attachmentPolicy";
 
 export function totalAttachmentBytes(
-	attachments: readonly { size: number }[]
+	attachments: readonly { size: number }[],
 ): number {
 	return attachments.reduce((total, item) => total + item.size, 0);
 }
 
 /** Strips `source`, which is composer-only; Convex rejects unknown fields. */
 export function toOutboundAttachments(
-	attachments: readonly ComposerAttachment[]
+	attachments: readonly ComposerAttachment[],
 ): Omit<ComposerAttachment, "source">[] {
 	return attachments.map(({ storageId, filename, mimeType, size }) => ({
 		storageId,

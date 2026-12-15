@@ -75,8 +75,8 @@ export function EdgeInsertButton({
 								"h-5 w-5",
 								edgeHovered
 									? "scale-110 border-primary text-primary shadow-sm"
-									: "border-border"
-							)
+									: "border-border",
+							),
 				)}
 				aria-label={label}
 			>

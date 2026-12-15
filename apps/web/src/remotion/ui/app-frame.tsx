@@ -1,7 +1,7 @@
 import React from "react";
 import { Img, interpolate, staticFile } from "remotion";
-import { DotCanvas, useTheme } from "./primitives";
 import { RADIUS } from "../lib/tokens";
+import { DotCanvas, useTheme } from "./primitives";
 
 export interface NavItem {
 	label: string;
@@ -27,7 +27,16 @@ export const headerCenterY = (height: number) =>
 	FRAME.cardInset + FRAME.cardBorder + FRAME.headerPadY + height / 2;
 
 const stroke = (d: string) => (
-	<svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round">
+	<svg
+		width={22}
+		height={22}
+		viewBox="0 0 24 24"
+		fill="none"
+		stroke="currentColor"
+		strokeWidth={1.9}
+		strokeLinecap="round"
+		strokeLinejoin="round"
+	>
 		<path d={d} />
 	</svg>
 );
@@ -38,19 +47,55 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 		group: "Workspace",
 		items: [
 			{ label: "Home", icon: stroke("M3 10.5 12 3l9 7.5V21h-6v-6h-6v6H3z") },
-			{ label: "Clients", icon: stroke("M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75") },
-			{ label: "Projects", icon: stroke("M3 8h18v11H3zM8 8V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3") },
-			{ label: "Tasks", icon: stroke("M4 6.5 6 8.5 9.5 5M4 13.5 6 15.5 9.5 12M13 7h8M13 14h8M4 19h17") },
-			{ label: "Quotes", icon: stroke("M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6") },
-			{ label: "Invoices", icon: stroke("M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5zM8 8h8M8 12h8M8 16h5") },
-			{ label: "Routing", icon: stroke("M6 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 16h6a3 3 0 0 0 0-6h-1") },
+			{
+				label: "Clients",
+				icon: stroke(
+					"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+				),
+			},
+			{
+				label: "Projects",
+				icon: stroke("M3 8h18v11H3zM8 8V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3"),
+			},
+			{
+				label: "Tasks",
+				icon: stroke(
+					"M4 6.5 6 8.5 9.5 5M4 13.5 6 15.5 9.5 12M13 7h8M13 14h8M4 19h17",
+				),
+			},
+			{
+				label: "Quotes",
+				icon: stroke(
+					"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 13h6M9 17h6",
+				),
+			},
+			{
+				label: "Invoices",
+				icon: stroke(
+					"M4 2v20l2-1.5L8 22l2-1.5L12 22l2-1.5L16 22l2-1.5L20 22V2l-2 1.5L16 2l-2 1.5L12 2l-2 1.5L8 2 6 3.5zM8 8h8M8 12h8M8 16h5",
+				),
+			},
+			{
+				label: "Routing",
+				icon: stroke(
+					"M6 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 16h6a3 3 0 0 0 0-6h-1",
+				),
+			},
 		],
 	},
 	{
 		group: "Resources",
 		items: [
-			{ label: "Inbox", icon: stroke("M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z") },
-			{ label: "Documents", icon: stroke("M2 19V5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V10M2 19l2.7-6.2A2 2 0 0 1 6.5 11.5H22l-2.6 6.3a2 2 0 0 1-1.85 1.2H2z") },
+			{
+				label: "Inbox",
+				icon: stroke("M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"),
+			},
+			{
+				label: "Documents",
+				icon: stroke(
+					"M2 19V5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V10M2 19l2.7-6.2A2 2 0 0 1 6.5 11.5H22l-2.6 6.3a2 2 0 0 1-1.85 1.2H2z",
+				),
+			},
 			{ label: "Reports", icon: stroke("M4 20V10M10 20V4M16 20v-7M21 20H3") },
 		],
 	},
@@ -58,8 +103,18 @@ export const NAV: { group: string; items: NavItem[] }[] = [
 		group: "Manage",
 		items: [
 			{ label: "Automations", icon: stroke("M13 2 4 14h6l-1 8 9-12h-6z") },
-			{ label: "Community", icon: stroke("M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20") },
-			{ label: "Settings", icon: stroke("M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.98z") },
+			{
+				label: "Community",
+				icon: stroke(
+					"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20",
+				),
+			},
+			{
+				label: "Settings",
+				icon: stroke(
+					"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.98z",
+				),
+			},
 		],
 	},
 ];
@@ -248,7 +303,13 @@ export const AppFrame: React.FC<{
 					)}
 				</div>
 				{NAV.map(({ group, items }) => (
-					<div key={group} style={{ position: "relative", marginBottom: SIDEBAR.groupMarginBottom }}>
+					<div
+						key={group}
+						style={{
+							position: "relative",
+							marginBottom: SIDEBAR.groupMarginBottom,
+						}}
+					>
 						<div
 							style={{
 								fontSize: 14,
@@ -336,12 +397,21 @@ export const AppFrame: React.FC<{
 						>
 							<span style={{ opacity: 1 - mix }}>{title}</span>
 							{hasTitleB ? (
-								<span style={{ position: "absolute", left: 0, top: 0, opacity: mix }}>
+								<span
+									style={{
+										position: "absolute",
+										left: 0,
+										top: 0,
+										opacity: mix,
+									}}
+								>
 									{titleB}
 								</span>
 							) : null}
 						</span>
-						<div style={{ display: "flex", alignItems: "center", gap: 14 }}>{headerRight}</div>
+						<div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+							{headerRight}
+						</div>
 					</div>
 					<div style={{ position: "relative", flex: 1 }}>{children}</div>
 				</div>

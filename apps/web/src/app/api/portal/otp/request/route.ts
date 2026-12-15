@@ -2,7 +2,7 @@ import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { env } from "@/env";
-import { hashIp, getRequestIp } from "@/lib/portal/ip";
+import { getRequestIp, hashIp } from "@/lib/portal/ip";
 
 const bodySchema = z.object({
 	clientPortalId: z.string().min(1).max(200),

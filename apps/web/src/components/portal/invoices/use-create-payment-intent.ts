@@ -33,9 +33,7 @@ export type PaymentIntentStatus = "idle" | "loading" | "ready" | "error";
  * that marks the row paid has not landed yet.
  */
 export type StripeIntentStatus =
-	| "ready"
-	| "processing"
-	| "succeeded_pending_confirmation";
+	"ready" | "processing" | "succeeded_pending_confirmation";
 
 export interface UseCreatePaymentIntentResult {
 	status: PaymentIntentStatus;
@@ -66,13 +64,17 @@ interface ApiErrBody {
 	retryAfterSeconds?: number | null;
 }
 
-function mapErrorCode(status: number, body: ApiErrBody): PaymentIntentErrorCode {
+function mapErrorCode(
+	status: number,
+	body: ApiErrBody,
+): PaymentIntentErrorCode {
 	const raw = body.code;
 	if (raw === "unauthenticated" || raw === "csrf" || raw === "rate_limited")
 		return raw;
 	if (raw === "payments_not_enabled" || raw === "legacy_invoice") return raw;
 	if (raw === "not_found") return "not_found";
-	if (raw === "stripe_unavailable" || status === 503) return "stripe_unavailable";
+	if (raw === "stripe_unavailable" || status === 503)
+		return "stripe_unavailable";
 	if (raw === "needs_review") return "needs_review";
 	if (status === 401) return "unauthenticated";
 	if (status === 403) return "csrf";

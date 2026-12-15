@@ -1,8 +1,12 @@
+import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { internalMutation, mutation } from "../lib/triggers";
-import { v } from "convex/values";
-import { getPortalSessionOrThrow, ABSOLUTE_MAX_MS, IDLE_MAX_MS } from "./helpers";
 import { rateLimiter } from "../rateLimits";
+import {
+	ABSOLUTE_MAX_MS,
+	getPortalSessionOrThrow,
+	IDLE_MAX_MS,
+} from "./helpers";
 
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 
@@ -50,7 +54,7 @@ export const getActiveSessionByJti = query({
 			orgId: v.id("organizations"),
 			clientContactId: v.id("clientContacts"),
 			clientPortalId: v.string(),
-		})
+		}),
 	),
 	handler: async (ctx, { tokenJti }) => {
 		const row = await ctx.db
@@ -91,10 +95,7 @@ export const touchSession = mutation({
 		// Use the session row returned by getPortalSessionOrThrow rather than
 		// re-querying by jti — the second lookup was a TOCTOU window for a
 		// revocation racing with the touch (and a redundant index read).
-		const cappedExpiresAt = Math.min(
-			newExpiresAt,
-			Date.now() + SESSION_TTL_MS,
-		);
+		const cappedExpiresAt = Math.min(newExpiresAt, Date.now() + SESSION_TTL_MS);
 		await ctx.db.patch(session._id, {
 			lastActivityAt: Date.now(),
 			expiresAt: cappedExpiresAt,

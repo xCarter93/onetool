@@ -1,26 +1,19 @@
 "use client";
 
-import React from "react";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { ImageIcon, Loader2, Sparkles, Trash2, Upload } from "lucide-react";
 import Image from "next/image";
-import {
-	Upload,
-	Trash2,
-	Loader2,
-	ImageIcon,
-	Sparkles,
-} from "lucide-react";
-
+import React from "react";
 import { Button } from "@/components/ui/button";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
 import {
 	InputGroup,
 	InputGroupAddon,
-	InputGroupText,
 	InputGroupInput,
+	InputGroupText,
 } from "@/components/ui/input-group";
 import { cn } from "@/lib/utils";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { SectionShell } from "./section-shell";
 
 interface MainSettingsSectionProps {
@@ -85,9 +78,7 @@ export const MainSettingsSection = React.memo(function MainSettingsSection({
 		(debouncedSlug !== slug || isSlugAvailable === undefined);
 	// debounce settled and query returned
 	const hasAvailability =
-		slug.length >= 3 &&
-		debouncedSlug === slug &&
-		isSlugAvailable !== undefined;
+		slug.length >= 3 && debouncedSlug === slug && isSlugAvailable !== undefined;
 
 	return (
 		<SectionShell
@@ -99,7 +90,9 @@ export const MainSettingsSection = React.memo(function MainSettingsSection({
 			first
 		>
 			<div className="space-y-4">
-				<h3 className="text-base font-semibold text-foreground">Banner Image</h3>
+				<h3 className="text-base font-semibold text-foreground">
+					Banner Image
+				</h3>
 				<div
 					className={cn(
 						"relative w-full aspect-[4.8/1] rounded-xl overflow-hidden border border-dashed border-border bg-muted/20",
@@ -184,7 +177,9 @@ export const MainSettingsSection = React.memo(function MainSettingsSection({
 			</div>
 
 			<div className="space-y-4">
-				<h3 className="text-base font-semibold text-foreground">Avatar / Logo</h3>
+				<h3 className="text-base font-semibold text-foreground">
+					Avatar / Logo
+				</h3>
 				<div className="flex items-center gap-6">
 					<div
 						className={cn(
@@ -331,15 +326,13 @@ export const MainSettingsSection = React.memo(function MainSettingsSection({
 						placeholder="Lawns worth coming home to"
 					/>
 					<FieldDescription>
-						Leads your page as the headline. Leave it blank to use your
-						business name.
+						Leads your page as the headline. Leave it blank to use your business
+						name.
 					</FieldDescription>
 				</Field>
 
 				<Field className="lg:col-span-2">
-					<FieldLabel htmlFor="metaDescription">
-						SEO Description
-					</FieldLabel>
+					<FieldLabel htmlFor="metaDescription">SEO Description</FieldLabel>
 					<Input
 						id="metaDescription"
 						value={metaDescription}

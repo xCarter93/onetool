@@ -21,14 +21,14 @@
  * hardened against case/null/partial-signed shape variants.
  */
 
-import { useState } from "react";
-import { useQuery } from "convex/react";
-import { Download } from "lucide-react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Badge } from "@/components/ui/badge";
-import { Badge as ReuiBadge } from "@/components/reui/badge";
+import { useQuery } from "convex/react";
+import { Download } from "lucide-react";
+import { useState } from "react";
 import { EmptyState } from "@/components/domain/empty-state";
+import { Badge as ReuiBadge } from "@/components/reui/badge";
+import { Badge } from "@/components/ui/badge";
 import { hasCompletedBoldsign } from "./has-completed-boldsign";
 
 type LineItemSnapshot = {
@@ -63,9 +63,7 @@ interface ApprovalAuditTabProps {
 	quoteId: Id<"quotes">;
 	documentsWithSignatures:
 		| ReadonlyArray<
-				| { boldsign?: { status?: string | null } | null }
-				| null
-				| undefined
+				{ boldsign?: { status?: string | null } | null } | null | undefined
 		  >
 		| null
 		| undefined;
@@ -137,9 +135,7 @@ function LineItemsSnapshotBlock({
 								className="border-t border-border/50"
 							>
 								<td className="py-1 pr-2">{it.description}</td>
-								<td className="py-1 pr-2 font-mono">
-									{it.quantity}
-								</td>
+								<td className="py-1 pr-2 font-mono">{it.quantity}</td>
 								<td className="py-1 pr-2">{it.unit}</td>
 								<td className="py-1 pr-2 font-mono">{it.rate}</td>
 								<td className="py-1 font-mono">{it.amount}</td>
@@ -195,9 +191,7 @@ function AuditRowCard({ row }: { row: AuditRow }) {
 						<dt className="text-[11px] uppercase tracking-wider text-muted-foreground">
 							User Agent
 						</dt>
-						<dd className="break-all font-mono text-[12px]">
-							{row.userAgent}
-						</dd>
+						<dd className="break-all font-mono text-[12px]">{row.userAgent}</dd>
 					</div>
 				</dl>
 				<div className="space-y-3">
@@ -224,10 +218,7 @@ function AuditRowCard({ row }: { row: AuditRow }) {
 							rel="noopener noreferrer"
 							className="inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline"
 						>
-							<Download
-								className="h-3.5 w-3.5"
-								aria-hidden="true"
-							/>
+							<Download className="h-3.5 w-3.5" aria-hidden="true" />
 							Download approved-version PDF
 						</a>
 					)}

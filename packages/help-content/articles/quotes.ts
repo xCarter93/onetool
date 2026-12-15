@@ -8,7 +8,15 @@ export const quotesArticles: HelpArticle[] = [
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to quotes.",
-		keywords: ["estimate", "proposal", "line items", "discount", "tax", "pdf", "numbering"],
+		keywords: [
+			"estimate",
+			"proposal",
+			"line items",
+			"discount",
+			"tax",
+			"pdf",
+			"numbering",
+		],
 		sections: [
 			{
 				heading: "How quotes work",
@@ -52,18 +60,42 @@ export const quotesArticles: HelpArticle[] = [
 			{
 				heading: "Copy a quote to recurring projects",
 				blocks: [
-					{ type: "steps", items: [
-						"Open a quote attached to a project in an active recurring series and save the content you want to reuse.",
-						"Choose **Use for this series** from the quote’s actions, then **Copy drafts only**. Review the counts, then choose **Copy drafts**.",
-						"Open the project’s overview to manage **Future quote setup**. The saved version is used for later visits; source edits are published only when you copy again.",
-					] },
-					{ type: "paragraph", text: "Each copy has its own quote number and line items. The saved title, message, terms, discount, tax and PDF display settings are reused, and totals are recalculated. Copies start as drafts and stay hidden from the client portal until sent. Copying does not carry over approval, signatures, documents, signing settings or the original offer’s expiry date." },
-					{ type: "paragraph", text: "A recurring agreement is different from an ordinary copied quote. Its PDF records the service scope, cadence, billing method and reusable payment terms. Approved future visits identify the agreement they inherit and do not ask the client to sign each visit again. A visit-specific price change is shown as an override. Choose **Use agreement pricing** on that visit’s quote to return it to the approved agreement terms." },
-					{ type: "paragraph", text: "To close an unapproved agreement, open its series and choose **Discard draft** or **Withdraw proposal**. The quote and agreement history remain. Quotes retained as agreement history cannot be deleted, even after a proposal is discarded. Use **Revise agreement** to replace approved terms or **End series** to stop future work while keeping the approval history." },
-					{ type: "paragraph", text: "Choose **Use for this series** on a draft quote in an active series, then **Set up a recurring agreement**, the recommended option. It saves the proposed service scope, cadence, billing rhythm and payment schedule. Reopening setup restores those saved terms so you can continue the same proposal. Then click **Generate PDF** on the quote to create the approval version. The quote header shows the agreement steps **Set up**, **PDF**, **Sent** and **Approved**, and the series page shows the same state. The setup dialog shows the current series schedule; open **Change schedule** only if the agreement should change the cadence, and the series page then shows the change before the client sees it. If an agreement quote was marked approved by hand before this rule existed, the series page shows **Not activated**; withdraw the proposal, then send it to the client again. If an unsent agreement PDF already exists, OneTool asks before replacing it; if the client has already received a proposal, withdraw it from the series page first. While a series has an agreement, **Copy drafts only** is unavailable and future visits change through **Revise agreement** on the series page." },
-					{ type: "paragraph", text: "Copying again replaces the same source’s eligible draft copies, including ordinary edits to those drafts. Manually created quotes and quotes copied from another source remain separate. Copies that have been sent or approved, moved, explicitly removed or invoiced are preserved. Started, skipped and past visits are also excluded." },
-					{ type: "paragraph", text: "Choose **Stop copying** beside saved quote setup to prevent copies on newly created visits. Existing quotes and line items stay unchanged. Deleting the source quote alone does not stop its saved setup; the setup remains manageable from the project." },
-					{ type: "paragraph", text: "Copying and stopping require organization-wide access to projects and quotes, plus permission to modify both. These controls are available on Free and Business. Stop saved quote copying before changing the series client or property, then save setup for the new scope." },
+					{
+						type: "steps",
+						items: [
+							"Open a quote attached to a project in an active recurring series and save the content you want to reuse.",
+							"Choose **Use for this series** from the quote’s actions, then **Copy drafts only**. Review the counts, then choose **Copy drafts**.",
+							"Open the project’s overview to manage **Future quote setup**. The saved version is used for later visits; source edits are published only when you copy again.",
+						],
+					},
+					{
+						type: "paragraph",
+						text: "Each copy has its own quote number and line items. The saved title, message, terms, discount, tax and PDF display settings are reused, and totals are recalculated. Copies start as drafts and stay hidden from the client portal until sent. Copying does not carry over approval, signatures, documents, signing settings or the original offer’s expiry date.",
+					},
+					{
+						type: "paragraph",
+						text: "A recurring agreement is different from an ordinary copied quote. Its PDF records the service scope, cadence, billing method and reusable payment terms. Approved future visits identify the agreement they inherit and do not ask the client to sign each visit again. A visit-specific price change is shown as an override. Choose **Use agreement pricing** on that visit’s quote to return it to the approved agreement terms.",
+					},
+					{
+						type: "paragraph",
+						text: "To close an unapproved agreement, open its series and choose **Discard draft** or **Withdraw proposal**. The quote and agreement history remain. Quotes retained as agreement history cannot be deleted, even after a proposal is discarded. Use **Revise agreement** to replace approved terms or **End series** to stop future work while keeping the approval history.",
+					},
+					{
+						type: "paragraph",
+						text: "Choose **Use for this series** on a draft quote in an active series, then **Set up a recurring agreement**, the recommended option. It saves the proposed service scope, cadence, billing rhythm and payment schedule. Reopening setup restores those saved terms so you can continue the same proposal. Then click **Generate PDF** on the quote to create the approval version. The quote header shows the agreement steps **Set up**, **PDF**, **Sent** and **Approved**, and the series page shows the same state. The setup dialog shows the current series schedule; open **Change schedule** only if the agreement should change the cadence, and the series page then shows the change before the client sees it. If an agreement quote was marked approved by hand before this rule existed, the series page shows **Not activated**; withdraw the proposal, then send it to the client again. If an unsent agreement PDF already exists, OneTool asks before replacing it; if the client has already received a proposal, withdraw it from the series page first. While a series has an agreement, **Copy drafts only** is unavailable and future visits change through **Revise agreement** on the series page.",
+					},
+					{
+						type: "paragraph",
+						text: "Copying again replaces the same source’s eligible draft copies, including ordinary edits to those drafts. Manually created quotes and quotes copied from another source remain separate. Copies that have been sent or approved, moved, explicitly removed or invoiced are preserved. Started, skipped and past visits are also excluded.",
+					},
+					{
+						type: "paragraph",
+						text: "Choose **Stop copying** beside saved quote setup to prevent copies on newly created visits. Existing quotes and line items stay unchanged. Deleting the source quote alone does not stop its saved setup; the setup remains manageable from the project.",
+					},
+					{
+						type: "paragraph",
+						text: "Copying and stopping require organization-wide access to projects and quotes, plus permission to modify both. These controls are available on Free and Business. Stop saved quote copying before changing the series client or property, then save setup for the new scope.",
+					},
 				],
 			},
 			{
@@ -149,19 +181,23 @@ export const quotesArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Do I have to pick a project?",
-				answer: "No. Only the client is required. Attach a project when the quote belongs to a specific job you are already tracking.",
+				answer:
+					"No. Only the client is required. Attach a project when the quote belongs to a specific job you are already tracking.",
 			},
 			{
 				question: "What happens when the Valid until date passes?",
-				answer: "Nothing automatic. The date is informational and the quote keeps its current status. Only a lapsed e-signature request marks a quote as Expired. You can extend the date any time before your client approves or declines, and extending an expired quote makes it available to your client again.",
+				answer:
+					"Nothing automatic. The date is informational and the quote keeps its current status. Only a lapsed e-signature request marks a quote as Expired. You can extend the date any time before your client approves or declines, and extending an expired quote makes it available to your client again.",
 			},
 			{
 				question: "Can I still edit line items after I send the quote?",
-				answer: "Not directly. Editing is draft only, so click Revert to draft in the quote header first, which pulls the quote from your client's portal until you resend it. Approved and declined quotes stay locked for good, so the priced agreement keeps exactly what the client saw. To price a new version, create a new quote.",
+				answer:
+					"Not directly. Editing is draft only, so click Revert to draft in the quote header first, which pulls the quote from your client's portal until you resend it. Approved and declined quotes stay locked for good, so the priced agreement keeps exactly what the client saw. To price a new version, create a new quote.",
 			},
 			{
 				question: "Can I delete a quote?",
-				answer: "Yes, unless an invoice has been created from it. Delete is available in the quote header in every status, but a converted quote cannot be deleted until you remove or unlink its invoice.",
+				answer:
+					"Yes, unless an invoice has been created from it. Delete is available in the quote header in every status, but a converted quote cannot be deleted until you remove or unlink its invoice.",
 			},
 		],
 		related: [
@@ -173,7 +209,8 @@ export const quotesArticles: HelpArticle[] = [
 	{
 		slug: "sending-quotes-and-approvals",
 		title: "Sending quotes and approvals",
-		subtitle: "Put a quote in front of your client and record the decision, from sent to invoiced.",
+		subtitle:
+			"Put a quote in front of your client and record the decision, from sent to invoiced.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to quotes.",
@@ -184,10 +221,10 @@ export const quotesArticles: HelpArticle[] = [
 			"declined",
 			"expired",
 			"convert to invoice",
-				"custom email",
-				"attachments",
-				"cc",
-				"bcc",
+			"custom email",
+			"attachments",
+			"cc",
+			"bcc",
 			"status",
 		],
 		sections: [
@@ -292,7 +329,8 @@ export const quotesArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The approval panel in the client portal",
-						asset: "quotes/sending-quotes-and-approvals/approval-panel-in-the-client-portal",
+						asset:
+							"quotes/sending-quotes-and-approvals/approval-panel-in-the-client-portal",
 					},
 					{
 						type: "paragraph",
@@ -342,15 +380,18 @@ export const quotesArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Can my client see a draft quote?",
-				answer: "No. Draft quotes are not visible in the portal. Your client sees the quote once you mark it as sent.",
+				answer:
+					"No. Draft quotes are not visible in the portal. Your client sees the quote once you mark it as sent.",
 			},
 			{
 				question: "What happens after a decline?",
-				answer: "The quote moves to Declined. If the conversation continues, click Reopen to pick the quote back up and send an updated version.",
+				answer:
+					"The quote moves to Declined. If the conversation continues, click Reopen to pick the quote back up and send an updated version.",
 			},
 			{
 				question: "Can my client pay from the quote?",
-				answer: "No. Payment happens on invoices. Convert the approved quote to an invoice and send it, and your client can pay it in their portal.",
+				answer:
+					"No. Payment happens on invoices. Convert the approved quote to an invoice and send it, and your client can pay it in their portal.",
 			},
 		],
 		related: [
@@ -363,7 +404,8 @@ export const quotesArticles: HelpArticle[] = [
 	{
 		slug: "e-signatures",
 		title: "E-signatures",
-		subtitle: "Collect a formal, emailed signature that approves the quote for you.",
+		subtitle:
+			"Collect a formal, emailed signature that approves the quote for you.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to quotes.",
@@ -459,7 +501,8 @@ export const quotesArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Signatures tab with a completed request",
-						asset: "quotes/e-signatures/signatures-tab-with-a-completed-request",
+						asset:
+							"quotes/e-signatures/signatures-tab-with-a-completed-request",
 					},
 					{
 						type: "paragraph",
@@ -491,16 +534,20 @@ export const quotesArticles: HelpArticle[] = [
 		],
 		faq: [
 			{
-				question: "Can my client still approve in the portal after I send a signature request?",
-				answer: "Yes. Portal approval and the e-signature request stay independent. Whichever your client completes first approves the quote.",
+				question:
+					"Can my client still approve in the portal after I send a signature request?",
+				answer:
+					"Yes. Portal approval and the e-signature request stay independent. Whichever your client completes first approves the quote.",
 			},
 			{
 				question: "What happens when everyone has signed?",
-				answer: "The request shows Completed and the quote is approved automatically. From there you can convert it to an invoice.",
+				answer:
+					"The request shows Completed and the quote is approved automatically. From there you can convert it to an invoice.",
 			},
 			{
 				question: "What if the request expires before my client signs?",
-				answer: "The request shows Expired and the quote's status becomes Expired. Reopen the quote and send a new request. On the Free plan the new send counts toward your monthly limit.",
+				answer:
+					"The request shows Expired and the quote's status becomes Expired. Reopen the quote and send a new request. On the Free plan the new send counts toward your monthly limit.",
 			},
 		],
 		related: [

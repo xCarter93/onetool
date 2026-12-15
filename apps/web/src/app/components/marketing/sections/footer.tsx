@@ -1,8 +1,9 @@
 /* eslint-disable @next/next/no-html-link-for-pages -- plain anchors: a full load keeps the landing and app stylesheets apart and skips prefetching */
-import Image from "next/image";
+
 import { ArrowUp } from "lucide-react";
-import { FooterMark } from "./footer-mark";
+import Image from "next/image";
 import { FEATURES } from "../features";
+import { FooterMark } from "./footer-mark";
 
 type FooterLink = { name: string; href: string };
 
@@ -11,10 +12,12 @@ const PRODUCT_KEYS = ["clients", "projects", "quotes", "invoices", "mobile"];
 const COLUMNS: { label: string; items: FooterLink[] }[] = [
 	{
 		label: "Product",
-		items: FEATURES.filter((feature) => PRODUCT_KEYS.includes(feature.key)).map(({ label, href }) => ({
-			name: label,
-			href,
-		})),
+		items: FEATURES.filter((feature) => PRODUCT_KEYS.includes(feature.key)).map(
+			({ label, href }) => ({
+				name: label,
+				href,
+			}),
+		),
 	},
 	{
 		label: "Resources",
@@ -105,17 +108,26 @@ export function MarketingFooter() {
 							/>
 						</a>
 						<p className="text-sm leading-[1.65] text-(--ink-2)">
-							Quotes, schedules, invoices and card payments for cleaning, landscaping, HVAC and trade crews.
+							Quotes, schedules, invoices and card payments for cleaning,
+							landscaping, HVAC and trade crews.
 						</p>
-						<a href="#top" className={`${FOOTER_LINK} gap-1.5 justify-self-start`}>
+						<a
+							href="#top"
+							className={`${FOOTER_LINK} gap-1.5 justify-self-start`}
+						>
 							Back to top <ArrowUp aria-hidden="true" className="size-3.5" />
 						</a>
 					</div>
 
-					<nav aria-label="Footer" className="grid grid-cols-2 gap-x-12 gap-y-8 sm:grid-cols-3">
+					<nav
+						aria-label="Footer"
+						className="grid grid-cols-2 gap-x-12 gap-y-8 sm:grid-cols-3"
+					>
 						{COLUMNS.map((column) => (
 							<div key={column.label}>
-								<p className="mb-4 text-2xs font-semibold uppercase tracking-[0.08em] text-(--ink-3)">{column.label}</p>
+								<p className="mb-4 text-2xs font-semibold uppercase tracking-[0.08em] text-(--ink-3)">
+									{column.label}
+								</p>
 								<ul className="grid gap-[11px] pointer-coarse:gap-0">
 									{column.items.map((item) => (
 										<li key={item.name}>
@@ -129,7 +141,9 @@ export function MarketingFooter() {
 				</div>
 
 				<div className="mt-[clamp(40px,5vw,72px)] flex flex-wrap items-center justify-between gap-[14px] border-t border-(--rule) pt-5">
-					<p className="text-sm text-(--ink-3)">© {new Date().getFullYear()} OneTool. All rights reserved.</p>
+					<p className="text-sm text-(--ink-3)">
+						© {new Date().getFullYear()} OneTool. All rights reserved.
+					</p>
 					{/* Offset the icon targets so the glyphs align with the rule. */}
 					<div className="-mx-2.5 flex gap-x-1">
 						{SOCIAL.map((item) => (
@@ -141,7 +155,10 @@ export function MarketingFooter() {
 								className="inline-flex size-11 items-center justify-center rounded-sm text-(--ink-2) transition-colors hover:text-(--ink) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent-ink)"
 							>
 								<span className="sr-only">{item.name}</span>
-								<item.icon aria-hidden="true" className="size-5 sm:size-[22px]" />
+								<item.icon
+									aria-hidden="true"
+									className="size-5 sm:size-[22px]"
+								/>
 							</a>
 						))}
 					</div>

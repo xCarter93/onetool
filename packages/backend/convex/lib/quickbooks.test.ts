@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { refreshTokens } from "./quickbooks";
 
 function stubTokenEndpoint(payload: Record<string, unknown>) {
@@ -35,13 +35,16 @@ describe("Intuit token responses", () => {
 
 		const tokens = await refreshTokens("r0");
 
-		const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+		const headers = fetchMock.mock.calls[0][1]?.headers as Record<
+			string,
+			string
+		>;
 		expect(headers["x-include-refresh-token-hard-expires-in"]).toBe("true");
 		expect(tokens.refreshTokenExpiresAt).toBe(
-			1_700_000_000_000 + 8_726_400 * 1000
+			1_700_000_000_000 + 8_726_400 * 1000,
 		);
 		expect(tokens.refreshTokenHardExpiresAt).toBe(
-			1_700_000_000_000 + 157_680_000 * 1000
+			1_700_000_000_000 + 157_680_000 * 1000,
 		);
 	});
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, type RefObject } from "react";
+import { type RefObject, useEffect } from "react";
 
 /** Loads the lazy screenshot a viewport early and sets data-ready once it decodes, so the reveal never opens on an empty screen. */
 export function usePreloadScreen(ref: RefObject<HTMLDivElement | null>) {
@@ -13,7 +13,8 @@ export function usePreloadScreen(ref: RefObject<HTMLDivElement | null>) {
 				if (!entry.isIntersecting) return;
 				observer.disconnect();
 				img.loading = "eager";
-				img.decode()
+				img
+					.decode()
 					.catch(() => {})
 					.finally(() => {
 						frame.dataset.ready = "";

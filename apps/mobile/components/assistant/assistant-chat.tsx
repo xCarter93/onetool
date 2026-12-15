@@ -1,3 +1,11 @@
+import {
+	optimisticallySendMessage,
+	useUIMessages,
+} from "@convex-dev/agent/react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { type Href, router } from "expo-router";
+import { History, MessageSquarePlus, Sparkles } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
 	ActivityIndicator,
@@ -8,19 +16,21 @@ import {
 	Text,
 	View,
 } from "react-native";
-import { router, type Href } from "expo-router";
-import { useAction, useMutation, useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { optimisticallySendMessage, useUIMessages } from "@convex-dev/agent/react";
-import { History, MessageSquarePlus, Sparkles } from "lucide-react-native";
 import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
-import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
 import { mapWebPathToMobileRoute } from "@/lib/assistant-nav";
-import { describeMutationError, type MutationError } from "@/lib/mutation-error";
+import {
+	describeMutationError,
+	type MutationError,
+} from "@/lib/mutation-error";
+import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
 import { useEntitlements } from "@/lib/use-entitlements";
 import { Composer } from "./composer";
-import { AssistantMessage, UserBubble, type AssistantToolPart } from "./message-parts";
+import {
+	AssistantMessage,
+	type AssistantToolPart,
+	UserBubble,
+} from "./message-parts";
 
 const SUGGESTIONS = [
 	"What's on my schedule today?",
@@ -93,11 +103,11 @@ export function AssistantChat({
 	const messages = useUIMessages(
 		api.assistantChat.listThreadMessages,
 		threadId ? { threadId } : "skip",
-		{ initialNumItems: 30, stream: true }
+		{ initialNumItems: 30, stream: true },
 	);
 	const createThread = useMutation(api.assistantChat.createThread);
 	const sendMessage = useMutation(
-		api.assistantChat.sendMessage
+		api.assistantChat.sendMessage,
 	).withOptimisticUpdate((store, args) => {
 		optimisticallySendMessage(api.assistantChat.listThreadMessages)(store, {
 			threadId: args.threadId,
@@ -135,13 +145,13 @@ export function AssistantChat({
 					(p) =>
 						p.type === "tool-navigate" &&
 						p.state === "output-available" &&
-						typeof p.toolCallId === "string"
-				)
+						typeof p.toolCallId === "string",
+				),
 			);
 		// First non-loading snapshot is thread history — record, don't replay.
 		if (seenClientToolCallsRef.current === null) {
 			seenClientToolCallsRef.current = new Set(
-				navigateParts.flat().map((p) => p.toolCallId as string)
+				navigateParts.flat().map((p) => p.toolCallId as string),
 			);
 			return;
 		}
@@ -230,21 +240,22 @@ export function AssistantChat({
 					(p) =>
 						p.type.startsWith("tool-") &&
 						p.state !== "output-available" &&
-						p.state !== "output-error"
+						p.state !== "output-error",
 				)
 			: undefined;
 	const isStreamingText =
 		lastMessage?.role === "assistant" &&
 		lastMessage.status === "streaming" &&
 		lastMessage.parts.some(
-			(p) => p.type === "text" && (p as { text: string }).text.length > 0
+			(p) => p.type === "text" && (p as { text: string }).text.length > 0,
 		);
 	// The assistant runs multi-step (reason → call tools → answer) and
 	// streamResponse stays open the whole run, so isResponding is true start to
 	// finish — only show "Thinking…" when nothing else already signals activity.
 	const showThinking = isResponding && !runningToolPart && !isStreamingText;
 
-	const showLoadingHistory = !!threadId && messages.status === "LoadingFirstPage";
+	const showLoadingHistory =
+		!!threadId && messages.status === "LoadingFirstPage";
 	const showEmptyState = !showLoadingHistory && results.length === 0;
 
 	return (
@@ -258,7 +269,9 @@ export function AssistantChat({
 						hitSlop={8}
 						accessibilityRole="button"
 						accessibilityLabel={
-							showHistory ? "Back to the conversation" : "Previous conversations"
+							showHistory
+								? "Back to the conversation"
+								: "Previous conversations"
 						}
 						style={styles.newChatBtn}
 					>
@@ -324,7 +337,7 @@ export function AssistantChat({
 								<Text style={[styles.historyDate, { color: t.sub }]}>
 									{new Date(thread.lastMessageAt).toLocaleDateString(
 										undefined,
-										{ month: "short", day: "numeric" }
+										{ month: "short", day: "numeric" },
 									)}
 								</Text>
 							</Pressable>
@@ -359,7 +372,9 @@ export function AssistantChat({
 									},
 								]}
 							>
-								<Text style={[styles.suggestionText, { color: t.ink }]}>{s}</Text>
+								<Text style={[styles.suggestionText, { color: t.ink }]}>
+									{s}
+								</Text>
 							</Pressable>
 						))}
 					</View>

@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
 
 // The route transitively imports @/env (validated at import time). Stub it so
 // the module loads in the test runtime; the origin guard never reads env.

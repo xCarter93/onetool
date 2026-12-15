@@ -1,18 +1,18 @@
+import { type PaginationResult, paginationOptsValidator } from "convex/server";
 import { ConvexError, v } from "convex/values";
-import { paginationOptsValidator, type PaginationResult } from "convex/server";
-import { internalMutation } from "./lib/triggers";
 import { internal } from "./_generated/api";
-import { externalIoPool } from "./externalIoPool";
-import type { MutationCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { userMutation, userQuery } from "./lib/factories";
-import type { UserMutationCtx, UserQueryCtx } from "./lib/factories";
-import { getCurrentUserOrThrow, getCurrentUserOrgId } from "./lib/auth";
+import type { MutationCtx } from "./_generated/server";
+import { externalIoPool } from "./externalIoPool";
+import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
 import {
 	entitlementsFromIdentity,
 	isFeatureAllowed,
 	requireFeature,
 } from "./lib/entitlements";
+import type { UserMutationCtx, UserQueryCtx } from "./lib/factories";
+import { userMutation, userQuery } from "./lib/factories";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * One-time QBO→OneTool customer import (PRD §7).
@@ -44,7 +44,7 @@ async function requireOrgOwner(ctx: UserMutationCtx): Promise<void> {
 	}
 	if (organization.ownerUserId !== ctx.user._id) {
 		throw new ConvexError(
-			"Only the organization owner can manage the QuickBooks import"
+			"Only the organization owner can manage the QuickBooks import",
 		);
 	}
 }
@@ -81,7 +81,7 @@ const IMPORT_CUSTOMER = v.object({
 			state: v.optional(v.string()),
 			postalCode: v.optional(v.string()),
 			country: v.optional(v.string()),
-		})
+		}),
 	),
 });
 
@@ -137,7 +137,7 @@ type QboAddress = {
  */
 function hasUsableAddress(addr: QboAddress | undefined): addr is QboAddress {
 	return Boolean(
-		addr && (addr.line1 || addr.city || addr.state || addr.postalCode)
+		addr && (addr.line1 || addr.city || addr.state || addr.postalCode),
 	);
 }
 
@@ -156,7 +156,7 @@ async function mintPortalAccessId(ctx: MutationCtx): Promise<string> {
 		const collision = await ctx.db
 			.query("clients")
 			.withIndex("by_portal_access_id", (q) =>
-				q.eq("portalAccessId", candidate)
+				q.eq("portalAccessId", candidate),
 			)
 			.first();
 		if (!collision) return candidate;
@@ -191,7 +191,12 @@ export const startRun = internalMutation({
 		if ((await getCurrentUserOrgId(ctx)) !== args.orgId) {
 			throw new ConvexError("not_owner");
 		}
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			throw new ConvexError("not_premium");
 		}
 
@@ -218,7 +223,7 @@ export const startRun = internalMutation({
 					await ctx.scheduler.runAfter(
 						0,
 						internal.quickbooksImport.deleteRunRowsPage,
-						{ runId: run._id }
+						{ runId: run._id },
 					);
 					continue;
 				}
@@ -232,7 +237,7 @@ export const startRun = internalMutation({
 				await ctx.scheduler.runAfter(
 					0,
 					internal.quickbooksImport.deleteRunRowsPage,
-					{ runId: run._id }
+					{ runId: run._id },
 				);
 				continue;
 			}
@@ -289,7 +294,7 @@ export const processCustomerPage = internalMutation({
 		const clientLinks = await ctx.db
 			.query("quickbooksEntityLinks")
 			.withIndex("by_org_entity", (q) =>
-				q.eq("orgId", args.orgId).eq("entityType", "client")
+				q.eq("orgId", args.orgId).eq("entityType", "client"),
 			)
 			.collect();
 
@@ -297,7 +302,7 @@ export const processCustomerPage = internalMutation({
 		// page writes so later customers see earlier decisions.
 		const linkedLocalIds = new Set(clientLinks.map((link) => link.localId));
 		const byQboId = new Map(
-			clientLinks.map((link) => [link.qboId, link.localId])
+			clientLinks.map((link) => [link.qboId, link.localId]),
 		);
 
 		// qboIds already rowed for this run, seeded per customer by an indexed
@@ -327,7 +332,7 @@ export const processCustomerPage = internalMutation({
 			const alreadyRowed = await ctx.db
 				.query("quickbooksImportRows")
 				.withIndex("by_run_qbo", (q) =>
-					q.eq("runId", args.runId).eq("qboId", customer.qboId)
+					q.eq("runId", args.runId).eq("qboId", customer.qboId),
 				)
 				.first();
 			if (alreadyRowed) {
@@ -389,14 +394,15 @@ export const processCustomerPage = internalMutation({
 			}
 
 			const targets = new Set(
-				[normalizeName(customer.displayName), normalizeName(customer.companyName)].filter(
-					(name) => name.length > 0
-				)
+				[
+					normalizeName(customer.displayName),
+					normalizeName(customer.companyName),
+				].filter((name) => name.length > 0),
 			);
 			let candidates = candidatePool.filter(
 				(client) =>
 					!linkedLocalIds.has(client._id) &&
-					targets.has(normalizeName(client.companyName))
+					targets.has(normalizeName(client.companyName)),
 			);
 
 			// Tie-break on the primary contact's email: a unique hit wins.
@@ -407,7 +413,7 @@ export const processCustomerPage = internalMutation({
 					const contact = await ctx.db
 						.query("clientContacts")
 						.withIndex("by_primary", (q) =>
-							q.eq("clientId", candidate._id).eq("isPrimary", true)
+							q.eq("clientId", candidate._id).eq("isPrimary", true),
 						)
 						.first();
 					if (contact && normalizeEmail(contact.email) === customerEmail) {
@@ -481,7 +487,7 @@ async function createImportedClient(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
 	createdByUserId: Id<"users">,
-	customer: ImportedClientSource
+	customer: ImportedClientSource,
 ): Promise<Id<"clients">> {
 	const clientId = await ctx.db.insert("clients", {
 		orgId,
@@ -493,7 +499,10 @@ async function createImportedClient(
 	});
 
 	const hasContact = Boolean(
-		customer.email || customer.phone || customer.givenName || customer.familyName
+		customer.email ||
+			customer.phone ||
+			customer.givenName ||
+			customer.familyName,
 	);
 	if (hasContact) {
 		await ctx.db.insert("clientContacts", {
@@ -538,7 +547,7 @@ async function createPropertyFromQboAddress(
 			  }
 			| undefined;
 		propertyName?: string;
-	}
+	},
 ): Promise<Id<"clientProperties"> | null> {
 	const addr = args.addr;
 	if (!hasUsableAddress(addr)) return null;
@@ -547,7 +556,7 @@ async function createPropertyFromQboAddress(
 	const existingPrimary = await ctx.db
 		.query("clientProperties")
 		.withIndex("by_primary", (q) =>
-			q.eq("clientId", args.clientId).eq("isPrimary", true)
+			q.eq("clientId", args.clientId).eq("isPrimary", true),
 		)
 		.first();
 
@@ -574,12 +583,12 @@ async function createPropertyFromQboAddress(
  */
 async function scheduleGeocode(
 	ctx: MutationCtx,
-	propertyId: Id<"clientProperties">
+	propertyId: Id<"clientProperties">,
 ): Promise<void> {
 	await externalIoPool.enqueueAction(
 		ctx,
 		internal.geocodeActions.geocodeClientProperty,
-		{ propertyId }
+		{ propertyId },
 	);
 }
 
@@ -652,7 +661,7 @@ type EffectiveDecision = "link" | "import" | "skip";
  * `proposed_skip` (sub-customers) is never overridable, so it ignores decision.
  */
 function effectiveDecision(
-	row: Doc<"quickbooksImportRows">
+	row: Doc<"quickbooksImportRows">,
 ): EffectiveDecision | null {
 	if (row.outcome === "proposed_skip") return "skip";
 	if (row.decision) return row.decision;
@@ -676,7 +685,7 @@ export const deleteRunRowsPage = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.quickbooksImport.deleteRunRowsPage,
-				{ runId: args.runId }
+				{ runId: args.runId },
 			);
 		}
 		return null;
@@ -717,7 +726,7 @@ export const commitPage = internalMutation({
 			const rows = await ctx.db
 				.query("quickbooksImportRows")
 				.withIndex("by_run_outcome", (q) =>
-					q.eq("runId", args.runId).eq("outcome", outcome)
+					q.eq("runId", args.runId).eq("outcome", outcome),
 				)
 				.take(COMMIT_BATCH - pending.length);
 			pending.push(...rows);
@@ -759,7 +768,7 @@ export const commitPage = internalMutation({
 								q
 									.eq("orgId", run.orgId)
 									.eq("entityType", "client")
-									.eq("qboId", row.parentQboId!)
+									.eq("qboId", row.parentQboId!),
 							)
 							.first()
 					: null;
@@ -788,7 +797,7 @@ export const commitPage = internalMutation({
 				const duplicate = existing.find(
 					(property) =>
 						property.streetAddress === (addr?.line1 ?? "") &&
-						property.city === (addr?.city ?? "")
+						property.city === (addr?.city ?? ""),
 				);
 				if (duplicate) {
 					// Still worth a geocode pass: the action no-ops when the row
@@ -832,7 +841,7 @@ export const commitPage = internalMutation({
 					q
 						.eq("orgId", run.orgId)
 						.eq("entityType", "client")
-						.eq("qboId", row.qboId)
+						.eq("qboId", row.qboId),
 				)
 				.first();
 
@@ -855,7 +864,7 @@ export const commitPage = internalMutation({
 						q
 							.eq("orgId", run.orgId)
 							.eq("entityType", "client")
-							.eq("localId", clientId)
+							.eq("localId", clientId),
 					)
 					.first();
 
@@ -900,7 +909,7 @@ export const commitPage = internalMutation({
 			if (linkByQbo) {
 				const existingClientId = ctx.db.normalizeId(
 					"clients",
-					linkByQbo.localId
+					linkByQbo.localId,
 				);
 				await ctx.db.patch(row._id, {
 					outcome: "imported",
@@ -922,7 +931,7 @@ export const commitPage = internalMutation({
 					givenName: row.qboSnapshot?.givenName,
 					familyName: row.qboSnapshot?.familyName,
 					billAddr: row.qboSnapshot?.billAddr,
-				}
+				},
 			);
 			await ctx.runMutation(internal.quickbooks.upsertEntityLink, {
 				orgId: run.orgId,
@@ -965,7 +974,7 @@ export const commitPage = internalMutation({
 
 async function loadAmbiguousRow(
 	ctx: UserMutationCtx,
-	rowId: Id<"quickbooksImportRows">
+	rowId: Id<"quickbooksImportRows">,
 ): Promise<{
 	row: Doc<"quickbooksImportRows">;
 	run: Doc<"quickbooksImportRuns">;
@@ -989,12 +998,12 @@ async function loadAmbiguousRow(
 /** Flip the run to completed once the reviewer clears the last ambiguous row. */
 async function completeRunIfReviewed(
 	ctx: UserMutationCtx,
-	runId: Id<"quickbooksImportRuns">
+	runId: Id<"quickbooksImportRuns">,
 ): Promise<void> {
 	const remaining = await ctx.db
 		.query("quickbooksImportRows")
 		.withIndex("by_run_outcome", (q) =>
-			q.eq("runId", runId).eq("outcome", "ambiguous")
+			q.eq("runId", runId).eq("outcome", "ambiguous"),
 		)
 		.first();
 	if (remaining) return;
@@ -1025,7 +1034,7 @@ export const resolveImportRow = userMutation({
 				q
 					.eq("orgId", ctx.orgId)
 					.eq("entityType", "client")
-					.eq("localId", args.clientId)
+					.eq("localId", args.clientId),
 			)
 			.first();
 		if (alreadyLinked) {
@@ -1086,7 +1095,7 @@ export const skipImportRow = userMutation({
 
 /** The org's latest run, which must still be open for review. */
 async function loadReviewingRun(
-	ctx: UserMutationCtx
+	ctx: UserMutationCtx,
 ): Promise<Doc<"quickbooksImportRuns">> {
 	const run = await ctx.db
 		.query("quickbooksImportRuns")
@@ -1114,7 +1123,7 @@ export const setRowDecision = userMutation({
 		decision: v.union(
 			v.literal("link"),
 			v.literal("import"),
-			v.literal("skip")
+			v.literal("skip"),
 		),
 		clientId: v.optional(v.id("clients")),
 	},
@@ -1164,7 +1173,7 @@ export const setRowDecision = userMutation({
 				q
 					.eq("orgId", ctx.orgId)
 					.eq("entityType", "client")
-					.eq("localId", args.clientId!)
+					.eq("localId", args.clientId!),
 			)
 			.first();
 		// Re-picking the same QBO customer is a no-op, not a conflict.
@@ -1193,7 +1202,7 @@ export const commitImportRun = userMutation({
 		const ambiguousRows = await ctx.db
 			.query("quickbooksImportRows")
 			.withIndex("by_run_outcome", (q) =>
-				q.eq("runId", run._id).eq("outcome", "ambiguous")
+				q.eq("runId", run._id).eq("outcome", "ambiguous"),
 			)
 			.collect();
 		if (ambiguousRows.some((row) => !row.decision)) {
@@ -1231,7 +1240,7 @@ export const discardImportRun = userMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.quickbooksImport.deleteRunRowsPage,
-			{ runId: run._id }
+			{ runId: run._id },
 		);
 		return null;
 	},
@@ -1245,7 +1254,12 @@ export const discardImportRun = userMutation({
 export const getImportRun = userQuery({
 	args: {},
 	handler: async (ctx): Promise<Doc<"quickbooksImportRuns"> | null> => {
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			return null;
 		}
 		return await ctx.db
@@ -1274,14 +1288,19 @@ export const listImportRows = userQuery({
 	},
 	handler: async (
 		ctx: UserQueryCtx,
-		args
+		args,
 	): Promise<PaginationResult<ImportRowView>> => {
 		const empty: PaginationResult<ImportRowView> = {
 			page: [],
 			isDone: true,
 			continueCursor: "",
 		};
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			return empty;
 		}
 		const run = await ctx.db.get(args.runId);
@@ -1296,7 +1315,7 @@ export const listImportRows = userQuery({
 
 		const names = new Map<Id<"clients">, string>();
 		const nameOf = async (
-			clientId: Id<"clients">
+			clientId: Id<"clients">,
 		): Promise<string | undefined> => {
 			const cached = names.get(clientId);
 			if (cached !== undefined) return cached;
@@ -1344,7 +1363,12 @@ export type AmbiguousImportRow = {
 export const listAmbiguousRows = userQuery({
 	args: { runId: v.id("quickbooksImportRuns") },
 	handler: async (ctx: UserQueryCtx, args): Promise<AmbiguousImportRow[]> => {
-		if (!isFeatureAllowed((await entitlementsFromIdentity(ctx)).plan, "quickbooks")) {
+		if (
+			!isFeatureAllowed(
+				(await entitlementsFromIdentity(ctx)).plan,
+				"quickbooks",
+			)
+		) {
 			return [];
 		}
 		const run = await ctx.db.get(args.runId);
@@ -1355,7 +1379,7 @@ export const listAmbiguousRows = userQuery({
 		const rows = await ctx.db
 			.query("quickbooksImportRows")
 			.withIndex("by_run_outcome", (q) =>
-				q.eq("runId", args.runId).eq("outcome", "ambiguous")
+				q.eq("runId", args.runId).eq("outcome", "ambiguous"),
 			)
 			.take(100);
 

@@ -81,9 +81,7 @@ describe("PortalShell sign-out", () => {
 		fireEvent.click(screen.getByRole("button", { name: /sign out/i }));
 
 		expect(closeSpy).toHaveBeenCalledTimes(1);
-		expect(assignSpy).toHaveBeenCalledWith(
-			"/portal/c/abc/signed-out",
-		);
+		expect(assignSpy).toHaveBeenCalledWith("/portal/c/abc/signed-out");
 		// Listeners must be cleared before the revoke fetch can delete the row.
 		expect(order.indexOf("close")).toBeLessThan(order.indexOf("fetch"));
 	});

@@ -64,7 +64,9 @@ export const PortalFrame: React.FC<{
 				>
 					{initials}
 				</span>
-				<span style={{ fontWeight: 700, fontSize: 25, whiteSpace: "nowrap" }}>{business}</span>
+				<span style={{ fontWeight: 700, fontSize: 25, whiteSpace: "nowrap" }}>
+					{business}
+				</span>
 				{reference ? (
 					<span
 						style={{

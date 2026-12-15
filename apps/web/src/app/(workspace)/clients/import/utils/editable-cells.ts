@@ -1,5 +1,5 @@
-import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 import type { FieldMapping, ImportRecord } from "@/types/csv-import";
+import { CLIENT_SCHEMA_FIELDS } from "@/types/csv-import";
 import {
 	buildImportRecords,
 	resolveRecordValue,
@@ -22,17 +22,14 @@ export function cellKey(rowIndex: number, field: string): string {
  */
 export function initializeCellValues(
 	records: Record<string, unknown>[],
-	columnHeaders: string[]
+	columnHeaders: string[],
 ): Map<string, string> {
 	const cells = new Map<string, string>();
 
 	records.forEach((record, rowIndex) => {
 		columnHeaders.forEach((header) => {
 			const value = resolveRecordValue(record, header);
-			cells.set(
-				cellKey(rowIndex, header),
-				value != null ? String(value) : ""
-			);
+			cells.set(cellKey(rowIndex, header), value != null ? String(value) : "");
 		});
 	});
 
@@ -49,7 +46,7 @@ export function initializeCellValues(
 export function rebuildRecordsFromCells(
 	cellValues: Map<string, string>,
 	activeMappings: FieldMapping[],
-	rowCount: number
+	rowCount: number,
 ): ImportRecord[] {
 	const syntheticRows: Record<string, unknown>[] = [];
 
@@ -74,7 +71,7 @@ export function rebuildRecordsFromCells(
 export function validateCells(
 	cellValues: Map<string, string>,
 	activeMappings: FieldMapping[],
-	rowCount: number
+	rowCount: number,
 ): Map<string, string> {
 	const records = rebuildRecordsFromCells(cellValues, activeMappings, rowCount);
 	const errors = validateImportRecords(records);
@@ -94,9 +91,12 @@ export function validateCells(
  * Returns undefined for unknown fields.
  */
 export function getFieldMeta(
-	fieldName: string
-): { type: string; required: boolean; options?: readonly string[] } | undefined {
-	const field = CLIENT_SCHEMA_FIELDS[fieldName as keyof typeof CLIENT_SCHEMA_FIELDS];
+	fieldName: string,
+):
+	| { type: string; required: boolean; options?: readonly string[] }
+	| undefined {
+	const field =
+		CLIENT_SCHEMA_FIELDS[fieldName as keyof typeof CLIENT_SCHEMA_FIELDS];
 	if (!field) return undefined;
 
 	return {

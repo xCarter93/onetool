@@ -1,8 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
-import { ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { useReducedMotion } from "framer-motion";
+import { ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
+import { useId, useState } from "react";
 
 import { formatDate, formatMoney } from "@/lib/portal/format";
 
@@ -30,9 +30,7 @@ export function PaymentReceipt({ payment }: PaymentReceiptProps) {
 
 	const label =
 		payment.description ??
-		(payment.paidAt
-			? `Payment · ${formatDate(payment.paidAt)}`
-			: "Payment");
+		(payment.paidAt ? `Payment · ${formatDate(payment.paidAt)}` : "Payment");
 
 	return (
 		<div className="rounded-lg border border-emerald-200 bg-white p-3 dark:border-emerald-900 dark:bg-card">

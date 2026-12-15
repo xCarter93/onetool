@@ -1,6 +1,5 @@
 "use client";
 
-import { useCallback, useState } from "react";
 import {
 	ExpressCheckoutElement,
 	PaymentElement,
@@ -9,12 +8,13 @@ import {
 } from "@stripe/react-stripe-js";
 import type { StripeError } from "@stripe/stripe-js";
 import { Lock } from "lucide-react";
+import { useCallback, useState } from "react";
 
 import { formatMoney } from "@/lib/portal/format";
 
 import {
-	PaymentPendingNotice,
 	type PaymentPendingKind,
+	PaymentPendingNotice,
 } from "./payment-pending-notice";
 
 export interface PaymentSurfaceProps {
@@ -76,9 +76,7 @@ export function PaymentSurface({
 			setError({
 				type: "api_error",
 				message:
-					err instanceof Error
-						? err.message
-						: "Payment couldn't be processed.",
+					err instanceof Error ? err.message : "Payment couldn't be processed.",
 			} as StripeError);
 		} finally {
 			setSubmitting(false);
@@ -95,9 +93,7 @@ export function PaymentSurface({
 			setError({
 				type: "api_error",
 				message:
-					err instanceof Error
-						? err.message
-						: "Payment couldn't be processed.",
+					err instanceof Error ? err.message : "Payment couldn't be processed.",
 			} as StripeError);
 		} finally {
 			setSubmitting(false);
@@ -107,7 +103,9 @@ export function PaymentSurface({
 	const amountFmt = formatMoney(paymentAmount);
 
 	if (pending) {
-		return <PaymentPendingNotice kind={pending} paymentAmount={paymentAmount} />;
+		return (
+			<PaymentPendingNotice kind={pending} paymentAmount={paymentAmount} />
+		);
 	}
 
 	return (

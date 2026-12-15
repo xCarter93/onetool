@@ -1,15 +1,15 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
 import { Monitor, Smartphone } from "lucide-react";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { IPHONE_FRAME, Iphone } from "@/components/ui/iphone";
-import type { CommunitySectionId } from "@/lib/community-sections";
+import { useDeferredValue, useState } from "react";
 import {
 	CommunityPageView,
 	type CommunityPageViewData,
 } from "@/app/communities/[slug]/community-page-view";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { IPHONE_FRAME, Iphone } from "@/components/ui/iphone";
 import { PAGE_LAYOUT_LABELS, resolvePageLayout } from "@/lib/community-layouts";
+import type { CommunitySectionId } from "@/lib/community-sections";
 import { PreviewFrame } from "./preview-frame";
 
 type DeviceMode = "desktop" | "mobile";

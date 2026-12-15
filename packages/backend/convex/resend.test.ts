@@ -2,16 +2,16 @@
 // key at construction and sendEmail throws "API key is not set" on "".
 process.env.RESEND_API_KEY = process.env.RESEND_API_KEY ?? "re_test_dummy_key";
 
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "./_generated/api";
+import type { OutboundMessage } from "./email/types";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { api } from "./_generated/api";
-import type { OutboundMessage } from "./email/types";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Manual client email send paths (resend.ts): sendClientEmail + replyToEmail,
@@ -27,14 +27,13 @@ const { sentMessages } = vi.hoisted(() => ({
 }));
 
 vi.mock("./email/outbound", async (importOriginal) => {
-	const actual =
-		await importOriginal<typeof import("./email/outbound")>();
+	const actual = await importOriginal<typeof import("./email/outbound")>();
 	return {
 		...actual,
 		sendOutbound: async (
 			ctx: Parameters<typeof actual.sendOutbound>[0],
 			orgId: Parameters<typeof actual.sendOutbound>[1],
-			msg: OutboundMessage
+			msg: OutboundMessage,
 		) => {
 			sentMessages.push(msg);
 			return actual.sendOutbound(ctx, orgId, msg);
@@ -70,7 +69,7 @@ describe("resend send paths", () => {
 			return { ...s, clientId, contactId };
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { ...org, asUser };
 	}
@@ -102,7 +101,7 @@ describe("resend send paths", () => {
 			expect(sentMessages[0].text).toBe(body);
 			// Plain-text bodies still go through the escaped <p> pipeline.
 			expect(sentMessages[0].html).toContain(
-				'<p style="margin: 8px 0;">Line one</p>'
+				'<p style="margin: 8px 0;">Line one</p>',
 			);
 		});
 
@@ -127,7 +126,7 @@ describe("resend send paths", () => {
 			expect(sentMessages[0].html).toContain("<li");
 			expect(sentMessages[0].html).toContain("<strong>there</strong>");
 			expect(sentMessages[0].html).not.toContain(
-				`<p style="margin: 8px 0;">${RICH_TEXT}</p>`
+				`<p style="margin: 8px 0;">${RICH_TEXT}</p>`,
 			);
 		});
 
@@ -167,7 +166,7 @@ describe("resend send paths", () => {
 			expect(row.htmlBody).toBeUndefined();
 			expect(row.visibleText).toBeUndefined();
 			expect(sentMessages[0].html).toContain(
-				'<p style="margin: 8px 0;">plain fallback</p>'
+				'<p style="margin: 8px 0;">plain fallback</p>',
 			);
 		});
 
@@ -197,7 +196,7 @@ describe("resend send paths", () => {
 			});
 
 			const threads = await t.run(async (ctx) =>
-				ctx.db.query("emailThreads").collect()
+				ctx.db.query("emailThreads").collect(),
 			);
 			expect(threads).toHaveLength(1);
 			expect(threads[0].subject).toBe("Brand new conversation");
@@ -211,7 +210,7 @@ describe("resend send paths", () => {
 					firstName: "Grace",
 					lastName: "Hopper",
 					email: "grace@example.test",
-				})
+				}),
 			);
 
 			await asUser.mutation(api.resend.sendClientEmail, {

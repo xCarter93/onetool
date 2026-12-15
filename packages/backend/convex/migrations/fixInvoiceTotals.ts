@@ -10,11 +10,11 @@ export const fixInvoiceTotals = internalMutation({
 		// Get all invoices with subtotal = 0 or total = 0
 		const invoices = await ctx.db.query("invoices").collect();
 		const problematicInvoices = invoices.filter(
-			(inv) => inv.subtotal === 0 || inv.total === 0
+			(inv) => inv.subtotal === 0 || inv.total === 0,
 		);
 
 		console.log(
-			`Found ${problematicInvoices.length} invoices with $0 subtotal or total`
+			`Found ${problematicInvoices.length} invoices with $0 subtotal or total`,
 		);
 
 		let fixedCount = 0;
@@ -30,7 +30,7 @@ export const fixInvoiceTotals = internalMutation({
 			// Calculate subtotal from line items
 			const calculatedSubtotal = lineItems.reduce(
 				(sum, item) => sum + item.total,
-				0
+				0,
 			);
 
 			// Only fix if there are line items with value
@@ -51,19 +51,19 @@ export const fixInvoiceTotals = internalMutation({
 				});
 
 				console.log(
-					`Fixed invoice ${invoice.invoiceNumber}: $${calculatedSubtotal} subtotal, $${calculatedTotal} total (from ${lineItems.length} line items)`
+					`Fixed invoice ${invoice.invoiceNumber}: $${calculatedSubtotal} subtotal, $${calculatedTotal} total (from ${lineItems.length} line items)`,
 				);
 				fixedCount++;
 			} else {
 				console.log(
-					`Skipped invoice ${invoice.invoiceNumber}: No line items with value`
+					`Skipped invoice ${invoice.invoiceNumber}: No line items with value`,
 				);
 				skippedCount++;
 			}
 		}
 
 		console.log(
-			`Migration complete: Fixed ${fixedCount} invoices, skipped ${skippedCount} invoices`
+			`Migration complete: Fixed ${fixedCount} invoices, skipped ${skippedCount} invoices`,
 		);
 
 		return {

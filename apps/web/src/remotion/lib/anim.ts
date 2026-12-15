@@ -14,7 +14,12 @@ export const progress = (frame: number, from: number, duration: number) =>
 		easing: EASE_OUT,
 	});
 
-export const fadeUp = (frame: number, from: number, duration = 14, dist = 16) => ({
+export const fadeUp = (
+	frame: number,
+	from: number,
+	duration = 14,
+	dist = 16,
+) => ({
 	opacity: interpolate(frame, [from, from + duration], [0, 1], {
 		...clamp,
 		easing: EASE_OUT,

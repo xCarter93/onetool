@@ -20,6 +20,7 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import { GripHorizontal } from "lucide-react";
 import {
 	createContext,
 	type HTMLAttributes,
@@ -32,7 +33,6 @@ import tunnel from "tunnel-rat";
 import { Card } from "@/components/ui/card";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { GripHorizontal } from "lucide-react";
 
 const t = tunnel();
 
@@ -80,7 +80,7 @@ export const KanbanBoard = ({ id, children, className }: KanbanBoardProps) => {
 			className={cn(
 				"flex size-full min-h-40 flex-col divide-y overflow-hidden rounded-lg border bg-muted text-xs ring-2 transition-colors",
 				isOver ? "ring-primary" : "ring-transparent",
-				className
+				className,
 			)}
 			ref={setNodeRef}
 		>
@@ -127,7 +127,7 @@ export const KanbanCard = <T extends KanbanItemProps = KanbanItemProps>({
 					className={cn(
 						"group/card relative overflow-hidden rounded-lg border bg-card p-0 transition-colors hover:border-primary/40",
 						isDragging && "pointer-events-none cursor-grabbing opacity-30",
-						className
+						className,
 					)}
 				>
 					{/* Slim, always-visible grip so drag stays reachable on touch */}
@@ -152,7 +152,7 @@ export const KanbanCard = <T extends KanbanItemProps = KanbanItemProps>({
 						className={cn(
 							"group/card ring-primary relative overflow-hidden rounded-lg border bg-card p-0 ring-2",
 							isDragging && "cursor-grabbing",
-							className
+							className,
 						)}
 					>
 						<div
@@ -237,7 +237,7 @@ export const KanbanProvider = <
 	const sensors = useSensors(
 		useSensor(MouseSensor),
 		useSensor(TouchSensor),
-		useSensor(KeyboardSensor)
+		useSensor(KeyboardSensor),
 	);
 
 	const handleDragStart = (event: DragStartEvent) => {
@@ -342,7 +342,7 @@ export const KanbanProvider = <
 				<div
 					className={cn(
 						"grid size-full auto-cols-fr grid-flow-col gap-4",
-						className
+						className,
 					)}
 				>
 					{columns.map((column) => children(column))}
@@ -352,7 +352,7 @@ export const KanbanProvider = <
 						<DragOverlay>
 							<t.Out />
 						</DragOverlay>,
-						document.body
+						document.body,
 					)}
 			</DndContext>
 		</KanbanContext.Provider>

@@ -3,11 +3,11 @@
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { formatDistanceToNowStrict } from "date-fns";
 import { PenSquare, Search, X } from "lucide-react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { SegmentedControl } from "@/components/domain/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { EmptyState } from "@/components/domain/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SegmentedControl } from "@/components/domain/segmented-control";
 import { cn } from "@/lib/utils";
 import type { InboxFilter, InboxThread } from "../lib/inbox-utils";
 
@@ -17,20 +17,21 @@ const FILTER_OPTIONS = [
 	{ value: "unlinked" as const, label: "Unlinked" },
 ];
 
-const EMPTY_COPY: Record<InboxFilter, { title: string; description: string }> = {
-	all: {
-		title: "No conversations",
-		description: "Emails from your clients will show up here.",
-	},
-	unread: {
-		title: "No unread conversations",
-		description: "You're all caught up.",
-	},
-	unlinked: {
-		title: "No unlinked conversations",
-		description: "Every conversation is tied to a client.",
-	},
-};
+const EMPTY_COPY: Record<InboxFilter, { title: string; description: string }> =
+	{
+		all: {
+			title: "No conversations",
+			description: "Emails from your clients will show up here.",
+		},
+		unread: {
+			title: "No unread conversations",
+			description: "You're all caught up.",
+		},
+		unlinked: {
+			title: "No unlinked conversations",
+			description: "Every conversation is tied to a client.",
+		},
+	};
 
 interface ThreadListProps {
 	loading: boolean;
@@ -154,9 +155,7 @@ function ThreadRow({
 			className={cn(
 				"flex w-full cursor-pointer items-start gap-2 py-2 pl-3 pr-3 text-left transition-colors duration-150",
 				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-				selected
-					? "bg-primary/10"
-					: "hover:bg-muted/60"
+				selected ? "bg-primary/10" : "hover:bg-muted/60",
 			)}
 		>
 			{/* Reserve the unread-dot gutter to keep row text aligned. */}
@@ -164,7 +163,7 @@ function ThreadRow({
 				aria-hidden="true"
 				className={cn(
 					"mt-1.5 size-1.5 shrink-0 rounded-full",
-					unread ? "bg-primary" : "bg-transparent"
+					unread ? "bg-primary" : "bg-transparent",
 				)}
 			/>
 			{unread && <span className="sr-only">Unread.</span>}
@@ -173,7 +172,7 @@ function ThreadRow({
 					<span
 						className={cn(
 							"truncate text-sm text-foreground",
-							unread ? "font-semibold" : "font-medium"
+							unread ? "font-semibold" : "font-medium",
 						)}
 					>
 						{contactName}
@@ -193,7 +192,7 @@ function ThreadRow({
 				<span
 					className={cn(
 						"block truncate text-xs",
-						unread ? "font-medium text-foreground" : "text-foreground/80"
+						unread ? "font-medium text-foreground" : "text-foreground/80",
 					)}
 				>
 					{thread.subject || "(no subject)"}

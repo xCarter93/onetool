@@ -19,7 +19,11 @@ export function Scaled({
 	return (
 		<div
 			className={cn("lp-scaled", className)}
-			style={width && height ? ({ "--w": width, "--h": height } as CSSProperties) : undefined}
+			style={
+				width && height
+					? ({ "--w": width, "--h": height } as CSSProperties)
+					: undefined
+			}
 		>
 			<div>{children}</div>
 		</div>

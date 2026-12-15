@@ -2,9 +2,13 @@ import { convexTest } from "convex-test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { api, internal } from "./_generated/api";
 import { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import { createTestIdentity, createTestOrg, createTestOrgWithAddress } from "./test.helpers";
 import { __testUtils } from "./communityPages";
+import {
+	createTestIdentity,
+	createTestOrg,
+	createTestOrgWithAddress,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /** Stands in for the IP hash the Next.js route derives and attests. */
 const TEST_IP_HASH = "test-community-ip-hash";
@@ -30,7 +34,9 @@ describe("Community Pages", () => {
 			draftBioContent: { type: "doc", content: [{ type: "paragraph" }] },
 			draftServicesContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Lawn care" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Lawn care" }] },
+				],
 			},
 			pricingModeDraft: "structured",
 			draftPricingTiers: [
@@ -54,16 +60,25 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftServicesContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Services" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Services" }] },
+				],
 			},
 			pricingModeDraft: "richText",
 			draftPricingContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Call for pricing" }] }],
+				content: [
+					{
+						type: "paragraph",
+						content: [{ type: "text", text: "Call for pricing" }],
+					},
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
@@ -83,10 +98,17 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Public bio" }] }],
+				content: [
+					{
+						type: "paragraph",
+						content: [{ type: "text", text: "Public bio" }],
+					},
+				],
 			},
 			pricingModeDraft: "structured",
-			draftPricingTiers: [{ name: "Starter", price: "$100", description: "Good fit" }],
+			draftPricingTiers: [
+				{ name: "Starter", price: "$100", description: "Good fit" },
+			],
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
@@ -107,11 +129,28 @@ describe("Community Pages", () => {
 		await asUser.mutation(api.communityPages.upsert, {
 			slug: "publish-all-fields",
 			isPublic: true,
-			draftBioContent: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }] },
-			draftServicesContent: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Services" }] }] },
+			draftBioContent: {
+				type: "doc",
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
+			},
+			draftServicesContent: {
+				type: "doc",
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Services" }] },
+				],
+			},
 			pricingModeDraft: "structured",
-			draftPricingContent: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Pricing" }] }] },
-			draftPricingTiers: [{ name: "Basic", price: "$50", description: "Basic plan" }],
+			draftPricingContent: {
+				type: "doc",
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Pricing" }] },
+				],
+			},
+			draftPricingTiers: [
+				{ name: "Basic", price: "$50", description: "Basic plan" },
+			],
 			galleryItemsDraft: [],
 			draftTagline: "Basic plans, done well",
 		});
@@ -123,7 +162,9 @@ describe("Community Pages", () => {
 		expect(page?.publishedServicesContent).toBeTruthy();
 		expect(page?.pricingModePublished).toBe("structured");
 		expect(page?.publishedPricingContent).toBeTruthy();
-		expect(page?.publishedPricingTiers).toEqual([{ name: "Basic", price: "$50", description: "Basic plan" }]);
+		expect(page?.publishedPricingTiers).toEqual([
+			{ name: "Basic", price: "$50", description: "Basic plan" },
+		]);
 		expect(page?.galleryItemsPublished).toEqual([]);
 		expect(page?.publishedTagline).toBe("Basic plans, done well");
 	});
@@ -222,7 +263,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftOwnerInfo: { name: "Jane Doe", title: "Owner" },
 			draftCredentials: { isLicensed: true },
@@ -233,10 +276,15 @@ describe("Community Pages", () => {
 		await asUser.mutation(api.communityPages.publish, {});
 
 		const page = await asUser.query(api.communityPages.get, {});
-		expect(page?.publishedOwnerInfo).toEqual({ name: "Jane Doe", title: "Owner" });
+		expect(page?.publishedOwnerInfo).toEqual({
+			name: "Jane Doe",
+			title: "Owner",
+		});
 		expect(page?.publishedCredentials).toEqual({ isLicensed: true });
 		expect(page?.publishedBusinessHours).toEqual({ byAppointmentOnly: true });
-		expect(page?.publishedSocialLinks).toEqual({ facebook: "https://facebook.com/test" });
+		expect(page?.publishedSocialLinks).toEqual({
+			facebook: "https://facebook.com/test",
+		});
 	});
 
 	it("page with only business info can publish", async () => {
@@ -252,7 +300,10 @@ describe("Community Pages", () => {
 		await asUser.mutation(api.communityPages.publish, {});
 
 		const page = await asUser.query(api.communityPages.get, {});
-		expect(page?.publishedOwnerInfo).toEqual({ name: "Jane Doe", title: "Owner" });
+		expect(page?.publishedOwnerInfo).toEqual({
+			name: "Jane Doe",
+			title: "Owner",
+		});
 		expect(page?.publishedAt).toBeTruthy();
 	});
 
@@ -279,7 +330,9 @@ describe("Community Pages", () => {
 			draftTheme: "directory",
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 
@@ -301,12 +354,15 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "lead-task-test",
 			name: "John Smith",
 			email: "john@example.com",
@@ -337,12 +393,15 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "lead-event-test",
 			name: "Lead Eventson",
 			email: "lead@example.com",
@@ -357,7 +416,7 @@ describe("Community Pages", () => {
 			ctx.db
 				.query("domainEvents")
 				.filter((q) => q.eq(q.field("eventType"), "entity.record_created"))
-				.collect()
+				.collect(),
 		);
 		const taskEvents = events.filter((e) => e.payload.entityId === taskId);
 		expect(taskEvents).toHaveLength(1);
@@ -372,12 +431,15 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "admin-assign-test",
 			name: "Jane Doe",
 			email: "jane@example.com",
@@ -397,7 +459,9 @@ describe("Community Pages", () => {
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 
 		const adminUserId = await t.run(async (ctx) => {
-			const memberships = await ctx.db.query("organizationMemberships").collect();
+			const memberships = await ctx.db
+				.query("organizationMemberships")
+				.collect();
 			await ctx.db.patch(memberships[0]._id, { role: "org:admin" });
 			return memberships[0].userId;
 		});
@@ -407,12 +471,15 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "org-admin-lead-test",
 			name: "Lead Person",
 			email: "lead@example.com",
@@ -434,12 +501,15 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "weekday-test",
 			name: "Bob Wilson",
 			email: "bob@example.com",
@@ -463,18 +533,22 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "dup-email-test",
 			name: "Alice Brown",
 			email: "alice@example.com",
 		});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "dup-email-test",
 			name: "Alice Brown",
 			email: "alice@example.com",
@@ -484,18 +558,20 @@ describe("Community Pages", () => {
 		const tasks = await t.run(async (ctx) => {
 			return await ctx.db.query("tasks").collect();
 		});
-		const aliceTasks = tasks.filter((t) => t.title === "Follow up: Alice Brown");
+		const aliceTasks = tasks.filter(
+			(t) => t.title === "Follow up: Alice Brown",
+		);
 		expect(aliceTasks).toHaveLength(2);
 	});
 
 	it("validates gallery item cap at five images", () => {
 		const items = Array.from({ length: 6 }).map((_, index) => ({
-			storageId: (`storage_${index}` as unknown) as Id<"_storage">,
+			storageId: `storage_${index}` as unknown as Id<"_storage">,
 			sortOrder: index,
 		}));
 
 		expect(() => __testUtils.validateGalleryItems(items)).toThrow(
-			"You can upload up to 5 gallery images"
+			"You can upload up to 5 gallery images",
 		);
 	});
 
@@ -507,7 +583,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftServiceTags: ["Lawn Care", "Snow Removal", "lawn care"],
 		});
@@ -531,7 +609,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftTagline: "  Lawn care done right  ",
 		});
@@ -555,7 +635,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftTagline: "X",
 		});
@@ -574,7 +656,7 @@ describe("Community Pages", () => {
 
 	it("validateTagline rejects over-length taglines", () => {
 		expect(() => __testUtils.validateTagline("a".repeat(81))).toThrow(
-			"Tagline must be 80 characters or less"
+			"Tagline must be 80 characters or less",
 		);
 		expect(() => __testUtils.validateTagline("a".repeat(80))).not.toThrow();
 	});
@@ -582,14 +664,14 @@ describe("Community Pages", () => {
 	it("validateServiceTags rejects more than 8 tags", () => {
 		const tags = Array.from({ length: 9 }).map((_, index) => `Tag ${index}`);
 		expect(() => __testUtils.validateServiceTags(tags)).toThrow(
-			"You can add up to 8 service tags"
+			"You can add up to 8 service tags",
 		);
 	});
 
 	it("validateServiceTags rejects over-length tags", () => {
 		const tags = ["a".repeat(41)];
 		expect(() => __testUtils.validateServiceTags(tags)).toThrow(
-			"Service tag must be 40 characters or less"
+			"Service tag must be 40 characters or less",
 		);
 	});
 
@@ -612,7 +694,7 @@ describe("Community Pages", () => {
 			},
 		];
 		expect(() => __testUtils.validatePricingTiers(tiers)).toThrow(
-			"Each pricing tier can have up to 6 features"
+			"Each pricing tier can have up to 6 features",
 		);
 	});
 
@@ -621,7 +703,7 @@ describe("Community Pages", () => {
 			{ name: "Starter", price: "$99", features: ["a".repeat(81)] },
 		];
 		expect(() => __testUtils.validatePricingTiers(tiers)).toThrow(
-			"Pricing tier feature must be 80 characters or less"
+			"Pricing tier feature must be 80 characters or less",
 		);
 	});
 
@@ -631,7 +713,7 @@ describe("Community Pages", () => {
 			{ name: "Pro", price: "$199", highlighted: true },
 		];
 		expect(() => __testUtils.validatePricingTiers(tiers)).toThrow(
-			"Only one pricing tier can be highlighted"
+			"Only one pricing tier can be highlighted",
 		);
 	});
 
@@ -643,13 +725,16 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftServiceTags: ["Lawn Care", "Snow Removal"],
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "service-match-test",
 			name: "Match Person",
 			email: "match@example.com",
@@ -672,13 +757,16 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftServiceTags: ["Lawn Care"],
 		});
 		await asUser.mutation(api.communityPages.publish, {});
 
-		await t.mutation(internal.communityPages.submitInterest, { ipHash: TEST_IP_HASH,
+		await t.mutation(internal.communityPages.submitInterest, {
+			ipHash: TEST_IP_HASH,
 			slug: "service-mismatch-test",
 			name: "Mismatch Person",
 			email: "mismatch@example.com",
@@ -688,7 +776,9 @@ describe("Community Pages", () => {
 		const tasks = await t.run(async (ctx) => {
 			return await ctx.db.query("tasks").collect();
 		});
-		const task = tasks.find((row) => row.title === "Follow up: Mismatch Person");
+		const task = tasks.find(
+			(row) => row.title === "Follow up: Mismatch Person",
+		);
 		expect(task).toBeTruthy();
 		expect(task?.description).not.toContain("Service:");
 	});
@@ -706,10 +796,10 @@ describe("Community Pages", () => {
 				addressCountry: "US",
 				latitude: 42.5584,
 				longitude: -70.8801,
-			})
+			}),
 		);
 		const asAddressedUser = t.withIdentity(
-			createTestIdentity(addressedOrg.clerkUserId, addressedOrg.clerkOrgId)
+			createTestIdentity(addressedOrg.clerkUserId, addressedOrg.clerkOrgId),
 		);
 
 		await asAddressedUser.mutation(api.communityPages.upsert, {
@@ -717,7 +807,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asAddressedUser.mutation(api.communityPages.publish, {});
@@ -744,7 +836,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftSectionConfig: [
 				{ id: "gallery", visible: true },
@@ -777,7 +871,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftColorMode: "dark",
 		});
@@ -809,7 +905,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftTheme: "storefront",
 		});
@@ -842,7 +940,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 			draftAccent: "#7c3aed",
 		});
@@ -863,7 +963,7 @@ describe("Community Pages", () => {
 			asUser.mutation(api.communityPages.upsert, {
 				slug: "accent-reject",
 				draftAccent: "#7c3aed;background:url(https://evil.example)",
-			})
+			}),
 		).rejects.toThrow(/hex value/);
 	});
 
@@ -897,8 +997,18 @@ describe("Community Pages", () => {
 		// Photos are absent here, so no member carries a URL — and no member ever
 		// carries the storage id it was uploaded under.
 		expect(publicPage?.teamMembers).toEqual([
-			{ name: "Dana Reyes", role: "Crew lead", bio: undefined, photoUrl: undefined },
-			{ name: "Sam Okoye", role: undefined, bio: undefined, photoUrl: undefined },
+			{
+				name: "Dana Reyes",
+				role: "Crew lead",
+				bio: undefined,
+				photoUrl: undefined,
+			},
+			{
+				name: "Sam Okoye",
+				role: undefined,
+				bio: undefined,
+				photoUrl: undefined,
+			},
 		]);
 		expect(publicPage?.sectionConfig).toEqual([
 			{ id: "faq", visible: true },
@@ -916,7 +1026,7 @@ describe("Community Pages", () => {
 		});
 
 		await expect(
-			asUser.mutation(api.communityPages.publish, {})
+			asUser.mutation(api.communityPages.publish, {}),
 		).resolves.not.toThrow();
 	});
 
@@ -928,7 +1038,9 @@ describe("Community Pages", () => {
 			isPublic: true,
 			draftBioContent: {
 				type: "doc",
-				content: [{ type: "paragraph", content: [{ type: "text", text: "Bio" }] }],
+				content: [
+					{ type: "paragraph", content: [{ type: "text", text: "Bio" }] },
+				],
 			},
 		});
 		await asUser.mutation(api.communityPages.publish, {});
@@ -952,40 +1064,38 @@ describe("Community Pages", () => {
 			__testUtils.validateSectionConfig([
 				{ id: "bio", visible: true },
 				{ id: "bio", visible: false },
-			])
+			]),
 		).toThrow("Each page section can only be listed once");
 	});
 
 	it("validateFaqItems and validateTeamMembers cap what lands on a public page", () => {
 		expect(() =>
-			__testUtils.validateFaqItems([{ question: "  ", answer: "Yes" }])
+			__testUtils.validateFaqItems([{ question: "  ", answer: "Yes" }]),
 		).toThrow("Each question needs to be filled in");
 		expect(() =>
-			__testUtils.validateFaqItems([{ question: "Weekends?", answer: "  " }])
+			__testUtils.validateFaqItems([{ question: "Weekends?", answer: "  " }]),
 		).toThrow("Each question needs an answer");
 		expect(() =>
 			__testUtils.validateFaqItems([
 				{ question: "a".repeat(201), answer: "Yes" },
-			])
+			]),
 		).toThrow("200 characters or less");
 		expect(() =>
 			__testUtils.validateFaqItems(
-				Array.from({ length: 13 }, () => ({ question: "q", answer: "a" }))
-			)
+				Array.from({ length: 13 }, () => ({ question: "q", answer: "a" })),
+			),
 		).toThrow("up to 12 questions");
 
 		expect(() => __testUtils.validateTeamMembers([{ name: " " }])).toThrow(
-			"Each team member needs a name"
+			"Each team member needs a name",
 		);
 		expect(() =>
-			__testUtils.validateTeamMembers([
-				{ name: "Dana", bio: "b".repeat(401) },
-			])
+			__testUtils.validateTeamMembers([{ name: "Dana", bio: "b".repeat(401) }]),
 		).toThrow("400 characters or less");
 		expect(() =>
 			__testUtils.validateTeamMembers([
 				{ name: "Dana", role: "Crew lead", bio: "Twelve years on the job." },
-			])
+			]),
 		).not.toThrow();
 	});
 
@@ -993,14 +1103,14 @@ describe("Community Pages", () => {
 		expect(() =>
 			__testUtils.validateSectionConfig([
 				{ id: "pricing", visible: true, layout: "carousel" },
-			])
+			]),
 		).toThrow("is not a layout the pricing section offers");
 		expect(() =>
 			__testUtils.validateSectionConfig([
 				{ id: "gallery", visible: true, layout: "grid" },
 				{ id: "pricing", visible: true, layout: "compact" },
 				{ id: "bio", visible: true },
-			])
+			]),
 		).not.toThrow();
 	});
 });

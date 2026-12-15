@@ -1,19 +1,19 @@
 import "@/app/globals.css";
 import "@/app/app-theme.css";
 import type { ReactNode } from "react";
-import { ClerkProviderWithTheme } from "@/providers/ClerkProviderWithTheme";
-import ConvexClientProvider from "@/providers/ConvexClientProvider";
+import { AnalyticsIdentity } from "@/components/analytics-identity";
+import { CurrentRecordProvider } from "@/components/assistant/use-current-record";
+import { ScreenContextProvider } from "@/components/assistant/use-screen-context";
+import { CelebrationListener } from "@/components/celebrations/celebration-listener";
+import { CreateRecordProvider } from "@/components/domain/create-record-provider";
+import { SidebarWithHeader } from "@/components/layout/sidebar-with-header";
 import { DynamicTitle } from "@/components/shared/dynamic-title";
+import { VersionRefreshListener } from "@/components/shared/version-refresh-listener";
+import { SupportDialogProvider } from "@/components/support/support-dialog-provider";
 import { ConfirmDialogProvider } from "@/hooks/use-confirm-dialog";
 import { ToastProvider } from "@/hooks/use-toast";
-import { SidebarWithHeader } from "@/components/layout/sidebar-with-header";
-import { AnalyticsIdentity } from "@/components/analytics-identity";
-import { CelebrationListener } from "@/components/celebrations/celebration-listener";
-import { VersionRefreshListener } from "@/components/shared/version-refresh-listener";
-import { ScreenContextProvider } from "@/components/assistant/use-screen-context";
-import { CurrentRecordProvider } from "@/components/assistant/use-current-record";
-import { CreateRecordProvider } from "@/components/domain/create-record-provider";
-import { SupportDialogProvider } from "@/components/support/support-dialog-provider";
+import { ClerkProviderWithTheme } from "@/providers/ClerkProviderWithTheme";
+import ConvexClientProvider from "@/providers/ConvexClientProvider";
 import "./workspace-theme.css";
 
 // Every workspace route is auth-gated and user-specific; none may be
@@ -21,11 +21,7 @@ import "./workspace-theme.css";
 // declare it directly now that the call is gone.
 export const dynamic = "force-dynamic";
 
-export default function WorkspaceLayout({
-	children,
-}: {
-	children: ReactNode;
-}) {
+export default function WorkspaceLayout({ children }: { children: ReactNode }) {
 	return (
 		<ToastProvider position="top-right" maxToasts={3}>
 			<ClerkProviderWithTheme>

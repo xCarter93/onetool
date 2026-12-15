@@ -1,13 +1,13 @@
+import { ChevronRight, icons } from "lucide-react-native";
 import React from "react";
 import {
 	Pressable,
+	type StyleProp,
 	StyleSheet,
 	Text,
 	View,
-	type StyleProp,
 	type ViewStyle,
 } from "react-native";
-import { ChevronRight, icons } from "lucide-react-native";
 import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 import { Badge } from "./badge";
 
@@ -85,10 +85,7 @@ export function ListRow({
 			{avatar}
 			{Glyph && !avatar ? (
 				<View
-					style={[
-						styles.tile,
-						{ backgroundColor: iconBg ?? tileColor + "14" },
-					]}
+					style={[styles.tile, { backgroundColor: iconBg ?? tileColor + "14" }]}
 				>
 					<Glyph size={17} color={tileColor} />
 				</View>

@@ -1,5 +1,10 @@
-import type { ComponentProps, ComponentType, CSSProperties, ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
+import type {
+	ComponentProps,
+	ComponentType,
+	CSSProperties,
+	ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 import { AssistantCell } from "../bento/assistant-cell";
 import { CheckPaidCell } from "../bento/check-paid-cell";
@@ -7,10 +12,11 @@ import { ClientCell } from "../bento/client-cell";
 import { Feature } from "../bento/feature";
 import { InboxCell } from "../bento/inbox-cell";
 import { PaymentScheduleCell } from "../bento/payment-schedule-cell";
+import { ProjectCell } from "../bento/project-cell";
 import { ReportsCell } from "../bento/reports-cell";
 import { RequestsCell } from "../bento/requests-cell";
 import { ScheduleCell } from "../bento/schedule-cell";
-import { CHAPTERS, FEATURES, MORE_GUIDES, type Chapter } from "../features";
+import { CHAPTERS, type Chapter, FEATURES, MORE_GUIDES } from "../features";
 import { Halftone } from "../halftone";
 import { Scaled } from "../hero/scaled";
 import { Container, Lede, SectionHeading } from "../primitives";
@@ -18,16 +24,20 @@ import { Scene05Content } from "../workspace/scenes/scene-05";
 import { Scene08Content } from "../workspace/scenes/scene-08";
 import { WorkspaceFrame } from "../workspace/workspace-frame";
 import { ChapterIndex } from "./chapter-index";
-import { ClientDemo } from "./try-it";
-import { ProjectCell } from "../bento/project-cell";
 import { HowStage } from "./how-stage";
 import { RunMap } from "./run-map";
+import { ClientDemo } from "./try-it";
 
 const GUIDES = [...FEATURES, ...MORE_GUIDES];
 const GAP = "gap-x-[clamp(32px,4vw,64px)] gap-y-[clamp(32px,4vw,48px)]";
 
 type Scene = ComponentProps<typeof Halftone>["scene"];
-const ART: Record<Chapter, Scene> = { win: "house", run: "van", paid: "paid", ahead: "ahead" };
+const ART: Record<Chapter, Scene> = {
+	win: "house",
+	run: "van",
+	paid: "paid",
+	ahead: "ahead",
+};
 
 function finalState(scene: number): CSSProperties {
 	return {
@@ -37,9 +47,23 @@ function finalState(scene: number): CSSProperties {
 	} as CSSProperties;
 }
 
-function Frame({ scene, Content, className }: { scene: number; Content: ComponentType; className?: string }) {
+function Frame({
+	scene,
+	Content,
+	className,
+}: {
+	scene: number;
+	Content: ComponentType;
+	className?: string;
+}) {
 	return (
-		<div className={cn("lp-chapter-visual lp-how-frame", className)} data-how-scene={scene} style={finalState(scene)} aria-hidden="true" inert>
+		<div
+			className={cn("lp-chapter-visual lp-how-frame", className)}
+			data-how-scene={scene}
+			style={finalState(scene)}
+			aria-hidden="true"
+			inert
+		>
 			<Scaled>
 				<WorkspaceFrame scene={scene}>
 					<div className="lp-workspace-scene">
@@ -51,12 +75,24 @@ function Frame({ scene, Content, className }: { scene: number; Content: Componen
 	);
 }
 
-function ChapterArticle({ id, title, body, children }: { id: Chapter; title: string; body: string; children: ReactNode }) {
+function ChapterArticle({
+	id,
+	title,
+	body,
+	children,
+}: {
+	id: Chapter;
+	title: string;
+	body: string;
+	children: ReactNode;
+}) {
 	const guides = GUIDES.filter((guide) => guide.chapter === id);
 	return (
 		<article id={id} className="lp-chapter" aria-labelledby={`${id}-title`}>
 			<div className="lp-story-head">
-				<h3 id={`${id}-title`} className="lp-h2-sm max-w-[18ch] text-(--ink)">{title}</h3>
+				<h3 id={`${id}-title`} className="lp-h2-sm max-w-[18ch] text-(--ink)">
+					{title}
+				</h3>
 				<p className="lp-lede max-w-[34rem]">{body}</p>
 			</div>
 			{children}
@@ -80,7 +116,9 @@ function WinTheWork() {
 			title="Signed before the crew pulls up."
 			body="No more typing up clipboard quotes after dinner. A request lands from your free community page, becomes a client and a quote in minutes, and comes back signed from her phone."
 		>
-			<div className={`lp-chapter-support grid ${GAP} lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]`}>
+			<div
+				className={`lp-chapter-support grid ${GAP} lg:grid-cols-[minmax(0,6fr)_minmax(0,6fr)]`}
+			>
 				<Feature
 					as="h4"
 					title="It starts with a request"
@@ -222,10 +260,12 @@ export function HowItWorks() {
 					</SectionHeading>
 					<div className="max-w-[30rem]">
 						<Lede className="mt-0">
-							One client record connects the quote, the crew, the payment and what comes next.
+							One client record connects the quote, the crew, the payment and
+							what comes next.
 						</Lede>
 						<p className="mt-4 text-sm text-(--ink-3)">
-							{CHAPTERS.length} steps. Sample jobs from Ridgeline Home Services, a made-up crew.
+							{CHAPTERS.length} steps. Sample jobs from Ridgeline Home Services,
+							a made-up crew.
 						</p>
 					</div>
 				</div>

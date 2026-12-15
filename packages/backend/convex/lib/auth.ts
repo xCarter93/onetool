@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values";
-import { QueryCtx, MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
+import { MutationCtx, QueryCtx } from "../_generated/server";
 
 // Extended identity type that includes Clerk's activeOrgId
 interface ClerkIdentityWithActiveOrg {
@@ -19,7 +19,10 @@ interface ClerkIdentityWithActiveOrg {
 export async function getCurrentUserOrThrow(ctx: QueryCtx | MutationCtx) {
 	const userRecord = await getCurrentUser(ctx);
 	if (!userRecord) {
-		throw new ConvexError({ code: "UNAUTHENTICATED", message: "User not authenticated" });
+		throw new ConvexError({
+			code: "UNAUTHENTICATED",
+			message: "User not authenticated",
+		});
 	}
 	return userRecord;
 }
@@ -40,7 +43,7 @@ export async function getCurrentUser(ctx: QueryCtx | MutationCtx) {
  */
 export async function userByExternalId(
 	ctx: QueryCtx | MutationCtx,
-	externalId: string
+	externalId: string,
 ) {
 	return await ctx.db
 		.query("users")
@@ -53,7 +56,7 @@ export async function userByExternalId(
  */
 export async function getOrganizationByClerkId(
 	ctx: QueryCtx | MutationCtx,
-	clerkOrgId: string
+	clerkOrgId: string,
 ) {
 	return await ctx.db
 		.query("organizations")
@@ -68,7 +71,7 @@ export async function getOrganizationByClerkId(
  */
 async function resolveCurrentUserOrgId(
 	ctx: QueryCtx | MutationCtx,
-	requireOrg: boolean
+	requireOrg: boolean,
 ): Promise<Id<"organizations"> | null> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) {
@@ -104,14 +107,14 @@ async function resolveCurrentUserOrgId(
 }
 
 export async function getCurrentUserOrgId(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<Id<"organizations">> {
 	return (await resolveCurrentUserOrgId(ctx, true))!;
 }
 
 /** Non-throwing variant: null when unauthenticated or no active org. */
 export async function getCurrentUserOrgIdOrNull(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<Id<"organizations"> | null> {
 	return resolveCurrentUserOrgId(ctx, false);
 }
@@ -121,7 +124,7 @@ export async function getCurrentUserOrgIdOrNull(
  */
 export async function validateOrgAccess(
 	ctx: QueryCtx | MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ) {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	if (userOrgId !== orgId) {
@@ -135,7 +138,7 @@ export async function validateOrgAccess(
  */
 export async function validateOrgAccessOptional(
 	ctx: QueryCtx | MutationCtx,
-	orgId: string
+	orgId: string,
 ) {
 	const userOrgId = await resolveCurrentUserOrgId(ctx, false);
 	if (!userOrgId) {

@@ -1,9 +1,9 @@
 import "server-only";
-import { NextResponse } from "next/server";
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { fetchQuery } from "convex/nextjs";
+import { NextResponse } from "next/server";
 import { readSessionCookie } from "@/lib/portal/cookie";
-import { verifySessionJwt, signConvexAccessToken } from "@/lib/portal/jwt";
+import { signConvexAccessToken, verifySessionJwt } from "@/lib/portal/jwt";
 
 // Called by ConvexPortalProvider. Mints a short-lived browser token while the
 // long-lived portal session stays in the httpOnly cookie.

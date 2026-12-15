@@ -1,3 +1,5 @@
+import { LinearGradient } from "expo-linear-gradient";
+import { StatusBar } from "expo-status-bar";
 import React from "react";
 import {
 	Image,
@@ -8,8 +10,6 @@ import {
 	View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { LinearGradient } from "expo-linear-gradient";
-import { StatusBar } from "expo-status-bar";
 import { frame, hero, radii, spacing, useTokens } from "@/lib/theme";
 import { useDevice } from "@/lib/use-device";
 
@@ -85,7 +85,10 @@ export function AuthScreenShell({ children }: AuthScreenShellProps) {
 	return (
 		<View style={[styles.root, { backgroundColor: frame.rail }]}>
 			{backdrop}
-			<View style={[styles.lockup, { top: insets.top + 48 }]} pointerEvents="none">
+			<View
+				style={[styles.lockup, { top: insets.top + 48 }]}
+				pointerEvents="none"
+			>
 				{wordmark}
 			</View>
 			<KeyboardAvoidingView

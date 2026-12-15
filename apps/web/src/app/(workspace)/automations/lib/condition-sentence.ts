@@ -4,21 +4,21 @@
  */
 
 import {
-	VALUELESS_OPERATORS,
-	OBJECT_TYPE_LABELS,
-	getFieldDefinitionForKey,
-	parseRelationKey,
 	type AutomationObjectType,
 	type ConditionGroup,
 	type ConditionOperator,
 	type ConditionRule,
+	getFieldDefinitionForKey,
+	OBJECT_TYPE_LABELS,
+	parseRelationKey,
+	VALUELESS_OPERATORS,
 	type ValueRef,
 } from "./node-types";
 
 /** Field label for a flat or one-hop relation-qualified key ("client.companyName" -> "Client → Company name"). */
 function fieldLabelForKey(
 	objectType: AutomationObjectType,
-	key: string
+	key: string,
 ): string | undefined {
 	const relation = parseRelationKey(objectType, key);
 	if (relation) {
@@ -87,7 +87,7 @@ const GLOBAL_PATH_LABELS: Record<string, string> = {
 export function describeVarPath(
 	path: string,
 	objectType: AutomationObjectType | null,
-	varLabels?: VarLabelMap
+	varLabels?: VarLabelMap,
 ): string {
 	const exact = varLabels?.get(path);
 	if (exact) return exact;
@@ -120,11 +120,14 @@ function describeValue(
 	objectType: AutomationObjectType | null,
 	field: string,
 	value: ValueRef,
-	varLabels?: VarLabelMap
+	varLabels?: VarLabelMap,
 ): string {
-	if (value.kind === "var") return describeVarPath(value.path, objectType, varLabels);
+	if (value.kind === "var")
+		return describeVarPath(value.path, objectType, varLabels);
 
-	const fieldDef = objectType ? getFieldDefinitionForKey(objectType, field) : undefined;
+	const fieldDef = objectType
+		? getFieldDefinitionForKey(objectType, field)
+		: undefined;
 	if (fieldDef?.type === "select") {
 		const option = fieldDef.options?.find((o) => o.value === value.value);
 		return option?.label ?? String(value.value ?? "");
@@ -136,13 +139,13 @@ function describeValue(
 function ruleText(
 	rule: ConditionRule,
 	objectType: AutomationObjectType | null,
-	varLabels?: VarLabelMap
+	varLabels?: VarLabelMap,
 ): string {
 	const fieldLabel = rule.left
 		? describeVarPath(
 				rule.left.kind === "var" ? rule.left.path : String(rule.left.value),
 				objectType,
-				varLabels
+				varLabels,
 			)
 		: ((objectType && fieldLabelForKey(objectType, rule.field)) ?? rule.field);
 	const opLabel = OPERATOR_LABELS[rule.operator] ?? rule.operator;
@@ -158,7 +161,7 @@ type RenderedGroup = { parts: SentencePart[]; multi: boolean };
 function renderGroup(
 	group: ConditionGroup,
 	objectType: AutomationObjectType | null,
-	varLabels?: VarLabelMap
+	varLabels?: VarLabelMap,
 ): RenderedGroup | null {
 	const completeRules = group.rules.filter(isRuleComplete);
 	if (completeRules.length === 0) return null;
@@ -181,7 +184,7 @@ export function conditionSentenceParts(
 	logic: "and" | "or",
 	groups: ConditionGroup[],
 	objectType: AutomationObjectType | null,
-	varLabels?: VarLabelMap
+	varLabels?: VarLabelMap,
 ): SentencePart[] {
 	const rendered = groups
 		.map((group) => renderGroup(group, objectType, varLabels))
@@ -208,7 +211,7 @@ export function conditionSentence(
 	logic: "and" | "or",
 	groups: ConditionGroup[],
 	objectType: AutomationObjectType | null,
-	varLabels?: VarLabelMap
+	varLabels?: VarLabelMap,
 ): string {
 	return conditionSentenceParts(logic, groups, objectType, varLabels)
 		.map((part) => part.text)

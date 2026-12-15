@@ -1,11 +1,10 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 
 export type PlatformFee =
-	| { status: "loading"; dollars: null }
-	| { status: "ready"; dollars: number };
+	{ status: "loading"; dollars: null } | { status: "ready"; dollars: number };
 
 /** The configured OneTool per-charge fee, as the backend will actually apply it. */
 export function usePlatformFee(): PlatformFee {

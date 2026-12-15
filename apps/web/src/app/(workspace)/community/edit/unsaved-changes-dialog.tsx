@@ -49,7 +49,9 @@ export function UnsavedChangesDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel disabled={isSaving}>Keep editing</AlertDialogCancel>
+					<AlertDialogCancel disabled={isSaving}>
+						Keep editing
+					</AlertDialogCancel>
 					<AlertDialogAction
 						variant="destructive"
 						disabled={isSaving}

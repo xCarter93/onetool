@@ -24,7 +24,11 @@ function Timeline() {
 				<span className="lp-timeline-rail" />
 				<span className="lp-timeline-fill" />
 				{DAY.map(({ at }) => (
-					<span key={at} className="lp-timeline-tick" style={{ left: `${at * 100}%` }} />
+					<span
+						key={at}
+						className="lp-timeline-tick"
+						style={{ left: `${at * 100}%` }}
+					/>
 				))}
 				<span className="lp-timeline-head" />
 				{MARKS.map(({ step, label, edge }) => (
@@ -40,7 +44,9 @@ function Timeline() {
 				))}
 			</div>
 			<MotionToggle className="-ml-2" />
-			<p className="lp-timeline-note">Sample job · quote to paid in 5 h 40 min</p>
+			<p className="lp-timeline-note">
+				Sample job · quote to paid in 5 h 40 min
+			</p>
 		</div>
 	);
 }
@@ -55,7 +61,10 @@ export function Hero() {
 							<span className="lp-beat" data-on="0">
 								Quote it.
 							</span>{" "}
-							<span className="lp-beat" data-on={through(SIGNED_STEP, INVOICE_STEP - 1)}>
+							<span
+								className="lp-beat"
+								data-on={through(SIGNED_STEP, INVOICE_STEP - 1)}
+							>
 								Get it signed.
 							</span>{" "}
 							<span className="lp-beat" data-on={through(INVOICE_STEP)}>
@@ -63,8 +72,9 @@ export function Hero() {
 							</span>
 						</h1>
 						<p className="lp-lede max-w-[34rem]">
-							The job app for cleaning, landscaping, HVAC and trade crews. Quotes, e-signatures, scheduling,
-							routes, invoices and card payments, from the office or the truck.
+							The job app for cleaning, landscaping, HVAC and trade crews.
+							Quotes, e-signatures, scheduling, routes, invoices and card
+							payments, from the office or the truck.
 						</p>
 						<div className="flex flex-wrap gap-3">
 							<PrimaryButton href="/sign-up">
@@ -91,10 +101,13 @@ export function Hero() {
 				</Container>
 			</HeroStage>
 			<p className="sr-only">
-				Illustration: one job for Ridgeline Home Services on a sample Tuesday. Quote {JOB.quote} for a fall
-				property cleanup, {formatCurrency(JOB_TOTAL)}, goes to {JOB.contact} at {DAY[0].clock}. She signs it on
-				her phone at {DAY[SIGNED_STEP].clock}. Crew A finishes the job at {DAY[SIGNED_STEP + 1].clock}, invoice{" "}
-				{JOB.invoice} goes out at {DAY[INVOICE_STEP].clock}, and she pays it by card at {DAY[PAID_STEP].clock}.
+				Illustration: one job for Ridgeline Home Services on a sample Tuesday.
+				Quote {JOB.quote} for a fall property cleanup,{" "}
+				{formatCurrency(JOB_TOTAL)}, goes to {JOB.contact} at {DAY[0].clock}.
+				She signs it on her phone at {DAY[SIGNED_STEP].clock}. Crew A finishes
+				the job at {DAY[SIGNED_STEP + 1].clock}, invoice {JOB.invoice} goes out
+				at {DAY[INVOICE_STEP].clock}, and she pays it by card at{" "}
+				{DAY[PAID_STEP].clock}.
 			</p>
 		</section>
 	);

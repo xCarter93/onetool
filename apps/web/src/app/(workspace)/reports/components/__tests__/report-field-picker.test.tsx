@@ -2,8 +2,17 @@
 // Pins the shared drill-in field picker (§8 d15 F1+F5): own fields and relation
 // branches in one root run, nesting along the FK DAG, and a search that reaches
 // every level below the one you are standing on.
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { ReportFieldPicker } from "../report-field-picker";
 
@@ -20,7 +29,8 @@ const originalResizeObserver = globalThis.ResizeObserver;
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 const originalGetAnimations = Element.prototype.getAnimations;
 beforeAll(() => {
-	globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+	globalThis.ResizeObserver =
+		ResizeObserverStub as unknown as typeof ResizeObserver;
 	Element.prototype.scrollIntoView = () => {};
 	Element.prototype.getAnimations = () => [];
 });
@@ -44,7 +54,8 @@ function row(label: string, trail?: string) {
 	return screen.getAllByRole("option").find((el) => {
 		const path = el.querySelector('[data-slot="cascader-item-path"]');
 		return (
-			labelOf(el) === label && (trail === undefined || path?.textContent === trail)
+			labelOf(el) === label &&
+			(trail === undefined || path?.textContent === trail)
 		);
 	});
 }
@@ -63,7 +74,11 @@ function search(term: string) {
 describe("ReportFieldPicker", () => {
 	it("shows the entity's own fields and one branch per direct edge", () => {
 		render(
-			<ReportFieldPicker entityType="payments" mode="filter" onSelect={vi.fn()} />
+			<ReportFieldPicker
+				entityType="payments"
+				mode="filter"
+				onSelect={vi.fn()}
+			/>,
 		);
 		expect(row("Amount")).toBeInTheDocument();
 		expect(row("Invoice")).toBeInTheDocument();
@@ -74,7 +89,11 @@ describe("ReportFieldPicker", () => {
 
 	it("drills into a relation and offers that record's own edges", () => {
 		render(
-			<ReportFieldPicker entityType="payments" mode="filter" onSelect={vi.fn()} />
+			<ReportFieldPicker
+				entityType="payments"
+				mode="filter"
+				onSelect={vi.fn()}
+			/>,
 		);
 		drill("Invoice");
 		expect(row("Status")).toBeInTheDocument();
@@ -86,7 +105,11 @@ describe("ReportFieldPicker", () => {
 
 	it("backs out one level at a time", () => {
 		render(
-			<ReportFieldPicker entityType="payments" mode="filter" onSelect={vi.fn()} />
+			<ReportFieldPicker
+				entityType="payments"
+				mode="filter"
+				onSelect={vi.fn()}
+			/>,
 		);
 		drill("Invoice");
 		drill("Client");
@@ -106,7 +129,7 @@ describe("ReportFieldPicker", () => {
 				entityType="quoteLineItems"
 				mode="filter"
 				onSelect={vi.fn()}
-			/>
+			/>,
 		);
 		search("start date");
 		expect(row("Start Date", "Quote›Project")).toBeInTheDocument();
@@ -120,7 +143,7 @@ describe("ReportFieldPicker", () => {
 				entityType="quoteLineItems"
 				mode="filter"
 				onSelect={onSelect}
-			/>
+			/>,
 		);
 		search("start date");
 		fireEvent.click(row("Start Date", "Quote›Project")!);
@@ -132,7 +155,7 @@ describe("ReportFieldPicker", () => {
 				entityType="quoteLineItems"
 				mode="filter"
 				onSelect={onSelect}
-			/>
+			/>,
 		);
 		fireEvent.click(row("Description")!);
 		expect(onSelect).toHaveBeenCalledWith("description");
@@ -141,12 +164,16 @@ describe("ReportFieldPicker", () => {
 	it("selects a deep field found by search from the root", () => {
 		const onSelect = vi.fn();
 		render(
-			<ReportFieldPicker entityType="payments" mode="filter" onSelect={onSelect} />
+			<ReportFieldPicker
+				entityType="payments"
+				mode="filter"
+				onSelect={onSelect}
+			/>,
 		);
 		search("lead source");
 		fireEvent.click(row("Lead Source", "Invoice›Quote›Project›Client")!);
 		expect(onSelect).toHaveBeenCalledWith(
-			"invoiceId.quoteId.projectId.clientId.leadSource"
+			"invoiceId.quoteId.projectId.clientId.leadSource",
 		);
 	});
 
@@ -158,7 +185,7 @@ describe("ReportFieldPicker", () => {
 				mode="groupBy"
 				onSelect={onSelect}
 				directOptions={[{ value: "invoiceId", label: "Invoice" }]}
-			/>
+			/>,
 		);
 		drill("Invoice");
 		expect(row("Invoice itself")).toBeInTheDocument();
@@ -171,7 +198,11 @@ describe("ReportFieldPicker", () => {
 	it("offers no such row in filter mode, where a relation is not a field", () => {
 		const onSelect = vi.fn();
 		render(
-			<ReportFieldPicker entityType="payments" mode="filter" onSelect={onSelect} />
+			<ReportFieldPicker
+				entityType="payments"
+				mode="filter"
+				onSelect={onSelect}
+			/>,
 		);
 		drill("Invoice");
 		expect(row("Invoice itself")).toBeUndefined();

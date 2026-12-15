@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
 import { useReactFlow } from "@xyflow/react";
-import { cameraMs, fitViewOptionsFor, type CanvasReserve } from "../components/flow/automation-flow";
+import { useEffect } from "react";
+import {
+	type CanvasReserve,
+	cameraMs,
+	fitViewOptionsFor,
+} from "../components/flow/automation-flow";
 
 interface SelectedNodeState {
 	type: string;
@@ -55,7 +59,8 @@ export function useKeyboardShortcuts({
 		function handleKeyDown(event: KeyboardEvent) {
 			// No defaultPrevented check: React Flow's useKeyPress prevents Cmd/Ctrl/Shift chords on document.
 			if (event.isComposing) return;
-			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]'))
+				return;
 
 			if (event.key === "Escape") {
 				if (isInPopup(event.target)) return;
@@ -78,7 +83,10 @@ export function useKeyboardShortcuts({
 				return;
 			}
 
-			if ((event.key === "Delete" || event.key === "Backspace") && selectedNode) {
+			if (
+				(event.key === "Delete" || event.key === "Backspace") &&
+				selectedNode
+			) {
 				event.preventDefault();
 				if (selectedNode.type === "trigger") {
 					onDeleteTrigger();
@@ -93,9 +101,9 @@ export function useKeyboardShortcuts({
 			// Redo: Cmd/Ctrl+Shift+Z, or Ctrl+Y (Windows convention)
 			if (
 				canRedo &&
-				((event.metaKey || event.ctrlKey) &&
-					((event.key.toLowerCase() === "z" && event.shiftKey) ||
-						event.key.toLowerCase() === "y"))
+				(event.metaKey || event.ctrlKey) &&
+				((event.key.toLowerCase() === "z" && event.shiftKey) ||
+					event.key.toLowerCase() === "y")
 			) {
 				event.preventDefault();
 				onRedo();

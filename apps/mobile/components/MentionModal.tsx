@@ -1,20 +1,20 @@
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { MessageSquare, X } from "lucide-react-native";
+import { useState } from "react";
 import {
+	KeyboardAvoidingView,
 	Modal,
-	View,
-	Text,
-	StyleSheet,
+	Platform,
 	Pressable,
 	ScrollView,
-	KeyboardAvoidingView,
-	Platform,
+	StyleSheet,
+	Text,
+	View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, fontFamily, spacing, radius } from "@/lib/theme";
-import { X, MessageSquare } from "lucide-react-native";
+import { colors, fontFamily, radius, spacing } from "@/lib/theme";
 import { MentionFeed } from "./MentionFeed";
 import { MentionInput } from "./MentionInput";
-import { useState } from "react";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 
 interface MentionModalProps {
 	visible: boolean;

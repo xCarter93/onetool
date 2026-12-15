@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import { localTodayUtcMidnight } from "@onetool/backend/convex/lib/schedule";
+import { useQuery } from "convex/react";
+import { useEffect, useState } from "react";
 
 const ROLLOVER_POLL_MS = 60_000;
 
@@ -29,7 +29,7 @@ export function useOrgToday(): number {
 			setNow((prev) =>
 				orgDay(prev, timezone) === orgDay(Date.now(), timezone)
 					? prev
-					: Date.now()
+					: Date.now(),
 			);
 		}, ROLLOVER_POLL_MS);
 		return () => clearInterval(id);

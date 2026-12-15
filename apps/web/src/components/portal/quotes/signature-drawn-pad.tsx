@@ -3,18 +3,18 @@
 import { useEffect, useRef } from "react";
 
 import {
+	getSignaturePadBounds,
 	SignaturePad,
+	type SignaturePadApi,
 	SignaturePadArea,
 	SignaturePadClear,
 	SignaturePadControls,
 	SignaturePadGuide,
 	SignaturePadPlaceholder,
-	SignaturePadUndo,
-	getSignaturePadBounds,
-	signaturePadToDataURL,
-	type SignaturePadApi,
 	type SignaturePadPoint,
 	type SignaturePadStroke,
+	SignaturePadUndo,
+	signaturePadToDataURL,
 } from "@/components/reui/signature-pad";
 
 import type { SignaturePayload } from "./signature-card";
@@ -52,7 +52,10 @@ function exportVisibleInk(strokes: SignaturePadStroke[], area: HTMLElement) {
 	}));
 	// Exports default to black ink, so a dark-mode signer still produces a
 	// signature that shows on paper and white thumbs.
-	return signaturePadToDataURL(shifted, { width: right - x, height: bottom - y });
+	return signaturePadToDataURL(shifted, {
+		width: right - x,
+		height: bottom - y,
+	});
 }
 
 export interface SignatureDrawnPadProps {

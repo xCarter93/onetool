@@ -1,19 +1,19 @@
 "use client";
 
-import { useMemo } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { Line, LineChart, XAxis } from "recharts";
+import { useQuery } from "convex/react";
 import { format as formatDate } from "date-fns";
 import {
 	Banknote,
 	Briefcase,
 	CalendarClock,
 	CheckCircle2,
+	type LucideIcon,
 	Receipt,
 	UserPlus,
-	type LucideIcon,
 } from "lucide-react";
+import { useMemo } from "react";
+import { Line, LineChart, XAxis } from "recharts";
 
 import { Badge } from "@/components/reui/badge";
 import {
@@ -27,15 +27,15 @@ import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import {
 	bucketDatesForRange,
 	DASHBOARD_PERIODS,
+	type DashboardPeriod,
 	periodLabel,
 	previousPeriodLabel,
 	usePeriodRange,
-	type DashboardPeriod,
 } from "./dashboard-period";
 
 type Tone = "positive" | "negative" | "neutral";
@@ -134,7 +134,6 @@ function Sparkline({ tile }: { tile: Tile }) {
 	);
 }
 
-
 function MetricTile({ tile }: { tile: Tile }) {
 	return (
 		<div
@@ -148,7 +147,7 @@ function MetricTile({ tile }: { tile: Tile }) {
 				"lg:[&:nth-child(n+4)]:border-t-0",
 				// Only tile 4 needs re-adding at lg; matching 3n+1 would also hit
 				// tile 1, and that add wins the specificity tie against first:border-l-0.
-				"lg:[&:nth-child(3n+4)]:border-l"
+				"lg:[&:nth-child(3n+4)]:border-l",
 			)}
 		>
 			<div className="mb-2 flex min-w-0 items-center gap-2">
@@ -168,7 +167,7 @@ function MetricTile({ tile }: { tile: Tile }) {
 							className={cn(
 								"font-semibold tabular-nums",
 								// Number-only tiles spend the sparkline space on the number.
-								tile.series ? "text-xl" : "text-2xl xl:text-3xl"
+								tile.series ? "text-xl" : "text-2xl xl:text-3xl",
 							)}
 						>
 							{tile.value}
@@ -206,7 +205,7 @@ function percentDelta(current: number, previous: number): string | null {
 function toneFor(
 	current: number,
 	previous: number,
-	lowerIsBetter = false
+	lowerIsBetter = false,
 ): Tone {
 	if (current === previous) return "neutral";
 	const better = lowerIsBetter ? current < previous : current > previous;
@@ -227,7 +226,7 @@ function shortLabel(date: string): string {
  */
 function cumulative(
 	rows: Array<{ date: string; count: number }>,
-	bucketDates: string[]
+	bucketDates: string[],
 ): SparkPoint[] {
 	const keyLength = bucketDates[0]?.length ?? 10;
 	const byDate = new Map<string, number>();
@@ -271,20 +270,20 @@ export function BusinessOverviewPanel({
 	const revenue = useQuery(api.homeStats.getRevenueByDateRange, homeArgs);
 	const prevRevenue = useQuery(
 		api.homeStats.getRevenueByDateRange,
-		prevHomeArgs
+		prevHomeArgs,
 	);
 	const clients = useQuery(
 		api.homeStats.getClientsCreatedByDateRange,
-		homeArgs
+		homeArgs,
 	);
 	const projects = useQuery(
 		api.homeStats.getProjectsCompletedByDateRange,
-		homeArgs
+		homeArgs,
 	);
 	const avgJobValue = useQuery(api.dashboardStats.getAvgJobValue, statsArgs);
 	const prevAvgJobValue = useQuery(
 		api.dashboardStats.getAvgJobValue,
-		prevStatsArgs
+		prevStatsArgs,
 	);
 	const avgDaysToPay = useQuery(api.dashboardStats.getAvgDaysToPay, {});
 	const activeJobs = useQuery(api.dashboardStats.getActiveJobCount, {});
@@ -297,7 +296,7 @@ export function BusinessOverviewPanel({
 		const revenueTotal = (revenue ?? []).reduce((sum, r) => sum + r.count, 0);
 		const prevRevenueTotal = (prevRevenue ?? []).reduce(
 			(sum, r) => sum + r.count,
-			0
+			0,
 		);
 
 		const clientsInRange = clients?.totalInRange ?? 0;
@@ -321,29 +320,21 @@ export function BusinessOverviewPanel({
 				delta: percentDelta(revenueTotal, prevRevenueTotal),
 				tone: toneFor(revenueTotal, prevRevenueTotal),
 				summary: vsPrevious,
-				series:
-					revenue === undefined ? null : cumulative(revenue, bucketDates),
+				series: revenue === undefined ? null : cumulative(revenue, bucketDates),
 				formatPoint: (v) => formatCurrency(v, { whole: true }),
 				isLoading:
-					isOrgSwitching ||
-					revenue === undefined ||
-					prevRevenue === undefined,
+					isOrgSwitching || revenue === undefined || prevRevenue === undefined,
 			},
 			{
 				id: "clients",
 				label: "New clients",
 				icon: UserPlus,
 				value: clientsInRange.toLocaleString(),
-				delta: percentDelta(
-					clientBaseline + clientsInRange,
-					clientBaseline
-				),
+				delta: percentDelta(clientBaseline + clientsInRange, clientBaseline),
 				tone: toneFor(clientBaseline + clientsInRange, clientBaseline),
 				summary: `${(clientBaseline + clientsInRange).toLocaleString()} total`,
 				series:
-					clients === undefined
-						? null
-						: cumulative(clients.data, bucketDates),
+					clients === undefined ? null : cumulative(clients.data, bucketDates),
 				formatPoint: (v) => v.toLocaleString(),
 				isLoading: isOrgSwitching || clients === undefined,
 			},
@@ -474,7 +465,6 @@ export function BusinessOverviewPanel({
 					))}
 				</div>
 			</FramePanel>
-
 		</Frame>
 	);
 }

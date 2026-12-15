@@ -40,13 +40,11 @@ export function getInitials(name: string, email?: string) {
 }
 
 export function memberDisplayName(member: {
-	publicUserData?:
-		| {
-				firstName?: string | null;
-				lastName?: string | null;
-				identifier?: string | null;
-		  }
-		| null;
+	publicUserData?: {
+		firstName?: string | null;
+		lastName?: string | null;
+		identifier?: string | null;
+	} | null;
 }) {
 	const info = member.publicUserData;
 	const name = `${info?.firstName ?? ""} ${info?.lastName ?? ""}`.trim();

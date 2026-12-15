@@ -1,16 +1,16 @@
-import { optionalUserQuery } from "./lib/factories";
 import {
-	FEATURES,
-	METERS,
 	entitlementsFromDocs,
 	entitlementsFromIdentity,
+	FEATURES,
+	type FeatureKey,
 	getMeterUsage,
 	isFeatureAllowed,
-	type FeatureKey,
+	METERS,
 	type MeterUsage,
 	type PlanSource,
 	type PlanTier,
 } from "./lib/entitlements";
+import { optionalUserQuery } from "./lib/factories";
 
 export interface MyEntitlements {
 	plan: PlanTier;
@@ -25,7 +25,7 @@ const FEATURE_KEYS = Object.keys(FEATURES) as FeatureKey[];
 
 function featureMap(plan: PlanTier): Record<FeatureKey, boolean> {
 	return Object.fromEntries(
-		FEATURE_KEYS.map((key) => [key, isFeatureAllowed(plan, key)])
+		FEATURE_KEYS.map((key) => [key, isFeatureAllowed(plan, key)]),
 	) as Record<FeatureKey, boolean>;
 }
 
@@ -87,7 +87,7 @@ export const getMine = optionalUserQuery({
 					ctx.orgId,
 					"savedReports",
 					resolved.plan,
-					{ usedOverride: savedReports }
+					{ usedOverride: savedReports },
 				);
 				if (usage.limit !== null) meters.push(usage);
 			}

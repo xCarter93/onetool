@@ -41,7 +41,7 @@ function resolveFormatter(timezone: string | undefined): Intl.DateTimeFormat {
 
 function wallClockAt(
 	timestamp: number,
-	formatter: Intl.DateTimeFormat
+	formatter: Intl.DateTimeFormat,
 ): { date: CalendarDate; time: CalendarTime; utcEquivalent: number } {
 	const parts = formatter.formatToParts(new Date(timestamp));
 	const read = (type: Intl.DateTimeFormatPartTypes) =>
@@ -62,7 +62,7 @@ function wallClockAt(
 			date.day,
 			time.hour,
 			time.minute,
-			time.second
+			time.second,
 		),
 	};
 }
@@ -78,7 +78,7 @@ function toTimestamp(
 	minute: number,
 	second: number,
 	millisecond: number,
-	formatter: Intl.DateTimeFormat
+	formatter: Intl.DateTimeFormat,
 ): number {
 	const guess = Date.UTC(
 		date.year,
@@ -87,7 +87,7 @@ function toTimestamp(
 		hour,
 		minute,
 		second,
-		millisecond
+		millisecond,
 	);
 	// Two-pass: the offset measured at the guess can itself be the wrong side of a DST shift.
 	const firstPass = guess - offsetAt(guess, formatter);
@@ -97,7 +97,7 @@ function toTimestamp(
 
 function startOfDay(
 	date: CalendarDate,
-	formatter: Intl.DateTimeFormat
+	formatter: Intl.DateTimeFormat,
 ): number {
 	return toTimestamp(date, 0, 0, 0, 0, formatter);
 }
@@ -109,7 +109,7 @@ function endOfDay(date: CalendarDate, formatter: Intl.DateTimeFormat): number {
 function calendarDate(
 	year: number,
 	monthIndex: number,
-	day: number
+	day: number,
 ): CalendarDate {
 	const normalized = new Date(Date.UTC(year, monthIndex, day));
 	return {
@@ -130,7 +130,7 @@ function dayOfWeek(date: CalendarDate): number {
 /** Absolute ms anchors of one YYYY-MM-DD day on the org calendar (UTC fallback). */
 export function resolveDayAnchors(
 	date: string,
-	timezone: string | undefined
+	timezone: string | undefined,
 ): { start: number; end: number; noon: number } {
 	const [year, month, day] = date.split("-").map(Number);
 	const calendar = { year, month, day };
@@ -149,7 +149,7 @@ export function resolveDayAnchors(
 export function resolveDateRangePreset(
 	preset: DateRangePreset,
 	timezone: string | undefined,
-	now: number = Date.now()
+	now: number = Date.now(),
 ): { start: number; end: number } | undefined {
 	const formatter = resolveFormatter(timezone);
 	const today = wallClockAt(now, formatter).date;
@@ -179,7 +179,7 @@ export function resolveDateRangePreset(
 			return {
 				start: startOfDay(
 					calendarDate(today.year, today.month - 1, 1),
-					formatter
+					formatter,
 				),
 				end: endOfDay(calendarDate(today.year, today.month, 0), formatter),
 			};
@@ -187,7 +187,10 @@ export function resolveDateRangePreset(
 			const quarter = Math.floor((today.month - 1) / 3);
 			return {
 				start: startOfDay(calendarDate(today.year, quarter * 3, 1), formatter),
-				end: endOfDay(calendarDate(today.year, (quarter + 1) * 3, 0), formatter),
+				end: endOfDay(
+					calendarDate(today.year, (quarter + 1) * 3, 0),
+					formatter,
+				),
 			};
 		}
 		case "this_year":
@@ -214,7 +217,7 @@ export function resolveDateRangePreset(
  */
 export function shiftYearBack(
 	timestamp: number,
-	timezone: string | undefined
+	timezone: string | undefined,
 ): number {
 	const formatter = resolveFormatter(timezone);
 	const { date, time } = wallClockAt(timestamp, formatter);
@@ -227,7 +230,7 @@ export function shiftYearBack(
 		time.minute,
 		time.second,
 		millisecond,
-		formatter
+		formatter,
 	);
 }
 
@@ -248,7 +251,7 @@ export function resolveComparisonRange(
 	range: ReportDateRange,
 	comparison: ReportDateComparison,
 	current: { start: number; end: number },
-	timezone: string | undefined
+	timezone: string | undefined,
 ): { start: number; end: number } | undefined {
 	if (comparison.kind === "absolute") {
 		return { start: comparison.start, end: comparison.end };

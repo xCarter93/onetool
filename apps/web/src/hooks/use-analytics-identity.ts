@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { useUser, useOrganization, useAuth } from "@clerk/nextjs";
-import { useQuery } from "convex/react";
+import { useAuth, useOrganization, useUser } from "@clerk/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import { useEffect, useRef } from "react";
 import {
 	identifyUser,
+	resetAnalytics,
+	setOrganizationGroup,
 	setPersonPlan,
 	setUserOnce,
-	setOrganizationGroup,
-	resetAnalytics,
 } from "@/lib/analytics";
 import { setSupportIdentity } from "@/lib/support";
 import {
@@ -37,11 +37,11 @@ export function useAnalyticsIdentity() {
 	const orgData = useQuery(api.organizations.get, {});
 	const entitlements = useQuery(
 		api.entitlements.getMine,
-		isSignedIn ? {} : "skip"
+		isSignedIn ? {} : "skip",
 	);
 	const supportIdentity = useQuery(
 		api.support.getConversationsIdentity,
-		isSignedIn ? {} : "skip"
+		isSignedIn ? {} : "skip",
 	);
 
 	const hasIdentified = useRef(false);

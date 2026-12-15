@@ -2,13 +2,13 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
 import {
 	clientCountsAggregate,
+	invoiceRevenueAggregate,
 	projectCountsAggregate,
 	quoteCountsAggregate,
-	invoiceRevenueAggregate,
 } from "../aggregates";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Rebuild every aggregate from the documents table.
@@ -87,7 +87,7 @@ async function seedPage(
 	ctx: MutationCtx,
 	step: Step,
 	cursor: string | null,
-	sink: ErrorSink
+	sink: ErrorSink,
 ): Promise<PageResult> {
 	const paginateOpts = { numItems: BATCH_SIZE, cursor };
 
@@ -98,7 +98,8 @@ async function seedPage(
 			const message = `Failed to seed ${step} ${id}: ${error}`;
 			console.error(message);
 			sink.total += 1;
-			if (sink.recorded.length < MAX_RECORDED_ERRORS) sink.recorded.push(message);
+			if (sink.recorded.length < MAX_RECORDED_ERRORS)
+				sink.recorded.push(message);
 		}
 	};
 
@@ -107,7 +108,7 @@ async function seedPage(
 			const page = await ctx.db.query("clients").paginate(paginateOpts);
 			for (const doc of page.page) {
 				await record(doc._id, () =>
-					clientCountsAggregate.insertIfDoesNotExist(ctx, doc)
+					clientCountsAggregate.insertIfDoesNotExist(ctx, doc),
 				);
 			}
 			return {
@@ -120,7 +121,7 @@ async function seedPage(
 			const page = await ctx.db.query("projects").paginate(paginateOpts);
 			for (const doc of page.page) {
 				await record(doc._id, () =>
-					projectCountsAggregate.insertIfDoesNotExist(ctx, doc)
+					projectCountsAggregate.insertIfDoesNotExist(ctx, doc),
 				);
 			}
 			return {
@@ -133,7 +134,7 @@ async function seedPage(
 			const page = await ctx.db.query("quotes").paginate(paginateOpts);
 			for (const doc of page.page) {
 				await record(doc._id, () =>
-					quoteCountsAggregate.insertIfDoesNotExist(ctx, doc)
+					quoteCountsAggregate.insertIfDoesNotExist(ctx, doc),
 				);
 			}
 			return {
@@ -191,7 +192,7 @@ export const startAggregateRebuild = internalMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.migrations.rebuildAggregates.rebuildAggregatesBatch,
-			{ generation }
+			{ generation },
 		);
 
 		return { generation, steps: STEPS.length };
@@ -231,7 +232,7 @@ export const rebuildAggregatesBatch = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.migrations.rebuildAggregates.rebuildAggregatesBatch,
-				{ generation }
+				{ generation },
 			);
 			return;
 		}
@@ -255,7 +256,7 @@ export const rebuildAggregatesBatch = internalMutation({
 
 		if (finished) {
 			console.log(
-				`Aggregate rebuild complete: ${state.processed + page.count} rows, ${sink.total} errors`
+				`Aggregate rebuild complete: ${state.processed + page.count} rows, ${sink.total} errors`,
 			);
 			return;
 		}
@@ -263,7 +264,7 @@ export const rebuildAggregatesBatch = internalMutation({
 		await ctx.scheduler.runAfter(
 			BATCH_DELAY_MS,
 			internal.migrations.rebuildAggregates.rebuildAggregatesBatch,
-			{ generation }
+			{ generation },
 		);
 	},
 });
@@ -298,7 +299,7 @@ export const resumeAggregateRebuild = internalMutation({
 		await ctx.scheduler.runAfter(
 			0,
 			internal.migrations.rebuildAggregates.rebuildAggregatesBatch,
-			{ generation }
+			{ generation },
 		);
 
 		return { resumed: true, generation };

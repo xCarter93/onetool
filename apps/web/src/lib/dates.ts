@@ -39,7 +39,7 @@ export function formatCalendarDate(
 		month: "short",
 		day: "numeric",
 		year: "numeric",
-	}
+	},
 ): string {
 	if (!ms) return "—";
 	return utcMidnightMsToLocalDate(ms).toLocaleDateString("en-US", options);

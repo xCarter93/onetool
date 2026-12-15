@@ -3,13 +3,13 @@
 import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import {
 	PillTabs,
+	PillTabsContent,
 	PillTabsList,
 	PillTabsTrigger,
-	PillTabsContent,
 } from "@/components/shared/pill-tabs";
+import { InvoiceDetailSidebar } from "./invoice-detail-sidebar";
 import { OverviewTab } from "./tabs/overview-tab";
 import { PaymentScheduleTab } from "./tabs/payment-schedule-tab";
-import { InvoiceDetailSidebar } from "./invoice-detail-sidebar";
 
 interface InvoiceDetailTabsProps {
 	activeTab: string;

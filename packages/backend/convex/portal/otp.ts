@@ -1,8 +1,8 @@
-import { action } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
-import { v, ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { action } from "../_generated/server";
+import { internalMutation } from "../lib/triggers";
 import { rateLimiter } from "../rateLimits";
 
 const OTP_LENGTH = 6;
@@ -24,7 +24,7 @@ function otpError(
 	code: OtpErrorCode,
 	remainingAttempts: number | null,
 	message?: string,
-	retryAfterSeconds?: number
+	retryAfterSeconds?: number,
 ): ConvexError<{
 	code: OtpErrorCode;
 	remainingAttempts: number | null;
@@ -87,7 +87,7 @@ export const requestOtp = internalMutation({
 				"OTP_RATE_LIMITED",
 				null,
 				RATE_LIMITED_MESSAGE,
-				Math.ceil(rlIp.retryAfter / 1000)
+				Math.ceil(rlIp.retryAfter / 1000),
 			);
 		}
 		// Keyed on the pair, not the email alone: both limiters necessarily run
@@ -105,14 +105,14 @@ export const requestOtp = internalMutation({
 				"OTP_RATE_LIMITED",
 				null,
 				RATE_LIMITED_MESSAGE,
-				Math.ceil(rlEmail.retryAfter / 1000)
+				Math.ceil(rlEmail.retryAfter / 1000),
 			);
 		}
 
 		const client = await ctx.db
 			.query("clients")
 			.withIndex("by_portal_access_id", (q) =>
-				q.eq("portalAccessId", clientPortalId)
+				q.eq("portalAccessId", clientPortalId),
 			)
 			.unique();
 		if (!client) return { ok: true };
@@ -162,7 +162,7 @@ export const requestOtp = internalMutation({
 					to: normalizedEmail,
 					code,
 					orgId: client.orgId,
-				}
+				},
 			);
 		}
 
@@ -204,7 +204,10 @@ export const verifyOtpCode = internalMutation({
 		email: v.string(),
 		code: v.string(),
 	},
-	handler: async (ctx, { clientPortalId, email, code }): Promise<
+	handler: async (
+		ctx,
+		{ clientPortalId, email, code },
+	): Promise<
 		| {
 				ok: true;
 				clientContactId: Id<"clientContacts">;
@@ -229,14 +232,14 @@ export const verifyOtpCode = internalMutation({
 				"OTP_RATE_LIMITED",
 				null,
 				RATE_LIMITED_MESSAGE,
-				Math.ceil(rl.retryAfter / 1000)
+				Math.ceil(rl.retryAfter / 1000),
 			);
 		}
 
 		const otpRow = await ctx.db
 			.query("portalOtpCodes")
 			.withIndex("by_portal_and_email", (q) =>
-				q.eq("clientPortalId", clientPortalId).eq("email", normalizedEmail)
+				q.eq("clientPortalId", clientPortalId).eq("email", normalizedEmail),
 			)
 			.first();
 		if (!otpRow) {
@@ -304,7 +307,10 @@ export const verifyOtp = action({
 		userAgent: v.optional(v.string()),
 		ipHash: v.optional(v.string()),
 	},
-	handler: async (ctx, args): Promise<{
+	handler: async (
+		ctx,
+		args,
+	): Promise<{
 		clientContactId: Id<"clientContacts">;
 		clientId: Id<"clients">;
 		orgId: Id<"organizations">;
@@ -314,7 +320,9 @@ export const verifyOtp = action({
 		expiresAt: number;
 	}> => {
 		const verifyResult: Awaited<
-			ReturnType<typeof ctx.runMutation<typeof internal.portal.otp.verifyOtpCode>>
+			ReturnType<
+				typeof ctx.runMutation<typeof internal.portal.otp.verifyOtpCode>
+			>
 		> = await ctx.runMutation(internal.portal.otp.verifyOtpCode, {
 			clientPortalId: args.clientPortalId,
 			email: args.email,
@@ -338,16 +346,18 @@ export const verifyOtp = action({
 
 		const session = verifyResult;
 
-		const sessionResult: { sessionId: Id<"portalSessions">; expiresAt: number } =
-			await ctx.runMutation(internal.portal.sessions.createSession, {
-				orgId: session.orgId,
-				clientId: session.clientId,
-				clientContactId: session.clientContactId,
-				clientPortalId: session.clientPortalId,
-				tokenJti: args.tokenJti,
-				userAgent: args.userAgent,
-				ipHash: args.ipHash,
-			});
+		const sessionResult: {
+			sessionId: Id<"portalSessions">;
+			expiresAt: number;
+		} = await ctx.runMutation(internal.portal.sessions.createSession, {
+			orgId: session.orgId,
+			clientId: session.clientId,
+			clientContactId: session.clientContactId,
+			clientPortalId: session.clientPortalId,
+			tokenJti: args.tokenJti,
+			userAgent: args.userAgent,
+			ipHash: args.ipHash,
+		});
 
 		return {
 			clientContactId: session.clientContactId,

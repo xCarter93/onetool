@@ -1,17 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { usePermissions } from "@/hooks/use-permissions";
+import { useQuery } from "convex/react";
+import { Package, Search } from "lucide-react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
-import { Package, Search } from "lucide-react";
+import { usePermissions } from "@/hooks/use-permissions";
 import { formatCurrency } from "@/lib/money";
 
 // Define SKU type - will be generated after Convex schema update
@@ -57,7 +57,7 @@ export function SKUSelector({
 		return skus.filter(
 			(sku: SKU) =>
 				sku.name.toLowerCase().includes(query) ||
-				sku.unit.toLowerCase().includes(query)
+				sku.unit.toLowerCase().includes(query),
 		);
 	}, [skus, searchQuery]);
 
@@ -111,17 +111,17 @@ export function SKUSelector({
 					{/* SKU List */}
 					<div className="max-h-[300px] overflow-y-auto bg-popover">
 						{can("skus") && skus === undefined ? (
-						<div className="p-4 text-center text-[13px] text-muted-foreground bg-popover">
+							<div className="p-4 text-center text-[13px] text-muted-foreground bg-popover">
 								Loading SKUs...
 							</div>
 						) : filteredSKUs.length === 0 ? (
-						<div className="p-4 text-center text-[13px] text-muted-foreground bg-popover">
+							<div className="p-4 text-center text-[13px] text-muted-foreground bg-popover">
 								{searchQuery
 									? "No SKUs found matching your search"
 									: "No SKUs available"}
 							</div>
 						) : (
-						<div className="divide-y divide-border bg-popover">
+							<div className="divide-y divide-border bg-popover">
 								{filteredSKUs.map((sku) => (
 									<button
 										key={sku._id}

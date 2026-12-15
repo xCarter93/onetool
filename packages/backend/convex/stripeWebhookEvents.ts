@@ -30,7 +30,7 @@ export const startProcessingEvent = internalMutation({
 		const existing = await ctx.db
 			.query("stripeWebhookEvents")
 			.withIndex("by_stripe_event_id", (q) =>
-				q.eq("stripeEventId", args.stripeEventId)
+				q.eq("stripeEventId", args.stripeEventId),
 			)
 			.unique();
 
@@ -136,7 +136,7 @@ export const cleanupProcessedEvents = internalMutation({
 		const rows = await ctx.db
 			.query("stripeWebhookEvents")
 			.withIndex("by_creation_time", (q) =>
-				q.gt("_creationTime", args.after ?? 0).lt("_creationTime", cutoff)
+				q.gt("_creationTime", args.after ?? 0).lt("_creationTime", cutoff),
 			)
 			.take(DELETE_BATCH);
 
@@ -150,7 +150,7 @@ export const cleanupProcessedEvents = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.stripeWebhookEvents.cleanupProcessedEvents,
-				{ after: rows[rows.length - 1]._creationTime }
+				{ after: rows[rows.length - 1]._creationTime },
 			);
 		}
 		return null;

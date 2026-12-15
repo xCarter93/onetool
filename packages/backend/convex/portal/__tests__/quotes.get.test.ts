@@ -7,13 +7,14 @@
 //  - latestApproval projects the most recent row when multiple exist
 //  - FORBIDDEN when fetching a quote owned by a different client
 //  - NOT_FOUND when quoteId does not exist
-import { describe, it, expect, beforeEach, beforeAll } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
 import { buildQuoteContentSnapshot } from "../../lib/quoteContentSnapshot";
 import { createTestIdentity } from "../../test.helpers";
+import { setupConvexTest } from "../../test.setup";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 const TEST_ATTESTATION = "test-portal-attestation-0123456789";
@@ -118,7 +119,11 @@ async function insertQuoteWithDoc(
 	s: Seed,
 	clientId: Id<"clients">,
 	status: "sent" | "approved" | "declined" = "sent",
-): Promise<{ quoteId: Id<"quotes">; documentId: Id<"documents">; lineItems: Id<"quoteLineItems">[] }> {
+): Promise<{
+	quoteId: Id<"quotes">;
+	documentId: Id<"documents">;
+	lineItems: Id<"quoteLineItems">[];
+}> {
 	return await t.run(async (ctx) => {
 		const quoteId = await ctx.db.insert("quotes", {
 			orgId: s.orgId,
@@ -205,21 +210,24 @@ describe("portal.quotes.get", () => {
 		);
 		const generated = await t.run(async (ctx) => {
 			const originalQuote = (await ctx.db.get(quoteId))!;
-			const originalLines = (await Promise.all(lineItems.map((id) => ctx.db.get(id)))).filter(
-				(line): line is NonNullable<typeof line> => line !== null,
-			);
+			const originalLines = (
+				await Promise.all(lineItems.map((id) => ctx.db.get(id)))
+			).filter((line): line is NonNullable<typeof line> => line !== null);
 			await ctx.db.patch(documentId, {
 				generatedAt: 20_000,
-				quoteContentSnapshot: buildQuoteContentSnapshot(originalQuote, originalLines),
+				quoteContentSnapshot: buildQuoteContentSnapshot(
+					originalQuote,
+					originalLines,
+				),
 			});
 			await ctx.db.patch(lineItems[0]!, {
 				description: "Current scope",
 			});
 			await ctx.db.patch(quoteId, { contentUpdatedAt: 20_000 });
 			const currentQuote = (await ctx.db.get(quoteId))!;
-			const currentLines = (await Promise.all(lineItems.map((id) => ctx.db.get(id)))).filter(
-				(line): line is NonNullable<typeof line> => line !== null,
-			);
+			const currentLines = (
+				await Promise.all(lineItems.map((id) => ctx.db.get(id)))
+			).filter((line): line is NonNullable<typeof line> => line !== null);
 			const storageId = await ctx.storage.store(new Blob(["current-pdf"]));
 			return {
 				storageId,
@@ -314,7 +322,14 @@ describe("portal.quotes.get", () => {
 				documentId,
 				documentVersion: 1,
 				lineItemsSnapshot: [
-					{ description: "x", quantity: 1, unit: "item", rate: 10, amount: 10, sortOrder: 0 },
+					{
+						description: "x",
+						quantity: 1,
+						unit: "item",
+						rate: 10,
+						amount: 10,
+						sortOrder: 0,
+					},
 				],
 				subtotalSnapshot: 10,
 				taxSnapshot: 0,
@@ -333,8 +348,22 @@ describe("portal.quotes.get", () => {
 				documentId,
 				documentVersion: 2,
 				lineItemsSnapshot: [
-					{ description: "x", quantity: 1, unit: "item", rate: 10, amount: 10, sortOrder: 0 },
-					{ description: "y", quantity: 2, unit: "item", rate: 5, amount: 10, sortOrder: 1 },
+					{
+						description: "x",
+						quantity: 1,
+						unit: "item",
+						rate: 10,
+						amount: 10,
+						sortOrder: 0,
+					},
+					{
+						description: "y",
+						quantity: 2,
+						unit: "item",
+						rate: 5,
+						amount: 10,
+						sortOrder: 1,
+					},
 				],
 				subtotalSnapshot: 20,
 				taxSnapshot: 2,

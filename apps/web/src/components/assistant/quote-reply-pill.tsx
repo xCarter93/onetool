@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
 import { MessageSquareQuote } from "lucide-react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -39,7 +39,7 @@ export function QuoteReplyPill({
 			return {
 				x: Math.min(
 					Math.max(rect.left + rect.width / 2 - frame.left, INSET),
-					limit
+					limit,
 				),
 				y: (below ? rect.bottom : rect.top) - frame.top,
 				below,
@@ -83,14 +83,12 @@ export function QuoteReplyPill({
 			if (!range) return;
 			const spot = measure(range);
 			setAnchor((current) =>
-				current && spot ? { ...current, ...spot } : null
+				current && spot ? { ...current, ...spot } : null,
 			);
 		}
 
 		// scroll doesn't bubble — listen on the scrolling viewport itself.
-		const viewport = box.querySelector(
-			"[data-slot=message-scroller-viewport]"
-		);
+		const viewport = box.querySelector("[data-slot=message-scroller-viewport]");
 		document.addEventListener("selectionchange", onSelectionChange);
 		viewport?.addEventListener("scroll", reposition, { passive: true });
 		window.addEventListener("resize", clear);
@@ -115,7 +113,7 @@ export function QuoteReplyPill({
 			style={{ left: anchor.x, top: anchor.y }}
 			className={cn(
 				"absolute z-10 h-7 -translate-x-1/2 gap-1.5 rounded-full px-2.5 text-xs shadow-md",
-				anchor.below ? "translate-y-2" : "-translate-y-[calc(100%+0.5rem)]"
+				anchor.below ? "translate-y-2" : "-translate-y-[calc(100%+0.5rem)]",
 			)}
 		>
 			<MessageSquareQuote className="size-3.5" aria-hidden />

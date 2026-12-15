@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { Input } from "@/components/ui/input";
 import {
 	Select,
@@ -16,7 +17,6 @@ import {
 	type WorkflowNode,
 } from "../../../lib/node-types";
 import type { ConfigPanelProps } from "../automation-sidebar";
-import { PanelField, PanelSection } from "@/components/shared/panel-primitives";
 import { ValueInput } from "./value-input";
 
 const UNIT_LABELS: Record<AdjustTimeUnit, string> = {
@@ -62,8 +62,11 @@ export function AdjustTimeConfigPanel({
 	}
 
 	const config: AdjustTimeNodeConfig =
-		(node.config as AdjustTimeNodeConfig | undefined) ?? defaultAdjustTimeConfig();
-	const workflowNodes = nodes.filter((n): n is WorkflowNode => n.type !== "placeholder");
+		(node.config as AdjustTimeNodeConfig | undefined) ??
+		defaultAdjustTimeConfig();
+	const workflowNodes = nodes.filter(
+		(n): n is WorkflowNode => n.type !== "placeholder",
+	);
 
 	const commit = (next: AdjustTimeNodeConfig) => {
 		onNodeChange(nodeId, { config: next } as Partial<WorkflowNode>);
@@ -71,7 +74,6 @@ export function AdjustTimeConfigPanel({
 
 	return (
 		<div className="flex flex-col h-full">
-
 			<div className="flex-1">
 				<PanelSection title="Inputs">
 					<PanelField
@@ -151,7 +153,6 @@ export function AdjustTimeConfigPanel({
 					</PanelField>
 				</PanelSection>
 			</div>
-
 		</div>
 	);
 }

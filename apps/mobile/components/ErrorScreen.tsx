@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
-import type { ErrorBoundaryProps } from "expo-router";
 import { ConvexError } from "convex/values";
+import type { ErrorBoundaryProps } from "expo-router";
 import { ShieldOff, TriangleAlert } from "lucide-react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/ui/button";
 import { fontFamily, radii, tokens, type } from "@/lib/theme";
 
@@ -22,13 +22,22 @@ export function ErrorScreen({ error, retry }: ErrorBoundaryProps) {
 
 	return (
 		<View style={[styles.container, { backgroundColor: tokens.bg }]}>
-			<View style={[styles.card, { backgroundColor: tokens.card, borderColor: tokens.line }]}>
+			<View
+				style={[
+					styles.card,
+					{ backgroundColor: tokens.card, borderColor: tokens.line },
+				]}
+			>
 				<View style={[styles.icon, { backgroundColor: tokens.secondary }]}>
 					<Icon size={20} color={tokens.sub} strokeWidth={2} />
 				</View>
 				<Text style={[styles.title, { color: tokens.ink }]}>{title}</Text>
 				<Text style={[styles.message, { color: tokens.sub }]}>{message}</Text>
-				<Button title="Try again" onPress={() => void retry()} style={styles.button} />
+				<Button
+					title="Try again"
+					onPress={() => void retry()}
+					style={styles.button}
+				/>
 			</View>
 		</View>
 	);

@@ -62,7 +62,7 @@ export const sendMessage = userMutation({
 		await requireFeature(ctx, "aiAssistant");
 		if (args.prompt.length > PROMPT_MAX_LENGTH) {
 			throw new Error(
-				`Message is too long (max ${PROMPT_MAX_LENGTH} characters)`
+				`Message is too long (max ${PROMPT_MAX_LENGTH} characters)`,
 			);
 		}
 		const meta = await ctx.db
@@ -105,7 +105,7 @@ export const authorizeThread = internalQuery({
 	args: { threadId: v.string(), promptMessageId: v.string() },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		userId: Id<"users">;
 		distinctId: string;
@@ -128,7 +128,9 @@ export const authorizeThread = internalQuery({
 			meta.lastPromptMessageId !== undefined &&
 			meta.lastPromptMessageId !== args.promptMessageId
 		) {
-			throw new Error("That message can no longer be regenerated. Send it again.");
+			throw new Error(
+				"That message can no longer be regenerated. Send it again.",
+			);
 		}
 		const org = await ctx.db.get(orgId);
 		return {
@@ -190,7 +192,7 @@ export const streamResponse = action({
 		// promptMessageId, and each call costs a full LLM generation.
 		const { userId, distinctId, timezone } = await ctx.runQuery(
 			internal.assistantChat.authorizeThread,
-			{ threadId: args.threadId, promptMessageId: args.promptMessageId }
+			{ threadId: args.threadId, promptMessageId: args.promptMessageId },
 		);
 
 		// Rate-limit here, not in sendMessage: this action can be re-invoked
@@ -244,12 +246,12 @@ export const streamResponse = action({
 						});
 					},
 				},
-				{ saveStreamDeltas: true }
+				{ saveStreamDeltas: true },
 			);
 		} catch (error) {
 			if (isAbortError(error)) return;
 			throw new ConvexError(
-				`Assistant response failed: ${streamFailure ?? (error instanceof Error ? error.message : String(error))}`
+				`Assistant response failed: ${streamFailure ?? (error instanceof Error ? error.message : String(error))}`,
 			);
 		}
 		// onError marks the stream failed without guaranteeing the awaited
@@ -325,7 +327,7 @@ export const listThreads = userQuery({
 		const threads = await ctx.db
 			.query("agentThreadMeta")
 			.withIndex("by_org_user", (q) =>
-				q.eq("orgId", ctx.orgId).eq("userId", ctx.user._id)
+				q.eq("orgId", ctx.orgId).eq("userId", ctx.user._id),
 			)
 			.order("desc")
 			.take(50);

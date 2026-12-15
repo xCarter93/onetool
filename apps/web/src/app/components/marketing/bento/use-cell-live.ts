@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore, type RefObject } from "react";
+import { type RefObject, useSyncExternalStore } from "react";
 import { useMotionPaused } from "../motion-pause";
 import { useInView } from "../use-in-view";
 

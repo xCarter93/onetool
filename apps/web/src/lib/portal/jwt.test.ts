@@ -1,6 +1,6 @@
-import { describe, it, expect, beforeAll, vi } from "vitest";
-import { generateKeyPair, exportPKCS8, exportJWK, decodeJwt } from "jose";
 import { randomUUID } from "crypto";
+import { decodeJwt, exportJWK, exportPKCS8, generateKeyPair } from "jose";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 // Generate a real RS256 keypair once for the entire suite. Stash JSON-stringified
 // values on globalThis so the mocked `@/env` module can read them after hoisting.
@@ -51,9 +51,7 @@ describe("portal jwt", () => {
 		const payload = decodeJwt(token);
 		expect(payload.sub).toBe("ct-123");
 		expect((payload as Record<string, unknown>).orgId).toBe("org-456");
-		expect((payload as Record<string, unknown>).clientContactId).toBe(
-			"ct-123",
-		);
+		expect((payload as Record<string, unknown>).clientContactId).toBe("ct-123");
 		expect((payload as Record<string, unknown>).clientPortalId).toBe("abc");
 		expect(payload.jti).toBeTruthy();
 		expect(payload.iss).toBe(ISSUER);

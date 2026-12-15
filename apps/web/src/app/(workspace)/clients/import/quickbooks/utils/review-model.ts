@@ -1,6 +1,6 @@
-import type { FunctionReturnType } from "convex/server";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
 
 export type ImportRun = Doc<"quickbooksImportRuns">;
 
@@ -10,7 +10,8 @@ export type ImportRowView = FunctionReturnType<
 >["page"][number];
 
 /** What a row will do when the import is committed. */
-export type EffectiveDecision = "link" | "import" | "site" | "skip" | "undecided";
+export type EffectiveDecision =
+	"link" | "import" | "site" | "skip" | "undecided";
 
 export type FilterTab = "all" | "link" | "import" | "review" | "sites" | "skip";
 
@@ -76,7 +77,9 @@ export function effectiveDecision(row: ImportRowView): EffectiveDecision {
 	return proposedDecision(row);
 }
 
-function tabForDecision(decision: EffectiveDecision): Exclude<FilterTab, "all"> {
+function tabForDecision(
+	decision: EffectiveDecision,
+): Exclude<FilterTab, "all"> {
 	if (decision === "undecided") return "review";
 	if (decision === "site") return "sites";
 	return decision;
@@ -93,7 +96,10 @@ export function tabForRow(row: ImportRowView): Exclude<FilterTab, "all"> {
  * invisible here, so a reload mid-review can under-count them until the rows
  * load. The commit itself is always authoritative.
  */
-export function planCounts(run: ImportRun, loadedRows: ImportRowView[]): PlanCounts {
+export function planCounts(
+	run: ImportRun,
+	loadedRows: ImportRowView[],
+): PlanCounts {
 	const counts: PlanCounts = {
 		// autoLinked covers customers already mapped by an earlier run: they are
 		// read-only, but they still land in QuickBooks-linked territory.

@@ -1,6 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import {
+	FEATURES,
+	type FeatureKey,
+	METERS,
+	type MeterKey,
+} from "./entitlements";
 import { DISPLAY_ONLY_MATRIX_KEYS, PLAN_MATRIX } from "./planMatrix";
-import { FEATURES, METERS, type FeatureKey, type MeterKey } from "./entitlements";
 
 const DISPLAY_ONLY = new Set<string>(DISPLAY_ONLY_MATRIX_KEYS);
 
@@ -16,9 +21,10 @@ describe("PLAN_MATRIX ↔ entitlement map consistency", () => {
 			const backed =
 				FEATURES[row.key as FeatureKey] !== undefined ||
 				METERS[row.key as MeterKey] !== undefined;
-			expect(backed, `advertised row "${row.key}" has no enforcement-map row`).toBe(
-				true
-			);
+			expect(
+				backed,
+				`advertised row "${row.key}" has no enforcement-map row`,
+			).toBe(true);
 		}
 	});
 
@@ -36,10 +42,10 @@ describe("PLAN_MATRIX ↔ entitlement map consistency", () => {
 			const meter = METERS[row.key as MeterKey];
 			if (!meter) continue;
 			expect(row.free, row.key).toBe(
-				meter.free === null ? "Unlimited" : String(meter.free)
+				meter.free === null ? "Unlimited" : String(meter.free),
 			);
 			expect(row.business, row.key).toBe(
-				meter.business === null ? "Unlimited" : String(meter.business)
+				meter.business === null ? "Unlimited" : String(meter.business),
 			);
 		}
 	});

@@ -1,4 +1,4 @@
-import type { QueryCtx, MutationCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { getCurrentUserOrgIdOrNull } from "./auth";
 
 /**
@@ -35,9 +35,7 @@ export const PREMIUM_OVERRIDE_METADATA_KEY = "has_premium_feature_access";
  * (not by deleting it), so anything other than `true` must read as false or a
  * revoke would never propagate.
  */
-export function readPremiumOverride(
-	publicMetadata: unknown
-): boolean {
+export function readPremiumOverride(publicMetadata: unknown): boolean {
 	if (typeof publicMetadata !== "object" || publicMetadata === null) {
 		return false;
 	}
@@ -65,7 +63,7 @@ export function orgHasPremiumPlan(
 		clerkPlanSlug?: string;
 		subscriptionStatus?: string;
 		hasPremiumFeatureAccess?: boolean;
-	} | null
+	} | null,
 ): boolean {
 	if (org?.hasPremiumFeatureAccess === true) {
 		return true;
@@ -82,7 +80,7 @@ export function orgHasPremiumPlan(
  * creator). Grants premium to that user only, never to the whole org.
  */
 export function userHasPremiumOverride(
-	user: { hasPremiumFeatureAccess?: boolean } | null
+	user: { hasPremiumFeatureAccess?: boolean } | null,
 ): boolean {
 	return user?.hasPremiumFeatureAccess === true;
 }
@@ -98,7 +96,7 @@ export function userHasPremiumOverride(
  * Secure-by-default: unauthenticated callers are not premium.
  */
 export async function hasPremiumAccess(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<boolean> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) {
@@ -132,8 +130,8 @@ export async function hasPremiumAccess(
  * Role-based permission utilities
  */
 
-import { getCurrentUser } from "./auth";
 import type { Id } from "../_generated/dataModel";
+import { getCurrentUser } from "./auth";
 
 // Extended identity type that includes organization role from Clerk JWT
 interface ClerkIdentityWithOrgRole {
@@ -170,7 +168,7 @@ export function isAdminRole(role: string | null | undefined): boolean {
  * This reads directly from the Clerk authentication token, not from the database
  */
 export async function getCurrentUserRole(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<string | null> {
 	const identity = await ctx.auth.getUserIdentity();
 	if (!identity) {
@@ -188,7 +186,7 @@ export async function getCurrentUserRole(
  * Get the current user's ID for filtering assigned items
  */
 export async function getCurrentUserId(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<Id<"users"> | null> {
 	const user = await getCurrentUser(ctx);
 	return user?._id ?? null;
@@ -200,17 +198,17 @@ export async function getCurrentUserId(
 
 import { ConvexError } from "convex/values";
 import type { Doc } from "../_generated/dataModel";
+import { getMembership } from "./memberships";
 import {
+	type AccessLevel,
 	DEFAULT_MEMBER_PERMISSIONS,
-	PERMISSION_OBJECTS,
 	isPermissionObject,
 	levelAtLeast,
-	type AccessLevel,
 	type ObjectGrant,
+	PERMISSION_OBJECTS,
 	type PermissionGrants,
 	type PermissionObject,
 } from "./permissionKeys";
-import { getMembership } from "./memberships";
 
 export type EffectivePermissions = PermissionGrants | "all";
 export type RequiredLevel = Exclude<AccessLevel, "none">;
@@ -219,7 +217,7 @@ export type RequiredLevel = Exclude<AccessLevel, "none">;
 export function checkLevel(
 	grants: EffectivePermissions,
 	object: PermissionObject,
-	level: RequiredLevel
+	level: RequiredLevel,
 ): boolean {
 	if (grants === "all") return true;
 	const grant = grants[object];
@@ -229,7 +227,7 @@ export function checkLevel(
 /** Pure verdict: does the grant set cover all records of `object`? */
 export function checkAllRecords(
 	grants: EffectivePermissions,
-	object: PermissionObject
+	object: PermissionObject,
 ): boolean {
 	if (grants === "all") return true;
 	if (PERMISSION_OBJECTS[object].scope === null) return true; // unscoped = org-wide
@@ -260,7 +258,7 @@ export function denyPermission(extra: {
 export async function getEffectivePermissionsFor(
 	ctx: QueryCtx | MutationCtx,
 	user: Doc<"users">,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<EffectivePermissions> {
 	const org = await ctx.db.get(orgId);
 	if (org?.ownerUserId === user._id) return "all"; // owner: immutable full access
@@ -282,7 +280,7 @@ export async function getEffectivePermissionsFor(
 
 /** Effective grants for the current caller. Secure-by-default: no identity/org ⇒ {}. */
 export async function getEffectivePermissions(
-	ctx: QueryCtx | MutationCtx
+	ctx: QueryCtx | MutationCtx,
 ): Promise<EffectivePermissions> {
 	const user = await getCurrentUser(ctx);
 	const orgId = await getCurrentUserOrgIdOrNull(ctx);
@@ -293,14 +291,14 @@ export async function getEffectivePermissions(
 export async function can(
 	ctx: QueryCtx | MutationCtx,
 	object: PermissionObject,
-	level: RequiredLevel
+	level: RequiredLevel,
 ): Promise<boolean> {
 	return checkLevel(await getEffectivePermissions(ctx), object, level);
 }
 
 export async function hasAllRecords(
 	ctx: QueryCtx | MutationCtx,
-	object: PermissionObject
+	object: PermissionObject,
 ): Promise<boolean> {
 	return checkAllRecords(await getEffectivePermissions(ctx), object);
 }
@@ -309,7 +307,7 @@ export async function hasAllRecords(
 export async function requireLevel(
 	ctx: QueryCtx | MutationCtx,
 	object: PermissionObject,
-	level: RequiredLevel
+	level: RequiredLevel,
 ): Promise<void> {
 	if (!(await can(ctx, object, level))) {
 		denyPermission({ object, level });

@@ -2,11 +2,12 @@
 // Public unauthenticated query that resolves a clientPortalId to its owning
 // org's branding (logoUrl, name). Returns null for unknown IDs (no enumeration
 // leak). MUST NOT include any client PII (emails/phones/addresses).
-import { describe, it, expect, beforeEach } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../test.setup";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { setupConvexTest } from "../test.setup";
 
 describe("portal branding", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -24,16 +25,13 @@ describe("portal branding", () => {
 				image: "https://example.com/u.png",
 				externalId: "user_owner",
 			});
-			const orgId: Id<"organizations"> = await ctx.db.insert(
-				"organizations",
-				{
-					clerkOrganizationId: "org_acme",
-					name: "Acme",
-					ownerUserId: userId,
-					logoUrl: "https://example.com/logo.png",
-					logoInvertInDarkMode: true,
-				}
-			);
+			const orgId: Id<"organizations"> = await ctx.db.insert("organizations", {
+				clerkOrganizationId: "org_acme",
+				name: "Acme",
+				ownerUserId: userId,
+				logoUrl: "https://example.com/logo.png",
+				logoInvertInDarkMode: true,
+			});
 			await ctx.db.insert("clients", {
 				orgId,
 				companyName: "Acme Client",

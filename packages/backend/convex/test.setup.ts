@@ -1,10 +1,10 @@
 import { register as registerAgentComponent } from "@convex-dev/agent/test";
-import { register as registerWorkpoolComponent } from "@convex-dev/workpool/test";
 import { register as registerResendComponent } from "@convex-dev/resend/test";
+import { register as registerWorkpoolComponent } from "@convex-dev/workpool/test";
 import { register as registerPosthogComponent } from "@posthog/convex/test";
-import { convexTest } from "convex-test";
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { convexTest } from "convex-test";
 import schema from "./schema";
 
 /**
@@ -55,13 +55,13 @@ const aggregateSchema = defineSchema({
 // Try multiple paths to find the aggregate component modules
 // import.meta.glob is provided by Vitest (typed via vite/client)
 const aggregateModulesRoot = import.meta.glob(
-	"/node_modules/@convex-dev/aggregate/dist/esm/component/**/*.js"
+	"/node_modules/@convex-dev/aggregate/dist/esm/component/**/*.js",
 ) as Record<string, () => Promise<unknown>>;
 
 // Fallback: try relative path from packages/backend
 // import.meta.glob is provided by Vitest (typed via vite/client)
 const aggregateModulesRelative = import.meta.glob(
-	"../../node_modules/@convex-dev/aggregate/dist/esm/component/**/*.js"
+	"../../node_modules/@convex-dev/aggregate/dist/esm/component/**/*.js",
 ) as Record<string, () => Promise<unknown>>;
 
 // Use whichever path found the modules
@@ -73,13 +73,13 @@ const aggregateModules =
 // Rate limiter component modules
 // import.meta.glob is provided by Vitest (typed via vite/client)
 const rateLimiterModulesRoot = import.meta.glob(
-	"/node_modules/@convex-dev/rate-limiter/dist/component/**/*.js"
+	"/node_modules/@convex-dev/rate-limiter/dist/component/**/*.js",
 ) as Record<string, () => Promise<unknown>>;
 
 // Fallback: try relative path from packages/backend
 // import.meta.glob is provided by Vitest (typed via vite/client)
 const rateLimiterModulesRelative = import.meta.glob(
-	"../../node_modules/@convex-dev/rate-limiter/dist/component/**/*.js"
+	"../../node_modules/@convex-dev/rate-limiter/dist/component/**/*.js",
 ) as Record<string, () => Promise<unknown>>;
 
 const rateLimiterModules =
@@ -106,13 +106,13 @@ const migrationsSchema = defineSchema({
 // Migrations component modules
 // import.meta.glob is provided by Vitest (typed via vite/client)
 const migrationsModulesRoot = import.meta.glob(
-	"/node_modules/@convex-dev/migrations/dist/esm/component/**/*.js"
+	"/node_modules/@convex-dev/migrations/dist/esm/component/**/*.js",
 ) as Record<string, () => Promise<unknown>>;
 
 // Fallback: try relative path from packages/backend
 // import.meta.glob is provided by Vitest (typed via vite/client)
 const migrationsModulesRelative = import.meta.glob(
-	"../../node_modules/@convex-dev/migrations/dist/esm/component/**/*.js"
+	"../../node_modules/@convex-dev/migrations/dist/esm/component/**/*.js",
 ) as Record<string, () => Promise<unknown>>;
 
 const migrationsModules =
@@ -132,7 +132,7 @@ export function setupConvexTest() {
 		t.registerComponent("rateLimiter", rateLimitSchema, rateLimiterModules);
 	} else {
 		console.warn(
-			"Warning: Rate limiter modules not found. Tests requiring rate limiting may fail."
+			"Warning: Rate limiter modules not found. Tests requiring rate limiting may fail.",
 		);
 	}
 
@@ -145,7 +145,7 @@ export function setupConvexTest() {
 		t.registerComponent("invoiceRevenue", aggregateSchema, aggregateModules);
 	} else {
 		console.warn(
-			"Warning: Aggregate modules not found. Tests requiring aggregates may fail."
+			"Warning: Aggregate modules not found. Tests requiring aggregates may fail.",
 		);
 	}
 
@@ -154,7 +154,7 @@ export function setupConvexTest() {
 		t.registerComponent("migrations", migrationsSchema, migrationsModules);
 	} else {
 		console.warn(
-			"Warning: Migrations modules not found. Tests requiring migrations may fail."
+			"Warning: Migrations modules not found. Tests requiring migrations may fail.",
 		);
 	}
 
@@ -175,7 +175,7 @@ export function setupConvexTest() {
 		t.registerComponent(
 			"resend/rateLimiter",
 			rateLimitSchema,
-			rateLimiterModules
+			rateLimiterModules,
 		);
 	}
 	registerWorkpoolComponent(t, "resend/emailWorkpool");

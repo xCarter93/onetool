@@ -8,8 +8,6 @@
  */
 
 import type { Val } from "./ast";
-import type { FormulaContext } from "./context";
-import { FormulaError } from "./errors";
 import {
 	calendarDayEpoch,
 	getZonedParts,
@@ -24,6 +22,8 @@ import {
 	toNumber,
 	zonedPartsToEpoch,
 } from "./coerce";
+import type { FormulaContext } from "./context";
+import { FormulaError } from "./errors";
 
 export type FormulaFnDoc = {
 	name: string;
@@ -59,7 +59,10 @@ const MAX_EPOCH_MS = 8.64e15; // ECMAScript maximum absolute time value.
 /** Reject a computed epoch that is NaN or outside the representable date range. */
 function guardEpoch(ms: number, label: string): number {
 	if (Number.isNaN(ms) || Math.abs(ms) > MAX_EPOCH_MS) {
-		throw new FormulaError("TYPE", `${label} is outside the supported date range`);
+		throw new FormulaError(
+			"TYPE",
+			`${label} is outside the supported date range`,
+		);
 	}
 	return ms;
 }
@@ -67,11 +70,27 @@ function guardEpoch(ms: number, label: string): number {
 const DAY_MS = 86_400_000;
 
 const MONTH_NAMES = [
-	"January", "February", "March", "April", "May", "June",
-	"July", "August", "September", "October", "November", "December",
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
 ];
 const WEEKDAY_NAMES = [
-	"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
+	"Sunday",
+	"Monday",
+	"Tuesday",
+	"Wednesday",
+	"Thursday",
+	"Friday",
+	"Saturday",
 ];
 
 /** 0-6 (0 = Sunday) for a UTC-midnight calendar-day epoch. */
@@ -125,7 +144,8 @@ const SPECS: FunctionSpec[] = [
 			name: "ROUND",
 			category: "number",
 			signature: "ROUND(number, [digits])",
-			description: "Round to the given decimal places (default 0), halves away from zero.",
+			description:
+				"Round to the given decimal places (default 0), halves away from zero.",
 			example: "ROUND(3.14159, 2) → 3.14",
 		},
 	},
@@ -148,7 +168,11 @@ const SPECS: FunctionSpec[] = [
 		category: "number",
 		minArgs: 1,
 		maxArgs: Infinity,
-		fn: (args) => guardNumber(Math.min(...args.map((a, i) => toNumber(a, `MIN arg ${i + 1}`))), "MIN"),
+		fn: (args) =>
+			guardNumber(
+				Math.min(...args.map((a, i) => toNumber(a, `MIN arg ${i + 1}`))),
+				"MIN",
+			),
 		doc: {
 			name: "MIN",
 			category: "number",
@@ -162,7 +186,11 @@ const SPECS: FunctionSpec[] = [
 		category: "number",
 		minArgs: 1,
 		maxArgs: Infinity,
-		fn: (args) => guardNumber(Math.max(...args.map((a, i) => toNumber(a, `MAX arg ${i + 1}`))), "MAX"),
+		fn: (args) =>
+			guardNumber(
+				Math.max(...args.map((a, i) => toNumber(a, `MAX arg ${i + 1}`))),
+				"MAX",
+			),
 		doc: {
 			name: "MAX",
 			category: "number",
@@ -176,7 +204,8 @@ const SPECS: FunctionSpec[] = [
 		category: "number",
 		minArgs: 1,
 		maxArgs: 1,
-		fn: (args) => guardNumber(Math.floor(toNumber(args[0], "FLOOR(x)")), "FLOOR"),
+		fn: (args) =>
+			guardNumber(Math.floor(toNumber(args[0], "FLOOR(x)")), "FLOOR"),
 		doc: {
 			name: "FLOOR",
 			category: "number",
@@ -216,7 +245,8 @@ const SPECS: FunctionSpec[] = [
 			name: "MOD",
 			category: "number",
 			signature: "MOD(a, b)",
-			description: "Remainder of a divided by b (result takes the sign of the divisor).",
+			description:
+				"Remainder of a divided by b (result takes the sign of the divisor).",
 			example: "MOD(7, 3) → 1",
 		},
 	},
@@ -250,7 +280,8 @@ const SPECS: FunctionSpec[] = [
 			name: "AND",
 			category: "logic",
 			signature: "AND(a, b, ...)",
-			description: "True if every argument is true (short-circuits on the first false).",
+			description:
+				"True if every argument is true (short-circuits on the first false).",
 			example: "AND(true, false) → false",
 		},
 	},
@@ -264,7 +295,8 @@ const SPECS: FunctionSpec[] = [
 			name: "OR",
 			category: "logic",
 			signature: "OR(a, b, ...)",
-			description: "True if any argument is true (short-circuits on the first true).",
+			description:
+				"True if any argument is true (short-circuits on the first true).",
 			example: "OR(false, true) → true",
 		},
 	},
@@ -298,8 +330,9 @@ const SPECS: FunctionSpec[] = [
 			name: "IF",
 			category: "logic",
 			signature: "IF(condition, thenValue, elseValue)",
-			description: "Returns thenValue when condition is true, else elseValue. Only the taken branch is evaluated.",
-			example: "IF(1 < 2, \"yes\", \"no\") → \"yes\"",
+			description:
+				"Returns thenValue when condition is true, else elseValue. Only the taken branch is evaluated.",
+			example: 'IF(1 < 2, "yes", "no") → "yes"',
 		},
 	},
 
@@ -314,8 +347,9 @@ const SPECS: FunctionSpec[] = [
 			name: "CONCAT",
 			category: "text",
 			signature: "CONCAT(a, b, ...)",
-			description: "Join values into one string (null becomes an empty string).",
-			example: "CONCAT(\"a\", \"b\", \"c\") → \"abc\"",
+			description:
+				"Join values into one string (null becomes an empty string).",
+			example: 'CONCAT("a", "b", "c") → "abc"',
 		},
 	},
 	{
@@ -329,7 +363,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "UPPER(text)",
 			description: "Uppercase a string.",
-			example: "UPPER(\"abc\") → \"ABC\"",
+			example: 'UPPER("abc") → "ABC"',
 		},
 	},
 	{
@@ -343,7 +377,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "LOWER(text)",
 			description: "Lowercase a string.",
-			example: "LOWER(\"ABC\") → \"abc\"",
+			example: 'LOWER("ABC") → "abc"',
 		},
 	},
 	{
@@ -361,7 +395,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "LEFT(text, n)",
 			description: "First n characters of a string.",
-			example: "LEFT(\"hello\", 3) → \"hel\"",
+			example: 'LEFT("hello", 3) → "hel"',
 		},
 	},
 	{
@@ -379,7 +413,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "RIGHT(text, n)",
 			description: "Last n characters of a string.",
-			example: "RIGHT(\"hello\", 2) → \"lo\"",
+			example: 'RIGHT("hello", 2) → "lo"',
 		},
 	},
 	{
@@ -393,7 +427,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "LEN(text)",
 			description: "Number of characters in a string.",
-			example: "LEN(\"hello\") → 5",
+			example: 'LEN("hello") → 5',
 		},
 	},
 	{
@@ -407,7 +441,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "TRIM(text)",
 			description: "Remove leading and trailing whitespace.",
-			example: "TRIM(\"  hi  \") → \"hi\"",
+			example: 'TRIM("  hi  ") → "hi"',
 		},
 	},
 	{
@@ -425,7 +459,7 @@ const SPECS: FunctionSpec[] = [
 			category: "text",
 			signature: "CONTAINS(haystack, needle)",
 			description: "Case-insensitive test for a substring.",
-			example: "CONTAINS(\"Hello\", \"ell\") → true",
+			example: 'CONTAINS("Hello", "ell") → true',
 		},
 	},
 
@@ -486,7 +520,7 @@ const SPECS: FunctionSpec[] = [
 			) {
 				throw new FormulaError(
 					"TYPE",
-					`DATE(${year}, ${month}, ${day}) is not a real calendar date`
+					`DATE(${year}, ${month}, ${day}) is not a real calendar date`,
 				);
 			}
 			return new Date(guardEpoch(d.getTime(), "DATE(year, month, day)"));
@@ -520,8 +554,15 @@ const SPECS: FunctionSpec[] = [
 			const parts = { ...p, day: p.day + n };
 			// Bounds-check before the epoch can reach getZonedParts (raw RangeError guard).
 			guardEpoch(
-				Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second),
-				"ADDDAYS result"
+				Date.UTC(
+					parts.year,
+					parts.month - 1,
+					parts.day,
+					parts.hour,
+					parts.minute,
+					parts.second,
+				),
+				"ADDDAYS result",
 			);
 			return new Date(zonedPartsToEpoch(parts, ctx.tz));
 		},
@@ -529,7 +570,8 @@ const SPECS: FunctionSpec[] = [
 			name: "ADDDAYS",
 			category: "date",
 			signature: "ADDDAYS(date, n)",
-			description: "Add n whole days to a date (a time of day, if any, is preserved).",
+			description:
+				"Add n whole days to a date (a time of day, if any, is preserved).",
 			example: "ADDDAYS(DATE(2026,7,4), 3) → 2026-07-07",
 		},
 	},
@@ -560,7 +602,8 @@ const SPECS: FunctionSpec[] = [
 		category: "date",
 		minArgs: 1,
 		maxArgs: 1,
-		fn: (args, ctx) => partsFor(toDate(args[0], "YEAR(date)").getTime(), ctx.tz).year,
+		fn: (args, ctx) =>
+			partsFor(toDate(args[0], "YEAR(date)").getTime(), ctx.tz).year,
 		doc: {
 			name: "YEAR",
 			category: "date",
@@ -574,7 +617,8 @@ const SPECS: FunctionSpec[] = [
 		category: "date",
 		minArgs: 1,
 		maxArgs: 1,
-		fn: (args, ctx) => partsFor(toDate(args[0], "MONTH(date)").getTime(), ctx.tz).month,
+		fn: (args, ctx) =>
+			partsFor(toDate(args[0], "MONTH(date)").getTime(), ctx.tz).month,
 		doc: {
 			name: "MONTH",
 			category: "date",
@@ -588,7 +632,8 @@ const SPECS: FunctionSpec[] = [
 		category: "date",
 		minArgs: 1,
 		maxArgs: 1,
-		fn: (args, ctx) => partsFor(toDate(args[0], "DAY(date)").getTime(), ctx.tz).day,
+		fn: (args, ctx) =>
+			partsFor(toDate(args[0], "DAY(date)").getTime(), ctx.tz).day,
 		doc: {
 			name: "DAY",
 			category: "date",
@@ -603,12 +648,14 @@ const SPECS: FunctionSpec[] = [
 		minArgs: 1,
 		maxArgs: 1,
 		// partsFor reads a calendar date in UTC (hour 0) and an instant in ctx.tz.
-		fn: (args, ctx) => partsFor(toDate(args[0], "HOUR(date)").getTime(), ctx.tz).hour,
+		fn: (args, ctx) =>
+			partsFor(toDate(args[0], "HOUR(date)").getTime(), ctx.tz).hour,
 		doc: {
 			name: "HOUR",
 			category: "date",
 			signature: "HOUR(date)",
-			description: "Hour of day (0-23) in the workflow timezone. 0 for a plain date (it has no time).",
+			description:
+				"Hour of day (0-23) in the workflow timezone. 0 for a plain date (it has no time).",
 			example: "HOUR(NOW()) → 14",
 		},
 	},
@@ -617,12 +664,14 @@ const SPECS: FunctionSpec[] = [
 		category: "date",
 		minArgs: 1,
 		maxArgs: 1,
-		fn: (args, ctx) => partsFor(toDate(args[0], "MINUTE(date)").getTime(), ctx.tz).minute,
+		fn: (args, ctx) =>
+			partsFor(toDate(args[0], "MINUTE(date)").getTime(), ctx.tz).minute,
 		doc: {
 			name: "MINUTE",
 			category: "date",
 			signature: "MINUTE(date)",
-			description: "Minute of the hour (0-59) in the workflow timezone. 0 for a plain date (it has no time).",
+			description:
+				"Minute of the hour (0-59) in the workflow timezone. 0 for a plain date (it has no time).",
 			example: "MINUTE(NOW()) → 30",
 		},
 	},
@@ -632,12 +681,15 @@ const SPECS: FunctionSpec[] = [
 		minArgs: 1,
 		maxArgs: 1,
 		fn: (args, ctx) =>
-			dayOfWeek(calendarDayEpoch(toDate(args[0], "WEEKDAY(date)").getTime(), ctx.tz)),
+			dayOfWeek(
+				calendarDayEpoch(toDate(args[0], "WEEKDAY(date)").getTime(), ctx.tz),
+			),
 		doc: {
 			name: "WEEKDAY",
 			category: "date",
 			signature: "WEEKDAY(date)",
-			description: "Day of the week as a number 0-6, where 0 is Sunday (Airtable convention).",
+			description:
+				"Day of the week as a number 0-6, where 0 is Sunday (Airtable convention).",
 			example: "WEEKDAY(DATE(2026,7,4)) → 6",
 		},
 	},
@@ -657,22 +709,36 @@ const SPECS: FunctionSpec[] = [
 				/YYYY|MMMM|MMM|MM|M|dddd|ddd|DD|D|HH|mm|h|A/g,
 				(tok) => {
 					switch (tok) {
-						case "YYYY": return String(p.year);
-						case "MMMM": return MONTH_NAMES[p.month - 1];
-						case "MMM": return MONTH_NAMES[p.month - 1].slice(0, 3);
-						case "MM": return pad(p.month);
-						case "M": return String(p.month);
-						case "dddd": return WEEKDAY_NAMES[weekday];
-						case "ddd": return WEEKDAY_NAMES[weekday].slice(0, 3);
-						case "DD": return pad(p.day);
-						case "D": return String(p.day);
-						case "HH": return pad(p.hour);
-						case "mm": return pad(p.minute);
-						case "h": return String(p.hour % 12 === 0 ? 12 : p.hour % 12);
-						case "A": return p.hour < 12 ? "AM" : "PM";
-						default: return tok;
+						case "YYYY":
+							return String(p.year);
+						case "MMMM":
+							return MONTH_NAMES[p.month - 1];
+						case "MMM":
+							return MONTH_NAMES[p.month - 1].slice(0, 3);
+						case "MM":
+							return pad(p.month);
+						case "M":
+							return String(p.month);
+						case "dddd":
+							return WEEKDAY_NAMES[weekday];
+						case "ddd":
+							return WEEKDAY_NAMES[weekday].slice(0, 3);
+						case "DD":
+							return pad(p.day);
+						case "D":
+							return String(p.day);
+						case "HH":
+							return pad(p.hour);
+						case "mm":
+							return pad(p.minute);
+						case "h":
+							return String(p.hour % 12 === 0 ? 12 : p.hour % 12);
+						case "A":
+							return p.hour < 12 ? "AM" : "PM";
+						default:
+							return tok;
 					}
-				}
+				},
 			);
 			return guardStr(out);
 		},
@@ -682,7 +748,7 @@ const SPECS: FunctionSpec[] = [
 			signature: "FORMAT_DATE(date, pattern)",
 			description:
 				"Format a date as text (English). Tokens: YYYY, MMMM, MMM, MM, M, DD, D, dddd, ddd, HH, mm, h (12-hour), A (AM/PM). Times read in the workflow timezone.",
-			example: "FORMAT_DATE(DATE(2026,7,4), \"MMMM D, YYYY\") → \"July 4, 2026\"",
+			example: 'FORMAT_DATE(DATE(2026,7,4), "MMMM D, YYYY") → "July 4, 2026"',
 		},
 	},
 	{
@@ -692,7 +758,9 @@ const SPECS: FunctionSpec[] = [
 		maxArgs: 2,
 		fn: (args, ctx) => {
 			const date = toDate(args[0], "START_OF(date)");
-			const unit = requireString(args[1], "START_OF(unit)").trim().toLowerCase();
+			const unit = requireString(args[1], "START_OF(unit)")
+				.trim()
+				.toLowerCase();
 			// Resolve on the calendar day the value denotes, then snap in UTC day-space
 			// so the result is a calendar DATE (UTC-midnight encoded).
 			const dayMs = calendarDayEpoch(date.getTime(), ctx.tz);
@@ -700,17 +768,22 @@ const SPECS: FunctionSpec[] = [
 				return new Date(guardEpoch(dayMs, "START_OF result"));
 			}
 			if (unit === "week") {
-				return new Date(guardEpoch(dayMs - dayOfWeek(dayMs) * DAY_MS, "START_OF result"));
+				return new Date(
+					guardEpoch(dayMs - dayOfWeek(dayMs) * DAY_MS, "START_OF result"),
+				);
 			}
 			if (unit === "month") {
 				const d = new Date(dayMs);
 				return new Date(
-					guardEpoch(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), "START_OF result")
+					guardEpoch(
+						Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1),
+						"START_OF result",
+					),
 				);
 			}
 			throw new FormulaError(
 				"TYPE",
-				`START_OF unit must be "day", "week", or "month", got "${unit}"`
+				`START_OF unit must be "day", "week", or "month", got "${unit}"`,
 			);
 		},
 		doc: {
@@ -718,8 +791,8 @@ const SPECS: FunctionSpec[] = [
 			category: "date",
 			signature: "START_OF(date, unit)",
 			description:
-				"The date at the start of the period containing the given day. Unit is \"day\", \"week\", or \"month\"; weeks start on Sunday.",
-			example: "START_OF(DATE(2026,7,4), \"month\") → 2026-07-01",
+				'The date at the start of the period containing the given day. Unit is "day", "week", or "month"; weeks start on Sunday.',
+			example: 'START_OF(DATE(2026,7,4), "month") → 2026-07-01',
 		},
 	},
 	{
@@ -738,7 +811,10 @@ const SPECS: FunctionSpec[] = [
 				// the last 1-5 working days — O(1) in n, and correct from a weekend start.
 				const fullWeeks = Math.floor((total - 1) / 5);
 				let rem = total - fullWeeks * 5;
-				ms = guardEpoch(ms + step * fullWeeks * 7 * DAY_MS, "WORKDAY_ADD result");
+				ms = guardEpoch(
+					ms + step * fullWeeks * 7 * DAY_MS,
+					"WORKDAY_ADD result",
+				);
 				while (rem > 0) {
 					ms += step * DAY_MS;
 					if (!isWeekendDay(ms)) rem--;
@@ -783,7 +859,8 @@ const SPECS: FunctionSpec[] = [
 		category: "date",
 		minArgs: 2,
 		maxArgs: 2,
-		fn: (args, ctx) => dateOrderDelta(args[0], args[1], ctx.tz, "IS_BEFORE") < 0,
+		fn: (args, ctx) =>
+			dateOrderDelta(args[0], args[1], ctx.tz, "IS_BEFORE") < 0,
 		doc: {
 			name: "IS_BEFORE",
 			category: "date",

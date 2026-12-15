@@ -1,16 +1,16 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import Modal from "@/components/ui/modal";
-import { Input } from "@/components/ui/input";
+import { useEffect, useRef, useState } from "react";
 import { PhoneInput } from "@/components/reui/phone-input";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import Modal from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { AnalyticsEvents } from "@/lib/analytics-events";
+import { cn } from "@/lib/utils";
 
 // Mirrors /api/schedule-demo so the client and server agree on a valid address.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,7 +23,8 @@ function validate(name: string, email: string): FieldErrors {
 	const errors: FieldErrors = {};
 	if (!name.trim()) errors.name = "Enter your name.";
 	if (!email.trim()) errors.email = "Enter your email address.";
-	else if (!EMAIL_PATTERN.test(email)) errors.email = "Enter an email address like you@yourbusiness.com.";
+	else if (!EMAIL_PATTERN.test(email))
+		errors.email = "Enter an email address like you@yourbusiness.com.";
 	return errors;
 }
 
@@ -97,7 +98,9 @@ export function ScheduleDemoForm({
 
 		const nextErrors = validate(formData.name, formData.email);
 		setErrors(nextErrors);
-		const firstInvalid = (["name", "email"] as const).find((name) => nextErrors[name]);
+		const firstInvalid = (["name", "email"] as const).find(
+			(name) => nextErrors[name],
+		);
 		if (firstInvalid) {
 			document.getElementById(fieldId(firstInvalid))?.focus();
 			return;
@@ -155,7 +158,7 @@ export function ScheduleDemoForm({
 			onSubmit={handleScheduleDemo}
 			className={cn(
 				grid ? "grid gap-4 sm:grid-cols-2" : "space-y-4",
-				className
+				className,
 			)}
 		>
 			<div className="space-y-2">

@@ -1,11 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, expect, it } from "vitest";
+import type { DateRangePreset, ReportDateComparison } from "./reportConfig";
 import {
 	resolveComparisonRange,
 	resolveDateRangePreset,
 	shiftYearBack,
 } from "./reportDates";
 import { DateUtils } from "./shared";
-import type { DateRangePreset, ReportDateComparison } from "./reportConfig";
 
 const ET = "America/New_York";
 
@@ -93,7 +93,7 @@ describe("resolveDateRangePreset", () => {
 	it("honors both offsets for a month spanning spring-forward", () => {
 		// DST 2026 starts Sun Mar 8: Mar 1 is EST (UTC-5), Mar 31 is EDT (UTC-4).
 		expect(
-			resolveDateRangePreset("this_month", ET, Date.UTC(2026, 2, 15, 12))
+			resolveDateRangePreset("this_month", ET, Date.UTC(2026, 2, 15, 12)),
 		).toEqual({
 			start: Date.UTC(2026, 2, 1, 5, 0, 0, 0),
 			end: Date.UTC(2026, 3, 1, 3, 59, 59, 999),
@@ -103,7 +103,7 @@ describe("resolveDateRangePreset", () => {
 	it("honors both offsets for a rolling window spanning fall-back", () => {
 		// DST 2026 ends Sun Nov 1: Oct 17 start is EDT, Nov 15 end is EST.
 		expect(
-			resolveDateRangePreset("last_30_days", ET, Date.UTC(2026, 10, 15, 12))
+			resolveDateRangePreset("last_30_days", ET, Date.UTC(2026, 10, 15, 12)),
 		).toEqual({
 			start: Date.UTC(2026, 9, 17, 4, 0, 0, 0),
 			end: Date.UTC(2026, 10, 16, 4, 59, 59, 999),
@@ -113,7 +113,7 @@ describe("resolveDateRangePreset", () => {
 	it("uses the tz-local date when it trails the UTC date", () => {
 		// 02:00 UTC on Jun 16 is 22:00 ET on Jun 15.
 		expect(
-			resolveDateRangePreset("today", ET, Date.UTC(2026, 5, 16, 2))
+			resolveDateRangePreset("today", ET, Date.UTC(2026, 5, 16, 2)),
 		).toEqual({
 			start: Date.UTC(2026, 5, 15, 4, 0, 0, 0),
 			end: END_OF_JUN_15,
@@ -123,7 +123,7 @@ describe("resolveDateRangePreset", () => {
 	it("resolves this_week across a month boundary", () => {
 		// Wed Jul 1 2026 sits in the week of Sun Jun 28 - Sat Jul 4.
 		expect(
-			resolveDateRangePreset("this_week", ET, Date.UTC(2026, 6, 1, 12))
+			resolveDateRangePreset("this_week", ET, Date.UTC(2026, 6, 1, 12)),
 		).toEqual({
 			start: Date.UTC(2026, 5, 28, 4, 0, 0, 0),
 			end: Date.UTC(2026, 6, 5, 3, 59, 59, 999),
@@ -143,11 +143,9 @@ describe("resolveDateRangePreset", () => {
 
 	it("falls back to UTC for an invalid timezone instead of throwing", () => {
 		expect(resolveDateRangePreset("today", "Not/AZone", MID_YEAR)).toEqual(
-			resolveDateRangePreset("today", undefined, MID_YEAR)
+			resolveDateRangePreset("today", undefined, MID_YEAR),
 		);
-		expect(
-			resolveDateRangePreset("this_year", "Not/AZone", MID_YEAR)
-		).toEqual({
+		expect(resolveDateRangePreset("this_year", "Not/AZone", MID_YEAR)).toEqual({
 			start: Date.UTC(2026, 0, 1, 0, 0, 0, 0),
 			end: Date.UTC(2026, 11, 31, 23, 59, 59, 999),
 		});
@@ -160,14 +158,14 @@ describe("resolveComparisonRange (R11)", () => {
 		preset: DateRangePreset,
 		kind: "previous_period" | "previous_year",
 		timezone: string | undefined = ET,
-		now: number = MID_YEAR
+		now: number = MID_YEAR,
 	) {
 		const current = resolveDateRangePreset(preset, timezone, now)!;
 		return resolveComparisonRange(
 			{ kind: "preset", preset },
 			{ kind },
 			current,
-			timezone
+			timezone,
 		);
 	}
 
@@ -202,7 +200,7 @@ describe("resolveComparisonRange (R11)", () => {
 
 		it("shifts this_year to last year", () => {
 			expect(forPreset("this_year", "previous_period")).toEqual(
-				resolveDateRangePreset("last_year", ET, MID_YEAR)
+				resolveDateRangePreset("last_year", ET, MID_YEAR),
 			);
 		});
 
@@ -220,7 +218,7 @@ describe("resolveComparisonRange (R11)", () => {
 			});
 			const thirty = forPreset("last_30_days", "previous_period")!;
 			expect(thirty.end).toBe(
-				resolveDateRangePreset("last_30_days", ET, MID_YEAR)!.start - 1
+				resolveDateRangePreset("last_30_days", ET, MID_YEAR)!.start - 1,
 			);
 			expect(DateUtils.toLocalDateString(thirty.start, ET)).toBe("2026-04-17");
 		});
@@ -237,7 +235,7 @@ describe("resolveComparisonRange (R11)", () => {
 			] as const) {
 				const current = resolveDateRangePreset(preset, ET, MID_YEAR)!;
 				expect(forPreset(preset, "previous_period")!.end, preset).toBe(
-					current.start - 1
+					current.start - 1,
 				);
 			}
 		});
@@ -285,13 +283,23 @@ describe("resolveComparisonRange (R11)", () => {
 		it("previous_period shifts back by the span, inclusive", () => {
 			const span = end - start + 1;
 			expect(
-				resolveComparisonRange(range, { kind: "previous_period" }, { start, end }, ET)
+				resolveComparisonRange(
+					range,
+					{ kind: "previous_period" },
+					{ start, end },
+					ET,
+				),
 			).toEqual({ start: start - span, end: end - span });
 		});
 
 		it("previous_year shifts each bound back one calendar year in the org zone", () => {
 			expect(
-				resolveComparisonRange(range, { kind: "previous_year" }, { start, end }, ET)
+				resolveComparisonRange(
+					range,
+					{ kind: "previous_year" },
+					{ start, end },
+					ET,
+				),
 			).toEqual({
 				start: Date.UTC(2025, 2, 1, 5),
 				end: Date.UTC(2025, 3, 1, 3, 59, 59, 999),
@@ -309,7 +317,9 @@ describe("resolveComparisonRange (R11)", () => {
 				start: Date.UTC(2020, 0, 1),
 				end: Date.UTC(2020, 11, 31),
 			};
-			expect(resolveComparisonRange(range, comparison, { start, end }, ET)).toEqual({
+			expect(
+				resolveComparisonRange(range, comparison, { start, end }, ET),
+			).toEqual({
 				start: comparison.start,
 				end: comparison.end,
 			});
@@ -326,9 +336,11 @@ describe("resolveComparisonRange (R11)", () => {
 				{ kind: "preset", preset: "this_month" },
 				{ kind: "previous_period" },
 				current,
-				NZ
+				NZ,
 			)!;
-			expect(DateUtils.toLocalDateString(previous.start, NZ)).toBe("2026-02-01");
+			expect(DateUtils.toLocalDateString(previous.start, NZ)).toBe(
+				"2026-02-01",
+			);
 			expect(DateUtils.toLocalDateString(previous.end, NZ)).toBe("2026-02-28");
 			expect(previous.end).toBe(current.start - 1);
 
@@ -336,9 +348,11 @@ describe("resolveComparisonRange (R11)", () => {
 				{ kind: "preset", preset: "this_month" },
 				{ kind: "previous_year" },
 				current,
-				NZ
+				NZ,
 			)!;
-			expect(DateUtils.toLocalDateString(lastYear.start, NZ)).toBe("2025-03-01");
+			expect(DateUtils.toLocalDateString(lastYear.start, NZ)).toBe(
+				"2025-03-01",
+			);
 			expect(DateUtils.toLocalDateString(lastYear.end, NZ)).toBe("2025-03-31");
 		});
 	});

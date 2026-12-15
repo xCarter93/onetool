@@ -3,14 +3,14 @@
 import type { BuilderReportConfig } from "@onetool/backend/convex/reportConfigGeneration";
 import {
 	createContext,
+	type ReactNode,
+	type RefObject,
 	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
-	type ReactNode,
-	type RefObject,
 } from "react";
 
 /**
@@ -33,7 +33,7 @@ interface ReportConfigApplyValue {
 }
 
 const ReportConfigApplyContext = createContext<ReportConfigApplyValue | null>(
-	null
+	null,
 );
 
 export function ReportConfigApplyProvider({
@@ -61,7 +61,7 @@ export function ReportConfigApplyProvider({
 	}, []);
 	const value = useMemo(
 		() => ({ register, apply, builderMounted }),
-		[register, apply, builderMounted]
+		[register, apply, builderMounted],
 	);
 	return (
 		<ReportConfigApplyContext.Provider value={value}>

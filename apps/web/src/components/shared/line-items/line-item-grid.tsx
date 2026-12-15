@@ -1,36 +1,36 @@
 "use client";
 
+import { closestCenter, DndContext, type DragEndEvent } from "@dnd-kit/core";
 import {
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-	type CSSProperties,
-	type KeyboardEvent as ReactKeyboardEvent,
-} from "react";
-import {
-	DndContext,
-	closestCenter,
-	type DragEndEvent,
-} from "@dnd-kit/core";
+	restrictToParentElement,
+	restrictToVerticalAxis,
+} from "@dnd-kit/modifiers";
 import {
 	SortableContext,
 	useSortable,
 	verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-	restrictToVerticalAxis,
-	restrictToParentElement,
-} from "@dnd-kit/modifiers";
 import { GripVertical, Lock, Package, Plus, Trash2 } from "lucide-react";
+import {
+	type CSSProperties,
+	type KeyboardEvent as ReactKeyboardEvent,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
+import { SKUSelector } from "@/components/shared/sku-selector";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SKUSelector } from "@/components/shared/sku-selector";
 import { formatCurrency } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import { parseTsvRows, type GridLineItem, type LineItemGridController } from "./types";
+import {
+	type GridLineItem,
+	type LineItemGridController,
+	parseTsvRows,
+} from "./types";
 
 /** Editable cells per row — description, qty, unit, rate, and cost when shown. */
 const CELL_ATTR = "data-line-cell";
@@ -118,7 +118,7 @@ function GridCell({
 				"focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 focus-visible:bg-background focus-visible:relative focus-visible:z-[2]",
 				"placeholder:text-muted-foreground/70",
 				numeric && "text-right tabular-nums",
-				className
+				className,
 			)}
 		/>
 	);
@@ -135,7 +135,7 @@ function ReadonlyCell({
 		<span
 			className={cn(
 				"flex items-center border-r border-border px-2 text-[13px]",
-				className
+				className,
 			)}
 		>
 			{children}
@@ -164,8 +164,14 @@ function LineItemRow({
 	onToggleSelect,
 	controller,
 }: RowProps) {
-	const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-		useSortable({ id: item.id, disabled: locked });
+	const {
+		attributes,
+		listeners,
+		setNodeRef,
+		transform,
+		transition,
+		isDragging,
+	} = useSortable({ id: item.id, disabled: locked });
 
 	const amount = item.quantity * item.rate;
 	const rowCost = item.quantity * (item.cost ?? 0);
@@ -185,7 +191,7 @@ function LineItemRow({
 				"group/row grid min-h-8 items-stretch border-t border-border",
 				"hover:bg-muted/45",
 				selected && "bg-primary/[0.07]",
-				isDragging && "relative z-20 opacity-80 shadow-lg"
+				isDragging && "relative z-20 opacity-80 shadow-lg",
 			)}
 		>
 			{/* Drag handle */}
@@ -221,7 +227,9 @@ function LineItemRow({
 
 			{locked ? (
 				<>
-					<ReadonlyCell className="font-medium">{item.description}</ReadonlyCell>
+					<ReadonlyCell className="font-medium">
+						{item.description}
+					</ReadonlyCell>
 					<ReadonlyCell className="justify-end tabular-nums">
 						{item.quantity}
 					</ReadonlyCell>
@@ -296,7 +304,7 @@ function LineItemRow({
 				<span
 					className={cn(
 						"flex items-center justify-end border-r border-border px-1.5 text-xs font-semibold tabular-nums",
-						marginToneClass(marginPct)
+						marginToneClass(marginPct),
 					)}
 				>
 					{marginPct.toFixed(0)}%
@@ -401,7 +409,7 @@ export function LineItemGrid({
 	// Selection can only reference rows that still exist.
 	const selected = useMemo(
 		() => selectedIds.filter((id) => items.some((item) => item.id === id)),
-		[selectedIds, items]
+		[selectedIds, items],
 	);
 	const allSelected = items.length > 0 && selected.length === items.length;
 
@@ -410,7 +418,7 @@ export function LineItemGrid({
 			if (isControlled) onSelectionChange?.(next);
 			else setInternalSelectedIds(next);
 		},
-		[isControlled, onSelectionChange]
+		[isControlled, onSelectionChange],
 	);
 
 	const toggleSelect = useCallback(
@@ -418,15 +426,15 @@ export function LineItemGrid({
 			setSelection(
 				selected.includes(id)
 					? selected.filter((x) => x !== id)
-					: [...selected, id]
+					: [...selected, id],
 			);
 		},
-		[selected, setSelection]
+		[selected, setSelection],
 	);
 
 	const visibleCells = useCallback((scope: HTMLElement): HTMLInputElement[] => {
 		return Array.from(
-			scope.querySelectorAll<HTMLInputElement>(`input[${CELL_ATTR}]`)
+			scope.querySelectorAll<HTMLInputElement>(`input[${CELL_ATTR}]`),
 		).filter((el) => el.offsetParent !== null);
 	}, []);
 
@@ -449,7 +457,7 @@ export function LineItemGrid({
 			focusNewRowRef.current = focusIt;
 			await controller.addItem();
 		},
-		[controller, locked]
+		[controller, locked],
 	);
 
 	// Opt-in entry focus (e.g. straight out of the new-quote dialog). The ref
@@ -469,7 +477,14 @@ export function LineItemGrid({
 		const target = visibleCells(grid)[0];
 		target?.focus();
 		target?.select();
-	}, [autoFocusFirstRow, isLoading, locked, items.length, addRow, visibleCells]);
+	}, [
+		autoFocusFirstRow,
+		isLoading,
+		locked,
+		items.length,
+		addRow,
+		visibleCells,
+	]);
 
 	const handleGridKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
 		const input = event.target as HTMLInputElement | null;
@@ -503,7 +518,8 @@ export function LineItemGrid({
 			target.select();
 		};
 
-		if (event.key === "ArrowRight" && atEnd && col < perRow - 1) return go(i + 1);
+		if (event.key === "ArrowRight" && atEnd && col < perRow - 1)
+			return go(i + 1);
 		if (event.key === "ArrowLeft" && atStart && col > 0) return go(i - 1);
 		if (event.key === "ArrowDown") return go(i + perRow);
 		if (event.key === "ArrowUp") return go(i - perRow);
@@ -542,7 +558,7 @@ export function LineItemGrid({
 			<div
 				className={cn(
 					"overflow-hidden bg-background",
-					bare ? "border-y border-border" : "rounded-md border border-border"
+					bare ? "border-y border-border" : "rounded-md border border-border",
 				)}
 				aria-busy="true"
 			>
@@ -563,9 +579,13 @@ export function LineItemGrid({
 						<Skeleton className="h-3 w-6 justify-self-end" />
 						<Skeleton className="h-3 w-8" />
 						<Skeleton className="h-3 w-10 justify-self-end" />
-						{showCostMargin && <Skeleton className="h-3 w-10 justify-self-end" />}
+						{showCostMargin && (
+							<Skeleton className="h-3 w-10 justify-self-end" />
+						)}
 						<Skeleton className="h-3 w-14 justify-self-end" />
-						{showCostMargin && <Skeleton className="h-3 w-8 justify-self-end" />}
+						{showCostMargin && (
+							<Skeleton className="h-3 w-8 justify-self-end" />
+						)}
 						<span />
 					</div>
 				))}
@@ -581,7 +601,7 @@ export function LineItemGrid({
 				<div
 					className={cn(
 						"flex items-start gap-2 border border-border bg-muted/50 px-3 py-2 text-[13px] text-muted-foreground",
-						bare ? "mx-3 mt-3 mb-2 rounded-md" : "mb-3 rounded-md"
+						bare ? "mx-3 mt-3 mb-2 rounded-md" : "mb-3 rounded-md",
 					)}
 				>
 					<Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -595,7 +615,7 @@ export function LineItemGrid({
 				onPaste={handlePaste}
 				className={cn(
 					"bg-background tabular-nums",
-					bare ? "border-y border-border" : "rounded-md border border-border"
+					bare ? "border-y border-border" : "rounded-md border border-border",
 				)}
 			>
 				{/* Header */}
@@ -612,7 +632,9 @@ export function LineItemGrid({
 							onCheckedChange={() =>
 								setSelection(allSelected ? [] : items.map((item) => item.id))
 							}
-							aria-label={allSelected ? "Deselect all lines" : "Select all lines"}
+							aria-label={
+								allSelected ? "Deselect all lines" : "Select all lines"
+							}
 							className="size-3.5"
 						/>
 					</span>
@@ -661,8 +683,8 @@ export function LineItemGrid({
 
 				{items.length === 0 && !locked && (
 					<p className="border-t border-border px-3 py-4 text-[13px] text-muted-foreground">
-						No lines yet — add the first one below, or paste rows straight from a
-						spreadsheet.
+						No lines yet — add the first one below, or paste rows straight from
+						a spreadsheet.
 					</p>
 				)}
 
@@ -675,7 +697,7 @@ export function LineItemGrid({
 							"flex h-[30px] w-full items-center gap-2 border-0 border-t border-border bg-muted/35 px-2.5",
 							"text-left text-[12.5px] text-muted-foreground transition-colors hover:text-primary",
 							"focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2",
-							!bare && "rounded-b-md"
+							!bare && "rounded-b-md",
 						)}
 					>
 						<Plus className="h-3 w-3" />
@@ -740,7 +762,7 @@ export function LineItemGridHints({ className }: { className?: string }) {
 		<div
 			className={cn(
 				"flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-muted-foreground",
-				className
+				className,
 			)}
 		>
 			<span className="flex items-center gap-1.5">

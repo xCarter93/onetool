@@ -66,11 +66,7 @@ export function SignatureCard({
 	);
 
 	return (
-		<Tabs
-			value={activeTab}
-			onValueChange={handleTabChange}
-			className="w-full"
-		>
+		<Tabs value={activeTab} onValueChange={handleTabChange} className="w-full">
 			<TabsList className="w-full">
 				<TabsTrigger value="typed" disabled={disabled}>
 					Type

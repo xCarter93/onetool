@@ -1,14 +1,20 @@
 "use client";
 
 import React from "react";
-import { Pie, PieChart, Cell, ResponsiveContainer, Sector } from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Sector } from "recharts";
+import {
+	ChartStripeDefs,
+	stripeId,
+} from "@/components/charts/chart-stripe-defs";
 import { ChartContainer, ChartTooltip } from "@/components/ui/chart";
 import { CHART_CATEGORICAL, getChartColor } from "@/lib/chart-colors";
 import { formatReportTotal } from "../report-config";
 import { ChartNoData, isChartDataEmpty } from "./chart-no-data";
+import {
+	type BucketClickHandler,
+	bucketElementClick,
+} from "./report-bucket-click";
 import { ReportChartTooltip, reportChartConfig } from "./report-chart-tooltip";
-import { ChartStripeDefs, stripeId } from "@/components/charts/chart-stripe-defs";
-import { bucketElementClick, type BucketClickHandler } from "./report-bucket-click";
 
 interface DataPoint {
 	name: string;
@@ -47,7 +53,7 @@ export function ReportPieChart({
 
 	const chartConfig = reportChartConfig(
 		data.map((item) => item.name),
-		itemValueIsCurrency
+		itemValueIsCurrency,
 	);
 
 	if (isChartDataEmpty(data)) {
@@ -124,20 +130,28 @@ export function ReportPieChart({
 		<div className="flex flex-1 flex-col gap-4">
 			{/* Summary stats */}
 			<div className="flex items-center justify-between text-sm">
-				<span className="text-muted-foreground">
-					{data.length} categories
-				</span>
+				<span className="text-muted-foreground">{data.length} categories</span>
 				<span className="font-medium text-foreground">
-					Total: {formatReportTotal(total, { isCurrency: totalIsCurrency, isPercent: totalIsPercent }, { compact: true })}
+					Total:{" "}
+					{formatReportTotal(
+						total,
+						{ isCurrency: totalIsCurrency, isPercent: totalIsPercent },
+						{ compact: true },
+					)}
 				</span>
 			</div>
 
 			{/* grow fills a tall canvas; shrink-0 keeps 420px as the floor — the % radii follow. */}
-			<ChartContainer config={chartConfig} className="h-[420px] w-full shrink-0 grow">
+			<ChartContainer
+				config={chartConfig}
+				className="h-[420px] w-full shrink-0 grow"
+			>
 				<PieChart>
 					<ChartStripeDefs
 						idPrefix={patternPrefix}
-						colors={data.map((_, index) => getChartColor(index, CHART_CATEGORICAL))}
+						colors={data.map((_, index) =>
+							getChartColor(index, CHART_CATEGORICAL),
+						)}
 					/>
 					<Pie
 						data={data}
@@ -172,7 +186,10 @@ export function ReportPieChart({
 					{/* nameKey: pie payloads are named after the bucket, which the heading already shows. */}
 					<ChartTooltip
 						content={
-							<ReportChartTooltip nameKey="value" isCurrency={itemValueIsCurrency} />
+							<ReportChartTooltip
+								nameKey="value"
+								isCurrency={itemValueIsCurrency}
+							/>
 						}
 					/>
 				</PieChart>
@@ -180,4 +197,3 @@ export function ReportPieChart({
 		</div>
 	);
 }
-

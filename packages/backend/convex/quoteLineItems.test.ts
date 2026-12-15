@@ -1,14 +1,14 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestClient,
-	createTestQuote,
-	createTestIdentity,
-} from "./test.helpers";
 import { Id } from "./_generated/dataModel";
+import {
+	createTestClient,
+	createTestIdentity,
+	createTestOrg,
+	createTestQuote,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("QuoteLineItems", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -19,15 +19,18 @@ describe("QuoteLineItems", () => {
 
 	describe("create", () => {
 		it("should create a quote line item with valid data", async () => {
-			const { orgId, clerkUserId, clerkOrgId, clientId, quoteId } =
-				await t.run(async (ctx) => {
+			const { orgId, clerkUserId, clerkOrgId, clientId, quoteId } = await t.run(
+				async (ctx) => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
 					const quoteId = await createTestQuote(ctx, orgId, clientId);
 					return { orgId, clerkUserId, clerkOrgId, clientId, quoteId };
-				});
+				},
+			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -62,7 +65,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -87,7 +92,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const skuId = await asUser.mutation(api.skus.create, {
 				name: "Lawn Mowing",
@@ -137,7 +144,7 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 			const asOtherUser = t.withIdentity(
-				createTestIdentity(other.clerkUserId, other.clerkOrgId)
+				createTestIdentity(other.clerkUserId, other.clerkOrgId),
 			);
 			const foreignSkuId = await asOtherUser.mutation(api.skus.create, {
 				name: "Foreign SKU",
@@ -145,7 +152,9 @@ describe("QuoteLineItems", () => {
 				rate: 50,
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await expect(
 				asUser.mutation(api.quoteLineItems.create, {
@@ -156,7 +165,7 @@ describe("QuoteLineItems", () => {
 					rate: 50,
 					sortOrder: 0,
 					skuId: foreignSkuId,
-				})
+				}),
 			).rejects.toThrow(/organization/i);
 		});
 	});
@@ -170,7 +179,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItems = await asUser.query(api.quoteLineItems.listByQuote, {
 				quoteId,
@@ -186,7 +197,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			// Create items out of order
 			await asUser.mutation(api.quoteLineItems.create, {
@@ -236,7 +249,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -266,7 +281,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -303,7 +320,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -342,7 +361,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -377,7 +398,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const lineItemIds = await asUser.mutation(api.quoteLineItems.bulkCreate, {
 				quoteId,
@@ -430,7 +453,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const originalId = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -467,7 +492,9 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const item1Id = await asUser.mutation(api.quoteLineItems.create, {
 				quoteId,
@@ -502,9 +529,12 @@ describe("QuoteLineItems", () => {
 				lineItemIds: [item3Id, item1Id, item2Id],
 			});
 
-			const reorderedItems = await asUser.query(api.quoteLineItems.listByQuote, {
-				quoteId,
-			});
+			const reorderedItems = await asUser.query(
+				api.quoteLineItems.listByQuote,
+				{
+					quoteId,
+				},
+			);
 
 			expect(reorderedItems[0].description).toBe("Item C");
 			expect(reorderedItems[1].description).toBe("Item A");
@@ -521,18 +551,40 @@ describe("QuoteLineItems", () => {
 				return { clerkUserId, clerkOrgId, quoteId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			await asUser.mutation(api.quoteLineItems.bulkCreate, {
 				quoteId,
 				lineItems: [
-					{ description: "Item 1", quantity: 10, unit: "hours", rate: 100, sortOrder: 0 },
-					{ description: "Item 2", quantity: 5, unit: "hours", rate: 200, sortOrder: 1 },
-					{ description: "Item 3", quantity: 8, unit: "hours", rate: 150, sortOrder: 2 },
+					{
+						description: "Item 1",
+						quantity: 10,
+						unit: "hours",
+						rate: 100,
+						sortOrder: 0,
+					},
+					{
+						description: "Item 2",
+						quantity: 5,
+						unit: "hours",
+						rate: 200,
+						sortOrder: 1,
+					},
+					{
+						description: "Item 3",
+						quantity: 8,
+						unit: "hours",
+						rate: 150,
+						sortOrder: 2,
+					},
 				],
 			});
 
-			const stats = await asUser.query(api.quoteLineItems.getStats, { quoteId });
+			const stats = await asUser.query(api.quoteLineItems.getStats, {
+				quoteId,
+			});
 
 			expect(stats.totalItems).toBe(3);
 			expect(stats.totalAmount).toBe(3200); // (10*100) + (5*200) + (8*150) = 1000 + 1000 + 1200
@@ -544,28 +596,32 @@ describe("QuoteLineItems", () => {
 	describe("organization isolation", () => {
 		it("should not allow access to line items from another organization", async () => {
 			// Create first org with a quote and line item
-			const { clerkUserId: user1Id, clerkOrgId: org1Id, quoteId: quote1Id } =
-				await t.run(async (ctx) => {
-					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx, {
-						clerkUserId: "user_org1",
-						clerkOrgId: "org_1",
-						orgName: "Organization 1",
-					});
-					const clientId = await createTestClient(ctx, orgId);
-					const quoteId = await createTestQuote(ctx, orgId, clientId);
-					return { clerkUserId, clerkOrgId, quoteId };
+			const {
+				clerkUserId: user1Id,
+				clerkOrgId: org1Id,
+				quoteId: quote1Id,
+			} = await t.run(async (ctx) => {
+				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx, {
+					clerkUserId: "user_org1",
+					clerkOrgId: "org_1",
+					orgName: "Organization 1",
 				});
+				const clientId = await createTestClient(ctx, orgId);
+				const quoteId = await createTestQuote(ctx, orgId, clientId);
+				return { clerkUserId, clerkOrgId, quoteId };
+			});
 
 			// Create second org
-			const { clerkUserId: user2Id, clerkOrgId: org2Id } =
-				await t.run(async (ctx) => {
+			const { clerkUserId: user2Id, clerkOrgId: org2Id } = await t.run(
+				async (ctx) => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx, {
 						clerkUserId: "user_org2",
 						clerkOrgId: "org_2",
 						orgName: "Organization 2",
 					});
 					return { clerkUserId, clerkOrgId };
-				});
+				},
+			);
 
 			const asUser1 = t.withIdentity(createTestIdentity(user1Id, org1Id));
 			const asUser2 = t.withIdentity(createTestIdentity(user2Id, org2Id));
@@ -582,8 +638,10 @@ describe("QuoteLineItems", () => {
 
 			// User 2 should not be able to access this line item - expect it to throw
 			await expect(
-				asUser2.query(api.quoteLineItems.get, { id: lineItemId })
-			).rejects.toThrowError("Quote line item does not belong to your organization");
+				asUser2.query(api.quoteLineItems.get, { id: lineItemId }),
+			).rejects.toThrowError(
+				"Quote line item does not belong to your organization",
+			);
 		});
 	});
 });

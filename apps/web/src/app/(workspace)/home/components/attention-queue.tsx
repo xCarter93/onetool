@@ -1,11 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import type { Route } from "next";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
 import {
 	ArrowRight,
 	CheckCircle2,
@@ -15,10 +12,12 @@ import {
 	FileSignature,
 	FileText,
 } from "lucide-react";
-
+import type { Route } from "next";
+import Link from "next/link";
+import { useState } from "react";
+import { StatusBadge } from "@/components/domain/status-badge";
 import { Badge } from "@/components/reui/badge";
 import { IconTile } from "@/components/reui/icon-tile";
-import { StatusBadge } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
 import {
 	Collapsible,
@@ -33,7 +32,6 @@ import {
 	ItemTitle,
 } from "@/components/ui/item";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
 	Sheet,
 	SheetContent,
@@ -42,16 +40,17 @@ import {
 	SheetTitle,
 	SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
-import { formatCurrency } from "@/lib/money";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useOrgToday, useUtcToday } from "@/hooks/use-org-today";
+import { formatCurrency } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { Task } from "@/types/task";
 import {
 	invoiceUrgency,
+	type AttentionQueue as QueueData,
 	quoteUrgency,
 	taskUrgency,
 	useAttentionQueue,
-	type AttentionQueue as QueueData,
 } from "./use-attention-queue";
 
 const COMPACT_ROWS = 3;
@@ -115,7 +114,7 @@ function RowTile({
 			size="sm"
 			className={cn(
 				"shrink-0",
-				overdue ? "text-destructive" : "text-muted-foreground"
+				overdue ? "text-destructive" : "text-muted-foreground",
 			)}
 		>
 			<Icon aria-hidden="true" />
@@ -158,7 +157,7 @@ function TaskCheckbox({ task }: { task: Task }) {
 			// The ::before expands the hit area to 44px without moving the glyph.
 			className={cn(
 				"relative shrink-0 rounded-full transition-colors before:absolute before:-inset-3 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-				isUpdating && "cursor-not-allowed opacity-50"
+				isUpdating && "cursor-not-allowed opacity-50",
 			)}
 		>
 			{isCompleted ? (
@@ -326,9 +325,7 @@ function QueueSheet({
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
 			<SheetTrigger
-				render={
-					<Button variant="ghost" size="sm" className="-me-2 shrink-0" />
-				}
+				render={<Button variant="ghost" size="sm" className="-me-2 shrink-0" />}
 			>
 				Open the queue
 				<ArrowRight className="ml-1 size-4" aria-hidden="true" />
@@ -381,7 +378,7 @@ function QueueSheetSection({
 				<ChevronRight
 					className={cn(
 						"size-3.5 shrink-0 text-muted-foreground transition-transform duration-200",
-						open && "rotate-90"
+						open && "rotate-90",
 					)}
 					aria-hidden="true"
 				/>

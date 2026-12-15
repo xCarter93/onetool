@@ -439,6 +439,7 @@ function EventCalendarEvent<TData = unknown>({
     "data-selected": isSelected || undefined,
     "data-dragging": isDragging || undefined,
     "data-preview": preview || undefined,
+    // eslint-disable-next-line react-hooks/purity -- styling hint refreshed on each render; a useNow() per chip would add a timer per event
     "data-past": occurrence.end.getTime() < Date.now() || undefined,
     // native hover reveal for squeezed/faded chips: full title + time (dropped
     // when the styled eventTooltip is on so the two never stack)

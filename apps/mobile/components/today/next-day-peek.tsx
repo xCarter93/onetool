@@ -1,9 +1,9 @@
+import { ChevronRight } from "lucide-react-native";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { ChevronRight } from "lucide-react-native";
-import { fontFamily, touch, tracking, type, useTokens } from "@/lib/theme";
 import { Panel } from "@/components/canvas";
 import { formatClockLabel } from "@/lib/agenda";
+import { fontFamily, touch, tracking, type, useTokens } from "@/lib/theme";
 
 interface NextDayPeekProps {
 	/** "TOMORROW" or the day's name; the day after whichever day is on screen. */
@@ -30,7 +30,10 @@ export function NextDayPeek({
 	const summary =
 		count === 0
 			? "Nothing scheduled"
-			: [`${count} ${count === 1 ? "job" : "jobs"}`, first && `first at ${first}`]
+			: [
+					`${count} ${count === 1 ? "job" : "jobs"}`,
+					first && `first at ${first}`,
+				]
 					.filter(Boolean)
 					.join(" · ");
 
@@ -43,7 +46,9 @@ export function NextDayPeek({
 				accessibilityLabel={`${label}: ${summary}`}
 			>
 				<View style={styles.text}>
-					<Text style={[styles.eyebrow, { color: t.sub }]}>{label.toUpperCase()}</Text>
+					<Text style={[styles.eyebrow, { color: t.sub }]}>
+						{label.toUpperCase()}
+					</Text>
 					<Text style={[styles.summary, { color: t.ink }]} numberOfLines={1}>
 						{summary}
 					</Text>

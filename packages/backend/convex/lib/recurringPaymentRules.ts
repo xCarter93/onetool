@@ -1,4 +1,4 @@
-import { v, type Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { centsToDollars, dollarsToCents, roundCents } from "./money";
 import { addCalendarDays, dateKeyFromTimestamp } from "./projectRecurrence";
 

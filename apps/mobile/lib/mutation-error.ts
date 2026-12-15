@@ -18,10 +18,12 @@ export type MutationError = {
  */
 export function describeMutationError(
 	err: unknown,
-	fallback: string
+	fallback: string,
 ): MutationError {
 	const data =
-		err instanceof ConvexError && typeof err.data === "object" && err.data !== null
+		err instanceof ConvexError &&
+		typeof err.data === "object" &&
+		err.data !== null
 			? (err.data as { code?: string; message?: string })
 			: undefined;
 	if (data?.code === PLAN_LIMIT_CODE) {

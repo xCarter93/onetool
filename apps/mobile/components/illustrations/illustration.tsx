@@ -1,9 +1,13 @@
 import React from "react";
-import { View, type StyleProp, type ViewStyle } from "react-native";
+import { type StyleProp, View, type ViewStyle } from "react-native";
 import Svg from "react-native-svg";
 import { useTokens } from "@/lib/theme";
-import { resolvePaint, type IlloPalette, type IlloSize } from "./paint";
-import { illustrations, type IllustrationName, type IllustrationVariants } from "./registry";
+import { type IlloPalette, type IlloSize, resolvePaint } from "./paint";
+import {
+	type IllustrationName,
+	type IllustrationVariants,
+	illustrations,
+} from "./registry";
 
 export type { IllustrationName };
 export type IllustrationSize = IlloSize;

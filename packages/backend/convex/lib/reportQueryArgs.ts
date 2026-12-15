@@ -29,7 +29,7 @@ export interface ExecuteReportArgs {
  */
 export function isDetailModeActive(
 	config: ReportConfigV2,
-	vizType: ReportVisualizationType
+	vizType: ReportVisualizationType,
 ): boolean {
 	if (config.metric.op === "ratio") return false;
 	// Number is the scalar aggregate ("Total" point), never raw rows.
@@ -41,9 +41,11 @@ export function isDetailModeActive(
 /** Columns to actually query/display in detail mode — falls back to a sensible per-entity default so the table (and its Columns checklist) never looks empty. */
 export function effectiveDetailColumns(
 	entityType: ReportEntityType,
-	columns: string[] | undefined
+	columns: string[] | undefined,
 ): string[] {
-	return columns && columns.length > 0 ? columns : DEFAULT_DETAIL_COLUMNS[entityType];
+	return columns && columns.length > 0
+		? columns
+		: DEFAULT_DETAIL_COLUMNS[entityType];
 }
 
 /** A comparison range needs two bounded windows to compare. */
@@ -62,11 +64,12 @@ function hasBoundedRange(config: ReportConfigV2): boolean {
  */
 export function comparisonIsExecutable(
 	config: ReportConfigV2,
-	vizType: ReportVisualizationType
+	vizType: ReportVisualizationType,
 ): boolean {
 	if (!config.date?.comparison) return false;
 	if (isDetailModeActive(config, vizType)) return false;
-	if (vizType === "pie" || vizType === "radar" || vizType === "radial") return false;
+	if (vizType === "pie" || vizType === "radar" || vizType === "radial")
+		return false;
 	if (!hasBoundedRange(config)) return false;
 	return !config.segmentBy;
 }
@@ -79,7 +82,7 @@ function withoutComparison(config: ReportConfigV2): ReportConfigV2 {
 
 export function resolveReportQueryArgs(
 	savedConfig: ReportConfigV2,
-	viz: ReportVisualization
+	viz: ReportVisualization,
 ): ExecuteReportArgs {
 	const config = comparisonIsExecutable(savedConfig, viz.type)
 		? savedConfig
@@ -90,7 +93,9 @@ export function resolveReportQueryArgs(
 	if (isDetailModeActive(config, viz.type)) {
 		return {
 			...base,
-			detail: { columns: effectiveDetailColumns(config.entityType, config.columns) },
+			detail: {
+				columns: effectiveDetailColumns(config.entityType, config.columns),
+			},
 		};
 	}
 

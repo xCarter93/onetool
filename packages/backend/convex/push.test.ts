@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
+import { addMemberToOrg, createTestOrg } from "./test.helpers";
 import { setupConvexTest } from "./test.setup";
-import { createTestOrg, addMemberToOrg } from "./test.helpers";
 
 // Wave 0 RED tests for Phase 27.1 push notifications (PUSH-03, PUSH-07).
 // These reference api.push.registerToken, internal.push.{tokensForUser,
@@ -46,10 +46,8 @@ describe("push", () => {
 			const rows = await t.run(async (ctx) =>
 				ctx.db
 					.query("pushTokens")
-					.withIndex("by_token", (q) =>
-						q.eq("token", "ExponentPushToken[AAA]")
-					)
-					.collect()
+					.withIndex("by_token", (q) => q.eq("token", "ExponentPushToken[AAA]"))
+					.collect(),
 			);
 
 			expect(rows).toHaveLength(1);
@@ -76,7 +74,7 @@ describe("push", () => {
 				asUser.mutation(api.push.registerToken, {
 					token: "not-an-expo-token",
 					platform: "ios",
-				})
+				}),
 			).rejects.toThrow();
 
 			// Behavioral guard: a rejected register must persist NO row. This
@@ -86,10 +84,8 @@ describe("push", () => {
 			const rows = await t.run(async (ctx) =>
 				ctx.db
 					.query("pushTokens")
-					.withIndex("by_token", (q) =>
-						q.eq("token", "not-an-expo-token")
-					)
-					.collect()
+					.withIndex("by_token", (q) => q.eq("token", "not-an-expo-token"))
+					.collect(),
 			);
 			expect(rows).toEqual([]);
 		});
@@ -122,9 +118,9 @@ describe("push", () => {
 				ctx.db
 					.query("pushTokens")
 					.withIndex("by_token", (q) =>
-						q.eq("token", "ExponentPushToken[DEAD]")
+						q.eq("token", "ExponentPushToken[DEAD]"),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(rows).toEqual([]);
 		});
@@ -142,7 +138,7 @@ describe("push", () => {
 					({
 						ok: true,
 						json: async () => ({ data: [{ status: "ok", id: "r1" }] }),
-					}) as unknown as Response
+					}) as unknown as Response,
 			);
 			vi.stubGlobal("fetch", fetchSpy);
 		});
@@ -207,7 +203,7 @@ describe("push", () => {
 
 			expect(fetchSpy).toHaveBeenCalledWith(
 				"https://exp.host/--/api/v2/push/send",
-				expect.anything()
+				expect.anything(),
 			);
 			const clientCall = fetchSpy.mock.calls.at(-1)!;
 			const clientBody = JSON.parse(clientCall[1].body);
@@ -241,36 +237,36 @@ describe("push", () => {
 			// carries the quotes actionUrl for this id.
 			expect(quoteMessages[0].data.url).toContain(quoteId);
 
-				// DEPRECATED taggedUserId path (live mobile binary): a single
-				// taggedUserId still folds into one post + one push to that user.
-				fetchSpy.mockClear();
-				await asAuthor.mutation(api.notifications.createMention, {
-					taggedUserId: taggedId,
-					message: "legacy mobile",
-					entityType: "client",
-					entityId: clientId,
-					entityName: "Acme Co",
-				});
-				await t.finishAllScheduledFunctions(vi.runAllTimers);
+			// DEPRECATED taggedUserId path (live mobile binary): a single
+			// taggedUserId still folds into one post + one push to that user.
+			fetchSpy.mockClear();
+			await asAuthor.mutation(api.notifications.createMention, {
+				taggedUserId: taggedId,
+				message: "legacy mobile",
+				entityType: "client",
+				entityId: clientId,
+				entityName: "Acme Co",
+			});
+			await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-				expect(fetchSpy).toHaveBeenCalledTimes(1);
-				const legacyBody = JSON.parse(fetchSpy.mock.calls.at(-1)![1].body);
-				const legacyMsg = (
-					Array.isArray(legacyBody) ? legacyBody : [legacyBody]
-				)[0];
-				expect(legacyMsg.body).toBe("legacy mobile");
-				expect(legacyMsg.title).toContain("mentioned you in Acme Co");
+			expect(fetchSpy).toHaveBeenCalledTimes(1);
+			const legacyBody = JSON.parse(fetchSpy.mock.calls.at(-1)![1].body);
+			const legacyMsg = (
+				Array.isArray(legacyBody) ? legacyBody : [legacyBody]
+			)[0];
+			expect(legacyMsg.body).toBe("legacy mobile");
+			expect(legacyMsg.title).toContain("mentioned you in Acme Co");
 
-				// The deprecated taggedUserId arg still folds into exactly one
-				// teamMessages feed post (not a separate/duplicate write path).
-				const allPosts = await t.run(async (ctx) =>
-					ctx.db.query("teamMessages").collect()
-				);
-				const legacyPosts = allPosts.filter((m) => m.message === "legacy mobile");
-				expect(legacyPosts).toHaveLength(1);
-				expect(legacyPosts[0].entityType).toBe("client");
-				expect(legacyPosts[0].entityId).toBe(clientId);
-				expect(legacyPosts[0].mentionedUserIds).toContain(taggedId);
+			// The deprecated taggedUserId arg still folds into exactly one
+			// teamMessages feed post (not a separate/duplicate write path).
+			const allPosts = await t.run(async (ctx) =>
+				ctx.db.query("teamMessages").collect(),
+			);
+			const legacyPosts = allPosts.filter((m) => m.message === "legacy mobile");
+			expect(legacyPosts).toHaveLength(1);
+			expect(legacyPosts[0].entityType).toBe("client");
+			expect(legacyPosts[0].entityId).toBe(clientId);
+			expect(legacyPosts[0].mentionedUserIds).toContain(taggedId);
 		});
 	});
 
@@ -283,7 +279,7 @@ describe("push", () => {
 					({
 						ok: true,
 						json: async () => ({ data: [] }),
-					}) as unknown as Response
+					}) as unknown as Response,
 			);
 			vi.stubGlobal("fetch", fetchSpy);
 		});
@@ -341,7 +337,7 @@ describe("push", () => {
 			// Non-pushable type → no scheduled send → no exp.host fetch.
 			expect(fetchSpy).not.toHaveBeenCalledWith(
 				"https://exp.host/--/api/v2/push/send",
-				expect.anything()
+				expect.anything(),
 			);
 		});
 	});
@@ -355,7 +351,7 @@ describe("push", () => {
 					({
 						ok: true,
 						json: async () => ({ data: [{ status: "ok", id: "r1" }] }),
-					}) as unknown as Response
+					}) as unknown as Response,
 			);
 			vi.stubGlobal("fetch", fetchSpy);
 		});
@@ -403,7 +399,7 @@ describe("push", () => {
 
 			// 150 → 100 + 50 = exactly two POSTs, each ≤100 messages.
 			const sendCalls = fetchSpy.mock.calls.filter(
-				(c) => c[0] === "https://exp.host/--/api/v2/push/send"
+				(c) => c[0] === "https://exp.host/--/api/v2/push/send",
 			);
 			expect(sendCalls).toHaveLength(2);
 			for (const call of sendCalls) {

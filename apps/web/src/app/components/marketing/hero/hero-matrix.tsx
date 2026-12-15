@@ -8,7 +8,10 @@ import { useLandingTokens } from "../landing-tokens";
 import { useMotionPaused } from "../motion-pause";
 import { PAID_STEP, SIGNED_STEP } from "./day";
 
-const SquareMatrix = dynamic(() => import("@/components/react-bits/square-matrix"), { ssr: false });
+const SquareMatrix = dynamic(
+	() => import("@/components/react-bits/square-matrix"),
+	{ ssr: false },
+);
 
 const RIPPLES = new Map([
 	[String(SIGNED_STEP), { target: ".lp-sig", strength: 0.6 }],
@@ -39,7 +42,10 @@ export function HeroMatrix() {
 				hit.strength,
 			);
 		});
-		observer.observe(stage, { attributes: true, attributeFilter: ["data-step"] });
+		observer.observe(stage, {
+			attributes: true,
+			attributeFilter: ["data-step"],
+		});
 		return () => observer.disconnect();
 	}, []);
 

@@ -1,14 +1,14 @@
-import React from "react";
-import { AbsoluteFill, Sequence, interpolate, useCurrentFrame } from "remotion";
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
+import React from "react";
+import { AbsoluteFill, interpolate, Sequence, useCurrentFrame } from "remotion";
 import { EASE_OUT } from "./lib/anim";
 import { themed } from "./lib/themed";
 import { REEL_TRANSITION, STORY_CHAPTERS, STORY_SEGMENTS } from "./manifest";
 import { SCENE_PARTS } from "./scene-parts";
 import { blueprintSweep } from "./transitions/blueprint-sweep";
 import { AppFrame, NAV_INDEX } from "./ui/app-frame";
-import { resolveShellValue, type SceneShell } from "./ui/scene-shell";
 import { useTheme } from "./ui/primitives";
+import { resolveShellValue, type SceneShell } from "./ui/scene-shell";
 
 const T = REEL_TRANSITION;
 const LAST = STORY_CHAPTERS.length - 1;
@@ -126,8 +126,7 @@ const ReelShell: React.FC<{
 	// Glide only between CONTIGUOUS shell chapters. Chapter 0 has no entry, and
 	// arriving from a full-bleed chapter means the previous nav row was never on
 	// screen — sliding a pill away from it would be a move the viewer can't read.
-	const glides =
-		at === i && i > 0 && STORY_CHAPTERS[i - 1].layout === "shell";
+	const glides = at === i && i > 0 && STORY_CHAPTERS[i - 1].layout === "shell";
 	const raw = glides ? clamp01((frame - STORY_SEGMENTS[i].from) / T) : 1;
 	const mix = interpolate(raw, [0, 1], [0, 1], { easing: EASE_OUT });
 

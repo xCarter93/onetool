@@ -1,60 +1,63 @@
-import { recordQuoteDecision } from "./lib/quoteDecisionEvidence";
-import { activateAgreementApproval, vendorRequestLive } from "./lib/projectSeriesAgreements";
-import { calendarDayEpoch } from "./lib/formula";
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { ConvexError, v } from "convex/values";
-import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
-import { ActivityHelpers } from "./lib/activities";
-import { celebrateQuoteApproved } from "./lib/celebrations";
-import { calculateQuoteTotals, syncQuoteTotals } from "./lib/quoteTotals";
-import { assertQuoteContentEditable } from "./lib/editLocks";
-import {
-	validateParentAccess,
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { getOptionalOrgId, emptyListResult } from "./lib/queries";
-import {
-	emitStatusChangeEvent,
-	emitRecordCreatedEvent,
-	emitRecordUpdatedEvent,
-} from "./eventBus";
-import { computeFieldChanges } from "./lib/changeTracking";
-import {
-	consumeMeter,
-	entitlementsFromIdentity,
-	requireMeter,
-} from "./lib/entitlements";
 import { internal } from "./_generated/api";
-import {
-	optionalUserQuery,
-	userMutation,
-	userQuery,
-	type UserMutationCtx,
-} from "./lib/factories";
-import {
-	assertNoSuppressedRecipients,
-	entitySendArgs,
-	resolveRecipients,
-} from "./email/entitySend";
+import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
+import { mintPortalAccessId } from "./clients";
 import { resolveOutboundAttachments } from "./email/attachments";
-import { deliverOutbound } from "./email/deliver";
-import { htmlToPlainText, sanitizeHtml } from "./email/sanitizeHtml";
 import {
 	buildEmailHtml,
 	resolveFromEmail,
 	resolveReplyToEmail,
 } from "./email/branding";
+import { deliverOutbound } from "./email/deliver";
+import {
+	assertNoSuppressedRecipients,
+	entitySendArgs,
+	resolveRecipients,
+} from "./email/entitySend";
+import { htmlToPlainText, sanitizeHtml } from "./email/sanitizeHtml";
 import { getOrCreateOutboundThread, plusTagAddress } from "./email/threads";
+import {
+	emitRecordCreatedEvent,
+	emitRecordUpdatedEvent,
+	emitStatusChangeEvent,
+} from "./eventBus";
+import { ActivityHelpers } from "./lib/activities";
+import { getCurrentUserOrgId } from "./lib/auth";
+import { celebrateQuoteApproved } from "./lib/celebrations";
+import { computeFieldChanges } from "./lib/changeTracking";
+import {
+	filterUndefined,
+	requireUpdates,
+	validateParentAccess,
+} from "./lib/crud";
+import { assertQuoteContentEditable } from "./lib/editLocks";
 import { formatEmailFrom } from "./lib/emailFrom";
+import {
+	consumeMeter,
+	entitlementsFromIdentity,
+	requireMeter,
+} from "./lib/entitlements";
+import {
+	optionalUserQuery,
+	type UserMutationCtx,
+	userMutation,
+	userQuery,
+} from "./lib/factories";
+import { calendarDayEpoch } from "./lib/formula";
+import { withReceipt } from "./lib/mutationReceipts";
 import { nextQuoteNumber, reserveQuoteNumber } from "./lib/orgCounters";
-import { buildPortalQuoteUrl } from "./portal/quoteUrl";
-import { mintPortalAccessId } from "./clients";
+import {
+	activateAgreementApproval,
+	vendorRequestLive,
+} from "./lib/projectSeriesAgreements";
+import { emptyListResult, getOptionalOrgId } from "./lib/queries";
 import { resolveQuoteApprovalDocument } from "./lib/quoteApprovalDocument";
 import { loadQuoteDocumentSnapshot } from "./lib/quoteContentSnapshot";
-import { withReceipt } from "./lib/mutationReceipts";
+import { recordQuoteDecision } from "./lib/quoteDecisionEvidence";
+import { calculateQuoteTotals, syncQuoteTotals } from "./lib/quoteTotals";
+import { mutation } from "./lib/triggers";
+import { buildPortalQuoteUrl } from "./portal/quoteUrl";
 
 /**
  * Quote operations
@@ -74,7 +77,7 @@ import { withReceipt } from "./lib/mutationReceipts";
 async function validateClientAccess(
 	ctx: QueryCtx | MutationCtx,
 	clientId: Id<"clients">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(ctx, "clients", clientId, "Client", existingOrgId);
 }
@@ -85,14 +88,14 @@ async function validateClientAccess(
 async function validateProjectAccess(
 	ctx: QueryCtx | MutationCtx,
 	projectId: Id<"projects">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	await validateParentAccess(
 		ctx,
 		"projects",
 		projectId,
 		"Project",
-		existingOrgId
+		existingOrgId,
 	);
 }
 
@@ -101,7 +104,7 @@ async function validateProjectAccess(
  */
 async function createQuoteWithOrg(
 	ctx: UserMutationCtx,
-	data: Omit<Doc<"quotes">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"quotes">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"quotes">> {
 	// Validate client access
 	await validateClientAccess(ctx, data.clientId, ctx.orgId);
@@ -120,7 +123,8 @@ async function createQuoteWithOrg(
 		}
 	}
 
-	if (data.quoteNumber) await reserveQuoteNumber(ctx, ctx.orgId, data.quoteNumber);
+	if (data.quoteNumber)
+		await reserveQuoteNumber(ctx, ctx.orgId, data.quoteNumber);
 	const quoteNumber =
 		data.quoteNumber || (await nextQuoteNumber(ctx, ctx.orgId));
 
@@ -174,7 +178,7 @@ const QUOTE_CONTENT_FIELDS = [
 async function updateQuoteWithValidation(
 	ctx: UserMutationCtx,
 	id: Id<"quotes">,
-	updates: Partial<Doc<"quotes">>
+	updates: Partial<Doc<"quotes">>,
 ): Promise<void> {
 	// Validate quote exists and belongs to user's org
 	await ctx.orgEntity("quotes", id);
@@ -209,8 +213,8 @@ export const list = optionalUserQuery({
 				v.literal("sent"),
 				v.literal("approved"),
 				v.literal("declined"),
-				v.literal("expired")
-			)
+				v.literal("expired"),
+			),
 		),
 		clientId: v.optional(v.id("clients")),
 		projectId: v.optional(v.id("projects")),
@@ -246,7 +250,7 @@ export const list = optionalUserQuery({
 			quotes = await ctx.db
 				.query("quotes")
 				.withIndex("by_status", (q) =>
-					q.eq("orgId", orgId).eq("status", args.status!)
+					q.eq("orgId", orgId).eq("status", args.status!),
 				)
 				.order("desc")
 				.collect();
@@ -263,7 +267,7 @@ export const list = optionalUserQuery({
 		// every discount/tax edit in `update`. Recomputing here meant collecting
 		// the org's entire quoteLineItems table on each list call.
 		return await ctx.applyReadScope("quotes", quotes, (q, s) =>
-			q.projectId ? s.projectIds.has(q.projectId) : s.clientIds.has(q.clientId)
+			q.projectId ? s.projectIds.has(q.projectId) : s.clientIds.has(q.clientId),
 		);
 	},
 });
@@ -282,7 +286,10 @@ export const get = optionalUserQuery({
 		try {
 			quote = await ctx.orgEntity("quotes", args.id, { onMismatch: "skip" });
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in quotes:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in quotes:")
+			) {
 				return null;
 			}
 			throw error;
@@ -416,7 +423,7 @@ export const getPreview = optionalUserQuery({
 			const primaryProperty = await ctx.db
 				.query("clientProperties")
 				.withIndex("by_primary", (q: any) =>
-					q.eq("clientId", ownedClient._id).eq("isPrimary", true)
+					q.eq("clientId", ownedClient._id).eq("isPrimary", true),
 				)
 				.first();
 			if (primaryProperty) {
@@ -457,7 +464,7 @@ export const getPreview = optionalUserQuery({
 		const lineItems: QuotePreview["lineItems"] = lineItemRows
 			.sort(
 				(a: Doc<"quoteLineItems">, b: Doc<"quoteLineItems">) =>
-					a.sortOrder - b.sortOrder
+					a.sortOrder - b.sortOrder,
 			)
 			.map((li: Doc<"quoteLineItems">) => ({
 				_id: li._id,
@@ -482,14 +489,14 @@ export const getPreview = optionalUserQuery({
 		const activityRows = await ctx.db
 			.query("activities")
 			.withIndex("by_entity", (q: any) =>
-				q.eq("entityType", "quote").eq("entityId", args.id as string)
+				q.eq("entityType", "quote").eq("entityId", args.id as string),
 			)
 			.filter((q: any) =>
 				q.and(
 					q.eq(q.field("orgId"), orgId),
 					q.eq(q.field("isVisible"), true),
-					q.gte(q.field("timestamp"), cutoff)
-				)
+					q.gte(q.field("timestamp"), cutoff),
+				),
 			)
 			.order("desc")
 			.take(20);
@@ -549,13 +556,13 @@ export const create = userMutation({
 			v.literal("sent"),
 			v.literal("approved"),
 			v.literal("declined"),
-			v.literal("expired")
+			v.literal("expired"),
 		),
 		subtotal: v.number(),
 		discountEnabled: v.optional(v.boolean()),
 		discountAmount: v.optional(v.number()),
 		discountType: v.optional(
-			v.union(v.literal("percentage"), v.literal("fixed"))
+			v.union(v.literal("percentage"), v.literal("fixed")),
 		),
 		taxEnabled: v.optional(v.boolean()),
 		taxRate: v.optional(v.number()),
@@ -570,7 +577,7 @@ export const create = userMutation({
 				showUnitPrices: v.boolean(),
 				showLineItemTotals: v.boolean(),
 				showTotals: v.boolean(),
-			})
+			}),
 		),
 	},
 	handler: async (ctx, args): Promise<QuoteId> => {
@@ -653,14 +660,14 @@ export const create = userMutation({
 			await ActivityHelpers.quoteCreated(
 				ctx,
 				quote as QuoteDocument,
-				client?.companyName || "Unknown Client"
+				client?.companyName || "Unknown Client",
 			);
 			await emitRecordCreatedEvent(
 				ctx,
 				quote.orgId,
 				"quote",
 				quote._id,
-				"quotes.create"
+				"quotes.create",
 			);
 		}
 
@@ -684,14 +691,14 @@ export const update = userMutation({
 				v.literal("sent"),
 				v.literal("approved"),
 				v.literal("declined"),
-				v.literal("expired")
-			)
+				v.literal("expired"),
+			),
 		),
 		subtotal: v.optional(v.number()),
 		discountEnabled: v.optional(v.boolean()),
 		discountAmount: v.optional(v.number()),
 		discountType: v.optional(
-			v.union(v.literal("percentage"), v.literal("fixed"))
+			v.union(v.literal("percentage"), v.literal("fixed")),
 		),
 		taxEnabled: v.optional(v.boolean()),
 		taxRate: v.optional(v.number()),
@@ -706,13 +713,13 @@ export const update = userMutation({
 				showUnitPrices: v.boolean(),
 				showLineItemTotals: v.boolean(),
 				showTotals: v.boolean(),
-			})
+			}),
 		),
 		// Countersignature settings
 		requiresCountersignature: v.optional(v.boolean()),
 		countersignerId: v.optional(v.id("users")),
 		signingOrder: v.optional(
-			v.union(v.literal("client_first"), v.literal("org_first"))
+			v.union(v.literal("client_first"), v.literal("org_first")),
 		),
 	},
 	handler: async (ctx, args): Promise<QuoteId> => {
@@ -785,7 +792,10 @@ export const update = userMutation({
 		}
 
 		// Validate countersignature settings
-		if (effective.requiresCountersignature === true && !effective.countersignerId) {
+		if (
+			effective.requiresCountersignature === true &&
+			!effective.countersignerId
+		) {
 			throw new ConvexError({
 				code: "BAD_REQUEST",
 				message: "Countersigner is required when countersignature is enabled",
@@ -834,7 +844,7 @@ export const update = userMutation({
 			currentQuote.recurringAgreementRevisionId
 		) {
 			const revision = await ctx.db.get(
-				currentQuote.recurringAgreementRevisionId
+				currentQuote.recurringAgreementRevisionId,
 			);
 			if (revision?.status === "draft" || revision?.status === "pending") {
 				throw new ConvexError({
@@ -851,7 +861,7 @@ export const update = userMutation({
 		const changes = computeFieldChanges(
 			"quote",
 			currentQuote as unknown as Record<string, unknown>,
-			filteredUpdates as Record<string, unknown>
+			filteredUpdates as Record<string, unknown>,
 		);
 
 		// Handle status-specific updates
@@ -915,21 +925,21 @@ export const update = userMutation({
 					ctx,
 					updatedQuote as QuoteDocument,
 					clientName,
-					changes
+					changes,
 				);
 			} else if (filteredUpdates.status === "approved") {
 				await ActivityHelpers.quoteApproved(
 					ctx,
 					updatedQuote as QuoteDocument,
 					clientName,
-					changes
+					changes,
 				);
 			} else if (filteredUpdates.status === "declined") {
 				await ActivityHelpers.quoteDeclined(
 					ctx,
 					updatedQuote as QuoteDocument,
 					clientName,
-					changes
+					changes,
 				);
 			}
 
@@ -937,7 +947,7 @@ export const update = userMutation({
 				await celebrateQuoteApproved(
 					ctx,
 					updatedQuote as QuoteDocument,
-					ctx.user._id
+					ctx.user._id,
 				);
 			}
 
@@ -950,7 +960,7 @@ export const update = userMutation({
 					updatedQuote._id,
 					oldStatus,
 					args.status,
-					"quotes.update"
+					"quotes.update",
 				);
 			}
 
@@ -960,7 +970,7 @@ export const update = userMutation({
 				"quote",
 				updatedQuote._id,
 				Object.keys(filteredUpdates).filter((key) => key !== "updatedAt"),
-				"quotes.update"
+				"quotes.update",
 			);
 		}
 
@@ -1056,7 +1066,7 @@ export const extendValidUntil = userMutation({
 				args.id,
 				"expired",
 				"sent",
-				"quotes.extendValidUntil"
+				"quotes.extendValidUntil",
 			);
 		}
 
@@ -1067,7 +1077,7 @@ export const extendValidUntil = userMutation({
 		const existingPdf = await ctx.db
 			.query("documents")
 			.withIndex("by_document_version", (q) =>
-				q.eq("documentType", "quote").eq("documentId", args.id)
+				q.eq("documentType", "quote").eq("documentId", args.id),
 			)
 			.first();
 		if (existingPdf) {
@@ -1085,7 +1095,7 @@ export const extendValidUntil = userMutation({
 			"quote",
 			args.id,
 			["validUntil"],
-			"quotes.extendValidUntil"
+			"quotes.extendValidUntil",
 		);
 
 		return args.id;
@@ -1154,14 +1164,15 @@ export const sendToClient = userMutation({
 		const primaryContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_primary", (q) =>
-				q.eq("clientId", client._id).eq("isPrimary", true)
+				q.eq("clientId", client._id).eq("isPrimary", true),
 			)
 			.first();
 		const recipientEmail = primaryContact?.email?.trim();
 		if (!recipientEmail) {
 			throw new ConvexError({
 				code: "CONFLICT",
-				message: "Add an email to this client's primary contact before sending.",
+				message:
+					"Add an email to this client's primary contact before sending.",
 			});
 		}
 
@@ -1178,7 +1189,7 @@ export const sendToClient = userMutation({
 			ctx,
 			quote.orgId,
 			args.attachments,
-			{ type: "quote", id: args.id }
+			{ type: "quote", id: args.id },
 		);
 		const customHtml =
 			args.mode === "custom"
@@ -1230,7 +1241,7 @@ export const sendToClient = userMutation({
 			const changes = computeFieldChanges(
 				"quote",
 				quote as unknown as Record<string, unknown>,
-				{ status: "sent" }
+				{ status: "sent" },
 			);
 			await ctx.db.patch(quote._id, { status: "sent", sentAt: Date.now() });
 			const updated = await ctx.db.get(quote._id);
@@ -1239,7 +1250,7 @@ export const sendToClient = userMutation({
 					ctx,
 					updated as QuoteDocument,
 					client.companyName || "Unknown Client",
-					changes
+					changes,
 				);
 				await emitStatusChangeEvent(
 					ctx,
@@ -1248,7 +1259,7 @@ export const sendToClient = userMutation({
 					updated._id,
 					oldStatus,
 					"sent",
-					"quotes.sendToClient"
+					"quotes.sendToClient",
 				);
 			}
 		}
@@ -1261,14 +1272,11 @@ export const sendToClient = userMutation({
 		const newestPdf = await ctx.db
 			.query("documents")
 			.withIndex("by_document_version", (q) =>
-				q.eq("documentType", "quote").eq("documentId", args.id)
+				q.eq("documentType", "quote").eq("documentId", args.id),
 			)
 			.order("desc")
 			.first();
-		if (
-			!newestPdf ||
-			newestPdf.generatedAt < (quote.contentUpdatedAt ?? 0)
-		) {
+		if (!newestPdf || newestPdf.generatedAt < (quote.contentUpdatedAt ?? 0)) {
 			await ctx.scheduler.runAfter(0, internal.pdfActions.generateQuotePdf, {
 				quoteId: args.id,
 				orgId: quote.orgId,
@@ -1389,7 +1397,7 @@ export const sendToClient = userMutation({
 					bcc: recipients.bcc,
 					attachments,
 					idempotencyKey,
-				}
+				},
 			);
 		}
 
@@ -1441,7 +1449,8 @@ export const remove = userMutation({
 		if (agreementRevision || quote.recurringAgreementSourceQuoteId) {
 			throw new ConvexError({
 				code: "CONFLICT",
-				message: "This quote is retained as agreement history and cannot be deleted. Manage the agreement from its recurring series.",
+				message:
+					"This quote is retained as agreement history and cannot be deleted. Manage the agreement from its recurring series.",
 			});
 		}
 
@@ -1499,11 +1508,11 @@ export const getAwaitingSigning = optionalUserQuery({
 		// Return quotes whose validUntil date is within the next 7 days (or already past)
 		const upcoming = quotes.filter(
 			(quote) =>
-				quote.validUntil !== undefined && quote.validUntil <= sevenDaysFromNow
+				quote.validUntil !== undefined && quote.validUntil <= sevenDaysFromNow,
 		);
 
 		return await ctx.applyReadScope("quotes", upcoming, (q, s) =>
-			q.projectId ? s.projectIds.has(q.projectId) : s.clientIds.has(q.clientId)
+			q.projectId ? s.projectIds.has(q.projectId) : s.clientIds.has(q.clientId),
 		);
 	},
 });
@@ -1527,8 +1536,7 @@ export const getApprovalAudit = userQuery({
 
 		const quote = await ctx.db.get(quoteId);
 		if (!quote) throw new ConvexError({ code: "NOT_FOUND" });
-		if (quote.orgId !== orgId)
-			throw new ConvexError({ code: "FORBIDDEN" });
+		if (quote.orgId !== orgId) throw new ConvexError({ code: "FORBIDDEN" });
 		await ctx.requireRecordScope("quotes", {
 			projectId: quote.projectId,
 			clientId: quote.clientId,
@@ -1552,11 +1560,10 @@ export const getApprovalAudit = userQuery({
 				// Defense-in-depth check 3: auditPinnedDoc.orgId — drop rows
 				// whose pinned document is foreign (also covers missing doc).
 				const auditPinnedDoc = await ctx.db.get(row.documentId);
-				if (!auditPinnedDoc || auditPinnedDoc.orgId !== orgId)
-					return null;
+				if (!auditPinnedDoc || auditPinnedDoc.orgId !== orgId) return null;
 
 				const auditPinnedPdfUrl = await ctx.storage.getUrl(
-					auditPinnedDoc.storageId
+					auditPinnedDoc.storageId,
 				);
 
 				const signatureUrl = row.signatureStorageId
@@ -1597,7 +1604,7 @@ export const getApprovalAudit = userQuery({
 					taxSnapshot: row.taxSnapshot,
 					totalSnapshot: row.totalSnapshot,
 				};
-			})
+			}),
 		);
 
 		return dtos.filter((d): d is NonNullable<typeof d> => d !== null);
@@ -1652,8 +1659,12 @@ export const approveInPerson = userMutation({
 	handler: async (ctx, args) => {
 		await ctx.requireLevel("quotes", "modify");
 
-		return withReceipt(ctx, args.idempotencyKey, "quotes.approveInPerson", args, () =>
-			approveInPersonAfterReceipt(ctx, args)
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"quotes.approveInPerson",
+			args,
+			() => approveInPersonAfterReceipt(ctx, args),
 		);
 	},
 });
@@ -1668,158 +1679,164 @@ async function approveInPersonAfterReceipt(
 		signatureRawData?: string;
 		deviceDescription?: string;
 		capturedAt?: number;
-	}
+	},
 ) {
-		const quote = await ctx.orgEntity("quotes", args.id);
-		await ctx.requireRecordScope("quotes", {
-			projectId: quote.projectId,
-			clientId: quote.clientId,
+	const quote = await ctx.orgEntity("quotes", args.id);
+	await ctx.requireRecordScope("quotes", {
+		projectId: quote.projectId,
+		clientId: quote.clientId,
+	});
+
+	if (quote.status !== "sent") {
+		throw new ConvexError({
+			code: "QUOTE_NOT_PENDING",
+			message: "Only sent quotes can be signed.",
 		});
+	}
 
-		if (quote.status !== "sent") {
-			throw new ConvexError({
-				code: "QUOTE_NOT_PENDING",
-				message: "Only sent quotes can be signed.",
-			});
-		}
-
-		// The stroke JSON rides along in the audit document; an oversized payload
-		// would blow the row's size limit deep inside the insert, after the OCC
-		// and scope work. Reject it up front with a message the client can show.
-		if (
-			args.signatureRawData !== undefined &&
-			args.signatureRawData.length > MAX_SIGNATURE_RAW_DATA_CHARS
-		) {
-			throw new ConvexError({
-				code: "BAD_REQUEST",
-				message: "Signature data is too large to store.",
-			});
-		}
-
-		const contact = await ctx.db.get(args.clientContactId);
-		if (
-			!contact ||
-			contact.orgId !== ctx.orgId ||
-			contact.clientId !== quote.clientId
-		) {
-			throw new ConvexError({
-				code: "FORBIDDEN",
-				message: "Signer must be a contact on this quote's client.",
-			});
-		}
-
-		// Document pin: same OCC semantics as the portal commit — the audit row
-		// pins the exact PDF version the approval covers; pin latestDocumentId
-		// here iff nothing is pinned yet.
-		const { document: doc, shouldPin } = await resolveQuoteApprovalDocument(
-			ctx,
-			quote,
-			args.expectedDocumentId,
-		);
-		if (shouldPin) {
-			await ctx.db.patch(args.id, { latestDocumentId: args.expectedDocumentId });
-		}
-
-		const client = await ctx.db.get(quote.clientId);
-		const clientName = client?.companyName ?? "Client";
-
-		// Pinned document is the authority on what was signed (PRD-mobile-offline §3 Tier 4); legacy docs fall back to live data.
-		const documentSnapshot = await loadQuoteDocumentSnapshot(ctx, doc);
-		let lineItemsSnapshot: {
-			description: string;
-			quantity: number;
-			unit: string;
-			rate: number;
-			amount: number;
-			sortOrder: number;
-		}[];
-		let totals: { subtotal: number; taxAmount: number; total: number };
-		if (documentSnapshot) {
-			lineItemsSnapshot = documentSnapshot.lineItems;
-			totals = {
-				subtotal: documentSnapshot.subtotal,
-				taxAmount: documentSnapshot.taxAmount,
-				total: documentSnapshot.total,
-			};
-		} else {
-			const lineItems = await ctx.db
-				.query("quoteLineItems")
-				.withIndex("by_quote", (q) => q.eq("quoteId", args.id))
-				.collect();
-			lineItemsSnapshot = lineItems
-				.slice()
-				.sort((a, b) => a.sortOrder - b.sortOrder)
-				.map((li) => ({
-					description: li.description,
-					quantity: li.quantity,
-					unit: li.unit,
-					rate: li.rate,
-					amount: li.amount,
-					sortOrder: li.sortOrder,
-				}));
-			totals = await calculateQuoteTotals(ctx, args.id, {
-				discountEnabled: quote.discountEnabled,
-				discountAmount: quote.discountAmount,
-				discountType: quote.discountType,
-				taxEnabled: quote.taxEnabled,
-				taxRate: quote.taxRate,
-			});
-		}
-
-		const now = Date.now();
-
-		// 1. Audit row first (portal commit ordering).
-		const auditId = await ctx.db.insert("quoteApprovals", {
-			quoteId: args.id,
-			orgId: ctx.orgId,
-			clientContactId: args.clientContactId,
-			action: "approved",
-			signatureStorageId: args.signatureStorageId,
-			signatureMode: "drawn",
-			signatureRawData: args.signatureRawData,
-			ipAddress: "in-person",
-			userAgent: (args.deviceDescription ?? "OneTool mobile").slice(0, 512),
-			documentId: args.expectedDocumentId,
-			documentVersion: doc.version,
-			lineItemsSnapshot,
-			subtotalSnapshot: totals.subtotal,
-			taxSnapshot: totals.taxAmount,
-			totalSnapshot: totals.total,
-			termsSnapshot: quote.terms,
-			termsAcceptedAt: now,
-			channel: "in_person",
-			capturedByUserId: ctx.user._id,
-			capturedAt: args.capturedAt,
-			createdAt: now,
+	// The stroke JSON rides along in the audit document; an oversized payload
+	// would blow the row's size limit deep inside the insert, after the OCC
+	// and scope work. Reject it up front with a message the client can show.
+	if (
+		args.signatureRawData !== undefined &&
+		args.signatureRawData.length > MAX_SIGNATURE_RAW_DATA_CHARS
+	) {
+		throw new ConvexError({
+			code: "BAD_REQUEST",
+			message: "Signature data is too large to store.",
 		});
+	}
 
-		const decision = await recordQuoteDecision(ctx, { quote, document: doc, action: "approved",
-			channel: "in_person", decidedAt: now, quoteApprovalId: auditId });
-
-		// 2. Status patch second.
-		await ctx.db.patch(args.id, {
-			status: "approved",
-			approvedAt: now,
+	const contact = await ctx.db.get(args.clientContactId);
+	if (
+		!contact ||
+		contact.orgId !== ctx.orgId ||
+		contact.clientId !== quote.clientId
+	) {
+		throw new ConvexError({
+			code: "FORBIDDEN",
+			message: "Signer must be a contact on this quote's client.",
 		});
-		await activateAgreementApproval(ctx, args.id, decision.evidenceId);
-		const updatedQuote = await ctx.db.get(args.id);
+	}
 
-		// 3. Activity, 4. status event, 5. celebration — portal commit ordering.
-		if (updatedQuote) {
-			await ActivityHelpers.quoteApproved(ctx, updatedQuote, clientName);
-		}
-		await emitStatusChangeEvent(
-			ctx,
-			ctx.orgId,
-			"quote",
-			args.id,
-			"sent",
-			"approved",
-			"quotes.approveInPerson"
-		);
-		if (updatedQuote) {
-			await celebrateQuoteApproved(ctx, updatedQuote, ctx.user._id);
-		}
+	// Document pin: same OCC semantics as the portal commit — the audit row
+	// pins the exact PDF version the approval covers; pin latestDocumentId
+	// here iff nothing is pinned yet.
+	const { document: doc, shouldPin } = await resolveQuoteApprovalDocument(
+		ctx,
+		quote,
+		args.expectedDocumentId,
+	);
+	if (shouldPin) {
+		await ctx.db.patch(args.id, { latestDocumentId: args.expectedDocumentId });
+	}
 
-		return { auditId, approvedAt: now };
+	const client = await ctx.db.get(quote.clientId);
+	const clientName = client?.companyName ?? "Client";
+
+	// Pinned document is the authority on what was signed (PRD-mobile-offline §3 Tier 4); legacy docs fall back to live data.
+	const documentSnapshot = await loadQuoteDocumentSnapshot(ctx, doc);
+	let lineItemsSnapshot: {
+		description: string;
+		quantity: number;
+		unit: string;
+		rate: number;
+		amount: number;
+		sortOrder: number;
+	}[];
+	let totals: { subtotal: number; taxAmount: number; total: number };
+	if (documentSnapshot) {
+		lineItemsSnapshot = documentSnapshot.lineItems;
+		totals = {
+			subtotal: documentSnapshot.subtotal,
+			taxAmount: documentSnapshot.taxAmount,
+			total: documentSnapshot.total,
+		};
+	} else {
+		const lineItems = await ctx.db
+			.query("quoteLineItems")
+			.withIndex("by_quote", (q) => q.eq("quoteId", args.id))
+			.collect();
+		lineItemsSnapshot = lineItems
+			.slice()
+			.sort((a, b) => a.sortOrder - b.sortOrder)
+			.map((li) => ({
+				description: li.description,
+				quantity: li.quantity,
+				unit: li.unit,
+				rate: li.rate,
+				amount: li.amount,
+				sortOrder: li.sortOrder,
+			}));
+		totals = await calculateQuoteTotals(ctx, args.id, {
+			discountEnabled: quote.discountEnabled,
+			discountAmount: quote.discountAmount,
+			discountType: quote.discountType,
+			taxEnabled: quote.taxEnabled,
+			taxRate: quote.taxRate,
+		});
+	}
+
+	const now = Date.now();
+
+	// 1. Audit row first (portal commit ordering).
+	const auditId = await ctx.db.insert("quoteApprovals", {
+		quoteId: args.id,
+		orgId: ctx.orgId,
+		clientContactId: args.clientContactId,
+		action: "approved",
+		signatureStorageId: args.signatureStorageId,
+		signatureMode: "drawn",
+		signatureRawData: args.signatureRawData,
+		ipAddress: "in-person",
+		userAgent: (args.deviceDescription ?? "OneTool mobile").slice(0, 512),
+		documentId: args.expectedDocumentId,
+		documentVersion: doc.version,
+		lineItemsSnapshot,
+		subtotalSnapshot: totals.subtotal,
+		taxSnapshot: totals.taxAmount,
+		totalSnapshot: totals.total,
+		termsSnapshot: quote.terms,
+		termsAcceptedAt: now,
+		channel: "in_person",
+		capturedByUserId: ctx.user._id,
+		capturedAt: args.capturedAt,
+		createdAt: now,
+	});
+
+	const decision = await recordQuoteDecision(ctx, {
+		quote,
+		document: doc,
+		action: "approved",
+		channel: "in_person",
+		decidedAt: now,
+		quoteApprovalId: auditId,
+	});
+
+	// 2. Status patch second.
+	await ctx.db.patch(args.id, {
+		status: "approved",
+		approvedAt: now,
+	});
+	await activateAgreementApproval(ctx, args.id, decision.evidenceId);
+	const updatedQuote = await ctx.db.get(args.id);
+
+	// 3. Activity, 4. status event, 5. celebration — portal commit ordering.
+	if (updatedQuote) {
+		await ActivityHelpers.quoteApproved(ctx, updatedQuote, clientName);
+	}
+	await emitStatusChangeEvent(
+		ctx,
+		ctx.orgId,
+		"quote",
+		args.id,
+		"sent",
+		"approved",
+		"quotes.approveInPerson",
+	);
+	if (updatedQuote) {
+		await celebrateQuoteApproved(ctx, updatedQuote, ctx.user._id);
+	}
+
+	return { auditId, approvedAt: now };
 }

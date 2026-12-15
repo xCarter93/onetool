@@ -1,22 +1,27 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo, useMemo } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
-import { stepIdentity } from "../../lib/step-family";
+import { conditionSentence } from "../../lib/condition-sentence";
 import {
-	getFilterableFields,
 	type AutomationObjectType,
 	type ConditionNodeConfig,
+	getFilterableFields,
 } from "../../lib/node-types";
-import { conditionSentence } from "../../lib/condition-sentence";
+import { stepIdentity } from "../../lib/step-family";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
 export const ConditionNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as ConditionNodeConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
-	const triggerObjectType = data?.triggerObjectType as AutomationObjectType | null;
+	const config = (data as Record<string, unknown>)?.config as
+		| ConditionNodeConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
+	const triggerObjectType =
+		data?.triggerObjectType as AutomationObjectType | null;
 	const identity = stepIdentity("condition");
 	const sentence = config
 		? conditionSentence(config.logic, config.groups, triggerObjectType ?? null)
@@ -28,7 +33,7 @@ export const ConditionNodeRF = memo(({ id, data }: NodeProps) => {
 		const validFields = getFilterableFields(triggerObjectType);
 		if (validFields.length === 0) return false;
 		return allRules.some(
-			(rule) => rule.field && !validFields.some((f) => f.key === rule.field)
+			(rule) => rule.field && !validFields.some((f) => f.key === rule.field),
 		);
 	}, [config, triggerObjectType]);
 
@@ -39,7 +44,10 @@ export const ConditionNodeRF = memo(({ id, data }: NodeProps) => {
 			icon={identity.icon}
 			title="Condition"
 			warning={
-				warning ?? (isFieldInvalid ? "Field may not match the current trigger type" : undefined)
+				warning ??
+				(isFieldInvalid
+					? "Field may not match the current trigger type"
+					: undefined)
 			}
 			duplicable={false}
 			ariaLabel={sentence ? `Condition: if ${sentence}` : "Condition"}

@@ -1,12 +1,21 @@
 // Plan 15-02 Task 1 — real bodies for list / get / getDownloadUrl behavioral
 // coverage. Plan 15-03 Task 3 fills the six createPaymentIntent bodies via
 // SDK-layer mocking via factory injection (NOT raw-fetch stubbing).
-import { describe, it, expect, beforeEach, beforeAll, afterEach, vi } from "vitest";
+
 import { convexTest } from "convex-test";
-import { setupConvexTest } from "../../test.setup";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import { api } from "../../_generated/api";
-import { __setStripeFactoryForTests } from "../invoicesActions";
 import type { Id } from "../../_generated/dataModel";
+import { setupConvexTest } from "../../test.setup";
+import { __setStripeFactoryForTests } from "../invoicesActions";
 
 const PORTAL_ISSUER = "https://portal.example.com";
 
@@ -169,7 +178,8 @@ async function insertPayment(
 			cardLast4: overrides.cardLast4,
 			cardBrand: overrides.cardBrand,
 			stripeReceiptUrl: overrides.stripeReceiptUrl,
-			unappliedStripePaymentIntentIds: overrides.unappliedStripePaymentIntentIds,
+			unappliedStripePaymentIntentIds:
+				overrides.unappliedStripePaymentIntentIds,
 		});
 	});
 }
@@ -266,7 +276,7 @@ describe("portal.invoices", () => {
 		const today = Date.UTC(
 			new Date().getUTCFullYear(),
 			new Date().getUTCMonth(),
-			new Date().getUTCDate()
+			new Date().getUTCDate(),
 		);
 		const invId = await insertInvoice(t, s, {
 			status: "sent",
@@ -819,11 +829,9 @@ describe("portal.invoices", () => {
 			);
 
 			expect(result.clientSecret).toBe("cached_secret_xyz");
-			expect(retrieve).toHaveBeenCalledWith(
-				"pi_reuse_cached",
-				undefined,
-				{ stripeAccount: "acct_reuse_1" },
-			);
+			expect(retrieve).toHaveBeenCalledWith("pi_reuse_cached", undefined, {
+				stripeAccount: "acct_reuse_1",
+			});
 			expect(create).not.toHaveBeenCalled();
 		});
 
@@ -838,7 +846,10 @@ describe("portal.invoices", () => {
 			await seedSession(t, s, jti);
 			await seedEnabledOrg(s, { accountId: opts.accountId ?? "acct_sm" });
 			const amount = opts.amount ?? 40;
-			const invId = await insertInvoice(t, s, { status: "sent", total: amount });
+			const invId = await insertInvoice(t, s, {
+				status: "sent",
+				total: amount,
+			});
 			const paymentId = await insertPayment(t, s, invId, {
 				paymentAmount: amount,
 				sortOrder: 0,
@@ -866,7 +877,10 @@ describe("portal.invoices", () => {
 		}
 
 		it("createPaymentIntent: resumes the cached PI while it is in requires_action (3DS refresh must not mint a second chargeable intent)", async () => {
-			const { s, jti, invId } = await seedCachedIntent("p-sm-action", "sm-action");
+			const { s, jti, invId } = await seedCachedIntent(
+				"p-sm-action",
+				"sm-action",
+			);
 			const stripe = mockStripe({
 				retrieve: vi.fn().mockResolvedValue({
 					id: "pi_cached",
@@ -974,7 +988,9 @@ describe("portal.invoices", () => {
 					amount: 10000,
 					currency: "usd",
 				}),
-				cancel: vi.fn().mockResolvedValue({ id: "pi_cached", status: "canceled" }),
+				cancel: vi
+					.fn()
+					.mockResolvedValue({ id: "pi_cached", status: "canceled" }),
 				create: vi
 					.fn()
 					.mockResolvedValue({ id: "pi_fresh", client_secret: "fresh_secret" }),

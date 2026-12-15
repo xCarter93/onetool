@@ -1,22 +1,33 @@
 "use client";
 
-import * as React from "react";
+import { useAuth } from "@clerk/nextjs";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
-
-import { NavMain } from "@/components/layout/nav-main";
-import { NavFavorites } from "@/components/layout/nav-favorites";
-import { NavGettingStarted } from "@/components/layout/nav-getting-started";
-import { NavUser } from "@/components/layout/nav-user";
-import { TeamSwitcher } from "@/components/layout/team-switcher";
+import { useFeatureFlagEnabled } from "posthog-js/react";
+import * as React from "react";
 import {
+	canViewNavItem,
+	canViewSettingsSubItem,
 	NAV_GROUPS,
 	type NavItem,
 	type NavSubItem,
 	type NavVisibilityContext,
-	canViewNavItem,
-	canViewSettingsSubItem,
 } from "@/components/layout/nav-config";
+import { NavFavorites } from "@/components/layout/nav-favorites";
+import { NavGettingStarted } from "@/components/layout/nav-getting-started";
+import { NavMain } from "@/components/layout/nav-main";
+import { NavUser } from "@/components/layout/nav-user";
+import { PlanUsageCard } from "@/components/layout/plan-usage-card";
+import { TeamSwitcher } from "@/components/layout/team-switcher";
+import {
+	HOME_TOUR_CONTENT,
+	HomeTour,
+	HomeTourContext,
+	TourElement,
+} from "@/components/tours";
+import { Separator } from "@/components/ui/separator";
 import {
 	Sidebar,
 	SidebarContent,
@@ -25,22 +36,10 @@ import {
 	SidebarRail,
 	useSidebar,
 } from "@/components/ui/sidebar";
-import { Separator } from "@/components/ui/separator";
-import { PlanUsageCard } from "@/components/layout/plan-usage-card";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { useQuery } from "convex/react";
-import { useAuth } from "@clerk/nextjs";
-import { useRoleAccess } from "@/hooks/use-role-access";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import { usePermissions } from "@/hooks/use-permissions";
 import { useUtcToday } from "@/hooks/use-org-today";
-import { useFeatureFlagEnabled } from "posthog-js/react";
-import {
-	TourElement,
-	HomeTour,
-	HOME_TOUR_CONTENT,
-	HomeTourContext,
-} from "@/components/tours";
+import { usePermissions } from "@/hooks/use-permissions";
+import { useRoleAccess } from "@/hooks/use-role-access";
 
 /** Order-insensitive query-string equality. */
 function areQueryParamsEqual(paramsStr1: string, paramsStr2: string) {
@@ -62,7 +61,7 @@ function isSubItemActive(
 	subItem: NavSubItem,
 	parent: NavItem,
 	pathname: string,
-	currentParams: string
+	currentParams: string,
 ) {
 	const [subItemPath, subItemParams] = subItem.url.split("?");
 	if (subItemParams) {
@@ -86,7 +85,9 @@ function SidebarBrandHeader() {
 
 	return (
 		<div className="flex flex-col gap-2">
-			<div className={`flex h-8 items-center ${isCollapsed ? "justify-center" : "px-2"}`}>
+			<div
+				className={`flex h-8 items-center ${isCollapsed ? "justify-center" : "px-2"}`}
+			>
 				{isCollapsed ? (
 					<Image
 						src="/OneTool-mark.png"
@@ -118,13 +119,17 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 	const pathname = usePathname();
 	const searchParams = useSearchParams();
 	const isOrgSwitching = useIsOrgSwitching();
-	const { can, hasFullAccess, isLoading: permissionsLoading } = usePermissions();
+	const {
+		can,
+		hasFullAccess,
+		isLoading: permissionsLoading,
+	} = usePermissions();
 	const utcToday = useUtcToday();
 	// Badge queries hit view-gated endpoints — skip them for users without the
 	// grant or they throw FORBIDDEN.
 	const taskStats = useQuery(
 		api.tasks.getSidebarCounts,
-		can("tasks") ? { today: utcToday } : "skip"
+		can("tasks") ? { today: utcToday } : "skip",
 	);
 	// Suppress the badge during the org-switch grace window so a stale count
 	// (or a transient "0") never flashes for the new org.
@@ -135,7 +140,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 	// Org-wide count of email threads with unread inbound messages (Inbox badge).
 	const inboxUnread = useQuery(
 		api.emailThreads.countUnreadThreads,
-		can("inbox") ? {} : "skip"
+		can("inbox") ? {} : "skip",
 	);
 	const inboxBadgeCount =
 		isOrgSwitching || inboxUnread === undefined ? 0 : inboxUnread;
@@ -143,7 +148,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 	const hasOrganization = !!orgId;
 	const { isAdmin, isMember } = useRoleAccess();
 	const isCommunityEnabled = useFeatureFlagEnabled("community-pages-access");
-	const isAutomationsEnabled = useFeatureFlagEnabled("workflow-automation-access");
+	const isAutomationsEnabled = useFeatureFlagEnabled(
+		"workflow-automation-access",
+	);
 
 	// Visibility predicates live in nav-config.tsx (shared with the ⌘K palette).
 	const navVisibility: NavVisibilityContext = {
@@ -185,8 +192,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 			disabledTooltip: isCommunityDisabled
 				? "Communities feature coming soon"
 				: isAutomationsDisabled
-				? "Automations is temporarily unavailable"
-				: undefined,
+					? "Automations is temporarily unavailable"
+					: undefined,
 			// Automations is released to everyone but still stabilising.
 			badgeLabel: item.title === "Automations" ? "Beta" : undefined,
 			badgeCount:
@@ -201,21 +208,18 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 
 	const navigationGroups = NAV_GROUPS.map((group) => ({
 		label: group.label,
-		items: group.items
-			.map(processItem)
-			.filter((item) => {
-				if (!hasOrganization) return true;
-				// Settings has no permission object of its own — keep it visible
-				// if any sub-item (e.g. a granted SKUs/Documents grant) survived
-				// filtering, even when the admin-only gate itself fails.
-				if (item.title === "Settings") {
-					return (
-						canViewNavItem(item, navVisibility) ||
-						(item.items?.length ?? 0) > 0
-					);
-				}
-				return canViewNavItem(item, navVisibility);
-			}),
+		items: group.items.map(processItem).filter((item) => {
+			if (!hasOrganization) return true;
+			// Settings has no permission object of its own — keep it visible
+			// if any sub-item (e.g. a granted SKUs/Documents grant) survived
+			// filtering, even when the admin-only gate itself fails.
+			if (item.title === "Settings") {
+				return (
+					canViewNavItem(item, navVisibility) || (item.items?.length ?? 0) > 0
+				);
+			}
+			return canViewNavItem(item, navVisibility);
+		}),
 	})).filter((group) => group.items.length > 0);
 
 	// Quick-create actions gated per object ("modify" = can create). Falls back
@@ -237,7 +241,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 					stepId={HomeTour.TEAM_SWITCHER}
 					title={HOME_TOUR_CONTENT[HomeTour.TEAM_SWITCHER].title}
 					description={HOME_TOUR_CONTENT[HomeTour.TEAM_SWITCHER].description}
-					tooltipPosition={HOME_TOUR_CONTENT[HomeTour.TEAM_SWITCHER].tooltipPosition}
+					tooltipPosition={
+						HOME_TOUR_CONTENT[HomeTour.TEAM_SWITCHER].tooltipPosition
+					}
 				>
 					<TeamSwitcher />
 				</TourElement>
@@ -248,7 +254,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 					stepId={HomeTour.SIDEBAR_NAV}
 					title={HOME_TOUR_CONTENT[HomeTour.SIDEBAR_NAV].title}
 					description={HOME_TOUR_CONTENT[HomeTour.SIDEBAR_NAV].description}
-					tooltipPosition={HOME_TOUR_CONTENT[HomeTour.SIDEBAR_NAV].tooltipPosition}
+					tooltipPosition={
+						HOME_TOUR_CONTENT[HomeTour.SIDEBAR_NAV].tooltipPosition
+					}
 				>
 					<NavMain
 						groups={navigationGroups}
@@ -269,7 +277,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
 					stepId={HomeTour.USER_MENU}
 					title={HOME_TOUR_CONTENT[HomeTour.USER_MENU].title}
 					description={HOME_TOUR_CONTENT[HomeTour.USER_MENU].description}
-					tooltipPosition={HOME_TOUR_CONTENT[HomeTour.USER_MENU].tooltipPosition}
+					tooltipPosition={
+						HOME_TOUR_CONTENT[HomeTour.USER_MENU].tooltipPosition
+					}
 				>
 					<NavUser />
 				</TourElement>

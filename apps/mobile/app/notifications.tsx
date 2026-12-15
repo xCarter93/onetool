@@ -1,20 +1,28 @@
-import {
-	View,
-	Text,
-	Pressable,
-	ScrollView,
-	ActivityIndicator,
-	StyleSheet,
-} from "react-native";
-import { useEffect, useMemo, useState } from "react";
-import { router, type Href } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { type Href, router } from "expo-router";
 import { Bell, BellRing, Settings, X } from "lucide-react-native";
-import { Illustration } from "@/components/illustrations";
+import { useEffect, useMemo, useState } from "react";
+import {
+	ActivityIndicator,
+	Pressable,
+	ScrollView,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SectionLabel } from "@/components/canvas";
+import { Illustration } from "@/components/illustrations";
+import { CenteredModal } from "@/components/ipad/centered-modal";
+import { PushPrePrompt } from "@/components/push/PushPrePrompt";
+import {
+	formatRelativeTime,
+	stripAuthorIdFromMessage,
+	truncateText,
+} from "@/lib/notification-utils";
+import { normalizeActionUrl } from "@/lib/push-deeplink";
 import {
 	fontFamily,
 	radii,
@@ -23,17 +31,9 @@ import {
 	type,
 	useTokens,
 } from "@/lib/theme";
-import {
-	formatRelativeTime,
-	truncateText,
-	stripAuthorIdFromMessage,
-} from "@/lib/notification-utils";
-import { CenteredModal } from "@/components/ipad/centered-modal";
 import { useDevice } from "@/lib/use-device";
-import { normalizeActionUrl } from "@/lib/push-deeplink";
-import { usePushRegistration } from "@/lib/use-push-registration";
 import { useNotificationData } from "@/lib/use-notification-data";
-import { PushPrePrompt } from "@/components/push/PushPrePrompt";
+import { usePushRegistration } from "@/lib/use-push-registration";
 
 /** Day-bucket label for the group header above a run of same-day notifications. */
 function dateGroupLabel(creationTime: number, now: number): string {
@@ -41,7 +41,9 @@ function dateGroupLabel(creationTime: number, now: number): string {
 		const d = new Date(ms);
 		return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 	};
-	const diffDays = Math.round((startOfDay(now) - startOfDay(creationTime)) / 86_400_000);
+	const diffDays = Math.round(
+		(startOfDay(now) - startOfDay(creationTime)) / 86_400_000,
+	);
 	if (diffDays <= 0) return "Today";
 	if (diffDays === 1) return "Yesterday";
 	if (diffDays < 7) return "This week";
@@ -76,7 +78,10 @@ export default function NotificationsSheet() {
 	// Group rows by day bucket for the list's date labels, assuming the query
 	// already orders notifications newest first.
 	const rows = useMemo(() => {
-		const out: ({ label: string } | { notification: (typeof notifications)[number] })[] = [];
+		const out: (
+			| { label: string }
+			| { notification: (typeof notifications)[number] }
+		)[] = [];
 		let lastGroup: string | null = null;
 		for (const n of notifications) {
 			const group = dateGroupLabel(n._creationTime, now);
@@ -138,7 +143,10 @@ export default function NotificationsSheet() {
 				<Bell size={18} color={t.frostedInk} strokeWidth={2} />
 			</View>
 			<View style={styles.headerText}>
-				<Text style={[styles.title, { color: t.ink }]} accessibilityRole="header">
+				<Text
+					style={[styles.title, { color: t.ink }]}
+					accessibilityRole="header"
+				>
 					Notifications
 				</Text>
 				{unreadCount > 0 ? (
@@ -157,7 +165,10 @@ export default function NotificationsSheet() {
 					hitSlop={8}
 					accessibilityRole="button"
 					accessibilityLabel="Notification settings"
-					style={({ pressed }) => [styles.headerBtn, pressed && { backgroundColor: t.secondary }]}
+					style={({ pressed }) => [
+						styles.headerBtn,
+						pressed && { backgroundColor: t.secondary },
+					]}
 				>
 					<Settings size={20} color={t.sub} strokeWidth={2} />
 				</Pressable>
@@ -166,7 +177,10 @@ export default function NotificationsSheet() {
 					hitSlop={8}
 					accessibilityRole="button"
 					accessibilityLabel="Close"
-					style={({ pressed }) => [styles.headerBtn, pressed && { backgroundColor: t.secondary }]}
+					style={({ pressed }) => [
+						styles.headerBtn,
+						pressed && { backgroundColor: t.secondary },
+					]}
 				>
 					<X size={20} color={t.sub} strokeWidth={2} />
 				</Pressable>
@@ -269,7 +283,10 @@ export default function NotificationsSheet() {
 	// Enable-prompt overlay (the affordance opens it on demand). Reuses the soft
 	// pre-prompt component; Enable here fires the real iOS prompt.
 	const prePrompt = showEnable ? (
-		<PushPrePrompt onEnable={handleEnable} onDismiss={() => setShowEnable(false)} />
+		<PushPrePrompt
+			onEnable={handleEnable}
+			onDismiss={() => setShowEnable(false)}
+		/>
 	) : null;
 
 	// iPad (Strategy B): centered card; maxHeight 86% so a long list scrolls within it.
@@ -288,17 +305,17 @@ export default function NotificationsSheet() {
 	// iPhone — existing bottom sheet, byte-identical.
 	return (
 		<>
-		<View
-			style={[
-				styles.container,
-				{ backgroundColor: t.card, paddingBottom: insets.bottom },
-			]}
-		>
-			<View style={[styles.grabber, { backgroundColor: t.border }]} />
-			{header}
-			{body}
-		</View>
-		{prePrompt}
+			<View
+				style={[
+					styles.container,
+					{ backgroundColor: t.card, paddingBottom: insets.bottom },
+				]}
+			>
+				<View style={[styles.grabber, { backgroundColor: t.border }]} />
+				{header}
+				{body}
+			</View>
+			{prePrompt}
 		</>
 	);
 }

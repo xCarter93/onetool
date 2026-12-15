@@ -39,7 +39,10 @@ export function QboStepNav({ currentStep }: { currentStep: QboImportStep }) {
 					const isActive = index === currentIndex;
 					return (
 						<StepperItem key={step} step={index + 1} className="gap-3.5">
-							<StepperTrigger asChild className="inline-flex items-center gap-2.5">
+							<StepperTrigger
+								asChild
+								className="inline-flex items-center gap-2.5"
+							>
 								<span className="relative inline-flex items-center justify-center">
 									{isActive && (
 										<span

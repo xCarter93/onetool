@@ -1,14 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { pendingMentions } from "./pending-mentions";
 import type { StoredOp } from "./db";
+import { pendingMentions } from "./pending-mentions";
 
-function op(id: number, args: unknown, capturedAt = 1000): Pick<StoredOp, "id" | "args" | "capturedAt"> {
+function op(
+	id: number,
+	args: unknown,
+	capturedAt = 1000,
+): Pick<StoredOp, "id" | "args" | "capturedAt"> {
 	return { id, args, capturedAt };
 }
 
 describe("pendingMentions", () => {
 	it("shapes a queued mention as a not-yet-sent feed row", () => {
-		const items = pendingMentions([op(1, { message: "On my way", entityType: "project", entityId: "p1" })], "Sam");
+		const items = pendingMentions(
+			[op(1, { message: "On my way", entityType: "project", entityId: "p1" })],
+			"Sam",
+		);
 		expect(items).toEqual([
 			{
 				_id: "pending-1",

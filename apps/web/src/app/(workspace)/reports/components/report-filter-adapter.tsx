@@ -70,7 +70,11 @@ function operatorsForDef(def: ReportFieldDef): ReportFilterOperator[] {
  * UTC offset. Browser-local time, same as the custom date-range picker.
  */
 function timestampValueFor(operator: string, picked: Date): number {
-	const day = new Date(picked.getFullYear(), picked.getMonth(), picked.getDate());
+	const day = new Date(
+		picked.getFullYear(),
+		picked.getMonth(),
+		picked.getDate(),
+	);
 	if (operator === "before") return day.getTime();
 	if (operator === "after") return day.setHours(23, 59, 59, 999);
 	return day.setHours(12, 0, 0, 0);
@@ -88,7 +92,9 @@ function TimestampValue({ operator, value, onChange }: FilterValueProps) {
 	);
 }
 
-export function reportFilterAdapter(entityType: ReportEntityType): FilterAdapter {
+export function reportFilterAdapter(
+	entityType: ReportEntityType,
+): FilterAdapter {
 	const fields = REPORT_FIELDS[entityType].fields;
 	// A dotted path filters on its terminal field. Resolution throws on a path a
 	// registry change invalidated, and no adapter method may throw in a render.

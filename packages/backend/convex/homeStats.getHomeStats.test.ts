@@ -1,10 +1,10 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
 import { getWeekRange } from "./lib/queries";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Pin-down tests for api.homeStats.getHomeStats (homeStats.ts:120-341), taken
@@ -54,7 +54,7 @@ describe("homeStats.getHomeStats", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `user_hs_${suffix}`,
 				clerkOrgId: `org_hs_${suffix}`,
-			})
+			}),
 		);
 		const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
 		return { orgId, asUser };
@@ -62,7 +62,7 @@ describe("homeStats.getHomeStats", () => {
 
 	async function createClient(
 		asUser: ReturnType<typeof t.withIdentity>,
-		companyName: string
+		companyName: string,
 	): Promise<Id<"clients">> {
 		return await asUser.mutation(api.clients.create, {
 			companyName,
@@ -76,7 +76,7 @@ describe("homeStats.getHomeStats", () => {
 		asUser: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
 		completedAt: number,
-		title: string
+		title: string,
 	): Promise<Id<"projects">> {
 		const restoreTo = Date.now();
 		vi.setSystemTime(completedAt);
@@ -99,7 +99,7 @@ describe("homeStats.getHomeStats", () => {
 		asUser: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
 		approvedAt: number,
-		opts: { total: number; quoteNumber: string; projectId?: Id<"projects"> }
+		opts: { total: number; quoteNumber: string; projectId?: Id<"projects"> },
 	): Promise<Id<"quotes">> {
 		const restoreTo = Date.now();
 		vi.setSystemTime(approvedAt);
@@ -113,7 +113,10 @@ describe("homeStats.getHomeStats", () => {
 			taxAmount: 0,
 			total: opts.total,
 		});
-		await asUser.mutation(api.quotes.update, { id: quoteId, status: "approved" });
+		await asUser.mutation(api.quotes.update, {
+			id: quoteId,
+			status: "approved",
+		});
 		vi.setSystemTime(restoreTo);
 		return quoteId;
 	}
@@ -123,7 +126,7 @@ describe("homeStats.getHomeStats", () => {
 		asUser: ReturnType<typeof t.withIdentity>,
 		clientId: Id<"clients">,
 		paidAt: number,
-		opts: { total: number; invoiceNumber: string }
+		opts: { total: number; invoiceNumber: string },
 	): Promise<Id<"invoices">> {
 		const restoreTo = Date.now();
 		vi.setSystemTime(paidAt);
@@ -151,7 +154,7 @@ describe("homeStats.getHomeStats", () => {
 			total: number;
 			invoiceNumber: string;
 			status?: "draft" | "sent" | "paid" | "overdue" | "cancelled";
-		}
+		},
 	): Promise<Id<"invoices">> {
 		return await asUser.mutation(api.invoices.create, {
 			clientId,
@@ -266,19 +269,19 @@ describe("homeStats.getHomeStats", () => {
 			asUser,
 			clientId,
 			NOW,
-			"This Month Project"
+			"This Month Project",
 		);
 		const projectLastMonth = await createCompletedProject(
 			asUser,
 			clientId,
 			LAST_MONTH,
-			"Last Month Project"
+			"Last Month Project",
 		);
 		const quoteOnlyProject = await createCompletedProject(
 			asUser,
 			clientId,
 			NOW,
-			"Quote Only Project"
+			"Quote Only Project",
 		);
 
 		// Counted: two invoices tied to the this-month-completed project.
@@ -328,7 +331,9 @@ describe("homeStats.getHomeStats", () => {
 
 	it("revenueGoal.changePercentage is non-negative even when this month trails last month", async () => {
 		const { asUser } = await seedOrg("revenuedrop");
-		await asUser.mutation(api.organizations.update, { monthlyRevenueTarget: 10000 });
+		await asUser.mutation(api.organizations.update, {
+			monthlyRevenueTarget: 10000,
+		});
 		const clientId = await createClient(asUser, "Revenue Co");
 
 		await createPaidInvoice(asUser, clientId, LAST_MONTH, {
@@ -357,7 +362,9 @@ describe("homeStats.getHomeStats", () => {
 
 	it("revenueGoal.target falls back to 50000 when monthlyRevenueTarget is explicitly 0 (known `||` quirk, preserved deliberately)", async () => {
 		const { asUser } = await seedOrg("targetzero");
-		await asUser.mutation(api.organizations.update, { monthlyRevenueTarget: 0 });
+		await asUser.mutation(api.organizations.update, {
+			monthlyRevenueTarget: 0,
+		});
 
 		const stats = await asUser.query(api.homeStats.getHomeStats, {});
 
@@ -497,7 +504,12 @@ describe("homeStats.getHomeStats", () => {
 
 		// Mirrors homeStats.ts:74-115 exactly.
 		expect(stats).toEqual({
-			totalClients: { current: 0, previous: 0, change: 0, changeType: "neutral" },
+			totalClients: {
+				current: 0,
+				previous: 0,
+				change: 0,
+				changeType: "neutral",
+			},
 			completedProjects: {
 				current: 0,
 				previous: 0,

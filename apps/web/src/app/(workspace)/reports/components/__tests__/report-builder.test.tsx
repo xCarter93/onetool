@@ -1,6 +1,21 @@
 // @vitest-environment jsdom
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -15,7 +30,8 @@ const originalResizeObserver = globalThis.ResizeObserver;
 const originalScrollIntoView = Element.prototype.scrollIntoView;
 const originalMatchMedia = window.matchMedia;
 beforeAll(() => {
-	globalThis.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver;
+	globalThis.ResizeObserver =
+		ResizeObserverStub as unknown as typeof ResizeObserver;
 	Element.prototype.scrollIntoView = () => {};
 	// jsdom ships no matchMedia; report the wide viewport the rail is built for.
 	window.matchMedia = ((query: string) => ({
@@ -38,8 +54,8 @@ vi.mock("convex/react", () => ({
 }));
 
 import { AssistantOpenerContext } from "@/components/assistant/assistant-opener-context";
-import { ReportBuilder, type ReportBuilderInitial } from "../report-builder";
 import type { ReportMetric } from "../../report-config";
+import { ReportBuilder, type ReportBuilderInitial } from "../report-builder";
 
 function renderBuilder(initial: ReportBuilderInitial) {
 	return render(
@@ -49,7 +65,7 @@ function renderBuilder(initial: ReportBuilderInitial) {
 			saving={false}
 			onSave={() => {}}
 			onBack={() => {}}
-		/>
+		/>,
 	);
 }
 
@@ -106,7 +122,7 @@ describe("ReportBuilder — visualization dropdown (F1, d15)", () => {
 		});
 
 		expect(
-			within(screen.getByRole("main")).getByText("Select a data source")
+			within(screen.getByRole("main")).getByText("Select a data source"),
 		).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: /Save report/ })).toBeDisabled();
 		expect(screen.queryByText("Metric", { selector: "h4" })).toBeNull();
@@ -121,7 +137,7 @@ describe("ReportBuilder — visualization dropdown (F1, d15)", () => {
 		await screen.findByRole("option", { name: "Single metric" });
 
 		expect(
-			screen.getAllByRole("option").map((o) => o.textContent?.trim())
+			screen.getAllByRole("option").map((o) => o.textContent?.trim()),
 		).toEqual([
 			"Single metric",
 			"Table",
@@ -143,7 +159,7 @@ describe("ReportBuilder — visualization dropdown (F1, d15)", () => {
 
 		expect(section("Metric").queryByText("per")).toBeNull();
 		expect(section("Visualization").getByRole("combobox")).toHaveTextContent(
-			"Single metric"
+			"Single metric",
 		);
 	});
 
@@ -173,10 +189,10 @@ describe("ReportBuilder — visualization dropdown (F1, d15)", () => {
 		renderBuilder(clientsTableInitial);
 
 		expect(
-			within(screen.getByRole("main")).queryByText("Select a data source")
+			within(screen.getByRole("main")).queryByText("Select a data source"),
 		).toBeNull();
 		expect(section("Visualization").getByRole("combobox")).toHaveTextContent(
-			"Table"
+			"Table",
 		);
 		expect(section("Metric").getByText("None (raw rows)")).toBeInTheDocument();
 	});
@@ -218,7 +234,9 @@ function pickerRow(label: string, trail?: string) {
 		const own = text
 			.slice(0, text.length - (path?.textContent?.length ?? 0))
 			.replace(/\d+$/, "");
-		return own === label && (trail === undefined || path?.textContent === trail);
+		return (
+			own === label && (trail === undefined || path?.textContent === trail)
+		);
 	});
 }
 
@@ -240,7 +258,9 @@ describe("ReportBuilder — group-by field picker (F5, d15)", () => {
 	it("the group-by control is a button labeled with the current selection", () => {
 		renderBuilder(lineItemsChart("skuId"));
 
-		expect(section("Metric").getByRole("button", { name: "SKU" })).toBeInTheDocument();
+		expect(
+			section("Metric").getByRole("button", { name: "SKU" }),
+		).toBeInTheDocument();
 	});
 
 	it("picking a dotted timestamp path keeps the day/week/month granularity control", () => {
@@ -254,17 +274,21 @@ describe("ReportBuilder — group-by field picker (F5, d15)", () => {
 
 		const metricSection = section("Metric");
 		expect(
-			metricSection.getByRole("button", { name: "Quote › Project › Start Date" })
+			metricSection.getByRole("button", {
+				name: "Quote › Project › Start Date",
+			}),
 		).toBeInTheDocument();
 		expect(
-			metricSection.getByRole("button", { name: "Month", pressed: true })
+			metricSection.getByRole("button", { name: "Month", pressed: true }),
 		).toBeInTheDocument();
 	});
 
 	it("a dotted terminal with options keeps the Include empty values switch", () => {
 		renderBuilder(lineItemsChart("quoteId.status"));
 
-		expect(section("Metric").getByText("Include empty values")).toBeInTheDocument();
+		expect(
+			section("Metric").getByText("Include empty values"),
+		).toBeInTheDocument();
 	});
 
 	it("a dotted timestamp grouping offers no Include empty values switch", () => {
@@ -287,13 +311,15 @@ describe("ReportBuilder — group-by field picker (F5, d15)", () => {
 
 		fireEvent.click(section("Chart options").getByRole("combobox"));
 
-		expect(await screen.findByRole("option", { name: "A to Z" })).toBeInTheDocument();
+		expect(
+			await screen.findByRole("option", { name: "A to Z" }),
+		).toBeInTheDocument();
 	});
 });
 
 function quotesReport(
 	metric: ReportMetric,
-	over: { groupBy?: string; type?: "bar" | "number" } = {}
+	over: { groupBy?: string; type?: "bar" | "number" } = {},
 ): ReportBuilderInitial {
 	return {
 		name: "Quotes",
@@ -323,7 +349,9 @@ async function pickFrom(combobox: HTMLElement, label: string) {
 
 describe("ReportBuilder — metric target + aggregation (d15 amendment)", () => {
 	it("an aggregated field metric renders a target picker and an aggregation dropdown", () => {
-		renderBuilder(quotesReport({ op: "sum", field: "total" }, { groupBy: "status" }));
+		renderBuilder(
+			quotesReport({ op: "sum", field: "total" }, { groupBy: "status" }),
+		);
 
 		const [target, agg] = metricControls();
 		expect(metricControls()).toHaveLength(2);
@@ -340,7 +368,10 @@ describe("ReportBuilder — metric target + aggregation (d15 amendment)", () => 
 
 	it("a ratio target hides the aggregation dropdown and the per row", () => {
 		renderBuilder(
-			quotesReport({ op: "ratio", ratioKey: "conversionRate" }, { groupBy: undefined })
+			quotesReport(
+				{ op: "ratio", ratioKey: "conversionRate" },
+				{ groupBy: undefined },
+			),
 		);
 
 		expect(metricControls()).toHaveLength(1);
@@ -349,7 +380,9 @@ describe("ReportBuilder — metric target + aggregation (d15 amendment)", () => 
 	});
 
 	it("changing the aggregation keeps the target and marks the report dirty", async () => {
-		renderBuilder(quotesReport({ op: "sum", field: "total" }, { groupBy: "status" }));
+		renderBuilder(
+			quotesReport({ op: "sum", field: "total" }, { groupBy: "status" }),
+		);
 
 		await pickFrom(metricControls()[1], "Average");
 
@@ -360,7 +393,9 @@ describe("ReportBuilder — metric target + aggregation (d15 amendment)", () => 
 	});
 
 	it("switching to another aggregatable target keeps the aggregation", async () => {
-		renderBuilder(quotesReport({ op: "avg", field: "total" }, { groupBy: "status" }));
+		renderBuilder(
+			quotesReport({ op: "avg", field: "total" }, { groupBy: "status" }),
+		);
 
 		await pickFrom(metricControls()[0], "Subtotal");
 
@@ -370,7 +405,9 @@ describe("ReportBuilder — metric target + aggregation (d15 amendment)", () => 
 	});
 
 	it("a target that carries no aggregation resets the dropdown to Sum on the way back", async () => {
-		renderBuilder(quotesReport({ op: "avg", field: "total" }, { groupBy: "status" }));
+		renderBuilder(
+			quotesReport({ op: "avg", field: "total" }, { groupBy: "status" }),
+		);
 
 		await pickFrom(metricControls()[0], "Count of records");
 		expect(metricControls()).toHaveLength(1);
@@ -378,12 +415,11 @@ describe("ReportBuilder — metric target + aggregation (d15 amendment)", () => 
 		await pickFrom(metricControls()[0], "Total");
 		expect(metricControls()[1]).toHaveTextContent("Sum");
 	});
-
 });
 
 function quotesTable(
 	metric: ReportMetric,
-	over: { groupBy?: string; columns?: string[] } = {}
+	over: { groupBy?: string; columns?: string[] } = {},
 ): ReportBuilderInitial {
 	return {
 		name: "Quotes",
@@ -431,12 +467,12 @@ describe("ReportBuilder — Table raw-rows legibility", () => {
 
 		expect(columnsPicker()).toBeEnabled();
 		expect(
-			columnsField().getByText("Pick the columns each row shows.")
+			columnsField().getByText("Pick the columns each row shows."),
 		).toBeInTheDocument();
 		expect(
 			section("Metric").getByText(
-				"Counting records with no grouping — the table lists each record as a row."
-			)
+				"Counting records with no grouping — the table lists each record as a row.",
+			),
 		).toBeInTheDocument();
 	});
 
@@ -446,19 +482,22 @@ describe("ReportBuilder — Table raw-rows legibility", () => {
 		expect(columnsPicker()).toBeEnabled();
 		expect(
 			columnsField().getByText(
-				"Showing one row per group. Picking columns switches to raw rows."
-			)
+				"Showing one row per group. Picking columns switches to raw rows.",
+			),
 		).toBeInTheDocument();
 	});
 
 	it("a table saved with both a grouping and columns lands on columns, unmodified", () => {
 		renderBuilder(
-			quotesTable({ op: "count" }, { groupBy: "status", columns: ["quoteNumber"] })
+			quotesTable(
+				{ op: "count" },
+				{ groupBy: "status", columns: ["quoteNumber"] },
+			),
 		);
 
 		expect(groupByTrigger()).toHaveTextContent("None (raw rows)");
 		expect(
-			columnsField().getByText("Pick the columns each row shows.")
+			columnsField().getByText("Pick the columns each row shows."),
 		).toBeInTheDocument();
 		// Normalizing on hydrate must not read as an edit the user made.
 		expect(screen.queryByText("Unsaved changes")).toBeNull();
@@ -470,8 +509,8 @@ describe("ReportBuilder — Table raw-rows legibility", () => {
 		expect(columnsPicker()).toBeEnabled();
 		expect(
 			section("Metric").getByText(
-				"The table lists raw rows. This metric applies once the table is grouped."
-			)
+				"The table lists raw rows. This metric applies once the table is grouped.",
+			),
 		).toBeInTheDocument();
 	});
 
@@ -504,8 +543,8 @@ describe("ReportBuilder — Group by and Columns are mutually exclusive", () => 
 		expect(columnsPicker()).toHaveTextContent("Default columns");
 		expect(
 			columnsField().getByText(
-				"Showing one row per group. Picking columns switches to raw rows."
-			)
+				"Showing one row per group. Picking columns switches to raw rows.",
+			),
 		).toBeInTheDocument();
 	});
 
@@ -523,7 +562,9 @@ describe("ReportBuilder — Group by and Columns are mutually exclusive", () => 
 		renderBuilder(quotesTable({ op: "count" }, { groupBy: "status" }));
 
 		fireEvent.click(columnsPicker());
-		fireEvent.click(await screen.findByRole("option", { name: "Quote Number" }));
+		fireEvent.click(
+			await screen.findByRole("option", { name: "Quote Number" }),
+		);
 
 		expect(groupByTrigger()).toHaveTextContent("None (raw rows)");
 		expect(columnsPicker()).toHaveTextContent("Quote Number");
@@ -536,7 +577,7 @@ describe("ReportBuilder — one Metric section (metric, per, columns)", () => {
 
 		const metric = section("Metric");
 		expect(metric.getAllByRole("combobox")[0]).toHaveTextContent(
-			"Count of records"
+			"Count of records",
 		);
 		expect(metric.getByText("per")).toBeInTheDocument();
 		expect(groupByTrigger()).toHaveTextContent("Status");
@@ -546,18 +587,22 @@ describe("ReportBuilder — one Metric section (metric, per, columns)", () => {
 	});
 
 	it("a grouping's dependents ride with it into the Metric section", () => {
-		renderBuilder(quotesTable({ op: "count" }, { groupBy: "_creationTime_month" }));
+		renderBuilder(
+			quotesTable({ op: "count" }, { groupBy: "_creationTime_month" }),
+		);
 
 		const metric = section("Metric");
 		expect(
-			metric.getByRole("button", { name: "Month", pressed: true })
+			metric.getByRole("button", { name: "Month", pressed: true }),
 		).toBeInTheDocument();
 		expect(metric.queryByText("Include empty values")).toBeNull();
 
 		cleanup();
 		renderBuilder(quotesTable({ op: "count" }, { groupBy: "status" }));
 
-		expect(section("Metric").getByText("Include empty values")).toBeInTheDocument();
+		expect(
+			section("Metric").getByText("Include empty values"),
+		).toBeInTheDocument();
 	});
 
 	it("a ratio metric keeps the metric row and drops the per row", () => {
@@ -565,7 +610,7 @@ describe("ReportBuilder — one Metric section (metric, per, columns)", () => {
 
 		const metric = section("Metric");
 		expect(metric.getAllByRole("combobox")[0]).toHaveTextContent(
-			"Conversion rate"
+			"Conversion rate",
 		);
 		expect(metric.queryByText("per")).toBeNull();
 		expect(metric.getByText("Columns")).toBeInTheDocument();
@@ -585,7 +630,7 @@ describe("ReportBuilder — assistant entry point (F4, d15)", () => {
 					onSave={() => {}}
 					onBack={() => {}}
 				/>
-			</AssistantOpenerContext.Provider>
+			</AssistantOpenerContext.Provider>,
 		);
 		expect(screen.queryByRole("button", { name: "Ask AI" })).toBeNull();
 		expect(screen.queryByText(/Describe the report you want/i)).toBeNull();
@@ -597,9 +642,10 @@ function comparableChart(
 		type?: "column" | "pie" | "radar" | "radial" | "table";
 		allTime?: boolean;
 		groupBy?: string | null;
-	} = {}
+	} = {},
 ): ReportBuilderInitial {
-	const groupBy = over.groupBy === null ? undefined : (over.groupBy ?? "status");
+	const groupBy =
+		over.groupBy === null ? undefined : (over.groupBy ?? "status");
 	return {
 		name: "Clients",
 		description: "",
@@ -611,7 +657,11 @@ function comparableChart(
 			...(groupBy ? { groupBy } : {}),
 			...(over.allTime
 				? {}
-				: { date: { range: { kind: "preset" as const, preset: "this_year" as const } } }),
+				: {
+						date: {
+							range: { kind: "preset" as const, preset: "this_year" as const },
+						},
+					}),
 		},
 		visualization: { type: over.type ?? "column" },
 	};
@@ -634,7 +684,7 @@ describe("ReportBuilder — comparison range control (R11)", () => {
 		fireEvent.click(compareField()!.getByRole("combobox"));
 		await screen.findByRole("option", { name: "None" });
 		expect(
-			screen.getAllByRole("option").map((o) => o.textContent?.trim())
+			screen.getAllByRole("option").map((o) => o.textContent?.trim()),
 		).toEqual(["None", "Previous period", "Previous year", "Custom range"]);
 	});
 
@@ -657,8 +707,8 @@ describe("ReportBuilder — comparison range control (R11)", () => {
 		expect(compareField()!.getByRole("combobox")).toBeDisabled();
 		expect(
 			compareField()!.getByText(
-				"Comparison needs a date range with a start and an end."
-			)
+				"Comparison needs a date range with a start and an end.",
+			),
 		).toBeInTheDocument();
 	});
 
@@ -668,8 +718,8 @@ describe("ReportBuilder — comparison range control (R11)", () => {
 		expect(compareField()!.getByRole("combobox")).not.toBeDisabled();
 		expect(
 			compareField()!.queryByText(
-				"Comparison needs a date range with a start and an end."
-			)
+				"Comparison needs a date range with a start and an end.",
+			),
 		).toBeNull();
 	});
 
@@ -682,7 +732,7 @@ describe("ReportBuilder — comparison range control (R11)", () => {
 		await pickFrom(compareField()!.getByRole("combobox"), "Previous period");
 
 		expect(compareField()!.getByRole("combobox")).toHaveTextContent(
-			"Previous period"
+			"Previous period",
 		);
 		expect(segmentControl()).toHaveTextContent("None");
 	});
@@ -692,7 +742,7 @@ describe("ReportBuilder — comparison range control (R11)", () => {
 
 		await pickFrom(compareField()!.getByRole("combobox"), "Previous year");
 		expect(compareField()!.getByRole("combobox")).toHaveTextContent(
-			"Previous year"
+			"Previous year",
 		);
 
 		await pickFrom(segmentControl(), "Lead Source");

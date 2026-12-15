@@ -1,11 +1,11 @@
-import { generateText, Output } from "ai";
 import { openai } from "@ai-sdk/openai";
+import { generateText, Output } from "ai";
 import { z } from "zod";
+import { getPostHogServer } from "@/lib/posthog-server";
 import {
 	CLIENT_SCHEMA_FIELDS,
 	PROJECT_SCHEMA_FIELDS,
 } from "@/types/csv-import";
-import { getPostHogServer } from "@/lib/posthog-server";
 
 // Zod schema for LLM structured output
 // NOTE: Use .nullable() not .optional() for OpenAI structured output compatibility

@@ -1,25 +1,25 @@
 "use client";
 
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { useCallback, useMemo, useRef, useState } from "react";
-import { useQuery, useMutation } from "convex/react";
-import { useRouter } from "next/navigation";
-import { Copy, Trash2 } from "lucide-react";
-import { ColumnDef, useTable } from "@tanstack/react-table";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { useEntitlements } from "@/hooks/use-entitlements";
+import { ColumnDef, useTable } from "@tanstack/react-table";
+import { useMutation, useQuery } from "convex/react";
+import { Copy, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { PermissionGate } from "@/components/domain/permission-gate";
 import {
 	DataGrid,
 	DataGridContainer,
-	dataGridFeatures,
 	type DataGridFeatures,
+	dataGridFeatures,
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
+import { Button } from "@/components/ui/button";
+import DeleteConfirmationModal from "@/components/ui/delete-confirmation-modal";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
 import { PresetLibraryDialog } from "./components/preset-library-dialog";
 import { ReportCreatePanel } from "./components/report-create-panel";
 import {
@@ -200,6 +200,7 @@ function ReportsPageContent() {
 		() =>
 			createReportColumns(
 				duplicatingId,
+				// eslint-disable-next-line react-hooks/refs -- the columns call this only from click handlers, never during render
 				handleDuplicate,
 				handleDeleteClick,
 				savedCapReason,

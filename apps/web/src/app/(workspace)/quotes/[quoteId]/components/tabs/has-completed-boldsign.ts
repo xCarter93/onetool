@@ -7,9 +7,7 @@
 export function hasCompletedBoldsign(
 	docs:
 		| ReadonlyArray<
-				| { boldsign?: { status?: string | null } | null }
-				| null
-				| undefined
+				{ boldsign?: { status?: string | null } | null } | null | undefined
 		  >
 		| null
 		| undefined,

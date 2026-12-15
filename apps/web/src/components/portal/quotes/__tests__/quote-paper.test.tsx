@@ -11,7 +11,7 @@
 // This test pins the post-fix invariant: portal helpers format stored values
 // as-is. If a future regression reintroduces /100 division, this fails.
 
-import { describe, it, expect, afterEach } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
@@ -42,7 +42,7 @@ describe("QuotePaper monetary rendering (Gap 8)", () => {
 						sortOrder: 0,
 					},
 				]}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("$11,000.00")).toBeInTheDocument();
@@ -73,7 +73,7 @@ describe("QuotePaper monetary rendering (Gap 8)", () => {
 						sortOrder: 0,
 					},
 				]}
-			/>
+			/>,
 		);
 
 		expect(screen.getAllByText("$49.50").length).toBeGreaterThan(0);
@@ -96,13 +96,23 @@ describe("rate column header (Finding 1)", () => {
 			<QuotePaper
 				quote={baseQuote}
 				lineItems={[
-					{ description: "Item A", quantity: 1, rate: 125, amount: 125, sortOrder: 0 },
+					{
+						description: "Item A",
+						quantity: 1,
+						rate: 125,
+						amount: 125,
+						sortOrder: 0,
+					},
 				]}
 				businessName="Acme"
 			/>,
 		);
-		expect(screen.getByRole("columnheader", { name: /^rate$/i })).toBeInTheDocument();
-		expect(screen.queryByRole("columnheader", { name: /^unit$/i })).not.toBeInTheDocument();
+		expect(
+			screen.getByRole("columnheader", { name: /^rate$/i }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("columnheader", { name: /^unit$/i }),
+		).not.toBeInTheDocument();
 	});
 
 	it("renders the rate cell value alongside the Rate column", () => {
@@ -110,7 +120,13 @@ describe("rate column header (Finding 1)", () => {
 			<QuotePaper
 				quote={baseQuote}
 				lineItems={[
-					{ description: "Item A", quantity: 1, rate: 125, amount: 125, sortOrder: 0 },
+					{
+						description: "Item A",
+						quantity: 1,
+						rate: 125,
+						amount: 125,
+						sortOrder: 0,
+					},
 				]}
 				businessName="Acme"
 			/>,
@@ -139,18 +155,31 @@ describe("recurring agreement presentation", () => {
 						agreementReference: "Q-1042",
 						client: { id: "client-1" as never, name: "North Shop" },
 						scope: { title: "Weekly grounds care" },
-						schedule: { rule: { frequency: "weekly", interval: 1, end: { kind: "count", count: 12 } }, anchorDateKey: "2026-09-07", timezone: "America/New_York" },
+						schedule: {
+							rule: {
+								frequency: "weekly",
+								interval: 1,
+								end: { kind: "count", count: 12 },
+							},
+							anchorDateKey: "2026-09-07",
+							timezone: "America/New_York",
+						},
 						billingMode: "monthly",
-						paymentRule: { type: "percentage", installments: [{ percentage: 100, dayOffset: 30 }] },
+						paymentRule: {
+							type: "percentage",
+							installments: [{ percentage: 100, dayOffset: 30 }],
+						},
 					},
 				}}
 				lineItems={[]}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("$125.10 per visit")).toBeVisible();
 		expect(screen.getByText("For 12 visits")).toBeVisible();
-		expect(screen.getByText("Billed monthly for completed visits")).toBeVisible();
+		expect(
+			screen.getByText("Billed monthly for completed visits"),
+		).toBeVisible();
 	});
 
 	it("hides the agreement commitment on a visit override", () => {
@@ -172,13 +201,24 @@ describe("recurring agreement presentation", () => {
 						agreementReference: "Q-1042",
 						client: { id: "client-1" as never, name: "North Shop" },
 						scope: { title: "Weekly grounds care" },
-						schedule: { rule: { frequency: "weekly", interval: 1, end: { kind: "count", count: 12 } }, anchorDateKey: "2026-09-07", timezone: "America/New_York" },
+						schedule: {
+							rule: {
+								frequency: "weekly",
+								interval: 1,
+								end: { kind: "count", count: 12 },
+							},
+							anchorDateKey: "2026-09-07",
+							timezone: "America/New_York",
+						},
 						billingMode: "per_visit",
-						paymentRule: { type: "percentage", installments: [{ percentage: 100, dayOffset: 30 }] },
+						paymentRule: {
+							type: "percentage",
+							installments: [{ percentage: 100, dayOffset: 30 }],
+						},
 					},
 				}}
 				lineItems={[]}
-			/>
+			/>,
 		);
 
 		expect(screen.queryByText("$180.00 per visit")).not.toBeInTheDocument();
@@ -204,22 +244,35 @@ describe("recurring agreement presentation", () => {
 						agreementReference: "Q-1042",
 						client: { id: "client-1" as never, name: "North Shop" },
 						scope: { title: "Weekly grounds care" },
-						schedule: { rule: { frequency: "weekly", interval: 1, weekdays: [1] }, anchorDateKey: "2026-09-07", timezone: "America/New_York" },
+						schedule: {
+							rule: { frequency: "weekly", interval: 1, weekdays: [1] },
+							anchorDateKey: "2026-09-07",
+							timezone: "America/New_York",
+						},
 						billingMode: "per_visit",
-						paymentRule: { type: "percentage", installments: [{ percentage: 100, dayOffset: 30 }] },
+						paymentRule: {
+							type: "percentage",
+							installments: [{ percentage: 100, dayOffset: 30 }],
+						},
 						paymentChangeActivation: "next_full_month_after_all_approvals",
 					},
 				}}
 				lineItems={[]}
-			/>
+			/>,
 		);
 
-		expect(screen.getByText("Approved under recurring agreement Q-1042")).toBeVisible();
+		expect(
+			screen.getByText("Approved under recurring agreement Q-1042"),
+		).toBeVisible();
 		expect(screen.getByText("Weekly grounds care")).toBeVisible();
 		expect(screen.getByText("$125.00 per visit")).toBeVisible();
 		expect(screen.getByText("Ongoing until cancelled")).toBeVisible();
 		expect(screen.getByText("Per-visit total")).toBeVisible();
 		expect(screen.getByText("100% due 30 days after issue")).toBeVisible();
-		expect(screen.getByText("This payment change starts on the first full calendar month after you approve this agreement and any other recurring agreements it affects. Your current payment terms apply until then.")).toBeVisible();
+		expect(
+			screen.getByText(
+				"This payment change starts on the first full calendar month after you approve this agreement and any other recurring agreements it affects. Your current payment terms apply until then.",
+			),
+		).toBeVisible();
 	});
 });

@@ -1,10 +1,10 @@
 import "server-only";
 import { auth } from "@clerk/nextjs/server";
-import { cookies } from "next/headers";
-import { NextResponse } from "next/server";
+import { api } from "@onetool/backend/convex/_generated/api";
 import { fetchAction } from "convex/nextjs";
 import { ConvexError } from "convex/values";
-import { api } from "@onetool/backend/convex/_generated/api";
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
 import { FLAG_QUICKBOOKS } from "@/lib/feature-flags";
 import { isFlagEnabledForUser } from "@/lib/posthog-server";
 
@@ -80,7 +80,7 @@ export async function GET(request: Request) {
 		await fetchAction(
 			api.quickbooksActions.completeConnection,
 			{ code, realmId, redirectUri },
-			{ token }
+			{ token },
 		);
 		return settingsUrl("&qbo=connected");
 	} catch (err) {

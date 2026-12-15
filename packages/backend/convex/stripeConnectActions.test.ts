@@ -1,15 +1,15 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import Stripe from "stripe";
 import { convexTest } from "convex-test";
+import Stripe from "stripe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
+import { __setStripeClientForTests } from "./stripeConnectActions";
 import {
 	addMemberToOrg,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import { __setStripeClientForTests } from "./stripeConnectActions";
+import { setupConvexTest } from "./test.setup";
 
 const accountsCreate = vi.fn();
 const accountsRetrieve = vi.fn();
@@ -59,7 +59,7 @@ function stripeAccount(input: {
 
 async function seedOwnerOrg(
 	t: ReturnType<typeof convexTest>,
-	overrides: { stripeConnectAccountId?: string } = {}
+	overrides: { stripeConnectAccountId?: string } = {},
 ) {
 	const org = await t.run(async (ctx) => {
 		const created = await createTestOrg(ctx, {
@@ -73,7 +73,7 @@ async function seedOwnerOrg(
 		return created;
 	});
 	const owner = t.withIdentity(
-		createTestIdentity(org.clerkUserId, org.clerkOrgId)
+		createTestIdentity(org.clerkUserId, org.clerkOrgId),
 	);
 	return { org, owner };
 }
@@ -98,10 +98,13 @@ describe("stripeConnectActions", () => {
 		it("creates the account bound to the org via metadata and persists the binding server-side", async () => {
 			const { org, owner } = await seedOwnerOrg(t);
 			accountsCreate.mockImplementation(async (body: { metadata: unknown }) =>
-				stripeAccount({ id: "acct_created", orgId: org.orgId })
+				stripeAccount({ id: "acct_created", orgId: org.orgId }),
 			);
 
-			const result = await owner.action(api.stripeConnectActions.ensureAccount, {});
+			const result = await owner.action(
+				api.stripeConnectActions.ensureAccount,
+				{},
+			);
 
 			expect(result.accountId).toBe("acct_created");
 			expect(result.chargesEnabled).toBe(false);
@@ -127,11 +130,11 @@ describe("stripeConnectActions", () => {
 			const { owner, org } = await seedOwnerOrg(t);
 			await t.run((ctx) => ctx.db.patch(org.orgId, { email: undefined }));
 			accountsCreate.mockResolvedValue(
-				stripeAccount({ id: "acct_email", orgId: org.orgId })
+				stripeAccount({ id: "acct_email", orgId: org.orgId }),
 			);
 			await owner.action(api.stripeConnectActions.ensureAccount, {});
 			expect(accountsCreate.mock.calls[0]?.[0].contact_email).toBe(
-				"owner@acme.test"
+				"owner@acme.test",
 			);
 		});
 
@@ -139,7 +142,7 @@ describe("stripeConnectActions", () => {
 			const { owner, org } = await seedOwnerOrg(t);
 			await t.run((ctx) => ctx.db.patch(org.orgId, { addressCountry: "CA" }));
 			await expect(
-				owner.action(api.stripeConnectActions.ensureAccount, {})
+				owner.action(api.stripeConnectActions.ensureAccount, {}),
 			).rejects.toThrowError(/US_ONLY/);
 			expect(accountsCreate).not.toHaveBeenCalled();
 		});
@@ -147,13 +150,13 @@ describe("stripeConnectActions", () => {
 		it("rejects a non-owner member and never calls Stripe", async () => {
 			const { org } = await seedOwnerOrg(t);
 			await t.run((ctx) =>
-				addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_member" })
+				addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_member" }),
 			);
 			const member = t.withIdentity(
-				createTestIdentity("user_member", org.clerkOrgId)
+				createTestIdentity("user_member", org.clerkOrgId),
 			);
 			await expect(
-				member.action(api.stripeConnectActions.ensureAccount, {})
+				member.action(api.stripeConnectActions.ensureAccount, {}),
 			).rejects.toThrowError(/NOT_ORG_OWNER/);
 			expect(accountsCreate).not.toHaveBeenCalled();
 			expect(accountsRetrieve).not.toHaveBeenCalled();
@@ -177,9 +180,12 @@ describe("stripeConnectActions", () => {
 							minimum_deadline: { status: "eventually_due" },
 						},
 					],
-				})
+				}),
 			);
-			const result = await owner.action(api.stripeConnectActions.ensureAccount, {});
+			const result = await owner.action(
+				api.stripeConnectActions.ensureAccount,
+				{},
+			);
 			expect(result).toMatchObject({
 				accountId: "acct_bound",
 				chargesEnabled: true,
@@ -195,10 +201,10 @@ describe("stripeConnectActions", () => {
 				stripeConnectAccountId: "acct_foreign",
 			});
 			accountsRetrieve.mockResolvedValue(
-				stripeAccount({ id: "acct_foreign", orgId: "some_other_org" })
+				stripeAccount({ id: "acct_foreign", orgId: "some_other_org" }),
 			);
 			await expect(
-				owner.action(api.stripeConnectActions.ensureAccount, {})
+				owner.action(api.stripeConnectActions.ensureAccount, {}),
 			).rejects.toThrowError(/ACCOUNT_ORG_MISMATCH/);
 			expect(accountsCreate).not.toHaveBeenCalled();
 		});
@@ -208,22 +214,25 @@ describe("stripeConnectActions", () => {
 				stripeConnectAccountId: "acct_gone",
 			});
 			await t.run((ctx) =>
-				ctx.db.patch(org.orgId, { stripeChargesEnabled: true })
+				ctx.db.patch(org.orgId, { stripeChargesEnabled: true }),
 			);
 			accountsRetrieve.mockRejectedValue(
 				new Stripe.errors.StripeInvalidRequestError({
 					message: "No such account",
 					statusCode: 404,
 					code: "resource_missing",
-				} as never)
+				} as never),
 			);
 			accountsCreate.mockResolvedValue(
-				stripeAccount({ id: "acct_fresh", orgId: org.orgId })
+				stripeAccount({ id: "acct_fresh", orgId: org.orgId }),
 			);
-			const result = await owner.action(api.stripeConnectActions.ensureAccount, {});
+			const result = await owner.action(
+				api.stripeConnectActions.ensureAccount,
+				{},
+			);
 			expect(result.accountId).toBe("acct_fresh");
 			expect(accountsCreate.mock.calls[0]?.[1].idempotencyKey).toBe(
-				`acct-create-v2-${org.orgId}-acct_gone`
+				`acct-create-v2-${org.orgId}-acct_gone`,
 			);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeConnectAccountId).toBe("acct_fresh");
@@ -248,18 +257,18 @@ describe("stripeConnectActions", () => {
 					message: "No such account",
 					statusCode: 404,
 					code: "resource_missing",
-				} as never)
+				} as never),
 			);
 			accountsCreate.mockResolvedValue(
-				stripeAccount({ id: "acct_fresh", orgId: org.orgId })
+				stripeAccount({ id: "acct_fresh", orgId: org.orgId }),
 			);
 
 			await expect(
-				owner.action(api.stripeConnectActions.ensureAccount, {})
+				owner.action(api.stripeConnectActions.ensureAccount, {}),
 			).rejects.toThrowError(/DUPLICATE_CONNECT_ACCOUNT/);
 
 			expect(accountsCreate.mock.calls[0]?.[1].idempotencyKey).toBe(
-				`acct-create-v2-${org.orgId}-acct_gone`
+				`acct-create-v2-${org.orgId}-acct_gone`,
 			);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeConnectAccountId).toBe("acct_gone");
@@ -277,10 +286,10 @@ describe("stripeConnectActions", () => {
 				});
 			});
 			accountsCreate.mockResolvedValue(
-				stripeAccount({ id: "acct_taken", orgId: org.orgId })
+				stripeAccount({ id: "acct_taken", orgId: org.orgId }),
 			);
 			await expect(
-				owner.action(api.stripeConnectActions.ensureAccount, {})
+				owner.action(api.stripeConnectActions.ensureAccount, {}),
 			).rejects.toThrowError(/DUPLICATE_CONNECT_ACCOUNT/);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeConnectAccountId).toBeUndefined();
@@ -291,7 +300,7 @@ describe("stripeConnectActions", () => {
 		it("rejects when the org has no account yet", async () => {
 			const { owner } = await seedOwnerOrg(t);
 			await expect(
-				owner.action(api.stripeConnectActions.refreshStatus, {})
+				owner.action(api.stripeConnectActions.refreshStatus, {}),
 			).rejects.toThrowError(/NOT_ONBOARDED/);
 			expect(accountsRetrieve).not.toHaveBeenCalled();
 		});
@@ -307,7 +316,7 @@ describe("stripeConnectActions", () => {
 					cardPayments: "active",
 					payouts: "pending",
 					transfers: "active",
-				})
+				}),
 			);
 			listExternalAccounts.mockResolvedValue({
 				data: [
@@ -315,7 +324,10 @@ describe("stripeConnectActions", () => {
 					{ last4: "4242", bank_name: "Chase", default_for_currency: true },
 				],
 			});
-			const result = await owner.action(api.stripeConnectActions.refreshStatus, {});
+			const result = await owner.action(
+				api.stripeConnectActions.refreshStatus,
+				{},
+			);
 			expect(result).toMatchObject({
 				accountId: "acct_live",
 				chargesEnabled: true,
@@ -336,13 +348,20 @@ describe("stripeConnectActions", () => {
 				stripeConnectAccountId: "acct_bank",
 			});
 			await t.run((ctx) =>
-				ctx.db.patch(org.orgId, { stripeExternalAccountLast4: "9999" })
+				ctx.db.patch(org.orgId, { stripeExternalAccountLast4: "9999" }),
 			);
 			accountsRetrieve.mockResolvedValue(
-				stripeAccount({ id: "acct_bank", orgId: org.orgId, cardPayments: "active" })
+				stripeAccount({
+					id: "acct_bank",
+					orgId: org.orgId,
+					cardPayments: "active",
+				}),
 			);
 			listExternalAccounts.mockRejectedValue(new Error("boom"));
-			const result = await owner.action(api.stripeConnectActions.refreshStatus, {});
+			const result = await owner.action(
+				api.stripeConnectActions.refreshStatus,
+				{},
+			);
 			expect(result.chargesEnabled).toBe(true);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeExternalAccountLast4).toBe("9999");
@@ -357,10 +376,10 @@ describe("stripeConnectActions", () => {
 					id: "acct_foreign",
 					orgId: "some_other_org",
 					cardPayments: "active",
-				})
+				}),
 			);
 			await expect(
-				owner.action(api.stripeConnectActions.refreshStatus, {})
+				owner.action(api.stripeConnectActions.refreshStatus, {}),
 			).rejects.toThrowError(/ACCOUNT_ORG_MISMATCH/);
 			const saved = await t.run((ctx) => ctx.db.get(org.orgId));
 			expect(saved?.stripeChargesEnabled).toBeUndefined();
@@ -371,13 +390,13 @@ describe("stripeConnectActions", () => {
 				stripeConnectAccountId: "acct_live",
 			});
 			await t.run((ctx) =>
-				addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_member" })
+				addMemberToOrg(ctx, org.orgId, { clerkUserId: "user_member" }),
 			);
 			const member = t.withIdentity(
-				createTestIdentity("user_member", org.clerkOrgId)
+				createTestIdentity("user_member", org.clerkOrgId),
 			);
 			await expect(
-				member.action(api.stripeConnectActions.refreshStatus, {})
+				member.action(api.stripeConnectActions.refreshStatus, {}),
 			).rejects.toThrowError(/NOT_ORG_OWNER/);
 			expect(accountsRetrieve).not.toHaveBeenCalled();
 		});

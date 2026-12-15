@@ -1,11 +1,10 @@
 "use client";
 
-import * as React from "react";
+import { Check, Copy, QrCode } from "lucide-react";
 import Link from "next/link";
-import { Copy, Check, QrCode } from "lucide-react";
-
-import { Button } from "@/components/ui/button";
+import * as React from "react";
 import { StatusBadge } from "@/components/domain/status-badge";
+import { Button } from "@/components/ui/button";
 import { DotField } from "@/components/ui/dot-field";
 import { cn } from "@/lib/utils";
 
@@ -57,7 +56,10 @@ export function PageCard({
 	return (
 		<div className="self-start rounded-xl border border-border bg-muted/40 p-[3px]">
 			{/* Miniature of the live page */}
-			<div className="overflow-hidden rounded-lg bg-background" aria-hidden="true">
+			<div
+				className="overflow-hidden rounded-lg bg-background"
+				aria-hidden="true"
+			>
 				<div className="flex items-center gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
 					<div className="flex gap-1.5">
 						<span className="size-2 rounded-full bg-border" />
@@ -102,7 +104,7 @@ export function PageCard({
 								key={index}
 								className={cn(
 									"aspect-4/3 rounded-md",
-									index < galleryCount ? "bg-primary/15" : "bg-muted"
+									index < galleryCount ? "bg-primary/15" : "bg-muted",
 								)}
 							/>
 						))}

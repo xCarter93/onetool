@@ -1,60 +1,6 @@
-import { useOfflinePartition } from "@/lib/offline/partition-context";
-import {
-	View,
-	Text,
-	RefreshControl,
-	Pressable,
-	StyleSheet,
-	TouchableOpacity,
-	Animated,
-} from "react-native";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { Id } from "@onetool/backend/convex/_generated/dataModel";
-import {
-	fontFamily,
-	radii,
-	touch,
-	type,
-	useTokens,
-} from "@/lib/theme";
-import { formatCurrency } from "@/lib/format";
-import { appleMapsAddressUrl, appleMapsUrl } from "@/lib/route-run";
-import { openExternal } from "@/lib/open-external";
-import { recordRecentView } from "@/lib/recents";
-import { useCachedCan, usePermissions } from "@/lib/use-permissions";
-import { PaneHeader } from "@/components/ipad/pane-header";
-import { useShellNav } from "@/lib/shell-nav";
-import { IdentityBlock } from "@/components/identity-block";
-import {
-	ContactChipRow,
-	countSuffix,
-	DetailSkeleton,
-	type ChipAction,
-} from "@/components/record-detail";
-import {
-	CanvasScroll,
-	EmptyPanel,
-	AttributeRow,
-	MetricStrip,
-	Panel,
-	PanelHeader,
-	ParentLinks,
-	RecordRow,
-	UnderlineTabs,
-	type UnderlineTab,
-} from "@/components/canvas";
-import { EditableField } from "@/components/EditableField";
-import { FieldMenu } from "@/components/FieldMenu";
-import { useOverlayTransition } from "@/components/useOverlayTransition";
-import { MentionModal } from "@/components/MentionModal";
-import { RecordDocuments } from "@/components/RecordDocuments";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { saveOffline, useOpenOps } from "@/lib/offline/hooks";
-import { expectedValue, overlayFields } from "@/lib/offline/field-patch";
-import { AppCalendar, toDateId, fromDateId } from "@/components/AppCalendar";
-import { useScreenChrome } from "@/lib/shell-chrome";
+import { type Href, useLocalSearchParams, useRouter } from "expo-router";
 import {
 	CalendarDays,
 	ClipboardCheck,
@@ -67,6 +13,54 @@ import {
 	Receipt,
 	X,
 } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	Animated,
+	Pressable,
+	RefreshControl,
+	StyleSheet,
+	Text,
+	TouchableOpacity,
+	View,
+} from "react-native";
+import { AppCalendar, fromDateId, toDateId } from "@/components/AppCalendar";
+import {
+	AttributeRow,
+	CanvasScroll,
+	EmptyPanel,
+	MetricStrip,
+	Panel,
+	PanelHeader,
+	ParentLinks,
+	RecordRow,
+	type UnderlineTab,
+	UnderlineTabs,
+} from "@/components/canvas";
+import { EditableField } from "@/components/EditableField";
+import { FieldMenu } from "@/components/FieldMenu";
+import { IdentityBlock } from "@/components/identity-block";
+import { PaneHeader } from "@/components/ipad/pane-header";
+import { MentionModal } from "@/components/MentionModal";
+import { RecordDocuments } from "@/components/RecordDocuments";
+import {
+	type ChipAction,
+	ContactChipRow,
+	countSuffix,
+	DetailSkeleton,
+} from "@/components/record-detail";
+import { useOverlayTransition } from "@/components/useOverlayTransition";
+import { formatCurrency } from "@/lib/format";
+import { expectedValue, overlayFields } from "@/lib/offline/field-patch";
+import { saveOffline, useOpenOps } from "@/lib/offline/hooks";
+import { useOfflinePartition } from "@/lib/offline/partition-context";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { openExternal } from "@/lib/open-external";
+import { recordRecentView } from "@/lib/recents";
+import { appleMapsAddressUrl, appleMapsUrl } from "@/lib/route-run";
+import { useScreenChrome } from "@/lib/shell-chrome";
+import { useShellNav } from "@/lib/shell-nav";
+import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
+import { useCachedCan, usePermissions } from "@/lib/use-permissions";
 
 const STATUS_OPTIONS = [
 	{ value: "planned", label: "Planned" },
@@ -162,8 +156,9 @@ export function ProjectDetailBody({
 
 	// Animated date overlay. `shownField` is set when opening (not cleared on
 	// close) so the header/selection don't flip while the sheet slides out.
-	const { mounted: dateMounted, progress: dateProgress } =
-		useOverlayTransition(dateField !== null);
+	const { mounted: dateMounted, progress: dateProgress } = useOverlayTransition(
+		dateField !== null,
+	);
 	const [shownField, setShownField] = useState<DateField | null>(null);
 	const openDatePicker = useCallback((field: DateField) => {
 		setShownField(field);
@@ -172,7 +167,7 @@ export function ProjectDetailBody({
 
 	const project = useCachedQuery(
 		api.projects.get,
-		projectId ? { id: projectId as Id<"projects"> } : "skip"
+		projectId ? { id: projectId as Id<"projects"> } : "skip",
 	);
 	// A member can hold a project without client or money access; those queries throw.
 	const canView = useCachedCan();
@@ -182,27 +177,31 @@ export function ProjectDetailBody({
 	const clients = useCachedQuery(api.clients.list, viewClients ? {} : "skip");
 	const quotes = useCachedQuery(
 		api.quotes.list,
-		projectId && viewQuotes ? { projectId: projectId as Id<"projects"> } : "skip"
+		projectId && viewQuotes
+			? { projectId: projectId as Id<"projects"> }
+			: "skip",
 	);
 	const invoices = useCachedQuery(
 		api.invoices.list,
-		projectId && viewInvoices ? { projectId: projectId as Id<"projects"> } : "skip"
+		projectId && viewInvoices
+			? { projectId: projectId as Id<"projects"> }
+			: "skip",
 	);
 	const tasks = useCachedQuery(
 		api.tasks.list,
-		projectId ? { projectId: projectId as Id<"projects"> } : "skip"
+		projectId ? { projectId: projectId as Id<"projects"> } : "skip",
 	);
 	// Quick-action data hangs off the project's client — same resolution the
 	// client detail screen uses (primary contact / primary property).
 	const contacts =
 		useCachedQuery(
 			api.clientContacts.listByClient,
-			project && viewClients ? { clientId: project.clientId } : "skip"
+			project && viewClients ? { clientId: project.clientId } : "skip",
 		) ?? [];
 	const properties =
 		useCachedQuery(
 			api.clientProperties.listByClient,
-			project && viewClients ? { clientId: project.clientId } : "skip"
+			project && viewClients ? { clientId: project.clientId } : "skip",
 		) ?? [];
 
 	// Queued field patches for this project, overlaid on the loaded doc so the
@@ -213,13 +212,11 @@ export function ProjectDetailBody({
 	const clientNameById = useMemo(
 		() =>
 			new Map<Id<"clients">, string>(
-				(clients ?? []).map((c) => [c._id, c.companyName])
+				(clients ?? []).map((c) => [c._id, c.companyName]),
 			),
-		[clients]
+		[clients],
 	);
-	const clientName = project
-		? clientNameById.get(project.clientId)
-		: undefined;
+	const clientName = project ? clientNameById.get(project.clientId) : undefined;
 
 	// Task progress — only render when tasks.list cleanly supplies it.
 	const taskProgress = useMemo(() => {
@@ -262,7 +259,7 @@ export function ProjectDetailBody({
 	// edit in the same chain would replay against a base the server never saw.
 	const displayProject = useMemo(
 		() => (project ? overlayFields(project, openOps) : null),
-		[project, openOps]
+		[project, openOps],
 	);
 
 	// Send ONLY the edited field — projects.update throws on zero updates (Pitfall 3).
@@ -277,17 +274,18 @@ export function ProjectDetailBody({
 					[field]: value,
 					expectedValues: { [field]: expectedValue(displayProject[field]) },
 				},
-				{ display: { title: `Update: ${displayProject.title}` } }
+				{ display: { title: `Update: ${displayProject.title}` } },
 			);
 			// saveOffline already explained the refusal; throwing keeps the editor open.
 			if (!saved) throw new Error("Change not saved");
 		},
-		[projectId, displayProject]
+		[projectId, displayProject],
 	);
 
 	const handleStatusSelect = useCallback(
 		async (next: string) => {
-			if (!projectId || !displayProject || next === displayProject.status) return;
+			if (!projectId || !displayProject || next === displayProject.status)
+				return;
 			await saveOffline(
 				"projects.update",
 				{
@@ -295,10 +293,10 @@ export function ProjectDetailBody({
 					status: next as ProjectStatus,
 					expectedValues: { status: displayProject.status },
 				},
-				{ display: { title: `Status: ${displayProject.title}` } }
+				{ display: { title: `Status: ${displayProject.title}` } },
 			);
 		},
-		[projectId, displayProject]
+		[projectId, displayProject],
 	);
 
 	const handleDateSelect = useCallback(
@@ -313,11 +311,15 @@ export function ProjectDetailBody({
 					[field]: ms,
 					expectedValues: { [field]: expectedValue(displayProject[field]) },
 				},
-				{ display: { title: `${field === "startDate" ? "Start" : "Due"} date: ${displayProject.title}` } }
+				{
+					display: {
+						title: `${field === "startDate" ? "Start" : "Due"} date: ${displayProject.title}`,
+					},
+				},
 			);
 			if (saved) setDateField(null);
 		},
-		[projectId, dateField, displayProject]
+		[projectId, dateField, displayProject],
 	);
 
 	const canCreateQuote = permsLoading || can("quotes", "modify");
@@ -345,13 +347,27 @@ export function ProjectDetailBody({
 			: {
 					tray: [
 						...(permsLoading || can("tasks", "modify")
-							? [{ key: "add-task", label: "Add task", icon: ClipboardCheck, onPress: openAddTask }]
+							? [
+									{
+										key: "add-task",
+										label: "Add task",
+										icon: ClipboardCheck,
+										onPress: openAddTask,
+									},
+								]
 							: []),
 						...(canCreateQuote
-							? [{ key: "new-quote", label: "New quote", icon: FileText, onPress: openNewQuote }]
+							? [
+									{
+										key: "new-quote",
+										label: "New quote",
+										icon: FileText,
+										onPress: openNewQuote,
+									},
+								]
 							: []),
 					],
-				}
+				},
 	);
 
 	if (!project || !displayProject) {
@@ -438,10 +454,22 @@ export function ProjectDetailBody({
 	const tabs: UnderlineTab<ProjectTab>[] = [
 		{ value: "overview", label: "Overview" },
 		...(viewQuotes
-			? [{ value: "quotes" as const, label: "Quotes", count: quotes?.length ?? 0 }]
+			? [
+					{
+						value: "quotes" as const,
+						label: "Quotes",
+						count: quotes?.length ?? 0,
+					},
+				]
 			: []),
 		...(viewInvoices
-			? [{ value: "invoices" as const, label: "Invoices", count: invoices?.length ?? 0 }]
+			? [
+					{
+						value: "invoices" as const,
+						label: "Invoices",
+						count: invoices?.length ?? 0,
+					},
+				]
 			: []),
 	];
 
@@ -471,7 +499,10 @@ export function ProjectDetailBody({
 										label: clientName ?? "Client",
 										onPress: () =>
 											shellNav
-												? shellNav.open({ kind: "client", id: project.clientId })
+												? shellNav.open({
+														kind: "client",
+														id: project.clientId,
+													})
 												: router.push(`/clients/${project.clientId}`),
 									},
 								]}
@@ -497,7 +528,9 @@ export function ProjectDetailBody({
 						{
 							icon: ClipboardCheck,
 							label: "Tasks",
-							value: taskProgress ? `${taskProgress.done}/${taskProgress.total}` : "0",
+							value: taskProgress
+								? `${taskProgress.done}/${taskProgress.total}`
+								: "0",
 						},
 						{
 							icon: FileText,
@@ -509,7 +542,9 @@ export function ProjectDetailBody({
 							icon: Receipt,
 							label: "Invoices",
 							value: viewInvoices ? String(invoices?.length ?? 0) : "—",
-							onPress: viewInvoices ? () => setActiveTab("invoices") : undefined,
+							onPress: viewInvoices
+								? () => setActiveTab("invoices")
+								: undefined,
 						},
 					]}
 				/>
@@ -636,7 +671,13 @@ export function ProjectDetailBody({
 				) : null}
 
 				{activeTab === "invoices" ? (
-					<Panel header={<PanelHeader title={`Invoices${countSuffix(invoices?.length ?? 0)}`} />}>
+					<Panel
+						header={
+							<PanelHeader
+								title={`Invoices${countSuffix(invoices?.length ?? 0)}`}
+							/>
+						}
+					>
 						{(invoices ?? []).map((invoice) => (
 							<RecordRow
 								key={invoice._id}

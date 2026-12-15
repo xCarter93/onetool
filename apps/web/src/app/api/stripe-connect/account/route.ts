@@ -1,7 +1,7 @@
 import "server-only";
-import { NextResponse } from "next/server";
-import { fetchAction } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { fetchAction } from "convex/nextjs";
+import { NextResponse } from "next/server";
 import { getConvexTokenForCaller, mapConnectError } from "@/lib/stripeConnect";
 
 /**
@@ -16,7 +16,7 @@ export async function POST() {
 		const status = await fetchAction(
 			api.stripeConnectActions.ensureAccount,
 			{},
-			{ token }
+			{ token },
 		);
 		return NextResponse.json(status);
 	} catch (err) {

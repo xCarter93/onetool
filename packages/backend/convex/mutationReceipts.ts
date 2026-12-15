@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { internalMutation } from "./lib/triggers";
 import { internal } from "./_generated/api";
+import { internalMutation } from "./lib/triggers";
 
 /** Idempotency-key receipts (PRD-mobile-offline §4.6) only need to outlive a device's outbox retry window. */
 const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -25,7 +25,11 @@ export const cleanupExpired = internalMutation({
 		}
 
 		if (rows.length === DELETE_BATCH) {
-			await ctx.scheduler.runAfter(0, internal.mutationReceipts.cleanupExpired, {});
+			await ctx.scheduler.runAfter(
+				0,
+				internal.mutationReceipts.cleanupExpired,
+				{},
+			);
 		}
 		return null;
 	},

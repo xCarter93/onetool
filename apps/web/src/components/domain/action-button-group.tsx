@@ -1,8 +1,8 @@
 "use client";
 
-import * as React from "react";
-import { Loader2, MoreHorizontal } from "lucide-react";
 import { type VariantProps } from "class-variance-authority";
+import { Loader2, MoreHorizontal } from "lucide-react";
+import * as React from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -95,14 +95,18 @@ function renderButton(action: RecordAction, size: ButtonSize) {
 			size={size}
 			onClick={action.onClick}
 			disabled={disabled}
-			title={disabled && action.disabledReason ? action.disabledReason : undefined}
+			title={
+				disabled && action.disabledReason ? action.disabledReason : undefined
+			}
 		>
 			{action.loading ? (
 				<Loader2 className="h-4 w-4 animate-spin" />
 			) : (
 				action.icon
 			)}
-			{action.loading && action.loadingLabel ? action.loadingLabel : action.label}
+			{action.loading && action.loadingLabel
+				? action.loadingLabel
+				: action.label}
 		</Button>
 	);
 }
@@ -160,7 +164,7 @@ export function ActionButtonGroup({
 	const starts = visible.filter((action) => actionSlot(action) === "start");
 	const ends = visible.filter((action) => actionSlot(action) === "end");
 	const secondaries = visible.filter(
-		(action) => actionSlot(action) === "secondary"
+		(action) => actionSlot(action) === "secondary",
 	);
 	// Node actions can't collapse into the menu, so they stay inline; only plain
 	// onClick secondaries are eligible for the ⋯ overflow.
@@ -179,7 +183,7 @@ export function ActionButtonGroup({
 		// slot for the ⋯ trigger when there's an excess to hold.
 		const budget = Math.max(
 			0,
-			maxVisible - starts.length - ends.length - pinnedSecondaries.length
+			maxVisible - starts.length - ends.length - pinnedSecondaries.length,
 		);
 		if (menuableSecondaries.length > budget) {
 			const inlineCount = Math.max(0, budget - 1);

@@ -46,7 +46,8 @@ const LIGHT: JobPalette = {
 	accentInk: "oklch(0.5 0.134 242.749)",
 	accentWash: "color-mix(in srgb, rgb(0, 166, 244) 9%, oklch(0.975 0.002 286))",
 	paid: "oklch(0.52 0.13 163.2)",
-	paidWash: "color-mix(in oklch, oklch(0.596 0.145 163.225) 12%, oklch(0.975 0.002 286))",
+	paidWash:
+		"color-mix(in oklch, oklch(0.596 0.145 163.225) 12%, oklch(0.975 0.002 286))",
 	danger: "oklch(0.577 0.245 27.325)",
 	shadow: "0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(16,24,40,.12)",
 	stageLine: "oklch(0.16 0.008 285.8)",
@@ -65,9 +66,11 @@ const DARK: JobPalette = {
 	block: "color-mix(in oklch, oklch(0.985 0 0) 8%, transparent)",
 	accent: "oklch(0.685 0.169 237.323)",
 	accentInk: "oklch(0.746 0.16 232.661)",
-	accentWash: "color-mix(in srgb, oklch(0.685 0.169 237.323) 14%, oklch(0.168 0.019 264.665))",
+	accentWash:
+		"color-mix(in srgb, oklch(0.685 0.169 237.323) 14%, oklch(0.168 0.019 264.665))",
 	paid: "oklch(0.696 0.17 162.48)",
-	paidWash: "color-mix(in oklch, oklch(0.596 0.145 163.225) 18%, oklch(0.168 0.019 264.665))",
+	paidWash:
+		"color-mix(in oklch, oklch(0.596 0.145 163.225) 18%, oklch(0.168 0.019 264.665))",
 	danger: "oklch(0.704 0.191 22.216)",
 	shadow: "0 2px 4px rgba(0,0,0,.3), 0 24px 64px -24px rgba(0,0,0,.7)",
 	stageLine: "oklch(0.168 0.019 264.665)",

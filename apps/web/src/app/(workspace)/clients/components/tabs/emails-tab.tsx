@@ -1,18 +1,12 @@
 "use client";
 
-import { useState } from "react";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { EmailThreadSummary } from "@onetool/backend/convex/emailMessages";
-import { Button } from "@/components/ui/button";
-import {
-	Plus,
-	ChevronLeft,
-	ChevronRight,
-	Mail,
-	MailOpen,
-} from "lucide-react";
-import { EmptyState } from "@/components/domain/empty-state";
 import { formatDistanceToNow } from "date-fns";
+import { ChevronLeft, ChevronRight, Mail, MailOpen, Plus } from "lucide-react";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const THREADS_PER_PAGE = 5;
@@ -67,7 +61,7 @@ export function EmailsTab({
 								<div
 									className={cn(
 										"mt-0.5",
-										thread.hasUnread ? "text-primary" : "text-muted-foreground"
+										thread.hasUnread ? "text-primary" : "text-muted-foreground",
 									)}
 								>
 									{thread.hasUnread ? (
@@ -81,7 +75,7 @@ export function EmailsTab({
 										<h4
 											className={cn(
 												"text-sm truncate",
-												thread.hasUnread ? "font-semibold" : "font-medium"
+												thread.hasUnread ? "font-semibold" : "font-medium",
 											)}
 										>
 											{thread.subject}

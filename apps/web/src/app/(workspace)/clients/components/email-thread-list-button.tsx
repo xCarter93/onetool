@@ -1,12 +1,12 @@
 "use client";
 
-import { useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import type { EmailThreadSummary } from "@onetool/backend/convex/emailMessages";
-import { Button } from "@/components/ui/button";
-import { Mail, Inbox } from "lucide-react";
+import { useQuery } from "convex/react";
+import { Inbox, Mail } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { EmailThreadListPopover } from "./email-thread-list-popover";
 
 interface EmailThreadListButtonProps {

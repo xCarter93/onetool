@@ -1,22 +1,24 @@
 import { describe, expect, it } from "vitest";
 import {
-	MAX_STOPS,
 	addManualStop,
 	addPropertyStop,
 	canAddStop,
 	filterProperties,
 	fromRoute,
+	type GeocodedProperty,
+	MAX_STOPS,
 	moveStop,
 	newDraft,
+	type RouteDraft,
+	type RouteLike,
 	removeStop,
 	toWireStops,
 	usedPropertyIds,
-	type GeocodedProperty,
-	type RouteDraft,
-	type RouteLike,
 } from "./route-builder";
 
-const property = (over: Partial<GeocodedProperty> & { _id: string }): GeocodedProperty => ({
+const property = (
+	over: Partial<GeocodedProperty> & { _id: string },
+): GeocodedProperty => ({
 	clientId: "client1",
 	clientCompanyName: "Acme Cleaning",
 	streetAddress: "1 Main St",
@@ -103,7 +105,7 @@ describe("addPropertyStop", () => {
 		const draft = newDraft();
 		const withName = addPropertyStop(
 			draft,
-			property({ _id: "p1", propertyName: "Warehouse" })
+			property({ _id: "p1", propertyName: "Warehouse" }),
 		);
 		expect(withName.stops).toHaveLength(1);
 		expect(withName.stops[0].label).toBe("Warehouse");
@@ -275,9 +277,21 @@ describe("usedPropertyIds", () => {
 
 describe("filterProperties", () => {
 	const list = [
-		property({ _id: "p1", clientCompanyName: "Acme Cleaning", propertyName: "Warehouse" }),
-		property({ _id: "p2", clientCompanyName: "Bright Landscaping", streetAddress: "42 Oak Ave" }),
-		property({ _id: "p3", clientCompanyName: "Acme Cleaning", propertyName: "HQ" }),
+		property({
+			_id: "p1",
+			clientCompanyName: "Acme Cleaning",
+			propertyName: "Warehouse",
+		}),
+		property({
+			_id: "p2",
+			clientCompanyName: "Bright Landscaping",
+			streetAddress: "42 Oak Ave",
+		}),
+		property({
+			_id: "p3",
+			clientCompanyName: "Acme Cleaning",
+			propertyName: "HQ",
+		}),
 	];
 
 	it("excludes used ids", () => {
@@ -290,13 +304,12 @@ describe("filterProperties", () => {
 	});
 
 	it("matches company name, property name, or street address case-insensitively", () => {
-		expect(filterProperties(list, "acme", new Set()).map((p) => p._id)).toEqual([
-			"p1",
-			"p3",
-		]);
-		expect(filterProperties(list, "warehouse", new Set()).map((p) => p._id)).toEqual([
-			"p1",
-		]);
+		expect(filterProperties(list, "acme", new Set()).map((p) => p._id)).toEqual(
+			["p1", "p3"],
+		);
+		expect(
+			filterProperties(list, "warehouse", new Set()).map((p) => p._id),
+		).toEqual(["p1"]);
 		expect(filterProperties(list, "oak", new Set()).map((p) => p._id)).toEqual([
 			"p2",
 		]);

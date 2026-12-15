@@ -1,17 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { tokenize } from "./tokenizer";
+import { describe, expect, it } from "vitest";
 import {
-	parseFormula,
 	collectReferencedPaths,
 	evaluateFormula,
-	runFormula,
-	FormulaError,
-	FORMULA_LIMITS,
 	FORMULA_FUNCTIONS,
-	type Val,
-	type FormulaContext,
+	FORMULA_LIMITS,
 	type FormulaAst,
+	type FormulaContext,
+	FormulaError,
+	parseFormula,
+	runFormula,
+	type Val,
 } from "./index";
+import { tokenize } from "./tokenizer";
 
 /* --------------------------------- helpers -------------------------------- */
 
@@ -19,7 +19,7 @@ const FIXED_NOW = Date.UTC(2026, 6, 4, 12, 0, 0); // 2026-07-04T12:00:00Z
 
 function ctx(
 	vars: Record<string, Val> = {},
-	opts: { now?: number; tz?: string } = {}
+	opts: { now?: number; tz?: string } = {},
 ): FormulaContext {
 	return {
 		// Own-property lookup only, so inherited props (e.g. "constructor")
@@ -31,7 +31,11 @@ function ctx(
 	};
 }
 
-function run(src: string, vars: Record<string, Val> = {}, opts?: { now?: number; tz?: string }): Val {
+function run(
+	src: string,
+	vars: Record<string, Val> = {},
+	opts?: { now?: number; tz?: string },
+): Val {
 	return runFormula(src, ctx(vars, opts));
 }
 
@@ -64,18 +68,25 @@ describe("tokenizer", () => {
 
 	it("tokenizes booleans case-insensitively", () => {
 		expect(tokenize("TRUE")[0]).toMatchObject({ type: "BOOLEAN", bool: true });
-		expect(tokenize("False")[0]).toMatchObject({ type: "BOOLEAN", bool: false });
+		expect(tokenize("False")[0]).toMatchObject({
+			type: "BOOLEAN",
+			bool: false,
+		});
 	});
 
 	it("tokenizes {var} paths with dots", () => {
 		const t = tokenize("{trigger.record.amount}")[0];
 		expect(t).toMatchObject({ type: "VAR", value: "trigger.record.amount" });
-		expect(tokenize("{loop.abc.item.total}")[0].value).toBe("loop.abc.item.total");
+		expect(tokenize("{loop.abc.item.total}")[0].value).toBe(
+			"loop.abc.item.total",
+		);
 	});
 
 	it("maps <> to != and recognizes all operators", () => {
 		expect(tokenize("<>")[0]).toMatchObject({ type: "OP", value: "!=" });
-		expect(tokenize("a != b").filter((t) => t.type === "OP")[0].value).toBe("!=");
+		expect(tokenize("a != b").filter((t) => t.type === "OP")[0].value).toBe(
+			"!=",
+		);
 		expect(tokenize(">=")[0].value).toBe(">=");
 		expect(tokenize("<=")[0].value).toBe("<=");
 		expect(tokenize("==")[0].value).toBe("==");
@@ -99,7 +110,10 @@ describe("tokenizer", () => {
 
 describe("parser", () => {
 	it("binds * tighter than +", () => {
-		const ast = parseFormula("1 + 2 * 3") as Extract<FormulaAst, { kind: "Binary" }>;
+		const ast = parseFormula("1 + 2 * 3") as Extract<
+			FormulaAst,
+			{ kind: "Binary" }
+		>;
 		expect(ast.kind).toBe("Binary");
 		expect(ast.op).toBe("+");
 		expect(ast.left).toEqual({ kind: "Num", value: 1 });
@@ -116,22 +130,33 @@ describe("parser", () => {
 	});
 
 	it("respects parentheses grouping", () => {
-		const ast = parseFormula("(1 + 2) * 3") as Extract<FormulaAst, { kind: "Binary" }>;
+		const ast = parseFormula("(1 + 2) * 3") as Extract<
+			FormulaAst,
+			{ kind: "Binary" }
+		>;
 		expect(ast.op).toBe("*");
 		expect((ast.left as Extract<FormulaAst, { kind: "Binary" }>).op).toBe("+");
 	});
 
 	it("maps <> to != in the AST", () => {
-		const ast = parseFormula("{a} <> 1") as Extract<FormulaAst, { kind: "Binary" }>;
+		const ast = parseFormula("{a} <> 1") as Extract<
+			FormulaAst,
+			{ kind: "Binary" }
+		>;
 		expect(ast.op).toBe("!=");
 	});
 
 	it("parses nested function calls with args", () => {
-		const ast = parseFormula("MAX(1, MIN(2, 3), 4)") as Extract<FormulaAst, { kind: "Call" }>;
+		const ast = parseFormula("MAX(1, MIN(2, 3), 4)") as Extract<
+			FormulaAst,
+			{ kind: "Call" }
+		>;
 		expect(ast.kind).toBe("Call");
 		expect(ast.name).toBe("MAX");
 		expect(ast.args.length).toBe(3);
-		expect((ast.args[1] as Extract<FormulaAst, { kind: "Call" }>).name).toBe("MIN");
+		expect((ast.args[1] as Extract<FormulaAst, { kind: "Call" }>).name).toBe(
+			"MIN",
+		);
 	});
 
 	it("rejects a bare identifier not followed by (", () => {
@@ -155,9 +180,7 @@ describe("parser", () => {
 
 describe("collectReferencedPaths", () => {
 	it("collects and dedups var paths nested in calls and binaries", () => {
-		const ast = parseFormula(
-			"CONCAT({a.b}, IF({a.b} == {c}, {d}, {c}))"
-		);
+		const ast = parseFormula("CONCAT({a.b}, IF({a.b} == {c}, {d}, {c}))");
 		expect(collectReferencedPaths(ast).sort()).toEqual(["a.b", "c", "d"]);
 	});
 
@@ -236,7 +259,9 @@ describe("comparison and equality", () => {
 		// `{dueDate} < NOW()` MUST work. The cost is that a nonsense literal like
 		// `DATE(...) < 5` now compares against 1970 instead of throwing.
 		expect(run("DATE(2026,1,1) > 5")).toBe(true);
-		expect(run("{d} == DATE(2026,1,1)", { d: Date.UTC(2026, 0, 1) })).toBe(true);
+		expect(run("{d} == DATE(2026,1,1)", { d: Date.UTC(2026, 0, 1) })).toBe(
+			true,
+		);
 	});
 
 	it("equality across types", () => {
@@ -340,7 +365,7 @@ describe("text functions", () => {
 		expect(run('CONCAT("a", "b", "c")')).toBe("abc");
 		expect(run('CONCAT("x", {a}, "y")', { a: null })).toBe("xy");
 		expect(run('CONCAT("n=", {a})', { a: 5 })).toBe("n=5");
-		expect(run('CONCAT({a})', { a: true })).toBe("true");
+		expect(run("CONCAT({a})", { a: true })).toBe("true");
 	});
 
 	it("UPPER / LOWER / TRIM / LEN", () => {
@@ -405,13 +430,19 @@ describe("date functions (deterministic)", () => {
 	it("extracts date parts using ctx.tz, not UTC (America/New_York)", () => {
 		// 2026-07-04T02:00:00Z is still 2026-07-03 22:00 in New York (UTC-4 DST).
 		const nearBoundary = Date.UTC(2026, 6, 4, 2, 0, 0);
-		expect(run("DAY(NOW())", {}, { now: nearBoundary, tz: "America/New_York" })).toBe(3);
+		expect(
+			run("DAY(NOW())", {}, { now: nearBoundary, tz: "America/New_York" }),
+		).toBe(3);
 		expect(run("DAY(NOW())", {}, { now: nearBoundary, tz: "UTC" })).toBe(4);
 		// WHICH day it is, is still decided in the run tz — but the result is a
 		// calendar DATE (UTC-midnight encoded, like every stored date field), not a
 		// local-midnight instant. Encoding it locally is what made
 		// `dueDate == TODAY()` silently false outside UTC.
-		const todayNY = run("TODAY()", {}, { now: nearBoundary, tz: "America/New_York" }) as Date;
+		const todayNY = run(
+			"TODAY()",
+			{},
+			{ now: nearBoundary, tz: "America/New_York" },
+		) as Date;
 		expect(todayNY.toISOString()).toBe("2026-07-03T00:00:00.000Z");
 	});
 });
@@ -431,22 +462,26 @@ describe("calendar dates vs instants", () => {
 			run(
 				"{dueDate} == TODAY()",
 				{ dueDate: dueJul4 },
-				{ now: duringJul4NY, tz: "America/New_York" }
-			)
+				{ now: duringJul4NY, tz: "America/New_York" },
+			),
 		).toBe(true);
 		expect(
 			run(
 				"{dueDate} == TODAY()",
 				{ dueDate: dueJul4 - DAY },
-				{ now: duringJul4NY, tz: "America/New_York" }
-			)
+				{ now: duringJul4NY, tz: "America/New_York" },
+			),
 		).toBe(false);
 	});
 
 	it("a date field orders against NOW() instead of throwing", () => {
 		// compareValues used to throw TYPE outright for Date-vs-number.
-		expect(run("{dueDate} < NOW()", { dueDate: Date.UTC(2026, 6, 1) })).toBe(true);
-		expect(run("{dueDate} > NOW()", { dueDate: Date.UTC(2026, 6, 9) })).toBe(true);
+		expect(run("{dueDate} < NOW()", { dueDate: Date.UTC(2026, 6, 1) })).toBe(
+			true,
+		);
+		expect(run("{dueDate} > NOW()", { dueDate: Date.UTC(2026, 6, 9) })).toBe(
+			true,
+		);
 	});
 
 	it("an instant compares to TODAY() as 'happened today' in the run tz", () => {
@@ -456,8 +491,8 @@ describe("calendar dates vs instants", () => {
 			run(
 				"{paidAt} == TODAY()",
 				{ paidAt: paidLateJul4NY },
-				{ now: paidLateJul4NY, tz: "America/New_York" }
-			)
+				{ now: paidLateJul4NY, tz: "America/New_York" },
+			),
 		).toBe(true);
 	});
 
@@ -483,32 +518,45 @@ describe("calendar dates vs instants", () => {
 		const vars = { dueDate: dueJul4, paidAt: Date.UTC(2026, 6, 4, 15, 30, 0) };
 		expect(run("{dueDate} == {paidAt}", vars, { tz: "UTC" })).toBe(false);
 		// The workaround that does work today:
-		expect(run("DAYS_BETWEEN({dueDate}, {paidAt}) == 0", vars, { tz: "UTC" })).toBe(
-			true
-		);
+		expect(
+			run("DAYS_BETWEEN({dueDate}, {paidAt}) == 0", vars, { tz: "UTC" }),
+		).toBe(true);
 	});
 
 	it("ADDDAYS on a calendar date stays a calendar date across a DST boundary", () => {
 		// US DST springs forward 2026-03-08. Preserving wall-clock in the run tz
 		// (right for an instant) would land this off UTC midnight and silently
 		// reclassify it as an instant, corrupting any date field it is written to.
-		const result = run("ADDDAYS(DATE(2026,3,6), 5)", {}, {
-			tz: "America/New_York",
-		}) as Date;
+		const result = run(
+			"ADDDAYS(DATE(2026,3,6), 5)",
+			{},
+			{
+				tz: "America/New_York",
+			},
+		) as Date;
 		expect(result.getTime() % DAY).toBe(0);
 		expect(result.toISOString()).toBe("2026-03-11T00:00:00.000Z");
 	});
 
 	it("ADDDAYS on an instant preserves its wall-clock time", () => {
 		const noonUTC = Date.UTC(2026, 6, 4, 12, 0, 0);
-		const result = run("ADDDAYS({t}, 1)", { t: noonUTC }, { tz: "UTC" }) as Date;
+		const result = run(
+			"ADDDAYS({t}, 1)",
+			{ t: noonUTC },
+			{ tz: "UTC" },
+		) as Date;
 		expect(result.toISOString()).toBe("2026-07-05T12:00:00.000Z");
 	});
 
 	it("DATE() builds the same calendar date in every timezone", () => {
 		// Building it from zoned parts broke outright where DST springs forward AT
 		// midnight (local midnight doesn't exist, so the epoch landed at 01:00).
-		for (const tz of ["UTC", "America/New_York", "America/Santiago", "Asia/Kolkata"]) {
+		for (const tz of [
+			"UTC",
+			"America/New_York",
+			"America/Santiago",
+			"Asia/Kolkata",
+		]) {
 			const d = run("DATE(2026, 7, 4)", {}, { tz }) as Date;
 			expect(d.toISOString()).toBe("2026-07-04T00:00:00.000Z");
 		}
@@ -520,8 +568,8 @@ describe("calendar dates vs instants", () => {
 			run(
 				"DAYS_BETWEEN({d}, NOW())",
 				{ d: Date.UTC(2026, 6, 1) },
-				{ tz: "America/New_York" }
-			)
+				{ tz: "America/New_York" },
+			),
 		).toBe(3);
 	});
 });
@@ -535,13 +583,19 @@ describe("HOUR / MINUTE / WEEKDAY", () => {
 		expect(run("MINUTE({t})", { t }, { tz: "UTC" })).toBe(30);
 		// 2026-07-04T02:15Z is 2026-07-03 22:15 in New York (UTC-4 DST).
 		const nearBoundary = Date.UTC(2026, 6, 4, 2, 15, 0);
-		expect(run("HOUR({t})", { t: nearBoundary }, { tz: "America/New_York" })).toBe(22);
-		expect(run("MINUTE({t})", { t: nearBoundary }, { tz: "America/New_York" })).toBe(15);
+		expect(
+			run("HOUR({t})", { t: nearBoundary }, { tz: "America/New_York" }),
+		).toBe(22);
+		expect(
+			run("MINUTE({t})", { t: nearBoundary }, { tz: "America/New_York" }),
+		).toBe(15);
 	});
 
 	it("returns 0 for a calendar date (it has no time), in any tz", () => {
 		expect(run("HOUR(DATE(2026,7,4))", {}, { tz: "America/New_York" })).toBe(0);
-		expect(run("MINUTE(DATE(2026,7,4))", {}, { tz: "America/New_York" })).toBe(0);
+		expect(run("MINUTE(DATE(2026,7,4))", {}, { tz: "America/New_York" })).toBe(
+			0,
+		);
 	});
 
 	it("WEEKDAY is 0-6 with 0 = Sunday, on the day the value denotes", () => {
@@ -550,7 +604,9 @@ describe("HOUR / MINUTE / WEEKDAY", () => {
 		expect(run("WEEKDAY(DATE(2026,7,6))")).toBe(1); // Monday
 		// 2026-07-05T02:00Z is still Sat Jul 4 in New York, but Sun Jul 5 in UTC.
 		const lateJul4NY = Date.UTC(2026, 6, 5, 2, 0, 0);
-		expect(run("WEEKDAY({t})", { t: lateJul4NY }, { tz: "America/New_York" })).toBe(6);
+		expect(
+			run("WEEKDAY({t})", { t: lateJul4NY }, { tz: "America/New_York" }),
+		).toBe(6);
 		expect(run("WEEKDAY({t})", { t: lateJul4NY }, { tz: "UTC" })).toBe(0);
 	});
 });
@@ -563,35 +619,47 @@ describe("FORMAT_DATE", () => {
 
 	it("formats month and weekday names (longest token wins)", () => {
 		expect(run('FORMAT_DATE(DATE(2026,7,4), "dddd, MMMM D, YYYY")')).toBe(
-			"Saturday, July 4, 2026"
+			"Saturday, July 4, 2026",
 		);
 		expect(run('FORMAT_DATE(DATE(2026,7,4), "ddd MMM D")')).toBe("Sat Jul 4");
 	});
 
 	it("formats 24-hour, 12-hour and AM/PM from an instant in ctx.tz", () => {
 		const t = Date.UTC(2026, 6, 4, 15, 30, 0);
-		expect(run('FORMAT_DATE({t}, "HH:mm")', { t }, { tz: "UTC" })).toBe("15:30");
-		expect(run('FORMAT_DATE({t}, "h:mm A")', { t }, { tz: "UTC" })).toBe("3:30 PM");
-		// Same instant is 11:30 AM in New York.
-		expect(run('FORMAT_DATE({t}, "h:mm A")', { t }, { tz: "America/New_York" })).toBe(
-			"11:30 AM"
+		expect(run('FORMAT_DATE({t}, "HH:mm")', { t }, { tz: "UTC" })).toBe(
+			"15:30",
 		);
+		expect(run('FORMAT_DATE({t}, "h:mm A")', { t }, { tz: "UTC" })).toBe(
+			"3:30 PM",
+		);
+		// Same instant is 11:30 AM in New York.
+		expect(
+			run('FORMAT_DATE({t}, "h:mm A")', { t }, { tz: "America/New_York" }),
+		).toBe("11:30 AM");
 		// 12-hour edge cases: midnight and noon are both 12.
 		const midnight = Date.UTC(2026, 6, 4, 0, 30, 0);
 		const noon = Date.UTC(2026, 6, 4, 12, 0, 0);
-		expect(run('FORMAT_DATE({t}, "h A")', { t: midnight }, { tz: "UTC" })).toBe("12 AM");
-		expect(run('FORMAT_DATE({t}, "h A")', { t: noon }, { tz: "UTC" })).toBe("12 PM");
+		expect(run('FORMAT_DATE({t}, "h A")', { t: midnight }, { tz: "UTC" })).toBe(
+			"12 AM",
+		);
+		expect(run('FORMAT_DATE({t}, "h A")', { t: noon }, { tz: "UTC" })).toBe(
+			"12 PM",
+		);
 	});
 
 	it("renders the calendar day the value denotes (calendar UTC, instant in tz)", () => {
 		// 2026-07-04T02:00Z is Jul 3 in New York — an instant formats as Jul 3 there...
 		const t = Date.UTC(2026, 6, 4, 2, 0, 0);
-		expect(run('FORMAT_DATE({t}, "YYYY-MM-DD")', { t }, { tz: "America/New_York" })).toBe(
-			"2026-07-03"
-		);
+		expect(
+			run('FORMAT_DATE({t}, "YYYY-MM-DD")', { t }, { tz: "America/New_York" }),
+		).toBe("2026-07-03");
 		// ...but a calendar DATE stays Jul 4 in every run timezone.
 		expect(
-			run('FORMAT_DATE(DATE(2026,7,4), "YYYY-MM-DD")', {}, { tz: "America/New_York" })
+			run(
+				'FORMAT_DATE(DATE(2026,7,4), "YYYY-MM-DD")',
+				{},
+				{ tz: "America/New_York" },
+			),
 		).toBe("2026-07-04");
 	});
 
@@ -612,29 +680,31 @@ describe("START_OF", () => {
 
 	it("week: goes back to Sunday (documented week start)", () => {
 		// Sat Jul 4 → Sun Jun 28; Sun Jul 5 is already a week start.
-		expect((run('START_OF(DATE(2026,7,4), "week")') as Date).toISOString()).toBe(
-			"2026-06-28T00:00:00.000Z"
-		);
-		expect((run('START_OF(DATE(2026,7,5), "week")') as Date).toISOString()).toBe(
-			"2026-07-05T00:00:00.000Z"
-		);
+		expect(
+			(run('START_OF(DATE(2026,7,4), "week")') as Date).toISOString(),
+		).toBe("2026-06-28T00:00:00.000Z");
+		expect(
+			(run('START_OF(DATE(2026,7,5), "week")') as Date).toISOString(),
+		).toBe("2026-07-05T00:00:00.000Z");
 	});
 
 	it("month: first of the month, resolved on the day the value denotes", () => {
-		expect((run('START_OF(DATE(2026,7,31), "month")') as Date).toISOString()).toBe(
-			"2026-07-01T00:00:00.000Z"
-		);
+		expect(
+			(run('START_OF(DATE(2026,7,31), "month")') as Date).toISOString(),
+		).toBe("2026-07-01T00:00:00.000Z");
 		// 2026-07-01T02:00Z is still Jun 30 in New York → start of JUNE there.
 		const t = Date.UTC(2026, 6, 1, 2, 0, 0);
 		expect(
-			(run('START_OF({t}, "month")', { t }, { tz: "America/New_York" }) as Date).toISOString()
+			(
+				run('START_OF({t}, "month")', { t }, { tz: "America/New_York" }) as Date
+			).toISOString(),
 		).toBe("2026-06-01T00:00:00.000Z");
 	});
 
 	it("unit is case-insensitive; unknown unit throws TYPE", () => {
-		expect((run('START_OF(DATE(2026,7,4), "WEEK")') as Date).toISOString()).toBe(
-			"2026-06-28T00:00:00.000Z"
-		);
+		expect(
+			(run('START_OF(DATE(2026,7,4), "WEEK")') as Date).toISOString(),
+		).toBe("2026-06-28T00:00:00.000Z");
 		expect(code(() => run('START_OF(DATE(2026,7,4), "year")'))).toBe("TYPE");
 		expect(code(() => run("START_OF(DATE(2026,7,4), 1)"))).toBe("TYPE");
 	});
@@ -646,40 +716,46 @@ describe("WORKDAY_ADD / WORKDAY_DIFF", () => {
 	it("WORKDAY_ADD skips weekends in both directions", () => {
 		// Fri Jul 3 + 1 working day → Mon Jul 6.
 		expect((run("WORKDAY_ADD(DATE(2026,7,3), 1)") as Date).toISOString()).toBe(
-			"2026-07-06T00:00:00.000Z"
+			"2026-07-06T00:00:00.000Z",
 		);
 		// Mon Jul 6 + 5 → next Mon Jul 13; Mon Jul 6 - 1 → Fri Jul 3.
 		expect((run("WORKDAY_ADD(DATE(2026,7,6), 5)") as Date).toISOString()).toBe(
-			"2026-07-13T00:00:00.000Z"
+			"2026-07-13T00:00:00.000Z",
 		);
 		expect((run("WORKDAY_ADD(DATE(2026,7,6), -1)") as Date).toISOString()).toBe(
-			"2026-07-03T00:00:00.000Z"
+			"2026-07-03T00:00:00.000Z",
 		);
 		// From a Saturday, +1 lands on Monday and -1 on Friday.
 		expect((run("WORKDAY_ADD(DATE(2026,7,4), 1)") as Date).toISOString()).toBe(
-			"2026-07-06T00:00:00.000Z"
+			"2026-07-06T00:00:00.000Z",
 		);
 		expect((run("WORKDAY_ADD(DATE(2026,7,4), -1)") as Date).toISOString()).toBe(
-			"2026-07-03T00:00:00.000Z"
+			"2026-07-03T00:00:00.000Z",
 		);
 	});
 
 	it("WORKDAY_ADD with n = 0 returns the same calendar day (even a weekend)", () => {
 		expect((run("WORKDAY_ADD(DATE(2026,7,4), 0)") as Date).toISOString()).toBe(
-			"2026-07-04T00:00:00.000Z"
+			"2026-07-04T00:00:00.000Z",
 		);
 	});
 
 	it("WORKDAY_ADD operates on the day an instant denotes and returns a calendar date", () => {
 		// 2026-07-04T02:00Z is Fri Jul 3 in New York → +1 working day = Mon Jul 6.
 		const t = Date.UTC(2026, 6, 4, 2, 0, 0);
-		const d = run("WORKDAY_ADD({t}, 1)", { t }, { tz: "America/New_York" }) as Date;
+		const d = run(
+			"WORKDAY_ADD({t}, 1)",
+			{ t },
+			{ tz: "America/New_York" },
+		) as Date;
 		expect(d.toISOString()).toBe("2026-07-06T00:00:00.000Z");
 		expect(d.getTime() % DAY).toBe(0);
 	});
 
 	it("WORKDAY_ADD guards an out-of-range result (TYPE, not a hang or RangeError)", () => {
-		expect(code(() => run("WORKDAY_ADD(DATE(2026,7,4), 100000000000000)"))).toBe("TYPE");
+		expect(
+			code(() => run("WORKDAY_ADD(DATE(2026,7,4), 100000000000000)")),
+		).toBe("TYPE");
 	});
 
 	it("WORKDAY_DIFF counts both endpoints (Airtable semantics)", () => {
@@ -701,7 +777,7 @@ describe("WORKDAY_ADD / WORKDAY_DIFF", () => {
 		// paidAt mid-Monday (instant) to Fri Jul 10 (calendar) → 5.
 		const paidAt = Date.UTC(2026, 6, 6, 15, 0, 0);
 		expect(
-			run("WORKDAY_DIFF({paidAt}, DATE(2026,7,10))", { paidAt }, { tz: "UTC" })
+			run("WORKDAY_DIFF({paidAt}, DATE(2026,7,10))", { paidAt }, { tz: "UTC" }),
 		).toBe(5);
 	});
 });
@@ -725,23 +801,31 @@ describe("IS_BEFORE / IS_AFTER", () => {
 		// An instant during Jul 4 vs TODAY() (Jul 4): same day, so neither before nor after.
 		const midJul4 = Date.UTC(2026, 6, 4, 15, 30, 0);
 		const opts = { now: midJul4, tz: "UTC" };
-		expect(run("IS_BEFORE({paidAt}, TODAY())", { paidAt: midJul4 }, opts)).toBe(false);
-		expect(run("IS_AFTER({paidAt}, TODAY())", { paidAt: midJul4 }, opts)).toBe(false);
+		expect(run("IS_BEFORE({paidAt}, TODAY())", { paidAt: midJul4 }, opts)).toBe(
+			false,
+		);
+		expect(run("IS_AFTER({paidAt}, TODAY())", { paidAt: midJul4 }, opts)).toBe(
+			false,
+		);
 		// 2026-07-04T02:00Z denotes Jul 3 in New York → before the Jul 4 calendar date.
 		const t = Date.UTC(2026, 6, 4, 2, 0, 0);
 		expect(
-			run("IS_BEFORE({t}, DATE(2026,7,4))", { t }, { tz: "America/New_York" })
+			run("IS_BEFORE({t}, DATE(2026,7,4))", { t }, { tz: "America/New_York" }),
 		).toBe(true);
-		expect(run("IS_BEFORE({t}, DATE(2026,7,4))", { t }, { tz: "UTC" })).toBe(false);
+		expect(run("IS_BEFORE({t}, DATE(2026,7,4))", { t }, { tz: "UTC" })).toBe(
+			false,
+		);
 	});
 
 	it("coerces epoch numbers and ISO strings; non-dates throw TYPE", () => {
 		expect(
-			run("IS_BEFORE({d}, DATE(2026,7,4))", { d: Date.UTC(2026, 6, 1) })
+			run("IS_BEFORE({d}, DATE(2026,7,4))", { d: Date.UTC(2026, 6, 1) }),
 		).toBe(true);
 		expect(run('IS_AFTER("2026-07-05T00:00:00Z", DATE(2026,7,4))')).toBe(true);
 		expect(code(() => run("IS_BEFORE(true, DATE(2026,7,4))"))).toBe("TYPE");
-		expect(code(() => run('IS_BEFORE("not-a-date", DATE(2026,7,4))'))).toBe("TYPE");
+		expect(code(() => run('IS_BEFORE("not-a-date", DATE(2026,7,4))'))).toBe(
+			"TYPE",
+		);
 	});
 });
 
@@ -753,7 +837,9 @@ describe("date range and invalid-date guards", () => {
 	});
 
 	it("out-of-range ADDDAYS throws a FormulaError, not a raw RangeError", () => {
-		expect(code(() => run("ADDDAYS(DATE(2026,7,4), 100000000000)"))).toBe("TYPE");
+		expect(code(() => run("ADDDAYS(DATE(2026,7,4), 100000000000)"))).toBe(
+			"TYPE",
+		);
 	});
 
 	it("toDate rejects a numeric epoch outside the representable date range", () => {
@@ -763,10 +849,14 @@ describe("date range and invalid-date guards", () => {
 	it("comparison / equality against an invalid date errors (not silent)", () => {
 		const invalid = new Date(NaN);
 		// valuesEqual path
-		expect(code(() => run("{a} == {b}", { a: invalid, b: invalid }))).toBe("TYPE");
+		expect(code(() => run("{a} == {b}", { a: invalid, b: invalid }))).toBe(
+			"TYPE",
+		);
 		expect(code(() => run("{a} == 1", { a: invalid }))).toBe("TYPE");
 		// compareValues path
-		expect(code(() => run("{a} < {b}", { a: invalid, b: invalid }))).toBe("TYPE");
+		expect(code(() => run("{a} < {b}", { a: invalid, b: invalid }))).toBe(
+			"TYPE",
+		);
 	});
 });
 
@@ -811,7 +901,10 @@ describe("limits", () => {
 	});
 
 	it("rejects excessive nesting depth (LIMIT)", () => {
-		const deep = "(".repeat(FORMULA_LIMITS.maxDepth + 5) + "1" + ")".repeat(FORMULA_LIMITS.maxDepth + 5);
+		const deep =
+			"(".repeat(FORMULA_LIMITS.maxDepth + 5) +
+			"1" +
+			")".repeat(FORMULA_LIMITS.maxDepth + 5);
 		expect(code(() => parseFormula(deep))).toBe("LIMIT");
 	});
 
@@ -862,11 +955,13 @@ describe("security", () => {
 
 	it("resolver output outside the Val union is rejected (TYPE)", () => {
 		const badCtx: FormulaContext = {
-			resolve: () => ({ evil: true } as unknown as Val),
+			resolve: () => ({ evil: true }) as unknown as Val,
 			now: FIXED_NOW,
 			tz: "UTC",
 		};
-		expect(code(() => evaluateFormula(parseFormula("{x}"), badCtx))).toBe("TYPE");
+		expect(code(() => evaluateFormula(parseFormula("{x}"), badCtx))).toBe(
+			"TYPE",
+		);
 	});
 
 	it("evaluating a constant AST is deterministic and pure", () => {

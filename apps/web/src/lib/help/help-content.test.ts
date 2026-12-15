@@ -3,13 +3,17 @@ import { HELP_CATEGORIES, resolveHelpRef, slugifyHeading } from "./index";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Public copy bans: em dash, en dash, exclamation mark, common marketing filler.
-const BANNED_COPY = /—|–|!|\b(seamless|effortless|robust|leverage|empower|supercharge|game-chang\w*|delve|best-in-class|cutting-edge)\b/i;
+const BANNED_COPY =
+	/—|–|!|\b(seamless|effortless|robust|leverage|empower|supercharge|game-chang\w*|delve|best-in-class|cutting-edge)\b/i;
 
 function allText(): { where: string; text: string }[] {
 	return HELP_CATEGORIES.flatMap((category) =>
 		category.articles.flatMap((article) => {
 			const texts: { where: string; text: string }[] = [
-				{ where: `${category.slug}/${article.slug} title`, text: article.title },
+				{
+					where: `${category.slug}/${article.slug} title`,
+					text: article.title,
+				},
 				{
 					where: `${category.slug}/${article.slug} subtitle`,
 					text: article.subtitle,
@@ -48,7 +52,7 @@ function allText(): { where: string; text: string }[] {
 				});
 			}
 			return texts;
-		})
+		}),
 	);
 }
 
@@ -76,8 +80,10 @@ describe("help content registry", () => {
 		for (const category of HELP_CATEGORIES) {
 			for (const article of category.articles) {
 				for (const ref of article.related ?? []) {
-					expect(resolveHelpRef(ref), `broken ref ${ref} in ${article.slug}`)
-						.toBeDefined();
+					expect(
+						resolveHelpRef(ref),
+						`broken ref ${ref} in ${article.slug}`,
+					).toBeDefined();
 				}
 			}
 		}
@@ -92,12 +98,12 @@ describe("help content registry", () => {
 				if (!articleSlug) {
 					expect(
 						HELP_CATEGORIES.some((c) => c.slug === categorySlug),
-						`broken category link ${match[1]} in ${where}`
+						`broken category link ${match[1]} in ${where}`,
 					).toBe(true);
 				} else {
 					expect(
 						resolveHelpRef(`${categorySlug}/${articleSlug}`),
-						`broken link ${match[1]} in ${where}`
+						`broken link ${match[1]} in ${where}`,
 					).toBeDefined();
 				}
 			}
@@ -109,7 +115,7 @@ describe("help content registry", () => {
 			for (const article of category.articles) {
 				const anchors = article.sections.map((s) => slugifyHeading(s.heading));
 				expect(new Set(anchors).size, `${category.slug}/${article.slug}`).toBe(
-					anchors.length
+					anchors.length,
 				);
 			}
 		}
@@ -118,8 +124,10 @@ describe("help content registry", () => {
 	it("copy respects the public style bans", () => {
 		for (const { where, text } of allText()) {
 			const match = BANNED_COPY.exec(text);
-			expect(match, `banned copy ${JSON.stringify(match?.[0])} in ${where}`)
-				.toBeNull();
+			expect(
+				match,
+				`banned copy ${JSON.stringify(match?.[0])} in ${where}`,
+			).toBeNull();
 		}
 	});
 
@@ -129,7 +137,7 @@ describe("help content registry", () => {
 				if (article.kind === "concept") {
 					expect(
 						article.heroMedia,
-						`${category.slug}/${article.slug} missing heroMedia`
+						`${category.slug}/${article.slug} missing heroMedia`,
 					).toBeDefined();
 				}
 			}
@@ -143,7 +151,7 @@ describe("help content registry", () => {
 				const slots = [
 					...(article.heroMedia ? [article.heroMedia] : []),
 					...article.sections.flatMap((section) =>
-						section.blocks.filter((block) => block.type === "media")
+						section.blocks.filter((block) => block.type === "media"),
 					),
 				];
 				const prefix = `${category.slug}/${article.slug}/`;
@@ -152,15 +160,15 @@ describe("help content registry", () => {
 					// A stray ID silently points the article at another article's screenshot.
 					expect(
 						slot.asset.startsWith(prefix),
-						`${where} asset outside ${prefix}`
+						`${where} asset outside ${prefix}`,
 					).toBe(true);
 					expect(
 						slot.asset.slice(prefix.length),
-						`${where} asset not kebab-case`
+						`${where} asset not kebab-case`,
 					).toMatch(SLUG_PATTERN);
 					expect(
 						seen.get(slot.asset),
-						`${where} duplicates ${seen.get(slot.asset)}`
+						`${where} duplicates ${seen.get(slot.asset)}`,
 					).toBeUndefined();
 					seen.set(slot.asset, where);
 				}

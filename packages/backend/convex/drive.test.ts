@@ -1,7 +1,6 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import {
@@ -13,6 +12,7 @@ import {
 	createTestProject,
 	createTestQuote,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Virtual Clients tree (drive.ts).
@@ -62,19 +62,19 @@ describe("drive", () => {
 							completedAt: 5000,
 						}
 					: undefined,
-			})
+			}),
 		);
 	}
 
 	async function grantDocumentsView(
 		orgId: Id<"organizations">,
-		userId: Id<"users">
+		userId: Id<"users">,
 	) {
 		await t.run(async (ctx: { db: MutationCtx["db"] }) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", orgId).eq("userId", userId)
+					q.eq("orgId", orgId).eq("userId", userId),
 				)
 				.unique();
 			if (!membership) throw new Error("membership not found");
@@ -88,7 +88,7 @@ describe("drive", () => {
 	describe("listClientsTree", () => {
 		it("organizes client + project attachments with reference lists", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const { clientA, clientB, projectId } = await t.run(async (ctx) => {
 				const clientA = await createTestClient(ctx, orgId, {
@@ -104,7 +104,7 @@ describe("drive", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			await asUser.mutation(api.clientDocuments.create, {
@@ -155,7 +155,7 @@ describe("drive", () => {
 
 		it("prefers the signed version and falls back to the max version", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const { clientId, projectId, quoteId, invoiceId } = await t.run(
 				async (ctx) => {
@@ -170,7 +170,7 @@ describe("drive", () => {
 						invoiceNumber: "INV-000007",
 					});
 					return { clientId, projectId, quoteId, invoiceId };
-				}
+				},
 			);
 
 			await insertGeneratedDoc({
@@ -208,14 +208,14 @@ describe("drive", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const tree = await asUser.query(api.drive.listClientsTree, {});
 
 			expect(tree!.generatedDocs).toHaveLength(2);
 
 			const quoteRow = tree!.generatedDocs.find(
-				(d) => d.documentType === "quote"
+				(d) => d.documentType === "quote",
 			)!;
 			expect(quoteRow._id).toBe(signedQuoteDocId);
 			expect(quoteRow.signed).toBe(true);
@@ -225,7 +225,7 @@ describe("drive", () => {
 			expect(typeof quoteRow.fileSize).toBe("number");
 
 			const invoiceRow = tree!.generatedDocs.find(
-				(d) => d.documentType === "invoice"
+				(d) => d.documentType === "invoice",
 			)!;
 			expect(invoiceRow._id).toBe(latestInvoiceDocId);
 			expect(invoiceRow.signed).toBe(false);
@@ -240,7 +240,7 @@ describe("drive", () => {
 
 		it("keeps a project-less quote at the client level", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const { clientId, quoteId } = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -258,7 +258,7 @@ describe("drive", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const tree = await asUser.query(api.drive.listClientsTree, {});
 
@@ -275,10 +275,10 @@ describe("drive", () => {
 				createTestOrg(ctx, {
 					clerkUserId: "owner_scope",
 					clerkOrgId: "org_scope",
-				})
+				}),
 			);
 			const member = await t.run((ctx) =>
-				addMemberToOrg(ctx, orgId, { clerkUserId: "member_scope" })
+				addMemberToOrg(ctx, orgId, { clerkUserId: "member_scope" }),
 			);
 			await grantDocumentsView(orgId, member.userId);
 
@@ -301,7 +301,7 @@ describe("drive", () => {
 						quoteNumber: "Q-000099",
 					});
 					return { clientA, clientB, projectA, projectB, quoteB };
-				}
+				},
 			);
 
 			await insertGeneratedDoc({
@@ -348,7 +348,7 @@ describe("drive", () => {
 			});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, clerkOrgId)
+				createTestIdentity(member.clerkUserId, clerkOrgId),
 			);
 			const tree = await asMember.query(api.drive.listClientsTree, {});
 
@@ -363,7 +363,7 @@ describe("drive", () => {
 
 		it("caps each bucket at the limit and reports hasMore", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const quoteIds = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
@@ -371,8 +371,8 @@ describe("drive", () => {
 					[1, 2, 3].map((n) =>
 						createTestQuote(ctx, orgId, clientId, {
 							quoteNumber: `Q-00000${n}`,
-						})
-					)
+						}),
+					),
 				);
 			});
 
@@ -386,7 +386,7 @@ describe("drive", () => {
 			}
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const capped = await asUser.query(api.drive.listClientsTree, {
@@ -406,7 +406,7 @@ describe("drive", () => {
 
 		it("pages attachments by uploadedAt, not insertion order", async () => {
 			const { orgId, userId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const clientId = await t.run((ctx) => createTestClient(ctx, orgId));
 
@@ -432,7 +432,7 @@ describe("drive", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const tree = await asUser.query(api.drive.listClientsTree, { limit: 2 });
 
@@ -448,10 +448,10 @@ describe("drive", () => {
 				createTestOrg(ctx, {
 					clerkUserId: "owner_page",
 					clerkOrgId: "org_page",
-				})
+				}),
 			);
 			const member = await t.run((ctx) =>
-				addMemberToOrg(ctx, orgId, { clerkUserId: "member_page" })
+				addMemberToOrg(ctx, orgId, { clerkUserId: "member_page" }),
 			);
 			await grantDocumentsView(orgId, member.userId);
 
@@ -489,7 +489,7 @@ describe("drive", () => {
 			});
 
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, clerkOrgId)
+				createTestIdentity(member.clerkUserId, clerkOrgId),
 			);
 			const tree = await asMember.query(api.drive.listClientsTree, {
 				limit: 1,
@@ -503,11 +503,11 @@ describe("drive", () => {
 	describe("rename", () => {
 		it("renames a client document and rejects an empty name", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const clientId = await t.run((ctx) => createTestClient(ctx, orgId));
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const docId = await asUser.mutation(api.clientDocuments.create, {
@@ -532,20 +532,20 @@ describe("drive", () => {
 			expect(docs[0].fileName).toBe("Old.pdf");
 
 			await expect(
-				asUser.mutation(api.clientDocuments.update, { id: docId, name: "   " })
+				asUser.mutation(api.clientDocuments.update, { id: docId, name: "   " }),
 			).rejects.toThrow("Document name is required");
 		});
 
 		it("renames a project document and rejects an empty name", async () => {
 			const { orgId, clerkUserId, clerkOrgId } = await t.run((ctx) =>
-				createTestOrg(ctx)
+				createTestOrg(ctx),
 			);
 			const projectId = await t.run(async (ctx) => {
 				const clientId = await createTestClient(ctx, orgId);
 				return await createTestProject(ctx, orgId, clientId);
 			});
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const docId = await asUser.mutation(api.projectDocuments.create, {
@@ -568,7 +568,7 @@ describe("drive", () => {
 			expect(docs[0].name).toBe("Renamed.pdf");
 
 			await expect(
-				asUser.mutation(api.projectDocuments.update, { id: docId, name: "" })
+				asUser.mutation(api.projectDocuments.update, { id: docId, name: "" }),
 			).rejects.toThrow("Document name is required");
 		});
 	});
@@ -579,10 +579,10 @@ describe("drive", () => {
 				createTestOrg(ctx, {
 					clerkUserId: "owner_urls",
 					clerkOrgId: "org_urls",
-				})
+				}),
 			);
 			const member = await t.run((ctx) =>
-				addMemberToOrg(ctx, orgId, { clerkUserId: "member_urls" })
+				addMemberToOrg(ctx, orgId, { clerkUserId: "member_urls" }),
 			);
 			await grantDocumentsView(orgId, member.userId);
 
@@ -605,7 +605,7 @@ describe("drive", () => {
 						uploadedBy: userId,
 					});
 					return { clientA, clientB, quoteId, projectDocId };
-				}
+				},
 			);
 
 			const generatedId = await insertGeneratedDoc({
@@ -633,7 +633,7 @@ describe("drive", () => {
 			});
 
 			const asOwner = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 			const ownerUrls = await asOwner.query(api.drive.getFileUrls, {
 				files: [
@@ -647,7 +647,7 @@ describe("drive", () => {
 			expect(ownerUrls[2]).toEqual({ id: "not-a-real-id", url: null });
 
 			const asMember = t.withIdentity(
-				createTestIdentity(member.clerkUserId, clerkOrgId)
+				createTestIdentity(member.clerkUserId, clerkOrgId),
 			);
 			const memberUrls = await asMember.query(api.drive.getFileUrls, {
 				files: [

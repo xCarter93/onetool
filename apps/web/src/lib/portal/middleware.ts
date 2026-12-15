@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-	verifySessionJwt,
-	signSessionJwt,
-	type PortalJwtClaims,
-} from "./jwt";
-import {
-	PORTAL_COOKIE,
-	COOKIE_TTL_SECONDS,
 	COOKIE_REFRESH_THRESHOLD_SECONDS,
+	COOKIE_TTL_SECONDS,
+	PORTAL_COOKIE,
 	setSessionCookieOnResponse,
 } from "./cookie";
+import { type PortalJwtClaims, signSessionJwt, verifySessionJwt } from "./jwt";
 
 // Public portal paths are exact; authenticated portal paths must have a valid
 // portal session cookie.
@@ -103,7 +99,6 @@ export async function portalMiddleware(
 			COOKIE_TTL_SECONDS,
 		);
 		setSessionCookieOnResponse(newToken, response);
-
 	}
 
 	return response;

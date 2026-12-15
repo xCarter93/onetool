@@ -1,16 +1,5 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import {
-	createFilter,
-	Filters,
-	type Filter,
-	type FilterFieldConfig,
-	type FilterFieldsConfig,
-	type FilterI18nConfig,
-} from "@/components/ui/filters";
 import {
 	AlertCircle,
 	Calendar,
@@ -22,6 +11,17 @@ import {
 	Tag,
 	User,
 } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Button } from "@/components/ui/button";
+import {
+	createFilter,
+	type Filter,
+	type FilterFieldConfig,
+	type FilterFieldsConfig,
+	type FilterI18nConfig,
+	Filters,
+} from "@/components/ui/filters";
 
 // Priority icon component
 const PriorityIcon = ({ priority }: { priority: string }) => {

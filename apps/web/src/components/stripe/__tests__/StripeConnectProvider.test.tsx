@@ -83,7 +83,9 @@ afterEach(() => {
 describe("StripeConnectProvider", () => {
 	it("initializes without a prior session fetch and POSTs for a new session on every fetchClientSecret call", async () => {
 		fetchSpy.mockImplementation(async () =>
-			sessionResponse(200, { clientSecret: `secret_${fetchSpy.mock.calls.length}` }),
+			sessionResponse(200, {
+				clientSecret: `secret_${fetchSpy.mock.calls.length}`,
+			}),
 		);
 		renderProvider();
 		await waitFor(() =>
@@ -114,7 +116,9 @@ describe("StripeConnectProvider", () => {
 			/Failed to create account session/,
 		);
 
-		fetchSpy.mockResolvedValueOnce(sessionResponse(200, { clientSecret: "s2" }));
+		fetchSpy.mockResolvedValueOnce(
+			sessionResponse(200, { clientSecret: "s2" }),
+		);
 		fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 		await waitFor(() => expect(initSpy).toHaveBeenCalledTimes(2));
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
@@ -128,7 +132,9 @@ describe("StripeConnectProvider", () => {
 		view.rerender(
 			<StripeConnectProvider accountId="acct_2">
 				{({ connectInstance }) => (
-					<span data-testid="instance">{connectInstance ? "ready" : "none"}</span>
+					<span data-testid="instance">
+						{connectInstance ? "ready" : "none"}
+					</span>
 				)}
 			</StripeConnectProvider>,
 		);

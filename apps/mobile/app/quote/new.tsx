@@ -1,18 +1,22 @@
-import { useState } from "react";
-import { ActivityIndicator, StyleSheet, Text } from "react-native";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useMutation, useQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { colors, fontFamily, useTokens } from "@/lib/theme";
-import { Button } from "@/components/ui";
+import { useMutation, useQuery } from "convex/react";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet, Text } from "react-native";
 import { ClientPicker } from "@/components/create/client-picker";
 import { FieldMenu } from "@/components/FieldMenu";
-import { usePermissions } from "@/lib/use-permissions";
+import {
+	CreateSheet,
+	SheetField,
+	SheetInput,
+} from "@/components/sheets/create-sheet";
+import { Button } from "@/components/ui";
 import { hapticSuccess } from "@/lib/haptics";
 import { describeMutationError } from "@/lib/mutation-error";
 import { useOnlineAction } from "@/lib/offline/hooks";
-import { CreateSheet, SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { colors, fontFamily, useTokens } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 // FieldMenu action id for "no project" — an empty-string id is not a shape the
 // native MenuView is known to round-trip.
@@ -30,14 +34,14 @@ export default function NewQuoteSheet() {
 	}>();
 
 	const [clientId, setClientId] = useState<Id<"clients"> | "">(
-		(params.clientId as Id<"clients">) || ""
+		(params.clientId as Id<"clients">) || "",
 	);
 	// A client pushed in on the route is settled — show it read-only.
 	const clientLocked = !!params.clientId;
 	// A project pushed in on the route is only pre-staged, never locked — the
 	// picker below still clears it (and a client change wipes it outright).
 	const [projectId, setProjectId] = useState<Id<"projects"> | "">(
-		(params.projectId as Id<"projects">) || ""
+		(params.projectId as Id<"projects">) || "",
 	);
 	const [title, setTitle] = useState("");
 	const [submitting, setSubmitting] = useState(false);
@@ -49,7 +53,7 @@ export default function NewQuoteSheet() {
 	const createQuote = useMutation(api.quotes.create);
 	const projects = useQuery(
 		api.projects.list,
-		clientId ? { clientId: clientId as Id<"clients"> } : "skip"
+		clientId ? { clientId: clientId as Id<"clients"> } : "skip",
 	);
 	const projectOptions = [
 		{ value: NO_PROJECT, label: "No project" },
@@ -92,8 +96,8 @@ export default function NewQuoteSheet() {
 			setError(
 				describeMutationError(
 					err,
-					"Couldn't start that quote. Check your connection and try again."
-				)
+					"Couldn't start that quote. Check your connection and try again.",
+				),
 			);
 		} finally {
 			setSubmitting(false);
@@ -118,7 +122,10 @@ export default function NewQuoteSheet() {
 					disabled={!valid || submitting}
 					icon={
 						submitting ? (
-							<ActivityIndicator size="small" color={colors.primaryForeground} />
+							<ActivityIndicator
+								size="small"
+								color={colors.primaryForeground}
+							/>
 						) : undefined
 					}
 				/>

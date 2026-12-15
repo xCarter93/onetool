@@ -76,18 +76,22 @@ export default function NotFoundView() {
 			<div className="relative z-10 flex w-full max-w-xl flex-col items-center text-center">
 				<NotFoundFigure className={`${ENTER} mb-4 w-full max-w-88`} />
 
-				<h1 className={`${ENTER} delay-80 text-4xl font-semibold tracking-[-0.02em] text-balance sm:text-5xl`}>
+				<h1
+					className={`${ENTER} delay-80 text-4xl font-semibold tracking-[-0.02em] text-balance sm:text-5xl`}
+				>
 					Page not found
 				</h1>
 
 				<p
 					className={`${ENTER} delay-160 mt-4 max-w-sm text-sm leading-relaxed text-muted-foreground text-pretty sm:text-base`}
 				>
-					This page doesn&apos;t exist or may have moved. Check the address,
-					or head back home.
+					This page doesn&apos;t exist or may have moved. Check the address, or
+					head back home.
 				</p>
 
-				<div className={`${ENTER} delay-240 mt-8 flex flex-col items-center gap-3 sm:flex-row sm:gap-4`}>
+				<div
+					className={`${ENTER} delay-240 mt-8 flex flex-col items-center gap-3 sm:flex-row sm:gap-4`}
+				>
 					{/* eslint-disable-next-line @next/next/no-html-link-for-pages -- full page load: the landing ships its own Tailwind sheet */}
 					<a
 						href="/"

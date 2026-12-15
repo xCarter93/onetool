@@ -1,13 +1,13 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
 	addMemberToOrg,
 	createPremiumTestIdentity,
 	createTestClientProperty,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -48,10 +48,10 @@ describe("QuickBooks customer import", () => {
 			createTestOrg(ctx, {
 				clerkUserId: `qboimp_user_${suffix}`,
 				clerkOrgId: `qboimp_org_${suffix}`,
-			})
+			}),
 		);
 		const asOwner = t.withIdentity(
-			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		return { org, asOwner };
 	}
@@ -96,7 +96,7 @@ describe("QuickBooks customer import", () => {
 					json: async () => ({ QueryResponse: { Customer: customers } }),
 					text: async () => "",
 				} as unknown as Response;
-			})
+			}),
 		);
 		return calls;
 	}
@@ -106,20 +106,20 @@ describe("QuickBooks customer import", () => {
 			ctx.db
 				.query("quickbooksEntityLinks")
 				.withIndex("by_org_entity", (q) =>
-					q.eq("orgId", orgId).eq("entityType", "client")
+					q.eq("orgId", orgId).eq("entityType", "client"),
 				)
-				.collect()
+				.collect(),
 		);
 	}
 
 	async function orgClients(
-		orgId: Id<"organizations">
+		orgId: Id<"organizations">,
 	): Promise<Doc<"clients">[]> {
 		return await t.run(async (ctx) =>
 			ctx.db
 				.query("clients")
 				.withIndex("by_org", (q) => q.eq("orgId", orgId))
-				.collect()
+				.collect(),
 		);
 	}
 
@@ -128,13 +128,13 @@ describe("QuickBooks customer import", () => {
 			ctx.db
 				.query("quickbooksImportRows")
 				.withIndex("by_run", (q) => q.eq("runId", runId))
-				.collect()
+				.collect(),
 		);
 	}
 
 	async function rowByQboId(
 		runId: Id<"quickbooksImportRuns">,
-		qboId: string
+		qboId: string,
 	): Promise<Doc<"quickbooksImportRows">> {
 		const rows = await rowsFor(runId);
 		const row = rows.find((candidate) => candidate.qboId === qboId);
@@ -179,7 +179,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		// Nothing was written to client data.
@@ -194,7 +194,7 @@ describe("QuickBooks customer import", () => {
 			outcome: "ambiguous",
 		});
 		expect((await rowByQboId(runId, "2")).candidateClientIds?.sort()).toEqual(
-			[betaA, betaB].sort()
+			[betaA, betaB].sort(),
 		);
 		expect(await rowByQboId(runId, "3")).toMatchObject({
 			outcome: "proposed_import",
@@ -257,7 +257,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		expect(await rowByQboId(runId, "88")).toMatchObject({
@@ -288,7 +288,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		expect(calls).toHaveLength(2);
@@ -351,7 +351,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		await commit(asOwner);
 
@@ -367,14 +367,14 @@ describe("QuickBooks customer import", () => {
 			query: "Delta Services",
 		});
 		expect(found.clients.some((hit) => hit.clientId === created._id)).toBe(
-			true
+			true,
 		);
 
 		const contact = await t.run(async (ctx) =>
 			ctx.db
 				.query("clientContacts")
 				.withIndex("by_client", (q) => q.eq("clientId", created._id))
-				.first()
+				.first(),
 		);
 		expect(contact).toMatchObject({
 			firstName: "Dana",
@@ -388,7 +388,7 @@ describe("QuickBooks customer import", () => {
 			ctx.db
 				.query("clientProperties")
 				.withIndex("by_client", (q) => q.eq("clientId", created._id))
-				.first()
+				.first(),
 		);
 		expect(property).toMatchObject({
 			streetAddress: "1 Main St",
@@ -440,7 +440,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		expect(await t.run(async (ctx) => ctx.db.get(runId))).toMatchObject({
 			connectionId,
@@ -496,7 +496,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		await asOwner.mutation(api.quickbooksImport.setRowDecision, {
@@ -556,16 +556,16 @@ describe("QuickBooks customer import", () => {
 		stubCustomerPages([[{ Id: "30", DisplayName: "Beta Co" }]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		await expect(
-			asOwner.mutation(api.quickbooksImport.commitImportRun, {})
+			asOwner.mutation(api.quickbooksImport.commitImportRun, {}),
 		).rejects.toThrow(/undecided_ambiguous_rows/);
 
 		const stillReviewing = await asOwner.query(
 			api.quickbooksImport.getImportRun,
-			{}
+			{},
 		);
 		expect(stillReviewing?.status).toBe("reviewing");
 
@@ -624,7 +624,7 @@ describe("QuickBooks customer import", () => {
 		stubCustomerPages([[{ Id: "50", DisplayName: "Solo Co" }]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		// Another surface links the same client to a different QBO customer.
@@ -664,7 +664,7 @@ describe("QuickBooks customer import", () => {
 			ctx.db
 				.query("quickbooksSyncJobs")
 				.withIndex("by_org_status", (q) => q.eq("orgId", org.orgId))
-				.collect()
+				.collect(),
 		);
 		expect(jobs).toHaveLength(0);
 	});
@@ -698,7 +698,7 @@ describe("QuickBooks customer import", () => {
 		]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		const first = await asOwner.query(api.quickbooksImport.listImportRows, {
@@ -733,7 +733,7 @@ describe("QuickBooks customer import", () => {
 		stubCustomerPages([[{ Id: "80", DisplayName: "Throwaway Co" }]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		await asOwner.mutation(api.quickbooksImport.discardImportRun, {});
@@ -755,13 +755,13 @@ describe("QuickBooks customer import", () => {
 		stubCustomerPages([[{ Id: "90", DisplayName: "Stale Co" }]]);
 		const first = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		stubCustomerPages([[{ Id: "91", DisplayName: "Fresh Co" }]]);
 		const second = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		await t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(0));
 
@@ -787,7 +787,7 @@ describe("QuickBooks customer import", () => {
 		await asOwner.mutation(api.quickbooksImport.commitImportRun, {});
 
 		await expect(
-			asOwner.action(api.quickbooksImportActions.startImport, {})
+			asOwner.action(api.quickbooksImportActions.startImport, {}),
 		).rejects.toThrow(/import_already_running/);
 		await t.finishAllScheduledFunctions(() => vi.advanceTimersByTime(0));
 		expect(await orgClients(org.orgId)).toHaveLength(1);
@@ -819,10 +819,8 @@ describe("QuickBooks customer import", () => {
 			t.mutation(internal.quickbooksImport.processCustomerPage, {
 				orgId: org.orgId,
 				runId,
-				customers: [
-					{ qboId: "302", displayName: "Late Co", isJob: false },
-				],
-			})
+				customers: [{ qboId: "302", displayName: "Late Co", isJob: false }],
+			}),
 		).rejects.toThrow(/import_run_not_active/);
 		expect(await rowsFor(runId)).toHaveLength(0);
 
@@ -840,7 +838,9 @@ describe("QuickBooks customer import", () => {
 		const { org, asOwner } = await setupOrg("idem");
 		await connect(org.orgId);
 
-		stubCustomerPages([[{ Id: "70", SyncToken: "0", DisplayName: "Epsilon Co" }]]);
+		stubCustomerPages([
+			[{ Id: "70", SyncToken: "0", DisplayName: "Epsilon Co" }],
+		]);
 
 		await asOwner.action(api.quickbooksImportActions.startImport, {});
 		await commit(asOwner);
@@ -849,7 +849,7 @@ describe("QuickBooks customer import", () => {
 
 		const second = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		// Already-linked customers are stated as fact during the fetch pass.
@@ -869,23 +869,23 @@ describe("QuickBooks customer import", () => {
 		const { org } = await setupOrg("nonowner");
 		await connect(org.orgId);
 		const member = await t.run(async (ctx) =>
-			addMemberToOrg(ctx, org.orgId, { clerkUserId: "qboimp_member" })
+			addMemberToOrg(ctx, org.orgId, { clerkUserId: "qboimp_member" }),
 		);
 		const asMember = t.withIdentity(
-			createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId)
+			createPremiumTestIdentity(member.clerkUserId, org.clerkOrgId),
 		);
 
 		stubCustomerPages([[{ Id: "81", DisplayName: "Nope Co" }]]);
 
 		await expect(
-			asMember.action(api.quickbooksImportActions.startImport, {})
+			asMember.action(api.quickbooksImportActions.startImport, {}),
 		).rejects.toThrow(/not_owner/);
 
 		const runs = await t.run(async (ctx) =>
 			ctx.db
 				.query("quickbooksImportRuns")
 				.withIndex("by_org", (q) => q.eq("orgId", org.orgId))
-				.collect()
+				.collect(),
 		);
 		expect(runs).toHaveLength(0);
 	});
@@ -901,7 +901,7 @@ describe("QuickBooks customer import", () => {
 		stubCustomerPages([[{ Id: "96", DisplayName: "Parent:Job", Job: true }]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		await expect(
@@ -909,7 +909,7 @@ describe("QuickBooks customer import", () => {
 				rowId: (await rowByQboId(runId, "96"))._id,
 				decision: "link",
 				clientId,
-			})
+			}),
 		).rejects.toThrow();
 		expect(await clientLinks(org.orgId)).toHaveLength(0);
 	});
@@ -943,7 +943,7 @@ describe("QuickBooks customer import", () => {
 			ctx.db
 				.query("clientProperties")
 				.withIndex("by_client", (q) => q.eq("clientId", clientId))
-				.collect()
+				.collect(),
 		);
 	}
 
@@ -951,12 +951,10 @@ describe("QuickBooks customer import", () => {
 		const { org, asOwner } = await setupOrg("subprop");
 		await connect(org.orgId);
 
-		stubCustomerPages([
-			[{ Id: "30", DisplayName: "Delta Services" }, YARD],
-		]);
+		stubCustomerPages([[{ Id: "30", DisplayName: "Delta Services" }, YARD]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 
 		const row = await rowByQboId(runId, "31");
@@ -982,9 +980,9 @@ describe("QuickBooks customer import", () => {
 			runId,
 			paginationOpts: { numItems: 10, cursor: null },
 		});
-		expect(
-			listed.page.find((view) => view.qboId === "31")?.parentName
-		).toBe("Delta Services");
+		expect(listed.page.find((view) => view.qboId === "31")?.parentName).toBe(
+			"Delta Services",
+		);
 	});
 
 	it("keeps an addressless sub-customer a plain skip", async () => {
@@ -1004,7 +1002,7 @@ describe("QuickBooks customer import", () => {
 		]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		expect(await rowByQboId(runId, "31")).toMatchObject({
 			outcome: "proposed_skip",
@@ -1016,12 +1014,10 @@ describe("QuickBooks customer import", () => {
 		const { org, asOwner } = await setupOrg("subcommit");
 		await connect(org.orgId);
 
-		stubCustomerPages([
-			[{ Id: "30", DisplayName: "Delta Services" }, YARD],
-		]);
+		stubCustomerPages([[{ Id: "30", DisplayName: "Delta Services" }, YARD]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		await commit(asOwner);
 
@@ -1062,22 +1058,20 @@ describe("QuickBooks customer import", () => {
 				streetAddress: "1 HQ Way",
 				city: "Austin",
 				isPrimary: true,
-			})
+			}),
 		);
 
-		stubCustomerPages([
-			[{ Id: "30", DisplayName: "Delta Services" }, YARD],
-		]);
+		stubCustomerPages([[{ Id: "30", DisplayName: "Delta Services" }, YARD]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		await commit(asOwner);
 
 		const properties = await propertiesFor(clientId);
 		expect(properties).toHaveLength(2);
 		const jobSite = properties.find(
-			(property) => property.streetAddress === "2 Yard Ln"
+			(property) => property.streetAddress === "2 Yard Ln",
 		)!;
 		expect(jobSite.isPrimary).toBe(false);
 		expect(await rowByQboId(runId, "31")).toMatchObject({
@@ -1090,12 +1084,10 @@ describe("QuickBooks customer import", () => {
 		const { org, asOwner } = await setupOrg("subnoparent");
 		await connect(org.orgId);
 
-		stubCustomerPages([
-			[{ Id: "30", DisplayName: "Delta Services" }, YARD],
-		]);
+		stubCustomerPages([[{ Id: "30", DisplayName: "Delta Services" }, YARD]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		await asOwner.mutation(api.quickbooksImport.setRowDecision, {
 			rowId: (await rowByQboId(runId, "30"))._id,
@@ -1118,12 +1110,10 @@ describe("QuickBooks customer import", () => {
 			status: "active",
 		});
 
-		stubCustomerPages([
-			[{ Id: "30", DisplayName: "Delta Services" }, YARD],
-		]);
+		stubCustomerPages([[{ Id: "30", DisplayName: "Delta Services" }, YARD]]);
 		const { runId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		const rowId = (await rowByQboId(runId, "31"))._id;
 
@@ -1132,7 +1122,7 @@ describe("QuickBooks customer import", () => {
 				rowId,
 				decision: "link",
 				clientId,
-			})
+			}),
 		).rejects.toThrow();
 		// "import" restores a skipped job site to its proposal, so skip → import
 		// → skip must round-trip; only the final decision counts at commit.
@@ -1151,7 +1141,7 @@ describe("QuickBooks customer import", () => {
 		await commit(asOwner);
 
 		const created = (await orgClients(org.orgId)).find(
-			(client) => client.companyName === "Delta Services"
+			(client) => client.companyName === "Delta Services",
 		)!;
 		expect(await propertiesFor(created._id)).toHaveLength(0);
 		expect(await rowByQboId(runId, "31")).toMatchObject({
@@ -1164,9 +1154,7 @@ describe("QuickBooks customer import", () => {
 		const { org, asOwner } = await setupOrg("subidem");
 		await connect(org.orgId);
 
-		stubCustomerPages([
-			[{ Id: "30", DisplayName: "Delta Services" }, YARD],
-		]);
+		stubCustomerPages([[{ Id: "30", DisplayName: "Delta Services" }, YARD]]);
 		await asOwner.action(api.quickbooksImportActions.startImport, {});
 		await commit(asOwner);
 
@@ -1175,7 +1163,7 @@ describe("QuickBooks customer import", () => {
 
 		const { runId: secondRunId } = await asOwner.action(
 			api.quickbooksImportActions.startImport,
-			{}
+			{},
 		);
 		await commit(asOwner);
 
@@ -1227,7 +1215,7 @@ describe("QuickBooks customer import", () => {
 						qboDisplayName: "Legacy Co",
 						outcome: "ambiguous",
 						candidateClientIds: [a, b],
-					})
+					}),
 				);
 			}
 			return { runId, rowIds };
@@ -1261,6 +1249,10 @@ describe("QuickBooks customer import", () => {
 		expect(links[0]).toMatchObject({ localId: b, qboId: "L1" });
 
 		const run = await t.run(async (ctx) => ctx.db.get(runId));
-		expect(run).toMatchObject({ status: "completed", ambiguous: 0, skipped: 1 });
+		expect(run).toMatchObject({
+			status: "completed",
+			ambiguous: 0,
+			skipped: 1,
+		});
 	});
 });

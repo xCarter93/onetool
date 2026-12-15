@@ -33,6 +33,8 @@ const mimeFromExtension = (fileName: string): string | null => {
 // generic fallback, else derive from the extension. null = unknown/unsupported.
 export const resolveMime = (
 	mimeType: string | undefined,
-	fileName: string
+	fileName: string,
 ): string | null =>
-	mimeType && mimeType !== GENERIC_MIME ? mimeType : mimeFromExtension(fileName);
+	mimeType && mimeType !== GENERIC_MIME
+		? mimeType
+		: mimeFromExtension(fileName);

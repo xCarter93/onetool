@@ -1,6 +1,6 @@
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * One-shot backfill: stamps `createdByUserId` = the row's organization owner
@@ -36,7 +36,7 @@ export const backfillCreatedByFromOrgOwner = internalMutation({
 			v.literal("projects"),
 			v.literal("quotes"),
 			v.literal("invoices"),
-			v.literal("tasks")
+			v.literal("tasks"),
 		),
 		dryRun: v.optional(v.boolean()),
 		batchSize: v.optional(v.number()),
@@ -47,7 +47,7 @@ export const backfillCreatedByFromOrgOwner = internalMutation({
 	},
 	handler: async (
 		ctx,
-		{ table, dryRun = false, batchSize = 200, cursor = null, createdBefore }
+		{ table, dryRun = false, batchSize = 200, cursor = null, createdBefore },
 	) => {
 		const page = await ctx.db
 			.query(table)

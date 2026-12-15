@@ -1,6 +1,15 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeAll, afterAll, vi } from "vitest";
+
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+	afterAll,
+	afterEach,
+	beforeAll,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 afterEach(() => cleanup());
@@ -19,11 +28,17 @@ let originalOffsetHeight: PropertyDescriptor | undefined;
 let originalGetBoundingClientRect: PropertyDescriptor | undefined;
 beforeAll(() => {
 	globalThis.ResizeObserver = ResizeObserverStub;
-	originalOffsetWidth = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
-	originalOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+	originalOffsetWidth = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetWidth",
+	);
+	originalOffsetHeight = Object.getOwnPropertyDescriptor(
+		HTMLElement.prototype,
+		"offsetHeight",
+	);
 	originalGetBoundingClientRect = Object.getOwnPropertyDescriptor(
 		HTMLElement.prototype,
-		"getBoundingClientRect"
+		"getBoundingClientRect",
 	);
 	// Give recharts a real box: jsdom reports 0x0 otherwise, so bars/ticks
 	// never render — needed now that the legend (which rendered outside the
@@ -53,14 +68,29 @@ beforeAll(() => {
 });
 afterAll(() => {
 	globalThis.ResizeObserver = originalResizeObserver;
-	if (originalOffsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", originalOffsetWidth);
-	if (originalOffsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", originalOffsetHeight);
+	if (originalOffsetWidth)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetWidth",
+			originalOffsetWidth,
+		);
+	if (originalOffsetHeight)
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"offsetHeight",
+			originalOffsetHeight,
+		);
 	// getBoundingClientRect is inherited from Element.prototype, so there is no
 	// HTMLElement descriptor to restore — deleting the stub restores inheritance.
 	if (originalGetBoundingClientRect) {
-		Object.defineProperty(HTMLElement.prototype, "getBoundingClientRect", originalGetBoundingClientRect);
+		Object.defineProperty(
+			HTMLElement.prototype,
+			"getBoundingClientRect",
+			originalGetBoundingClientRect,
+		);
 	} else {
-		delete (HTMLElement.prototype as Partial<HTMLElement>).getBoundingClientRect;
+		delete (HTMLElement.prototype as Partial<HTMLElement>)
+			.getBoundingClientRect;
 	}
 });
 
@@ -68,9 +98,9 @@ import { ReportBarChart } from "../report-bar-chart";
 
 /** Value-axis tick labels (the ones formatted by `formatValue`/itemValueIsCurrency). */
 function tickTexts(container: HTMLElement): string[] {
-	return Array.from(container.querySelectorAll(".recharts-cartesian-axis-tick-value")).map(
-		(el) => el.textContent ?? ""
-	);
+	return Array.from(
+		container.querySelectorAll(".recharts-cartesian-axis-tick-value"),
+	).map((el) => el.textContent ?? "");
 }
 
 describe("ReportBarChart", () => {
@@ -81,7 +111,7 @@ describe("ReportBarChart", () => {
 				total={5}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
 		const chart = container.querySelector('[data-slot="chart"]');
 		expect(chart).toHaveClass("grow", "shrink-0", "min-h-[300px]");
@@ -103,11 +133,13 @@ describe("ReportBarChart", () => {
 				groupBy="status"
 				totalIsCurrency={false}
 				itemValueIsCurrency={false}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("Total: 12")).toBeInTheDocument();
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			2,
+		);
 		expect(tickTexts(container).some((t) => t.includes("$"))).toBe(false);
 	});
 
@@ -123,14 +155,16 @@ describe("ReportBarChart", () => {
 				groupBy="status"
 				totalIsCurrency={true}
 				itemValueIsCurrency={false}
-			/>
+			/>,
 		);
 
 		// Regression: 12 invoices (8 + 4) worth $40,000 must render "Total:
 		// $40K", never a currency-formatted "$12" derived from the record count.
 		expect(screen.getByText("Total: $40K")).toBeInTheDocument();
 		expect(screen.queryByText("Total: $12")).not.toBeInTheDocument();
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			2,
+		);
 		// Status-grouped: item values are counts, not currency — the value axis
 		// must not show $ even though the header total is currency.
 		expect(tickTexts(container).some((t) => t.includes("$"))).toBe(false);
@@ -145,7 +179,7 @@ describe("ReportBarChart", () => {
 				groupBy="month"
 				totalIsCurrency={true}
 				itemValueIsCurrency={true}
-			/>
+			/>,
 		);
 
 		expect(screen.getByText("Total: $12.3K")).toBeInTheDocument();
@@ -162,14 +196,25 @@ describe("ReportBarChart", () => {
 				total={0}
 				entityType="tasks"
 				groupBy="status"
-			/>
+			/>,
 		);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	it("empty data array renders the no-data hint", () => {
-		render(<ReportBarChart data={[]} total={0} entityType="tasks" groupBy="status" />);
-		expect(screen.getByText("No data for this date range.")).toBeInTheDocument();
+		render(
+			<ReportBarChart
+				data={[]}
+				total={0}
+				entityType="tasks"
+				groupBy="status"
+			/>,
+		);
+		expect(
+			screen.getByText("No data for this date range."),
+		).toBeInTheDocument();
 	});
 
 	describe("segmented (stacked) mode", () => {
@@ -190,11 +235,13 @@ describe("ReportBarChart", () => {
 					entityType="invoices"
 					groupBy="month"
 					segments={segments}
-				/>
+				/>,
 			);
 
 			// 2 buckets x 2 segments — not the 2 rects the single-series path renders.
-			expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(4);
+			expect(
+				container.querySelectorAll(".recharts-bar-rectangle"),
+			).toHaveLength(4);
 			expect(container.querySelectorAll(".recharts-bar")).toHaveLength(2);
 		});
 
@@ -206,7 +253,7 @@ describe("ReportBarChart", () => {
 					entityType="invoices"
 					groupBy="month"
 					segments={segments}
-				/>
+				/>,
 			);
 
 			const style = container.querySelector("style")?.textContent ?? "";
@@ -218,10 +265,17 @@ describe("ReportBarChart", () => {
 
 		it("without the segments prop the single-series path is unchanged", () => {
 			const { container } = render(
-				<ReportBarChart data={stackedData} total={14} entityType="invoices" groupBy="month" />
+				<ReportBarChart
+					data={stackedData}
+					total={14}
+					entityType="invoices"
+					groupBy="month"
+				/>,
 			);
 
-			expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2);
+			expect(
+				container.querySelectorAll(".recharts-bar-rectangle"),
+			).toHaveLength(2);
 			expect(container.querySelectorAll(".recharts-bar")).toHaveLength(1);
 		});
 	});
@@ -241,7 +295,7 @@ describe("ReportBarChart", () => {
 					entityType="invoices"
 					groupBy="status"
 					onBucketClick={onBucketClick}
-				/>
+				/>,
 			);
 
 			fireEvent.click(container.querySelectorAll(".recharts-bar-rectangle")[1]);
@@ -257,7 +311,7 @@ describe("ReportBarChart", () => {
 					entityType="invoices"
 					groupBy="status"
 					onBucketClick={onBucketClick}
-				/>
+				/>,
 			);
 
 			fireEvent.click(container.querySelector(".recharts-bar-rectangle")!);
@@ -279,7 +333,7 @@ describe("ReportBarChart", () => {
 					entityType="tasks"
 					groupBy="status"
 					axisLabels={{ x: "Count of records", y: "Status" }}
-				/>
+				/>,
 			);
 
 			expect(container.textContent).toContain("Count of records");
@@ -288,7 +342,12 @@ describe("ReportBarChart", () => {
 
 		it("no axisLabels prop renders no axis titles", () => {
 			const { container } = render(
-				<ReportBarChart data={data} total={12} entityType="tasks" groupBy="status" />
+				<ReportBarChart
+					data={data}
+					total={12}
+					entityType="tasks"
+					groupBy="status"
+				/>,
 			);
 
 			expect(container.textContent).not.toContain("Count of records");
@@ -302,18 +361,27 @@ describe("ReportBarChart", () => {
 					entityType="tasks"
 					groupBy="status"
 					targetLine={50}
-				/>
+				/>,
 			);
 
-			expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(1);
+			expect(
+				container.querySelectorAll(".recharts-reference-line"),
+			).toHaveLength(1);
 		});
 
 		it("no targetLine prop renders no reference line", () => {
 			const { container } = render(
-				<ReportBarChart data={data} total={12} entityType="tasks" groupBy="status" />
+				<ReportBarChart
+					data={data}
+					total={12}
+					entityType="tasks"
+					groupBy="status"
+				/>,
 			);
 
-			expect(container.querySelectorAll(".recharts-reference-line")).toHaveLength(0);
+			expect(
+				container.querySelectorAll(".recharts-reference-line"),
+			).toHaveLength(0);
 		});
 	});
 });
@@ -332,18 +400,27 @@ describe("ReportBarChart — comparison series (R11)", () => {
 				entityType="tasks"
 				groupBy="status"
 				compareLabel="Previous period"
-			/>
+			/>,
 		);
 
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(4);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			4,
+		);
 	});
 
 	it("no comparison label: only the current series draws", () => {
 		const { container } = render(
-			<ReportBarChart data={compared} total={12} entityType="tasks" groupBy="status" />
+			<ReportBarChart
+				data={compared}
+				total={12}
+				entityType="tasks"
+				groupBy="status"
+			/>,
 		);
 
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(2);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			2,
+		);
 	});
 
 	it("stacked segments own the second encoding, so no comparison bars render", () => {
@@ -361,10 +438,12 @@ describe("ReportBarChart — comparison series (R11)", () => {
 					{ key: "done", label: "Done" },
 				]}
 				compareLabel="Previous period"
-			/>
+			/>,
 		);
 
 		// Two buckets × two segments — a comparison bar would make six.
-		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(4);
+		expect(container.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(
+			4,
+		);
 	});
 });

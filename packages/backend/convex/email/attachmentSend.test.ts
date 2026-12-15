@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { internal } from "../_generated/api";
-import { setupConvexTest } from "../test.setup";
 import { createTestOrg } from "../test.helpers";
+import { setupConvexTest } from "../test.setup";
 
 describe("attachmentSend._hasSuppressedRecipient", () => {
 	it("checks To, CC, and BCC against the current org and global suppressions", async () => {
@@ -11,7 +11,7 @@ describe("attachmentSend._hasSuppressedRecipient", () => {
 			createTestOrg(ctx, {
 				clerkUserId: "other-user",
 				clerkOrgId: "other-org",
-			})
+			}),
 		);
 		await t.run(async (ctx) => {
 			await ctx.db.insert("emailSuppressions", {
@@ -49,7 +49,7 @@ describe("attachmentSend._hasSuppressedRecipient", () => {
 				to: ["to@example.test"],
 				cc: [],
 				bcc: [],
-			})
+			}),
 		).resolves.toBe(true);
 		await expect(
 			t.query(internal.email.attachmentSend._hasSuppressedRecipient, {
@@ -57,7 +57,7 @@ describe("attachmentSend._hasSuppressedRecipient", () => {
 				to: ["safe@example.test"],
 				cc: ["cc@example.test"],
 				bcc: [],
-			})
+			}),
 		).resolves.toBe(true);
 		await expect(
 			t.query(internal.email.attachmentSend._hasSuppressedRecipient, {
@@ -65,7 +65,7 @@ describe("attachmentSend._hasSuppressedRecipient", () => {
 				to: ["safe@example.test"],
 				cc: [],
 				bcc: ["bcc@example.test"],
-			})
+			}),
 		).resolves.toBe(true);
 		await expect(
 			t.query(internal.email.attachmentSend._hasSuppressedRecipient, {
@@ -73,7 +73,7 @@ describe("attachmentSend._hasSuppressedRecipient", () => {
 				to: ["other-org-only@example.test"],
 				cc: [],
 				bcc: [],
-			})
+			}),
 		).resolves.toBe(false);
 	});
 });

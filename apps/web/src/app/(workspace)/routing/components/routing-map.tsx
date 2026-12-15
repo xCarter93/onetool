@@ -1,22 +1,22 @@
 "use client";
 
+import { Fuel } from "lucide-react";
+import type { RequestTransformFunction, StyleSpecification } from "maplibre-gl";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
 	Map,
 	MapControls,
 	MapMarker,
-	MarkerContent,
 	MapRoute,
+	MarkerContent,
 	useMap,
 } from "@/components/ui/map";
 import { env } from "@/env";
 import { useMediaQuery } from "@/hooks/use-media-query";
-import { decodePolyline } from "@/lib/polyline";
-import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 import { AnalyticsEvents } from "@/lib/analytics-events";
-import { Fuel } from "lucide-react";
-import type { RequestTransformFunction, StyleSpecification } from "maplibre-gl";
+import { decodePolyline } from "@/lib/polyline";
+import { cn } from "@/lib/utils";
 
 const TILE_FLUSH_INTERVAL_MS = 30_000;
 
@@ -148,7 +148,7 @@ function MapBoundsHandler({
 				[Math.min(...lngs), Math.min(...lats)],
 				[Math.max(...lngs), Math.max(...lats)],
 			],
-			{ padding: 80, duration, maxZoom: 13 }
+			{ padding: 80, duration, maxZoom: 13 },
 		);
 	}, [map, isLoaded, points, signature, duration]);
 
@@ -186,18 +186,9 @@ export function RoutingMap({
 	const transformRequest = useMapboxTileUsageTracking();
 
 	return (
-		<div
-			className={cn(
-				"relative h-full w-full overflow-hidden",
-				className
-			)}
-		>
+		<div className={cn("relative h-full w-full overflow-hidden", className)}>
 			<Map
-				center={
-					start
-						? [start.longitude, start.latitude]
-						: [-98.5795, 39.8283]
-				}
+				center={start ? [start.longitude, start.latitude] : [-98.5795, 39.8283]}
 				zoom={start ? 10 : 4}
 				styles={MAPBOX_STYLES}
 				transformRequest={transformRequest}
@@ -218,10 +209,7 @@ export function RoutingMap({
 				)}
 
 				{start && (
-					<MapMarker
-						longitude={start.longitude}
-						latitude={start.latitude}
-					>
+					<MapMarker longitude={start.longitude} latitude={start.latitude}>
 						<MarkerContent>
 							<div
 								className="flex size-7 items-center justify-center rounded-full border-2 border-success bg-card text-2xs font-bold text-success-foreground shadow-floating"
@@ -245,7 +233,7 @@ export function RoutingMap({
 									"flex size-7 items-center justify-center rounded-full border-2 text-xs font-bold shadow-floating",
 									unreachableIndices?.has(index)
 										? "border-danger bg-card text-danger-foreground"
-										: "border-card bg-primary text-primary-foreground"
+										: "border-card bg-primary text-primary-foreground",
 								)}
 								title={
 									unreachableIndices?.has(index)

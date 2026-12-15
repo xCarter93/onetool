@@ -18,13 +18,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import {
-	describe,
-	it,
-	expect,
-	vi,
-	afterEach,
-} from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 
@@ -112,9 +106,7 @@ describe("ApprovalBottomSheet — Gap 4 regression (sub-768px)", () => {
 			"utf8",
 		);
 		expect(src).toMatch(/useMediaQuery\(['"]\(min-width:\s*768px\)['"]\)/);
-		expect(src).not.toMatch(
-			/useMediaQuery\(['"]\(min-width:\s*1024px\)['"]\)/,
-		);
+		expect(src).not.toMatch(/useMediaQuery\(['"]\(min-width:\s*1024px\)['"]\)/);
 	});
 
 	it("Test D (Gap 4): PortalShell suppresses MobileTabBar on the quote-detail route OR sheet uses z>=40", () => {
@@ -127,15 +119,14 @@ describe("ApprovalBottomSheet — Gap 4 regression (sub-768px)", () => {
 			"utf8",
 		);
 		const shellSuppressesTabBar =
-			/hideMobileTabBar|hideTabBar|suppressTabBar|isQuoteDetail/.test(
-				shellSrc,
-			);
+			/hideMobileTabBar|hideTabBar|suppressTabBar|isQuoteDetail/.test(shellSrc);
 		// Pin the DOCKED wrapper specifically (not the expanded modal which
 		// already uses z-40). The data-sheet-docked attribute is the stable
 		// selector added by the fix.
-		const sheetDockedUsesHighZ = /data-sheet-docked[\s\S]{0,400}z-(40|50|\[4\d\]|\[5\d\])|z-(40|50|\[4\d\]|\[5\d\])[\s\S]{0,400}data-sheet-docked/.test(
-			sheetSrc,
-		);
+		const sheetDockedUsesHighZ =
+			/data-sheet-docked[\s\S]{0,400}z-(40|50|\[4\d\]|\[5\d\])|z-(40|50|\[4\d\]|\[5\d\])[\s\S]{0,400}data-sheet-docked/.test(
+				sheetSrc,
+			);
 		expect(shellSuppressesTabBar || sheetDockedUsesHighZ).toBe(true);
 	});
 });

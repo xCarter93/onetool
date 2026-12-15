@@ -1,18 +1,12 @@
-import { useCallback, useState } from "react";
-import {
-	Pressable,
-	ScrollView,
-	StyleSheet,
-	Text,
-	View,
-} from "react-native";
 import { Mail, X } from "lucide-react-native";
-import { fontFamily, radii, type, useTokens } from "@/lib/theme";
-import { describeMutationError } from "@/lib/mutation-error";
-import { useEntitlements } from "@/lib/use-entitlements";
-import { Button, Eyebrow, TotalsBlock } from "@/components/ui";
-import { MoneyAmount } from "./money-amount";
+import { useCallback, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { FormSheet } from "@/components/sheets/form-sheet";
+import { Button, Eyebrow, TotalsBlock } from "@/components/ui";
+import { describeMutationError } from "@/lib/mutation-error";
+import { fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { useEntitlements } from "@/lib/use-entitlements";
+import { MoneyAmount } from "./money-amount";
 
 export interface PreviewLineItem {
 	key: string;
@@ -97,8 +91,8 @@ export function SendPreviewSheet({
 			setError(
 				describeMutationError(
 					err,
-					`Couldn't send this ${kind}. Check the client's portal access and try again.`
-				).message
+					`Couldn't send this ${kind}. Check the client's portal access and try again.`,
+				).message,
 			);
 		} finally {
 			setSending(false);
@@ -108,7 +102,12 @@ export function SendPreviewSheet({
 	const noun = kind === "quote" ? "Quote" : "Invoice";
 
 	return (
-		<FormSheet visible={visible} onDismiss={attemptClose} dirty={sending} snapPoint="90%">
+		<FormSheet
+			visible={visible}
+			onDismiss={attemptClose}
+			dirty={sending}
+			snapPoint="90%"
+		>
 			<View style={[styles.root, { backgroundColor: t.bg }]}>
 				<View style={styles.topBar}>
 					<Text style={[styles.topTitle, { color: t.ink }]}>
@@ -124,10 +123,7 @@ export function SendPreviewSheet({
 						<X size={16} color={t.ink} />
 					</Pressable>
 				</View>
-				<ScrollView
-					style={styles.flex}
-					contentContainerStyle={styles.scroll}
-				>
+				<ScrollView style={styles.flex} contentContainerStyle={styles.scroll}>
 					{/* The document, as the portal will present it. */}
 					<View
 						style={[
@@ -136,13 +132,23 @@ export function SendPreviewSheet({
 						]}
 					>
 						<View style={styles.docHeader}>
-							{number ? <Eyebrow>{`${noun} ${number}`}</Eyebrow> : <Eyebrow>{noun}</Eyebrow>}
+							{number ? (
+								<Eyebrow>{`${noun} ${number}`}</Eyebrow>
+							) : (
+								<Eyebrow>{noun}</Eyebrow>
+							)}
 							{title ? (
-								<Text style={[styles.docTitle, { color: t.ink }]} numberOfLines={2}>
+								<Text
+									style={[styles.docTitle, { color: t.ink }]}
+									numberOfLines={2}
+								>
 									{title}
 								</Text>
 							) : null}
-							<Text style={[styles.docClient, { color: t.sub }]} numberOfLines={1}>
+							<Text
+								style={[styles.docClient, { color: t.sub }]}
+								numberOfLines={1}
+							>
 								Prepared for {clientName}
 							</Text>
 							<View style={styles.docAmount}>
@@ -192,10 +198,18 @@ export function SendPreviewSheet({
 						</View>
 					</View>
 				</ScrollView>
-				<View style={[styles.footer, { borderTopColor: t.line, backgroundColor: t.card }]}>
+				<View
+					style={[
+						styles.footer,
+						{ borderTopColor: t.line, backgroundColor: t.card },
+					]}
+				>
 					<View style={styles.recipientRow}>
 						<Mail size={14} color={t.faint} />
-						<Text style={[styles.recipient, { color: t.sub }]} numberOfLines={1}>
+						<Text
+							style={[styles.recipient, { color: t.sub }]}
+							numberOfLines={1}
+						>
 							{recipientEmail
 								? `Sending to ${recipientEmail}`
 								: "No primary contact email on this client"}
@@ -220,11 +234,7 @@ export function SendPreviewSheet({
 					) : null}
 					<Button
 						title={
-							sending
-								? "Sending…"
-								: resend
-									? `Resend ${kind}`
-									: `Send ${kind}`
+							sending ? "Sending…" : resend ? `Resend ${kind}` : `Send ${kind}`
 						}
 						variant="solid"
 						disabled={sending || !recipientEmail || sendsExhausted}

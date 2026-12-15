@@ -1,9 +1,9 @@
-import { internalAction, internalQuery } from "../_generated/server";
-import { internalMutation } from "../lib/triggers";
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import { internalAction, internalQuery } from "../_generated/server";
 import { buildPropertyAddress, geocodeAddress } from "../lib/geocode";
+import { internalMutation } from "../lib/triggers";
 
 /**
  * Build a full address string from organization fields
@@ -99,19 +99,21 @@ export const geocodeClientProperties = internalAction({
 		const mapboxToken = process.env.MAPBOX_API_KEY;
 		if (!mapboxToken) {
 			throw new Error(
-				"MAPBOX_API_KEY environment variable is required for geocoding"
+				"MAPBOX_API_KEY environment variable is required for geocoding",
 			);
 		}
 
 		// Query all properties without lat/lng
 		const allProperties = await ctx.runQuery(
-			internal.migrations.geocodeAddresses.getUngecodedProperties
+			internal.migrations.geocodeAddresses.getUngecodedProperties,
 		);
 
 		const propertiesToProcess = allProperties.slice(0, batchSize);
 
 		console.log(`Found ${allProperties.length} properties without geocoding`);
-		console.log(`Processing ${propertiesToProcess.length} properties (batch size: ${batchSize})`);
+		console.log(
+			`Processing ${propertiesToProcess.length} properties (batch size: ${batchSize})`,
+		);
 		if (dryRun) {
 			console.log("DRY RUN - No changes will be made");
 		}
@@ -120,19 +122,27 @@ export const geocodeClientProperties = internalAction({
 			processed: 0,
 			geocoded: 0,
 			failed: 0,
-			errors: [] as Array<{ propertyId: string; address: string; error: string }>,
+			errors: [] as Array<{
+				propertyId: string;
+				address: string;
+				error: string;
+			}>,
 		};
 
 		for (const property of propertiesToProcess) {
 			results.processed++;
 
 			const address = buildPropertyAddress(property);
-			console.log(`[${results.processed}/${propertiesToProcess.length}] Geocoding: ${address}`);
+			console.log(
+				`[${results.processed}/${propertiesToProcess.length}] Geocoding: ${address}`,
+			);
 
 			const geocodeResult = await geocodeAddress(address, mapboxToken);
 
 			if (geocodeResult) {
-				console.log(`  -> Found: ${geocodeResult.latitude}, ${geocodeResult.longitude}`);
+				console.log(
+					`  -> Found: ${geocodeResult.latitude}, ${geocodeResult.longitude}`,
+				);
 
 				if (!dryRun) {
 					await ctx.runMutation(
@@ -142,7 +152,7 @@ export const geocodeClientProperties = internalAction({
 							latitude: geocodeResult.latitude,
 							longitude: geocodeResult.longitude,
 							formattedAddress: geocodeResult.formattedAddress,
-						}
+						},
 					);
 				}
 				results.geocoded++;
@@ -196,19 +206,21 @@ export const geocodeOrganizations = internalAction({
 		const mapboxToken = process.env.MAPBOX_API_KEY;
 		if (!mapboxToken) {
 			throw new Error(
-				"MAPBOX_API_KEY environment variable is required for geocoding"
+				"MAPBOX_API_KEY environment variable is required for geocoding",
 			);
 		}
 
 		// Query all organizations without lat/lng that have an address
 		const allOrgs = await ctx.runQuery(
-			internal.migrations.geocodeAddresses.getUngecodedOrganizations
+			internal.migrations.geocodeAddresses.getUngecodedOrganizations,
 		);
 
 		const orgsToProcess = allOrgs.slice(0, batchSize);
 
 		console.log(`Found ${allOrgs.length} organizations without geocoding`);
-		console.log(`Processing ${orgsToProcess.length} organizations (batch size: ${batchSize})`);
+		console.log(
+			`Processing ${orgsToProcess.length} organizations (batch size: ${batchSize})`,
+		);
 		if (dryRun) {
 			console.log("DRY RUN - No changes will be made");
 		}
@@ -227,17 +239,23 @@ export const geocodeOrganizations = internalAction({
 			const address = buildOrganizationAddress(org);
 
 			if (!address) {
-				console.log(`[${results.processed}/${orgsToProcess.length}] Skipping org ${org._id} - no address`);
+				console.log(
+					`[${results.processed}/${orgsToProcess.length}] Skipping org ${org._id} - no address`,
+				);
 				results.skipped++;
 				continue;
 			}
 
-			console.log(`[${results.processed}/${orgsToProcess.length}] Geocoding: ${address}`);
+			console.log(
+				`[${results.processed}/${orgsToProcess.length}] Geocoding: ${address}`,
+			);
 
 			const geocodeResult = await geocodeAddress(address, mapboxToken);
 
 			if (geocodeResult) {
-				console.log(`  -> Found: ${geocodeResult.latitude}, ${geocodeResult.longitude}`);
+				console.log(
+					`  -> Found: ${geocodeResult.latitude}, ${geocodeResult.longitude}`,
+				);
 
 				if (!dryRun) {
 					await ctx.runMutation(
@@ -246,7 +264,7 @@ export const geocodeOrganizations = internalAction({
 							orgId: org._id,
 							latitude: geocodeResult.latitude,
 							longitude: geocodeResult.longitude,
-						}
+						},
 					);
 				}
 				results.geocoded++;
@@ -297,7 +315,7 @@ export const getUngecodedProperties = internalQuery({
 
 		// Filter to properties without lat/lng
 		return properties.filter(
-			(p) => p.latitude === undefined || p.latitude === null
+			(p) => p.latitude === undefined || p.latitude === null,
 		) as Array<{
 			_id: Id<"clientProperties">;
 			streetAddress: string;

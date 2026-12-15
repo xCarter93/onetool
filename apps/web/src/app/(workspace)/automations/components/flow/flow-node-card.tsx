@@ -1,11 +1,15 @@
 "use client";
 
+import {
+	Copy,
+	EllipsisVertical,
+	type LucideIcon,
+	Trash2,
+	TriangleAlert,
+} from "lucide-react";
 import { Fragment, type ReactNode } from "react";
-import { Copy, EllipsisVertical, Trash2, TriangleAlert, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { BaseNode, BaseNodeHeaderTitle } from "@/components/base-node";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import {
 	ContextMenu,
 	ContextMenuContent,
@@ -18,14 +22,16 @@ import {
 	DropdownMenuItem,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { STEP_FAMILY_STYLE, type StepFamily } from "../../lib/step-family";
+import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import { NOT_DUPLICABLE_REASON } from "../../lib/duplicable";
 import {
-	RUN_STATUS_META,
-	nodeResultFacts,
 	type NodeRunResult,
 	type NodeRunStatus,
+	nodeResultFacts,
+	RUN_STATUS_META,
 } from "../../lib/run-status";
+import { STEP_FAMILY_STYLE, type StepFamily } from "../../lib/step-family";
 import { useNodeActions } from "./node-actions-context";
 import { useCanvasRun } from "./run-status-context";
 
@@ -50,21 +56,28 @@ interface FlowNodeCardProps {
 // The slot stays reserved for the whole run so the header never shifts as steps
 // change state; the glyph inherits the band color and the wrapper ring carries tone.
 function RunStatusIcon({ status }: { status: NodeRunStatus | undefined }) {
-	if (!status || status === "idle") return <span className="size-4 shrink-0" aria-hidden />;
+	if (!status || status === "idle")
+		return <span className="size-4 shrink-0" aria-hidden />;
 	const { icon: Icon, label } = RUN_STATUS_META[status];
 	return (
 		<span className="flex size-4 shrink-0 items-center justify-center">
 			{Icon ? (
 				<Icon className="size-4" aria-hidden />
 			) : (
-				<Spinner className="size-4 motion-reduce:animate-none" role="presentation" aria-hidden aria-label={undefined} />
+				<Spinner
+					className="size-4 motion-reduce:animate-none"
+					role="presentation"
+					aria-hidden
+					aria-label={undefined}
+				/>
 			)}
 			<span className="sr-only">{label}</span>
 		</span>
 	);
 }
 
-const FOOTER = "flex items-center gap-1.5 border-t border-border px-3 py-1.5 text-xs";
+const FOOTER =
+	"flex items-center gap-1.5 border-t border-border px-3 py-1.5 text-xs";
 
 function RunResultLine({ result }: { result: NodeRunResult }) {
 	if (result.status === "failed") {
@@ -82,7 +95,12 @@ function RunResultLine({ result }: { result: NodeRunResult }) {
 		<div className={cn(FOOTER, "tabular-nums text-muted-foreground")}>
 			{facts.map((fact, i) => (
 				<Fragment key={fact}>
-					{i > 0 && <span aria-hidden className="size-1 shrink-0 rounded-full bg-muted-foreground/40" />}
+					{i > 0 && (
+						<span
+							aria-hidden
+							className="size-1 shrink-0 rounded-full bg-muted-foreground/40"
+						/>
+					)}
 					<span className="truncate">{fact}</span>
 				</Fragment>
 			))}
@@ -110,7 +128,8 @@ export function FlowNodeCard({
 	const runStatus = run?.statuses[nodeId];
 	// Held until the run finishes: footers growing mid-stream would reflow the graph.
 	const runResult = run && !run.live ? run.results[nodeId] : undefined;
-	const runLabel = runStatus && runStatus !== "idle" ? RUN_STATUS_META[runStatus].label : null;
+	const runLabel =
+		runStatus && runStatus !== "idle" ? RUN_STATUS_META[runStatus].label : null;
 
 	const card = (
 		<BaseNode
@@ -119,10 +138,15 @@ export function FlowNodeCard({
 		>
 			{handles}
 			<header
-				className={cn("flex h-9 items-center gap-2 rounded-t-[inherit] px-3", band)}
+				className={cn(
+					"flex h-9 items-center gap-2 rounded-t-[inherit] px-3",
+					band,
+				)}
 			>
 				<Icon className="h-4 w-4 shrink-0" aria-hidden />
-				<BaseNodeHeaderTitle className="truncate text-sm">{title}</BaseNodeHeaderTitle>
+				<BaseNodeHeaderTitle className="truncate text-sm">
+					{title}
+				</BaseNodeHeaderTitle>
 				{run && <RunStatusIcon status={runStatus} />}
 				{showMenu && (
 					<DropdownMenu>
@@ -159,7 +183,9 @@ export function FlowNodeCard({
 					</DropdownMenu>
 				)}
 			</header>
-			<p className="px-3 py-2.5 text-sm leading-5 text-muted-foreground">{children}</p>
+			<p className="px-3 py-2.5 text-sm leading-5 text-muted-foreground">
+				{children}
+			</p>
 			{!warning && runResult && <RunResultLine result={runResult} />}
 			{warning && (
 				<>
@@ -167,7 +193,10 @@ export function FlowNodeCard({
 						role="status"
 						className="flex items-start gap-1.5 border-t border-border px-3 py-1.5 text-xs text-warning-foreground"
 					>
-						<TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
+						<TriangleAlert
+							className="mt-0.5 h-3.5 w-3.5 shrink-0"
+							aria-hidden
+						/>
 						<span>{warning}</span>
 					</div>
 					<span

@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg, createTestIdentity } from "./test.helpers";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { consumeMeter } from "./lib/entitlements";
+import { createTestIdentity, createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Slice 4 coverage: dry-run test mode (precompute + streamed reveal), manual
@@ -64,7 +64,7 @@ function conditionNode(
 	field: string,
 	operator: string,
 	value: string,
-	opts: { nextNodeId?: string; elseNodeId?: string; mergeNodeId?: string } = {}
+	opts: { nextNodeId?: string; elseNodeId?: string; mergeNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -95,7 +95,7 @@ function conditionNode(
 function fetchNode(
 	id: string,
 	objectType: "client" | "project" | "quote" | "invoice" | "task",
-	opts: { nextNodeId?: string } = {}
+	opts: { nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -112,7 +112,7 @@ function fetchNode(
 function loopNode(
 	id: string,
 	sourceNodeId: string,
-	opts: { bodyStartNodeId?: string; nextNodeId?: string } = {}
+	opts: { bodyStartNodeId?: string; nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -127,7 +127,7 @@ function delayNode(
 	id: string,
 	amount: number,
 	unit: "minutes" | "hours" | "days",
-	opts: { nextNodeId?: string } = {}
+	opts: { nextNodeId?: string } = {},
 ) {
 	return {
 		id,
@@ -170,14 +170,14 @@ describe("automation runs (test + manual)", () => {
 			return created;
 		});
 		const asUser = t.withIdentity(
-			createTestIdentity(setup.clerkUserId, setup.clerkOrgId)
+			createTestIdentity(setup.clerkUserId, setup.clerkOrgId),
 		);
 		return { ...setup, asUser };
 	}
 
 	async function makeClient(
 		asUser: ReturnType<typeof t.withIdentity>,
-		companyName = "Acme Co"
+		companyName = "Acme Co",
 	): Promise<Id<"clients">> {
 		return await asUser.mutation(api.clients.create, {
 			portalAccessId: crypto.randomUUID(),
@@ -207,7 +207,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 
 			// Before the reveal chain runs: first node pending, nothing revealed.
@@ -260,7 +260,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -292,7 +292,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -302,14 +302,14 @@ describe("automation runs (test + manual)", () => {
 			expect(done?.status).toBe("completed");
 			expect(done?.nodesExecuted[0].result).toBe("success");
 			expect(
-				(done?.nodesExecuted[0].output as { summary?: string })?.summary
+				(done?.nodesExecuted[0].output as { summary?: string })?.summary,
 			).toContain("Follow up");
 
 			const tasks = await t.run(async (ctx) =>
 				ctx.db
 					.query("tasks")
 					.withIndex("by_org", (q) => q.eq("orgId", orgId))
-					.collect()
+					.collect(),
 			);
 			expect(tasks).toHaveLength(0);
 		});
@@ -348,7 +348,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -358,9 +358,9 @@ describe("automation runs (test + manual)", () => {
 			expect(done?.status).toBe("completed");
 			expect(done?.nodesExecuted[0].result).toBe("success");
 			expect(
-				(done?.nodesExecuted[0].output as { summary?: string })?.summary
+				(done?.nodesExecuted[0].output as { summary?: string })?.summary,
 			).toBe(
-				'Would set notes to "hello", companyDescription to "desc" on the client'
+				'Would set notes to "hello", companyDescription to "desc" on the client',
 			);
 
 			const client = await t.run(async (ctx) => ctx.db.get(clientId));
@@ -387,7 +387,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -410,7 +410,7 @@ describe("automation runs (test + manual)", () => {
 					email: "stranger@example.com",
 					image: "https://example.com/x.jpg",
 					externalId: "user_stranger",
-				})
+				}),
 			);
 
 			const automationId = await asUser.mutation(api.automations.create, {
@@ -434,7 +434,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -446,7 +446,7 @@ describe("automation runs (test + manual)", () => {
 			expect(done?.error).toMatch(/not a member/i);
 
 			const notifications = await t.run(async (ctx) =>
-				ctx.db.query("notifications").collect()
+				ctx.db.query("notifications").collect(),
 			);
 			expect(notifications).toHaveLength(0);
 		});
@@ -471,7 +471,7 @@ describe("automation runs (test + manual)", () => {
 				asUser.mutation(api.automationExecutor.startTestRun, {
 					automationId,
 					record: { entityType: "project", entityId: projectId },
-				})
+				}),
 			).rejects.toThrow(/pick a client/i);
 		});
 
@@ -481,12 +481,18 @@ describe("automation runs (test + manual)", () => {
 			const automationId = await asUser.mutation(api.automations.create, {
 				name: "Just end",
 				trigger: clientCreatedTrigger,
-				nodes: [{ id: "end-1", type: "end" as const, config: { kind: "end" as const } }],
+				nodes: [
+					{
+						id: "end-1",
+						type: "end" as const,
+						config: { kind: "end" as const },
+					},
+				],
 			});
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId }
+				{ automationId },
 			);
 			await drainScheduled();
 
@@ -511,7 +517,7 @@ describe("automation runs (test + manual)", () => {
 					const rows = await ctx.db
 						.query("planUsage")
 						.withIndex("by_org_meter_period", (q) =>
-							q.eq("orgId", orgId).eq("meter", "clientSends")
+							q.eq("orgId", orgId).eq("meter", "clientSends"),
 						)
 						.collect();
 					return rows[0]?.used ?? 0;
@@ -520,7 +526,7 @@ describe("automation runs (test + manual)", () => {
 
 			async function seedFreeOrgWithQuote(
 				node: ReturnType<typeof statusActionNode>,
-				opts: { used: number; alreadySent?: boolean }
+				opts: { used: number; alreadySent?: boolean },
 			) {
 				const { asUser, orgId } = await setupUser();
 				const clientId = await makeClient(asUser);
@@ -532,7 +538,10 @@ describe("automation runs (test + manual)", () => {
 					total: 100,
 				});
 				if (opts.alreadySent) {
-					await asUser.mutation(api.quotes.update, { id: quoteId, status: "sent" });
+					await asUser.mutation(api.quotes.update, {
+						id: quoteId,
+						status: "sent",
+					});
 				}
 				const automationId = await asUser.mutation(api.automations.create, {
 					name: "Preview send",
@@ -550,11 +559,11 @@ describe("automation runs (test + manual)", () => {
 			async function runPreview(
 				asUser: ReturnType<typeof t.withIdentity>,
 				automationId: Id<"workflowAutomations">,
-				record: { entityType: "quote" | "client"; entityId: string }
+				record: { entityType: "quote" | "client"; entityId: string },
 			) {
 				const executionId = await asUser.mutation(
 					api.automationExecutor.startTestRun,
-					{ automationId, record }
+					{ automationId, record },
 				);
 				await drainScheduled();
 				return await asUser.query(api.automationExecutor.getExecution, {
@@ -681,7 +690,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId }
+				{ automationId },
 			);
 			await drainScheduled();
 
@@ -705,7 +714,7 @@ describe("automation runs (test + manual)", () => {
 			expect(delayEntry?.result).toBe("success");
 			expect(delayEntry?.output).toMatchObject({ dryRunSkipped: true });
 			expect(
-				(delayEntry?.output as { wouldWaitUntil?: number })?.wouldWaitUntil
+				(delayEntry?.output as { wouldWaitUntil?: number })?.wouldWaitUntil,
 			).toBeTypeOf("number");
 
 			expect(entries.map((e) => e.nodeId)).toContain("end-1");
@@ -715,7 +724,7 @@ describe("automation runs (test + manual)", () => {
 				ctx.db
 					.query("clients")
 					.withIndex("by_org", (q) => q.eq("orgId", orgId))
-					.collect()
+					.collect(),
 			);
 			expect(clients.every((c) => c.status === "lead")).toBe(true);
 		});
@@ -741,7 +750,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -782,7 +791,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -809,17 +818,19 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
 			const done = await asUser.query(api.automationExecutor.getExecution, {
 				executionId,
 			});
-			const fetchEntry = done?.nodesExecuted.find((e) => e.nodeId === "fetch-1");
+			const fetchEntry = done?.nodesExecuted.find(
+				(e) => e.nodeId === "fetch-1",
+			);
 			expect(fetchEntry?.input).toMatchObject({ objectType: "client" });
 			expect(
-				Array.isArray((fetchEntry?.input as { filters?: unknown })?.filters)
+				Array.isArray((fetchEntry?.input as { filters?: unknown })?.filters),
 			).toBe(true);
 		});
 
@@ -846,7 +857,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -878,7 +889,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 
 			await asUser.mutation(api.automationExecutor.cancelTestRun, {
@@ -887,7 +898,7 @@ describe("automation runs (test + manual)", () => {
 
 			const cancelled = await asUser.query(
 				api.automationExecutor.getExecution,
-				{ executionId }
+				{ executionId },
 			);
 			expect(cancelled?.status).toBe("cancelled");
 			expect(cancelled?.testCursor).toBeUndefined();
@@ -896,7 +907,7 @@ describe("automation runs (test + manual)", () => {
 			await drainScheduled();
 			const stillCancelled = await asUser.query(
 				api.automationExecutor.getExecution,
-				{ executionId }
+				{ executionId },
 			);
 			expect(stillCancelled?.status).toBe("cancelled");
 			expect(stillCancelled?.nodesExecuted).toHaveLength(0);
@@ -921,13 +932,13 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startManualRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
 			const execution = await asUser.query(
 				api.automationExecutor.getExecution,
-				{ executionId }
+				{ executionId },
 			);
 			expect(execution?.mode).toBe("production");
 			expect(execution?.status).toBe("completed");
@@ -951,7 +962,7 @@ describe("automation runs (test + manual)", () => {
 				asUser.mutation(api.automationExecutor.startManualRun, {
 					automationId,
 					record: { entityType: "client", entityId: clientId },
-				})
+				}),
 			).rejects.toThrow(/publish/i);
 		});
 
@@ -974,7 +985,7 @@ describe("automation runs (test + manual)", () => {
 
 			const executionId = await asUser.mutation(
 				api.automationExecutor.startManualRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 			await drainScheduled();
 
@@ -982,7 +993,7 @@ describe("automation runs (test + manual)", () => {
 			expect(client?.notes).toBe("published");
 			const execution = await asUser.query(
 				api.automationExecutor.getExecution,
-				{ executionId }
+				{ executionId },
 			);
 			expect(execution?.snapshotVersion).toBe(1);
 		});
@@ -1008,7 +1019,7 @@ describe("automation runs (test + manual)", () => {
 				asUser.mutation(api.automationExecutor.startManualRun, {
 					automationId,
 					record: { entityType: "project", entityId: projectId },
-				})
+				}),
 			).rejects.toThrow(/pick a client/i);
 		});
 
@@ -1025,7 +1036,7 @@ describe("automation runs (test + manual)", () => {
 			await expect(
 				asUser.mutation(api.automationExecutor.startManualRun, {
 					automationId,
-				})
+				}),
 			).rejects.toThrow(/pick a record/i);
 		});
 
@@ -1042,23 +1053,24 @@ describe("automation runs (test + manual)", () => {
 			});
 			await asUser.mutation(api.automations.publish, { id: automationId });
 			await t.run(async (ctx) =>
-				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false })
+				ctx.db.patch(orgId, { hasPremiumFeatureAccess: false }),
 			);
 
 			await expect(
 				asUser.mutation(api.automationExecutor.startManualRun, {
 					automationId,
 					record: { entityType: "client", entityId: clientId },
-				})
+				}),
 			).rejects.toThrow(/Business plan/);
 
 			expect(
 				await t.run(async (ctx) =>
-					ctx.db.query("workflowExecutions").collect()
-				)
+					ctx.db.query("workflowExecutions").collect(),
+				),
 			).toHaveLength(0);
-			expect((await t.run(async (ctx) => ctx.db.get(clientId)))?.notes)
-				.toBeUndefined();
+			expect(
+				(await t.run(async (ctx) => ctx.db.get(clientId)))?.notes,
+			).toBeUndefined();
 		});
 
 		it("refuses a paused_plan automation even though its snapshot is intact", async () => {
@@ -1073,14 +1085,14 @@ describe("automation runs (test + manual)", () => {
 			await asUser.mutation(api.automations.publish, { id: automationId });
 			// What the downgrade sweep leaves behind: published, but not active.
 			await t.run(async (ctx) =>
-				ctx.db.patch(automationId, { status: "paused_plan" })
+				ctx.db.patch(automationId, { status: "paused_plan" }),
 			);
 
 			await expect(
 				asUser.mutation(api.automationExecutor.startManualRun, {
 					automationId,
 					record: { entityType: "client", entityId: clientId },
-				})
+				}),
 			).rejects.toThrow(/activate this automation/i);
 		});
 	});
@@ -1139,7 +1151,7 @@ describe("automation runs (test + manual)", () => {
 					nodesExecuted: [],
 					executionChain: [automationId],
 					recursionDepth: 0,
-				})
+				}),
 			);
 
 			await t.mutation(internal.automationExecutor.executeAutomation, {
@@ -1169,7 +1181,7 @@ describe("automation runs (test + manual)", () => {
 			const clientFinal = await t.run((ctx) => ctx.db.get(clientId));
 			expect(clientFinal?.notes).toBe("before failure");
 			const act1Entries = final?.nodesExecuted.filter(
-				(n) => n.nodeId === "act-1"
+				(n) => n.nodeId === "act-1",
 			);
 			expect(act1Entries).toHaveLength(1);
 		});
@@ -1193,7 +1205,7 @@ describe("automation runs (test + manual)", () => {
 
 			const samples = await asUser.query(
 				api.automationExecutor.getSampleRecords,
-				{ automationId }
+				{ automationId },
 			);
 			expect(samples).toHaveLength(2);
 			expect(samples.every((s) => s.entityType === "client")).toBe(true);
@@ -1219,17 +1231,23 @@ describe("automation runs (test + manual)", () => {
 			const automationId = await org1.asUser.mutation(api.automations.create, {
 				name: "Org1",
 				trigger: clientCreatedTrigger,
-				nodes: [{ id: "end-1", type: "end" as const, config: { kind: "end" as const } }],
+				nodes: [
+					{
+						id: "end-1",
+						type: "end" as const,
+						config: { kind: "end" as const },
+					},
+				],
 			});
 			const executionId = await org1.asUser.mutation(
 				api.automationExecutor.startTestRun,
-				{ automationId, record: { entityType: "client", entityId: clientId } }
+				{ automationId, record: { entityType: "client", entityId: clientId } },
 			);
 
 			expect(
 				await org2.asUser.query(api.automationExecutor.getExecution, {
 					executionId,
-				})
+				}),
 			).toBeNull();
 		});
 	});
@@ -1240,7 +1258,13 @@ describe("automation runs (test + manual)", () => {
 			const automationId = await asUser.mutation(api.automations.create, {
 				name: "For ids",
 				trigger: clientCreatedTrigger,
-				nodes: [{ id: "end-1", type: "end" as const, config: { kind: "end" as const } }],
+				nodes: [
+					{
+						id: "end-1",
+						type: "end" as const,
+						config: { kind: "end" as const },
+					},
+				],
 			});
 
 			const now = Date.now();
@@ -1254,7 +1278,7 @@ describe("automation runs (test + manual)", () => {
 					mode: "test",
 					dryRun: true,
 					nodesExecuted: [],
-				})
+				}),
 			);
 			const freshTest = await t.run(async (ctx) =>
 				ctx.db.insert("workflowExecutions", {
@@ -1266,7 +1290,7 @@ describe("automation runs (test + manual)", () => {
 					mode: "test",
 					dryRun: true,
 					nodesExecuted: [],
-				})
+				}),
 			);
 			const staleProd = await t.run(async (ctx) =>
 				ctx.db.insert("workflowExecutions", {
@@ -1277,12 +1301,12 @@ describe("automation runs (test + manual)", () => {
 					status: "running",
 					mode: "production",
 					nodesExecuted: [],
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleTestRuns,
-				{}
+				{},
 			);
 			expect(result.failed).toBe(1);
 
@@ -1306,7 +1330,11 @@ describe("automation runs (test + manual)", () => {
 				name: "Backlog",
 				trigger: clientCreatedTrigger,
 				nodes: [
-					{ id: "end-1", type: "end" as const, config: { kind: "end" as const } },
+					{
+						id: "end-1",
+						type: "end" as const,
+						config: { kind: "end" as const },
+					},
 				],
 			});
 
@@ -1339,9 +1367,9 @@ describe("automation runs (test + manual)", () => {
 				ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_org_status_triggeredAt", (q) =>
-						q.eq("orgId", orgId).eq("status", "running")
+						q.eq("orgId", orgId).eq("status", "running"),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(remaining.length).toBe(0);
 		});
@@ -1350,13 +1378,17 @@ describe("automation runs (test + manual)", () => {
 	describe("failStaleProductionRuns", () => {
 		async function makeAutomation(
 			asUser: ReturnType<typeof t.withIdentity>,
-			name: string
+			name: string,
 		) {
 			return await asUser.mutation(api.automations.create, {
 				name,
 				trigger: clientCreatedTrigger,
 				nodes: [
-					{ id: "end-1", type: "end" as const, config: { kind: "end" as const } },
+					{
+						id: "end-1",
+						type: "end" as const,
+						config: { kind: "end" as const },
+					},
 				],
 			});
 		}
@@ -1366,10 +1398,8 @@ describe("automation runs (test + manual)", () => {
 				ctx.db
 					.query("notifications")
 					.withIndex("by_user_read", (q) => q.eq("userId", userId))
-					.filter((q) =>
-						q.eq(q.field("notificationType"), "automation_failed")
-					)
-					.collect()
+					.filter((q) => q.eq(q.field("notificationType"), "automation_failed"))
+					.collect(),
 			);
 		}
 
@@ -1380,7 +1410,7 @@ describe("automation runs (test + manual)", () => {
 
 			const recordTriggeredId = await makeAutomation(
 				asUser,
-				"Record-triggered watchdog target"
+				"Record-triggered watchdog target",
 			);
 			const stuckModeUnset = await t.run(async (ctx) =>
 				ctx.db.insert("workflowExecutions", {
@@ -1391,12 +1421,12 @@ describe("automation runs (test + manual)", () => {
 					status: "running",
 					nodesExecuted: [],
 					// mode intentionally unset — record-triggered runs leave it unset.
-				})
+				}),
 			);
 
 			const scheduledId = await makeAutomation(
 				asUser,
-				"Scheduled watchdog target"
+				"Scheduled watchdog target",
 			);
 			const stuckModeProd = await t.run(async (ctx) =>
 				ctx.db.insert("workflowExecutions", {
@@ -1407,12 +1437,12 @@ describe("automation runs (test + manual)", () => {
 					status: "running",
 					mode: "production",
 					nodesExecuted: [],
-				})
+				}),
 			);
 
 			const parkedFutureAutomationId = await makeAutomation(
 				asUser,
-				"Parked future"
+				"Parked future",
 			);
 			const parkedFuture = await t.run(async (ctx) =>
 				ctx.db.insert("workflowExecutions", {
@@ -1429,7 +1459,7 @@ describe("automation runs (test + manual)", () => {
 						checkpointAt: now - STALE,
 						fetchOutputs: [],
 					},
-				})
+				}),
 			);
 
 			const freshAutomationId = await makeAutomation(asUser, "Fresh");
@@ -1442,7 +1472,7 @@ describe("automation runs (test + manual)", () => {
 					status: "running",
 					mode: "production",
 					nodesExecuted: [],
-				})
+				}),
 			);
 
 			const staleTestAutomationId = await makeAutomation(asUser, "Stale test");
@@ -1456,7 +1486,7 @@ describe("automation runs (test + manual)", () => {
 					mode: "test",
 					dryRun: true,
 					nodesExecuted: [],
-				})
+				}),
 			);
 
 			const completedAutomationId = await makeAutomation(asUser, "Completed");
@@ -1470,12 +1500,12 @@ describe("automation runs (test + manual)", () => {
 					completedAt: now - STALE + 1000,
 					mode: "production",
 					nodesExecuted: [],
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			expect(result.failed).toBe(2);
 
@@ -1503,7 +1533,10 @@ describe("automation runs (test + manual)", () => {
 			const notes = await automationFailedNotes(userId);
 			expect(notes).toHaveLength(2);
 			expect(notes.map((n) => n.title).sort()).toEqual(
-				["Record-triggered watchdog target", "Scheduled watchdog target"].sort()
+				[
+					"Record-triggered watchdog target",
+					"Scheduled watchdog target",
+				].sort(),
 			);
 		});
 
@@ -1532,12 +1565,12 @@ describe("automation runs (test + manual)", () => {
 						checkpointAt,
 						fetchOutputs: [],
 					},
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			// Rescued, not failed.
 			expect(result.failed).toBe(0);
@@ -1563,7 +1596,10 @@ describe("automation runs (test + manual)", () => {
 		it("re-drives a zero-progress run via startArgs instead of failing it, and the re-driven run completes", async () => {
 			const { asUser, orgId } = await setupUser();
 			const clientId = await makeClient(asUser);
-			const automationId = await makeAutomation(asUser, "Zero progress re-drive");
+			const automationId = await makeAutomation(
+				asUser,
+				"Zero progress re-drive",
+			);
 			const now = Date.now();
 
 			// No resumeState, no nodesExecuted: the very first executeAutomation
@@ -1583,12 +1619,12 @@ describe("automation runs (test + manual)", () => {
 						objectType: "client",
 						objectId: clientId,
 					},
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			// Re-driven, not failed.
 			expect(result.failed).toBe(0);
@@ -1607,7 +1643,10 @@ describe("automation runs (test + manual)", () => {
 		it("terminally fails a zero-progress run once re-drive attempts are exhausted", async () => {
 			const { asUser, orgId } = await setupUser();
 			const clientId = await makeClient(asUser);
-			const automationId = await makeAutomation(asUser, "Zero progress exhausted");
+			const automationId = await makeAutomation(
+				asUser,
+				"Zero progress exhausted",
+			);
 			const now = Date.now();
 
 			const executionId = await t.run(async (ctx) =>
@@ -1626,12 +1665,12 @@ describe("automation runs (test + manual)", () => {
 						objectType: "client",
 						objectId: clientId,
 					},
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			expect(result.failed).toBe(1);
 
@@ -1665,12 +1704,12 @@ describe("automation runs (test + manual)", () => {
 						checkpointAt,
 						fetchOutputs: [],
 					},
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			expect(result.failed).toBe(1);
 
@@ -1698,12 +1737,12 @@ describe("automation runs (test + manual)", () => {
 					status: "running",
 					mode: "production",
 					nodesExecuted: [],
-				})
+				}),
 			);
 			await t.run(async (ctx) => ctx.db.delete(automationId));
 
 			await expect(
-				t.mutation(internal.automationExecutor.failStaleProductionRuns, {})
+				t.mutation(internal.automationExecutor.failStaleProductionRuns, {}),
 			).resolves.toEqual({ failed: 1 });
 
 			const row = await t.run(async (ctx) => ctx.db.get(executionId));
@@ -1737,12 +1776,12 @@ describe("automation runs (test + manual)", () => {
 						checkpointAt: now - 2 * 60 * 60 * 1000,
 						fetchOutputs: [],
 					},
-				})
+				}),
 			);
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			expect(result.failed).toBe(1);
 
@@ -1779,13 +1818,13 @@ describe("automation runs (test + manual)", () => {
 						status: "running",
 						mode: "production",
 						nodesExecuted: [],
-					})
+					}),
 				);
 			}
 
 			const result = await t.mutation(
 				internal.automationExecutor.failStaleProductionRuns,
-				{}
+				{},
 			);
 			expect(result.failed).toBe(2);
 
@@ -1830,12 +1869,12 @@ describe("automation runs (test + manual)", () => {
 					status: "pending",
 					attemptCount: 0,
 					createdAt: Date.now(),
-				})
+				}),
 			);
 
 			const first = await t.mutation(
 				internal.automationExecutor.handleRecordEvent,
-				{ eventId, orgId }
+				{ eventId, orgId },
 			);
 			expect(first.triggered).toBe(1);
 			await drainScheduled();
@@ -1844,7 +1883,7 @@ describe("automation runs (test + manual)", () => {
 			// dispatch, which must not double-start the run.
 			const second = await t.mutation(
 				internal.automationExecutor.handleRecordEvent,
-				{ eventId, orgId }
+				{ eventId, orgId },
 			);
 			expect(second).toEqual({ triggered: 0 });
 
@@ -1852,7 +1891,7 @@ describe("automation runs (test + manual)", () => {
 				ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_automation", (q) => q.eq("automationId", automationId))
-					.collect()
+					.collect(),
 			);
 			expect(executions).toHaveLength(1);
 		});
@@ -1886,11 +1925,11 @@ describe("automation runs (test + manual)", () => {
 						status: "pending",
 						attemptCount: 0,
 						createdAt: Date.now(),
-					})
+					}),
 				);
 				const result = await t.mutation(
 					internal.automationExecutor.handleRecordEvent,
-					{ eventId, orgId }
+					{ eventId, orgId },
 				);
 				if (result.rateLimited) limitedSeen = true;
 			}
@@ -1900,7 +1939,7 @@ describe("automation runs (test + manual)", () => {
 				ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_automation", (q) => q.eq("automationId", automationId))
-					.collect()
+					.collect(),
 			);
 			// Never more runs started than events fired, and strictly fewer than
 			// the 130 attempts once the cap kicks in.
@@ -1921,7 +1960,7 @@ describe("automation runs (test + manual)", () => {
 					trigger: clientCreatedTrigger,
 					nodes: [notesActionNode("act-1", "Welcomed!")],
 					isActive: true,
-				}
+				},
 			);
 			const otherEventId: Id<"domainEvents"> = await t.run(async (ctx) =>
 				ctx.db.insert("domainEvents", {
@@ -1932,11 +1971,11 @@ describe("automation runs (test + manual)", () => {
 					status: "pending",
 					attemptCount: 0,
 					createdAt: Date.now(),
-				})
+				}),
 			);
 			const otherResult = await t.mutation(
 				internal.automationExecutor.handleRecordEvent,
-				{ eventId: otherEventId, orgId: otherOrgId }
+				{ eventId: otherEventId, orgId: otherOrgId },
 			);
 			expect(otherResult).toEqual({ triggered: 1 });
 
@@ -1944,9 +1983,9 @@ describe("automation runs (test + manual)", () => {
 				ctx.db
 					.query("workflowExecutions")
 					.withIndex("by_automation", (q) =>
-						q.eq("automationId", otherAutomationId)
+						q.eq("automationId", otherAutomationId),
 					)
-					.collect()
+					.collect(),
 			);
 			expect(otherExecutions).toHaveLength(1);
 		});

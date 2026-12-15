@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
 
 /**
  * Guards the portal-tree entitlement ban (PRD-packaging-entitlements): the
@@ -23,7 +24,8 @@ const ALLOWLIST: Record<string, Record<string, string[]>> = {
 };
 
 // `import <clause> from "x"` and `export <clause> from "x"`.
-const STATIC_IMPORT = /\b(?:import|export)\b([\s\S]*?)\bfrom\s*["']([^"']+)["']/g;
+const STATIC_IMPORT =
+	/\b(?:import|export)\b([\s\S]*?)\bfrom\s*["']([^"']+)["']/g;
 // `import("x")` and `require("x")` — no binding clause, never allowlistable.
 const RUNTIME_IMPORT = /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g;
 // Any specifier whose tail is the entitlement or permission module, under any
@@ -56,7 +58,13 @@ function namedBindings(clause: string): string[] {
 	if (!braces) return [];
 	return braces[1]
 		.split(",")
-		.map((raw) => raw.trim().replace(/^type\s+/, "").split(/\s+as\s+/)[0].trim())
+		.map((raw) =>
+			raw
+				.trim()
+				.replace(/^type\s+/, "")
+				.split(/\s+as\s+/)[0]
+				.trim(),
+		)
 		.filter(Boolean);
 }
 
@@ -78,7 +86,7 @@ function offendingImports(file: string, source: string): string[] {
 		const extra = names.filter((name) => !permitted.includes(name));
 		if (names.length === 0 || extra.length > 0) {
 			out.push(
-				`${relative} imports { ${names.join(", ") || "default/namespace"} } from "${specifier}" (allowed: ${permitted.join(", ")})`
+				`${relative} imports { ${names.join(", ") || "default/namespace"} } from "${specifier}" (allowed: ${permitted.join(", ")})`,
 			);
 		}
 	}
@@ -101,12 +109,12 @@ describe("portal entitlement ban", () => {
 
 	it("never imports entitlement or permission helpers", () => {
 		const offenders = files.flatMap((file) =>
-			offendingImports(file, fs.readFileSync(file, "utf8"))
+			offendingImports(file, fs.readFileSync(file, "utf8")),
 		);
 
 		expect(
 			offenders,
-			`the portal tree must not gate on plan or RBAC helpers — portal/branding.ts is the only exception, and only for the display-only badge read:\n${offenders.join("\n")}`
+			`the portal tree must not gate on plan or RBAC helpers — portal/branding.ts is the only exception, and only for the display-only badge read:\n${offenders.join("\n")}`,
 		).toEqual([]);
 	});
 
@@ -114,28 +122,28 @@ describe("portal entitlement ban", () => {
 		expect(
 			offendingImports(
 				path.join(PORTAL_DIR, "quotes.ts"),
-				`import { requireFeature } from "../lib/entitlements";`
-			)
+				`import { requireFeature } from "../lib/entitlements";`,
+			),
 		).toEqual([`quotes.ts imports "../lib/entitlements"`]);
 
 		// The allowlisted file is allowlisted per-binding, per-module.
 		expect(
 			offendingImports(
 				path.join(PORTAL_DIR, "branding.ts"),
-				`import { isFeatureAllowed, requireFeature } from "../lib/entitlements";`
-			)
+				`import { isFeatureAllowed, requireFeature } from "../lib/entitlements";`,
+			),
 		).toHaveLength(1);
 		expect(
 			offendingImports(
 				path.join(PORTAL_DIR, "branding.ts"),
-				`import { requireLevel } from "../lib/permissions";`
-			)
+				`import { requireLevel } from "../lib/permissions";`,
+			),
 		).toHaveLength(1);
 		expect(
 			offendingImports(
 				path.join(PORTAL_DIR, "branding.ts"),
-				`const e = await import("@onetool/backend/convex/lib/entitlements");`
-			)
+				`const e = await import("@onetool/backend/convex/lib/entitlements");`,
+			),
 		).toHaveLength(1);
 	});
 });

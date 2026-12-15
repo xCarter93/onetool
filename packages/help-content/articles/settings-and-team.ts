@@ -4,11 +4,21 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "organization-profile",
 		title: "Your organization profile",
-		subtitle: "Keep your branding and business details accurate everywhere clients see them.",
+		subtitle:
+			"Keep your branding and business details accurate everywhere clients see them.",
 		kind: "howto",
 		availability: "all",
-		permission: "Admins and the organization owner; some settings are owner only.",
-		keywords: ["settings", "branding", "logo", "company details", "address", "timezone", "letterhead"],
+		permission:
+			"Admins and the organization owner; some settings are owner only.",
+		keywords: [
+			"settings",
+			"branding",
+			"logo",
+			"company details",
+			"address",
+			"timezone",
+			"letterhead",
+		],
 		sections: [
 			{
 				heading: "One place for your settings",
@@ -33,7 +43,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The organization settings tabs",
-						asset: "settings-and-team/organization-profile/organization-settings-tabs",
+						asset:
+							"settings-and-team/organization-profile/organization-settings-tabs",
 					},
 					{
 						type: "note",
@@ -77,7 +88,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Business Info tab with the logo preview",
-						asset: "settings-and-team/organization-profile/business-info-tab-with-the-logo",
+						asset:
+							"settings-and-team/organization-profile/business-info-tab-with-the-logo",
 					},
 					{
 						type: "note",
@@ -173,15 +185,19 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Where do these details show up?",
-				answer: "Your name, logo, and business contact details appear on quotes, invoices, and the client portal. Keeping them current means every document you send looks professional without extra work.",
+				answer:
+					"Your name, logo, and business contact details appear on quotes, invoices, and the client portal. Keeping them current means every document you send looks professional without extra work.",
 			},
 			{
 				question: "Why can't I edit Business Info as an admin?",
-				answer: "Business Info is limited to the organization owner, the person who originally created the organization. Admins can view the tab but cannot change it.",
+				answer:
+					"Business Info is limited to the organization owner, the person who originally created the organization. Admins can view the tab but cannot change it.",
 			},
 			{
-				question: "I already filled this in during setup. Do I need to do it again?",
-				answer: "No. The setup wizard saves everything here. Come back to this page only when something changes, like a new phone number or a new logo.",
+				question:
+					"I already filled this in during setup. Do I need to do it again?",
+				answer:
+					"No. The setup wizard saves everything here. Come back to this page only when something changes, like a new phone number or a new logo.",
 			},
 		],
 		related: [
@@ -194,11 +210,20 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "inviting-your-team",
 		title: "Inviting your team",
-		subtitle: "Bring your teammates into the workspace with the right role from day one.",
+		subtitle:
+			"Bring your teammates into the workspace with the right role from day one.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins and the organization owner.",
-		keywords: ["invite", "teammates", "roles", "add user", "remove member", "employees", "staff"],
+		keywords: [
+			"invite",
+			"teammates",
+			"roles",
+			"add user",
+			"remove member",
+			"employees",
+			"staff",
+		],
 		sections: [
 			{
 				heading: "The two roles",
@@ -229,7 +254,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Team tab with the invite form",
-						asset: "settings-and-team/inviting-your-team/team-tab-with-the-invite-form",
+						asset:
+							"settings-and-team/inviting-your-team/team-tab-with-the-invite-form",
 					},
 					{
 						type: "paragraph",
@@ -262,19 +288,23 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What can a brand-new member see?",
-				answer: "Only the projects and tasks assigned to them. Everything else, like clients, quotes, and invoices, stays out of reach until an admin grants access from the member's access page.",
+				answer:
+					"Only the projects and tasks assigned to them. Everything else, like clients, quotes, and invoices, stays out of reach until an admin grants access from the member's access page.",
 			},
 			{
 				question: "Can I change someone's role later?",
-				answer: "Yes. Use the Role dropdown on their roster row, or open their access page and switch the role there. Switching an admin back to member restores the custom permissions they had before.",
+				answer:
+					"Yes. Use the Role dropdown on their roster row, or open their access page and switch the role there. Switching an admin back to member restores the custom permissions they had before.",
 			},
 			{
 				question: "Can I cancel an invitation I already sent?",
-				answer: "Yes. Pending invitations are listed on the Team tab until they are accepted, and each one has a revoke button.",
+				answer:
+					"Yes. Pending invitations are listed on the Team tab until they are accepted, and each one has a revoke button.",
 			},
 			{
 				question: "How many people can I invite?",
-				answer: "The Free plan includes 5 team members and the Business plan includes 20, counting yourself. Members and pending invitations both count toward the limit, and at the cap the Team tab blocks new invitations until a seat frees up. Upgrade from the Billing tab to raise the allowance.",
+				answer:
+					"The Free plan includes 5 team members and the Business plan includes 20, counting yourself. Members and pending invitations both count toward the limit, and at the cap the Team tab blocks new invitations until a seat frees up. Upgrade from the Billing tab to raise the allowance.",
 			},
 		],
 		related: [
@@ -286,11 +316,20 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "member-permissions",
 		title: "Member permissions",
-		subtitle: "Give each member exactly the access their job needs, no more and no less.",
+		subtitle:
+			"Give each member exactly the access their job needs, no more and no less.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins and the organization owner.",
-		keywords: ["access", "roles", "view only", "restrict", "assigned", "manage access", "granular"],
+		keywords: [
+			"access",
+			"roles",
+			"view only",
+			"restrict",
+			"assigned",
+			"manage access",
+			"granular",
+		],
 		sections: [
 			{
 				heading: "How access levels work",
@@ -332,7 +371,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The per-member access editor",
-						asset: "settings-and-team/member-permissions/per-member-access-editor",
+						asset:
+							"settings-and-team/member-permissions/per-member-access-editor",
 					},
 					{
 						type: "note",
@@ -375,15 +415,18 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Why can't I edit an admin's permissions?",
-				answer: "Admins always have full access, so the editor hides the access matrix for them. Switch them to member first if you want to limit what they can do.",
+				answer:
+					"Admins always have full access, so the editor hides the access matrix for them. Switch them to member first if you want to limit what they can do.",
 			},
 			{
 				question: "Can I make someone read only?",
-				answer: "Yes. Give them View in each area they need, and leave Modify and Delete off. They can open records but not change them.",
+				answer:
+					"Yes. Give them View in each area they need, and leave Modify and Delete off. They can open records but not change them.",
 			},
 			{
 				question: "Do changes apply immediately?",
-				answer: "They apply as soon as you click Save changes. Toggling switches without saving does nothing, and Discard returns everything to the last saved state.",
+				answer:
+					"They apply as soon as you click Save changes. Toggling switches without saving does nothing, and Discard returns everything to the last saved state.",
 			},
 		],
 		related: [
@@ -395,11 +438,21 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "plans-and-billing",
 		title: "Plans and billing",
-		subtitle: "Understand what each plan includes and manage your subscription in one tab.",
+		subtitle:
+			"Understand what each plan includes and manage your subscription in one tab.",
 		kind: "howto",
 		availability: "all",
-		permission: "Admins and the organization owner; members need billing access.",
-		keywords: ["upgrade", "subscription", "free plan", "business plan", "pricing", "annual", "limits"],
+		permission:
+			"Admins and the organization owner; members need billing access.",
+		keywords: [
+			"upgrade",
+			"subscription",
+			"free plan",
+			"business plan",
+			"pricing",
+			"annual",
+			"limits",
+		],
 		sections: [
 			{
 				heading: "Where billing lives",
@@ -460,7 +513,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Billing tab with the plan comparison",
-						asset: "settings-and-team/plans-and-billing/billing-tab-with-the-plan-comparison",
+						asset:
+							"settings-and-team/plans-and-billing/billing-tab-with-the-plan-comparison",
 					},
 					{
 						type: "paragraph",
@@ -485,19 +539,23 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What happens when I hit a Free plan limit?",
-				answer: "OneTool tells you at the moment it matters. Sending a quote or invoice past the 20 monthly document sends, a sixth e-signature, an eleventh assistant message in a day, a sixth saved report, or importing past 2,000 rows all show a notice naming the limit you reached. The e-signature notice includes a View plans button, and the Billing tab is always one click away for the rest. Adding a team member past the seat limit is blocked on the Team tab before the invitation goes out.",
+				answer:
+					"OneTool tells you at the moment it matters. Sending a quote or invoice past the 20 monthly document sends, a sixth e-signature, an eleventh assistant message in a day, a sixth saved report, or importing past 2,000 rows all show a notice naming the limit you reached. The e-signature notice includes a View plans button, and the Billing tab is always one click away for the rest. Adding a team member past the seat limit is blocked on the Team tab before the invitation goes out.",
 			},
 			{
 				question: "Can my clients pay online?",
-				answer: "Yes, on every plan, including Free. Connect Stripe once from the Integrations tab and clients pay by card from the portal, with the money landing in your own Stripe account. Recording cash and check payments by hand also works on any plan.",
+				answer:
+					"Yes, on every plan, including Free. Connect Stripe once from the Integrations tab and clients pay by card from the portal, with the money landing in your own Stripe account. Recording cash and check payments by hand also works on any plan.",
 			},
 			{
 				question: "Can I switch between monthly and annual billing?",
-				answer: "The comparison table shows both prices with a toggle before you subscribe. Once subscribed, open Manage subscription on the Billing tab to review your plan details.",
+				answer:
+					"The comparison table shows both prices with a toggle before you subscribe. Once subscribed, open Manage subscription on the Billing tab to review your plan details.",
 			},
 			{
 				question: "What happens if I cancel my subscription?",
-				answer: "You can cancel any time from Manage subscription on the Billing tab. Your organization keeps Business until the end of the billing period you already paid for, then continues on the Free plan with all of its data intact. Subscription fees are not refunded, so cancelling an annual plan three months in leaves you nine more months of Business rather than money back. We correct genuine billing errors, and consumers in the EU may have a 14 day withdrawal right on a first purchase, depending on local consumer law.",
+				answer:
+					"You can cancel any time from Manage subscription on the Billing tab. Your organization keeps Business until the end of the billing period you already paid for, then continues on the Free plan with all of its data intact. Subscription fees are not refunded, so cancelling an annual plan three months in leaves you nine more months of Business rather than money back. We correct genuine billing errors, and consumers in the EU may have a 14 day withdrawal right on a first purchase, depending on local consumer law.",
 			},
 		],
 		related: [
@@ -509,11 +567,22 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "limits-and-fair-use",
 		title: "Limits and fair use",
-		subtitle: "Know exactly what the Free plan includes so nothing stops you mid-job.",
+		subtitle:
+			"Know exactly what the Free plan includes so nothing stops you mid-job.",
 		kind: "howto",
 		availability: "all",
 		permission: "Anyone can see the meters; upgrading needs billing access.",
-		keywords: ["limits", "quota", "cap", "usage", "meter", "seats", "sends", "trial", "fair use"],
+		keywords: [
+			"limits",
+			"quota",
+			"cap",
+			"usage",
+			"meter",
+			"seats",
+			"sends",
+			"trial",
+			"fair use",
+		],
 		sections: [
 			{
 				heading: "The Free plan is metered, not locked",
@@ -619,19 +688,23 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "What counts as a document send?",
-				answer: "Sending a quote or an invoice to a client. Drafting, editing, previewing, and downloading a PDF do not count, and resending the same document to chase a reply does not spend a second send.",
+				answer:
+					"Sending a quote or an invoice to a client. Drafting, editing, previewing, and downloading a PDF do not count, and resending the same document to chase a reply does not spend a second send.",
 			},
 			{
 				question: "Do my clients and projects count against anything?",
-				answer: "No. Clients and active projects are unlimited on every plan, including Free.",
+				answer:
+					"No. Clients and active projects are unlimited on every plan, including Free.",
 			},
 			{
 				question: "I deleted a saved report. Do I get the slot back?",
-				answer: "Yes. Saved reports are counted as a running total rather than a monthly allowance, so deleting one frees a slot immediately.",
+				answer:
+					"Yes. Saved reports are counted as a running total rather than a monthly allowance, so deleting one frees a slot immediately.",
 			},
 			{
 				question: "Do I have to cancel the trial?",
-				answer: "No. The trial takes no card details and ends on its own after 14 days, at which point your organization continues on Free with all of its data intact.",
+				answer:
+					"No. The trial takes no card details and ends on its own after 14 days, at which point your organization continues on Free with all of its data intact.",
 			},
 		],
 		related: [
@@ -642,11 +715,20 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "setting-up-online-payments",
 		title: "Setting up online payments",
-		subtitle: "Connect Stripe once and let clients pay invoices by card in their portal.",
+		subtitle:
+			"Connect Stripe once and let clients pay invoices by card in their portal.",
 		kind: "howto",
 		availability: "all",
 		permission: "The organization owner.",
-		keywords: ["stripe", "payouts", "bank account", "card payments", "disputes", "chargeback", "onboarding"],
+		keywords: [
+			"stripe",
+			"payouts",
+			"bank account",
+			"card payments",
+			"disputes",
+			"chargeback",
+			"onboarding",
+		],
 		sections: [
 			{
 				heading: "How payments work",
@@ -677,7 +759,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The Payments tab before onboarding",
-						asset: "settings-and-team/setting-up-online-payments/payments-tab-before-onboarding",
+						asset:
+							"settings-and-team/setting-up-online-payments/payments-tab-before-onboarding",
 					},
 					{
 						type: "paragraph",
@@ -733,19 +816,23 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Where does the money go?",
-				answer: "Directly to your own Stripe account, which pays out to the bank account you set during onboarding. Manage the payout schedule from the Payouts panel on the Payments tab.",
+				answer:
+					"Directly to your own Stripe account, which pays out to the bank account you set during onboarding. Manage the payout schedule from the Payouts panel on the Payments tab.",
 			},
 			{
 				question: "Why does my account show Restricted?",
-				answer: "Stripe needs more information to verify your business. Click Continue onboarding and complete the outstanding items listed in the onboarding requirements panel, then Refresh status.",
+				answer:
+					"Stripe needs more information to verify your business. Click Continue onboarding and complete the outstanding items listed in the onboarding requirements panel, then Refresh status.",
 			},
 			{
 				question: "Can an admin set this up for me?",
-				answer: "No. Payments setup and management are limited to the organization owner, since the Stripe account is tied to your business and its bank account.",
+				answer:
+					"No. Payments setup and management are limited to the organization owner, since the Stripe account is tied to your business and its bank account.",
 			},
 			{
 				question: "What do my clients see before setup is done?",
-				answer: "Invoices still appear in the portal, but instead of a Pay button clients see a note that online payment is not yet available and to reach out to pay another way.",
+				answer:
+					"Invoices still appear in the portal, but instead of a Pay button clients see a note that online payment is not yet available and to reach out to pay another way.",
 			},
 		],
 		related: [
@@ -757,10 +844,12 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "quickbooks-sync",
 		title: "QuickBooks sync: what syncs and what doesn't",
-		subtitle: "Know exactly which records reach QuickBooks so your books stay clean without double entry.",
+		subtitle:
+			"Know exactly which records reach QuickBooks so your books stay clean without double entry.",
 		kind: "howto",
 		availability: "business",
-		permission: "Connecting and settings are owner only. Admins see sync status; sync failures are listed only for records you can view.",
+		permission:
+			"Connecting and settings are owner only. Admins see sync status; sync failures are listed only for records you can view.",
 		keywords: [
 			"quickbooks",
 			"qbo",
@@ -858,19 +947,23 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "I edited a customer in QuickBooks. Will my change stay?",
-				answer: "Only until that client next changes in OneTool. Sync is one way, so OneTool's version replaces QuickBooks edits on the next sync. Make record edits in OneTool.",
+				answer:
+					"Only until that client next changes in OneTool. Sync is one way, so OneTool's version replaces QuickBooks edits on the next sync. Make record edits in OneTool.",
 			},
 			{
 				question: "Why is my tax amount different in QuickBooks?",
-				answer: "QuickBooks Automated Sales Tax recalculates tax from the addresses on the invoice and can override the amount OneTool sent. When that happens the record shows a warning on its QuickBooks row so you can review it.",
+				answer:
+					"QuickBooks Automated Sales Tax recalculates tax from the addresses on the invoice and can override the amount OneTool sent. When that happens the record shows a warning on its QuickBooks row so you can review it.",
 			},
 			{
 				question: "Do my old invoices get synced when I connect?",
-				answer: "No. Sync starts from the moment you connect, and existing invoices and payments stay where they are. Editing an older invoice after connecting syncs it. Existing QuickBooks customers can be brought in with the customer import, which you can run whenever you need it.",
+				answer:
+					"No. Sync starts from the moment you connect, and existing invoices and payments stay where they are. Editing an older invoice after connecting syncs it. Existing QuickBooks customers can be brought in with the customer import, which you can run whenever you need it.",
 			},
 			{
 				question: "What happens if I disconnect?",
-				answer: "Syncing stops and OneTool's access is revoked, but everything already in QuickBooks stays there. Reconnecting the same QuickBooks company picks up where it left off.",
+				answer:
+					"Syncing stops and OneTool's access is revoked, but everything already in QuickBooks stays there. Reconnecting the same QuickBooks company picks up where it left off.",
 			},
 		],
 		related: [
@@ -882,11 +975,21 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 	{
 		slug: "documents-and-skus",
 		title: "Documents and SKUs",
-		subtitle: "Keep reusable files and line items on hand so quotes come together faster.",
+		subtitle:
+			"Keep reusable files and line items on hand so quotes come together faster.",
 		kind: "howto",
 		availability: "all",
-		permission: "The shared library is admin controlled; members need documents access from an admin. Client and project files follow each person's own client and project visibility.",
-		keywords: ["files", "attachments", "catalog", "products", "services", "line items", "insurance"],
+		permission:
+			"The shared library is admin controlled; members need documents access from an admin. Client and project files follow each person's own client and project visibility.",
+		keywords: [
+			"files",
+			"attachments",
+			"catalog",
+			"products",
+			"services",
+			"line items",
+			"insurance",
+		],
 		sections: [
 			{
 				heading: "Two reusable libraries",
@@ -963,7 +1066,8 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "The SKU catalog in organization settings",
-						asset: "settings-and-team/documents-and-skus/sku-catalog-in-organization-settings",
+						asset:
+							"settings-and-team/documents-and-skus/sku-catalog-in-organization-settings",
 					},
 					{
 						type: "tip",
@@ -975,15 +1079,18 @@ export const settingsAndTeamArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Can members manage documents and SKUs?",
-				answer: "Yes, if an admin grants them access to those areas in the member's access editor. Otherwise the shared library and the SKU catalog are managed by admins and the owner.",
+				answer:
+					"Yes, if an admin grants them access to those areas in the member's access editor. Otherwise the shared library and the SKU catalog are managed by admins and the owner.",
 			},
 			{
 				question: "Does editing a SKU change quotes I already sent?",
-				answer: "A SKU is a starting point for a line item. Adjust the details on the quote itself when a specific job needs a different rate or description.",
+				answer:
+					"A SKU is a starting point for a line item. Adjust the details on the quote itself when a specific job needs a different rate or description.",
 			},
 			{
 				question: "Why can't I see Documents or SKUs?",
-				answer: "Both are for admins and the organization owner by default. A member sees the Documents page once an admin grants either documents grant from the member's access editor, though the shared library itself needs the organization documents grant. The SKUs tab appears once an admin grants access to SKUs. There is no plan requirement.",
+				answer:
+					"Both are for admins and the organization owner by default. A member sees the Documents page once an admin grants either documents grant from the member's access editor, though the shared library itself needs the organization documents grant. The SKUs tab appears once an admin grants access to SKUs. There is no plan requirement.",
 			},
 		],
 		related: [

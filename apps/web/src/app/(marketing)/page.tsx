@@ -1,14 +1,14 @@
+import { Hero } from "@/app/components/marketing/hero/hero";
 import { MarketingNav } from "@/app/components/marketing/marketing-nav";
 import { Compare } from "@/app/components/marketing/sections/compare";
 import { Faq } from "@/app/components/marketing/sections/faq";
 import { FaqFeatures } from "@/app/components/marketing/sections/faq-features";
-import { HowItWorks } from "@/app/components/marketing/sections/how-it-works";
-import { Trades } from "@/app/components/marketing/sections/trades";
-import { Hero } from "@/app/components/marketing/hero/hero";
 import { FinalCta } from "@/app/components/marketing/sections/final-cta";
 import { MarketingFooter } from "@/app/components/marketing/sections/footer";
+import { HowItWorks } from "@/app/components/marketing/sections/how-it-works";
 import { OldWay } from "@/app/components/marketing/sections/old-way";
 import { Pricing } from "@/app/components/marketing/sections/pricing";
+import { Trades } from "@/app/components/marketing/sections/trades";
 
 export default function Home() {
 	return (

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ConnectContext } from "@/lib/stripeConnect";
 
 // Hoisted mocks --------------------------------------------------------------
@@ -17,10 +17,7 @@ vi.mock("@/lib/stripeConnect", () => ({
 	getOrgConnectAccountForCaller: () => getOrgConnectAccountForCallerMock(),
 }));
 
-function makeReq(opts: {
-	body?: unknown;
-	origin?: string | null;
-}) {
+function makeReq(opts: { body?: unknown; origin?: string | null }) {
 	const headers: Record<string, string> = {
 		"content-type": "application/json",
 	};
@@ -83,7 +80,7 @@ describe("POST /api/stripe-connect/account-link", () => {
 
 	it("forwards collection_options.fields='eventually_due' so onboarding is a single continuous flow", async () => {
 		getOrgConnectAccountForCallerMock.mockResolvedValue(
-			ctxWithAccount("acct_123")
+			ctxWithAccount("acct_123"),
 		);
 		accountLinksCreateMock.mockResolvedValue({
 			url: "https://connect.stripe.com/setup/s/AcctLinkUrl",
@@ -101,7 +98,7 @@ describe("POST /api/stripe-connect/account-link", () => {
 
 	it("requests both merchant and recipient configurations so capabilities activate in one flow", async () => {
 		getOrgConnectAccountForCallerMock.mockResolvedValue(
-			ctxWithAccount("acct_123")
+			ctxWithAccount("acct_123"),
 		);
 		accountLinksCreateMock.mockResolvedValue({
 			url: "https://connect.stripe.com/setup/s/AcctLinkUrl",
@@ -118,25 +115,23 @@ describe("POST /api/stripe-connect/account-link", () => {
 
 	it("rejects non-relative returnPath values to prevent open-redirect to attacker domains", async () => {
 		getOrgConnectAccountForCallerMock.mockResolvedValue(
-			ctxWithAccount("acct_123")
+			ctxWithAccount("acct_123"),
 		);
 		accountLinksCreateMock.mockResolvedValue({
 			url: "https://connect.stripe.com/setup/s/AcctLinkUrl",
 			expires_at: "2026-05-13T10:00:00Z",
 		});
 		const { POST } = await import("../route");
-		await POST(
-			makeReq({ body: { returnPath: "https://evil.example/steal" } })
-		);
+		await POST(makeReq({ body: { returnPath: "https://evil.example/steal" } }));
 		const [params] = accountLinksCreateMock.mock.calls[0];
 		expect(params.use_case.account_onboarding.return_url).toBe(
-			"https://example.com/organization/profile?tab=payments"
+			"https://example.com/organization/profile?tab=payments",
 		);
 	});
 
 	it("ignores an attacker-controlled Origin header when building return/refresh URLs", async () => {
 		getOrgConnectAccountForCallerMock.mockResolvedValue(
-			ctxWithAccount("acct_123")
+			ctxWithAccount("acct_123"),
 		);
 		accountLinksCreateMock.mockResolvedValue({
 			url: "https://connect.stripe.com/setup/s/AcctLinkUrl",
@@ -146,16 +141,16 @@ describe("POST /api/stripe-connect/account-link", () => {
 		await POST(makeReq({ body: {}, origin: "https://evil.example" }));
 		const [params] = accountLinksCreateMock.mock.calls[0];
 		expect(params.use_case.account_onboarding.return_url).toBe(
-			"https://example.com/organization/profile?tab=payments"
+			"https://example.com/organization/profile?tab=payments",
 		);
 		expect(params.use_case.account_onboarding.refresh_url).toBe(
-			"https://example.com/organization/profile?tab=payments&refresh=1"
+			"https://example.com/organization/profile?tab=payments&refresh=1",
 		);
 	});
 
 	it("passes a fresh idempotency key per request (account links are short-lived ~5min)", async () => {
 		getOrgConnectAccountForCallerMock.mockResolvedValue(
-			ctxWithAccount("acct_123")
+			ctxWithAccount("acct_123"),
 		);
 		accountLinksCreateMock.mockResolvedValue({
 			url: "https://connect.stripe.com/setup/s/AcctLinkUrl",

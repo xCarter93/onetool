@@ -1,17 +1,8 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { internalMutation, mutation } from "./lib/triggers";
-import { ConvexError, v, type Infer } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import {
-	getCurrentUserOrThrow,
-	getCurrentUserOrgId,
-} from "./lib/auth";
-import { getOptionalOrgId } from "./lib/queries";
-import { rateLimiter } from "./rateLimits";
-import { optionalUserQuery, userMutation } from "./lib/factories";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { emitRecordCreatedEvent } from "./eventBus";
-import { isAdminRole } from "./lib/permissions";
-import { FEATURE_FLAGS, isServerFlagEnabled } from "./lib/posthog";
+import { getCurrentUserOrgId, getCurrentUserOrThrow } from "./lib/auth";
 import {
 	COMMUNITY_SECTION_LAYOUTS,
 	communityColorModeValidator,
@@ -20,12 +11,18 @@ import {
 	communitySectionConfigValidator,
 	communityTeamMembersValidator,
 } from "./lib/communityTypes";
+import { optionalUserQuery, userMutation } from "./lib/factories";
+import { isAdminRole } from "./lib/permissions";
+import { FEATURE_FLAGS, isServerFlagEnabled } from "./lib/posthog";
+import { getOptionalOrgId } from "./lib/queries";
+import { internalMutation, mutation } from "./lib/triggers";
+import { rateLimiter } from "./rateLimits";
 
 /** PostHog rollout gate for editing/publishing community pages (fail-open). */
 async function requireCommunityPagesAccess(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	userId: Id<"users">
+	userId: Id<"users">,
 ): Promise<void> {
 	const enabled = await isServerFlagEnabled(ctx, {
 		key: FEATURE_FLAGS.COMMUNITY_PAGES,
@@ -76,7 +73,7 @@ export const upsert = userMutation({
 		draftBioContent: v.optional(v.any()),
 		draftServicesContent: v.optional(v.any()),
 		pricingModeDraft: v.optional(
-			v.union(v.literal("structured"), v.literal("richText"))
+			v.union(v.literal("structured"), v.literal("richText")),
 		),
 		draftPricingContent: v.optional(v.any()),
 		draftPricingTiers: v.optional(
@@ -87,8 +84,8 @@ export const upsert = userMutation({
 					description: v.optional(v.string()),
 					features: v.optional(v.array(v.string())),
 					highlighted: v.optional(v.boolean()),
-				})
-			)
+				}),
+			),
 		),
 		draftServiceTags: v.optional(v.array(v.string())),
 		draftSectionConfig: v.optional(communitySectionConfigValidator),
@@ -99,8 +96,8 @@ export const upsert = userMutation({
 				v.object({
 					storageId: v.id("_storage"),
 					sortOrder: v.number(),
-				})
-			)
+				}),
+			),
 		),
 		pageTitle: v.optional(v.string()),
 		metaDescription: v.optional(v.string()),
@@ -108,7 +105,7 @@ export const upsert = userMutation({
 			v.object({
 				name: v.optional(v.string()),
 				title: v.optional(v.string()),
-			})
+			}),
 		),
 		draftCredentials: v.optional(
 			v.object({
@@ -118,7 +115,7 @@ export const upsert = userMutation({
 				yearEstablished: v.optional(v.number()),
 				licenseNumber: v.optional(v.string()),
 				certifications: v.optional(v.array(v.string())),
-			})
+			}),
 		),
 		draftBusinessHours: v.optional(
 			v.object({
@@ -130,10 +127,10 @@ export const upsert = userMutation({
 							open: v.string(),
 							close: v.string(),
 							isClosed: v.boolean(),
-						})
-					)
+						}),
+					),
 				),
-			})
+			}),
 		),
 		draftSocialLinks: v.optional(
 			v.object({
@@ -144,7 +141,7 @@ export const upsert = userMutation({
 				linkedin: v.optional(v.string()),
 				yelp: v.optional(v.string()),
 				google: v.optional(v.string()),
-			})
+			}),
 		),
 		draftTheme: v.optional(communityLayoutValidator),
 		draftColorMode: v.optional(communityColorModeValidator),
@@ -238,8 +235,7 @@ export const upsert = userMutation({
 				updates.draftBusinessHours = args.draftBusinessHours;
 			if (args.draftSocialLinks !== undefined)
 				updates.draftSocialLinks = args.draftSocialLinks;
-			if (args.draftTheme !== undefined)
-				updates.draftTheme = args.draftTheme;
+			if (args.draftTheme !== undefined) updates.draftTheme = args.draftTheme;
 			if (args.draftColorMode !== undefined)
 				updates.draftColorMode = args.draftColorMode;
 			if (args.draftAccent !== undefined)
@@ -363,7 +359,9 @@ export const publish = userMutation({
 			updatedAt: Date.now(),
 		};
 
-		for (const [draftKey, publishedKey] of Object.entries(DRAFT_TO_PUBLISHED_MAP)) {
+		for (const [draftKey, publishedKey] of Object.entries(
+			DRAFT_TO_PUBLISHED_MAP,
+		)) {
 			updates[publishedKey] = (page as Record<string, unknown>)[draftKey];
 		}
 
@@ -401,7 +399,7 @@ export const getImageUrls = optionalUserQuery({
 	args: { storageIds: v.array(v.id("_storage")) },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<Array<{ storageId: Id<"_storage">; url: string | null }>> => {
 		if (!ctx.user) throw new Error("User not authenticated");
 		await ctx.requireLevel("community", "view");
@@ -410,7 +408,7 @@ export const getImageUrls = optionalUserQuery({
 			args.storageIds.map(async (storageId) => ({
 				storageId,
 				url: await ctx.storage.getUrl(storageId),
-			}))
+			})),
 		);
 	},
 });
@@ -528,7 +526,7 @@ export const getBySlug = query({
 					description: v.optional(v.string()),
 					features: v.optional(v.array(v.string())),
 					highlighted: v.optional(v.boolean()),
-				})
+				}),
 			),
 			serviceTags: v.array(v.string()),
 			sectionConfig: v.optional(communitySectionConfigValidator),
@@ -536,7 +534,7 @@ export const getBySlug = query({
 				v.object({
 					question: v.string(),
 					answer: v.string(),
-				})
+				}),
 			),
 			// Photos are projected as resolved URLs, never storage ids — a public
 			// reader has nothing to do with an id it cannot fetch.
@@ -546,20 +544,20 @@ export const getBySlug = query({
 					role: v.optional(v.string()),
 					bio: v.optional(v.string()),
 					photoUrl: v.optional(v.string()),
-				})
+				}),
 			),
 			galleryImages: v.array(
 				v.object({
 					storageId: v.id("_storage"),
 					sortOrder: v.number(),
 					url: v.string(),
-				})
+				}),
 			),
 			ownerInfo: v.optional(
 				v.object({
 					name: v.optional(v.string()),
 					title: v.optional(v.string()),
-				})
+				}),
 			),
 			credentials: v.optional(
 				v.object({
@@ -568,7 +566,7 @@ export const getBySlug = query({
 					isInsured: v.optional(v.boolean()),
 					yearEstablished: v.optional(v.number()),
 					certifications: v.optional(v.array(v.string())),
-				})
+				}),
 			),
 			businessHours: v.optional(
 				v.object({
@@ -580,10 +578,10 @@ export const getBySlug = query({
 								open: v.string(),
 								close: v.string(),
 								isClosed: v.boolean(),
-							})
-						)
+							}),
+						),
 					),
-				})
+				}),
 			),
 			socialLinks: v.optional(
 				v.object({
@@ -594,7 +592,7 @@ export const getBySlug = query({
 					linkedin: v.optional(v.string()),
 					yelp: v.optional(v.string()),
 					google: v.optional(v.string()),
-				})
+				}),
 			),
 			theme: v.optional(v.string()),
 			colorMode: v.optional(communityColorModeValidator),
@@ -616,9 +614,9 @@ export const getBySlug = query({
 					// IANA zone, so "Open today" reflects the business's hours
 					// rather than an out-of-area visitor's clock.
 					timezone: v.optional(v.string()),
-				})
+				}),
 			),
-		})
+		}),
 	),
 	handler: async (ctx, args) => {
 		const page = await ctx.db
@@ -639,7 +637,7 @@ export const getBySlug = query({
 			? await ctx.storage.getUrl(page.avatarStorageId)
 			: org?.logoUrl || null;
 		const publishedGalleryItems = [...(page.galleryItemsPublished ?? [])].sort(
-			(a, b) => a.sortOrder - b.sortOrder
+			(a, b) => a.sortOrder - b.sortOrder,
 		);
 		const galleryImages = (
 			await Promise.all(
@@ -652,7 +650,7 @@ export const getBySlug = query({
 								url,
 							}
 						: null;
-				})
+				}),
 			)
 		).filter((item): item is NonNullable<typeof item> => item !== null);
 
@@ -664,7 +662,7 @@ export const getBySlug = query({
 				photoUrl: member.photoStorageId
 					? ((await ctx.storage.getUrl(member.photoStorageId)) ?? undefined)
 					: undefined,
-			}))
+			})),
 		);
 
 		return {
@@ -718,17 +716,13 @@ export const getBySlug = query({
 	},
 });
 
-
 // PUB-16: per-IP throttle for the public REST read surface; the query itself
 // cannot consume the limiter (queries cannot write).
 // Stays raw — called by the unauthenticated REST route's ConvexHttpClient.
 export const checkPublicReadRateLimit = mutation({
 	args: { ipHash: v.string() },
 	returns: v.object({ ok: v.boolean(), retryAfter: v.optional(v.number()) }),
-	handler: async (
-		ctx,
-		args
-	): Promise<{ ok: boolean; retryAfter?: number }> => {
+	handler: async (ctx, args): Promise<{ ok: boolean; retryAfter?: number }> => {
 		const rl = await rateLimiter.limit(ctx, "communityGetBySlugPerIp", {
 			key: args.ipHash,
 		});
@@ -765,7 +759,7 @@ export const listPublic = query({
 					avatarUrl,
 					organizationName: org?.name,
 				};
-			})
+			}),
 		);
 
 		return enrichedPages;
@@ -857,7 +851,7 @@ export const submitInterest = internalMutation({
 			const trimmedService = args.service.trim().substring(0, 40);
 			const publishedTags = page.publishedServiceTags ?? [];
 			sanitizedService = publishedTags.find(
-				(tag) => tag.toLowerCase() === trimmedService.toLowerCase()
+				(tag) => tag.toLowerCase() === trimmedService.toLowerCase(),
 			);
 		}
 
@@ -943,7 +937,7 @@ export const submitInterest = internalMutation({
 			page.orgId,
 			"task",
 			taskId,
-			"communityPages.submitInterest"
+			"communityPages.submitInterest",
 		);
 
 		return { success: true };
@@ -965,12 +959,12 @@ function generateSlugFromName(name: string): string {
 async function validateSlugUnique(
 	ctx: QueryCtx | MutationCtx,
 	slug: string,
-	excludeId?: CommunityPageId
+	excludeId?: CommunityPageId,
 ): Promise<void> {
 	// Validate slug format
 	if (!/^[a-z0-9-]+$/.test(slug)) {
 		throw new Error(
-			"Slug can only contain lowercase letters, numbers, and hyphens"
+			"Slug can only contain lowercase letters, numbers, and hyphens",
 		);
 	}
 
@@ -1030,7 +1024,7 @@ function validatePricingTiers(
 		description?: string;
 		features?: string[];
 		highlighted?: boolean;
-	}>
+	}>,
 ): void {
 	if (tiers.length > 10) {
 		throw new Error("You can add up to 10 pricing tiers");
@@ -1056,7 +1050,7 @@ function validatePricingTiers(
 		}
 		if (description && description.length > 240) {
 			throw new Error(
-				"Pricing tier description must be 240 characters or less"
+				"Pricing tier description must be 240 characters or less",
 			);
 		}
 		if (tier.features !== undefined) {
@@ -1069,9 +1063,7 @@ function validatePricingTiers(
 					throw new Error("Pricing tier features cannot be empty");
 				}
 				if (trimmedFeature.length > 80) {
-					throw new Error(
-						"Pricing tier feature must be 80 characters or less"
-					);
+					throw new Error("Pricing tier feature must be 80 characters or less");
 				}
 			}
 		}
@@ -1117,7 +1109,7 @@ function validateServiceTags(tags: string[]): string[] {
 }
 
 function validateGalleryItems(
-	items: Array<{ storageId: Id<"_storage">; sortOrder: number }>
+	items: Array<{ storageId: Id<"_storage">; sortOrder: number }>,
 ): void {
 	if (items.length > 5) {
 		throw new Error("You can upload up to 5 gallery images");
@@ -1141,7 +1133,7 @@ function validateGalleryItems(
  * silently occupying a slot.
  */
 function validateSectionConfig(
-	config: Infer<typeof communitySectionConfigValidator>
+	config: Infer<typeof communitySectionConfigValidator>,
 ): void {
 	const seen = new Set<string>();
 	for (const entry of config) {
@@ -1154,7 +1146,7 @@ function validateSectionConfig(
 		const allowed = COMMUNITY_SECTION_LAYOUTS[entry.id] ?? [];
 		if (entry.layout !== undefined && !allowed.includes(entry.layout)) {
 			throw new Error(
-				`"${entry.layout}" is not a layout the ${entry.id} section offers`
+				`"${entry.layout}" is not a layout the ${entry.id} section offers`,
 			);
 		}
 	}
@@ -1166,7 +1158,7 @@ function validateSectionConfig(
  * left to whatever the form happens to allow.
  */
 function validateFaqItems(
-	items: Array<{ question: string; answer: string }>
+	items: Array<{ question: string; answer: string }>,
 ): void {
 	if (items.length > 12) {
 		throw new Error("You can add up to 12 questions");
@@ -1190,7 +1182,7 @@ function validateFaqItems(
 }
 
 function validateTeamMembers(
-	members: Array<{ name: string; role?: string; bio?: string }>
+	members: Array<{ name: string; role?: string; bio?: string }>,
 ): void {
 	if (members.length > 12) {
 		throw new Error("You can add up to 12 team members");

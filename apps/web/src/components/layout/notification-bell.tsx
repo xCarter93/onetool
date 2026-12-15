@@ -1,10 +1,13 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
 import { Bell, ChevronRight } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { EmptyState } from "@/components/domain/empty-state";
+import { headerIconButtonClass } from "@/components/layout/header-icon-button";
 import { Badge } from "@/components/reui/badge";
 import {
 	Popover,
@@ -13,18 +16,15 @@ import {
 } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
-import { EmptyState } from "@/components/domain/empty-state";
-import {
-	formatRelativeTime,
-	truncateText,
-	stripAuthorIdFromMessage,
-	resolveNotificationHref,
-} from "@/lib/notification-utils";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
 import { useToast } from "@/hooks/use-toast";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	formatRelativeTime,
+	resolveNotificationHref,
+	stripAuthorIdFromMessage,
+	truncateText,
+} from "@/lib/notification-utils";
 import { cn } from "@/lib/utils";
-import { headerIconButtonClass } from "@/components/layout/header-icon-button";
 
 export function NotificationBell() {
 	const router = useRouter();
@@ -52,7 +52,7 @@ export function NotificationBell() {
 	const handleNotificationClick = (
 		notificationId: Id<"notifications">,
 		href: string | null,
-		isRead?: boolean
+		isRead?: boolean,
 	) => {
 		// Fire-and-forget so navigation isn't blocked on the round-trip.
 		if (!isRead) {
@@ -176,18 +176,18 @@ export function NotificationBell() {
 											handleNotificationClick(
 												notification._id,
 												href,
-												notification.isRead
+												notification.isRead,
 											)
 										}
 										className={cn(
 											"flex w-full cursor-pointer items-start gap-3 rounded-[4px] px-2.5 py-2 text-left transition-colors hover:bg-accent",
-											!notification.isRead && "bg-primary/5"
+											!notification.isRead && "bg-primary/5",
 										)}
 									>
 										<span
 											className={cn(
 												"mt-1.5 size-2 shrink-0 rounded-full",
-												notification.isRead ? "bg-transparent" : "bg-primary"
+												notification.isRead ? "bg-transparent" : "bg-primary",
 											)}
 										>
 											{!notification.isRead && (
@@ -201,7 +201,7 @@ export function NotificationBell() {
 											<p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
 												{truncateText(
 													stripAuthorIdFromMessage(notification.message),
-													100
+													100,
 												)}
 											</p>
 											<p className="mt-1 text-[11px] text-muted-foreground/80">

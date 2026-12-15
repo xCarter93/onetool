@@ -95,7 +95,8 @@ export type ActivityIconKey =
  * so this module never touches `@/lib/theme`; activity-row.tsx indexes
  * `recordTint` with it, which is where the compiler checks the two agree.
  */
-export type ActivityTintKey = "client" | "project" | "quote" | "invoice" | "task";
+export type ActivityTintKey =
+	"client" | "project" | "quote" | "invoice" | "task";
 
 /** Deep-link target for a row, shaped for `router.push`. */
 export type ActivityLink =
@@ -141,10 +142,7 @@ export type ActivityFeedItem =
 
 // Icons and STATUS keys only. Colour comes from `recordTint`/`badgeTone` at the
 // component boundary — this is deliberately NOT an event→colour map.
-const EVENT_META: Record<
-	string,
-	{ icon: ActivityIconKey; status?: string }
-> = {
+const EVENT_META: Record<string, { icon: ActivityIconKey; status?: string }> = {
 	client_created: { icon: "UserPlus" },
 	client_updated: { icon: "SquarePen" },
 	project_created: { icon: "FolderPlus" },
@@ -232,7 +230,9 @@ export function toActivityDisplay(
 	const entityType = activity?.entityType ?? "";
 	const meta = EVENT_META[activityType];
 	const rawDescription =
-		typeof activity?.description === "string" ? activity.description.trim() : "";
+		typeof activity?.description === "string"
+			? activity.description.trim()
+			: "";
 	const description = truncateText(
 		rawDescription || humanizeEventType(activityType),
 		DESCRIPTION_MAX,

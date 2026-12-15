@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useState } from "react";
 import type { DayScope } from "@/lib/agenda";
 
 const VALID: readonly DayScope[] = ["me", "team"];

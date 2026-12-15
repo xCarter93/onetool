@@ -1,43 +1,43 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import Link from "next/link";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
 import { isPastDue } from "@onetool/backend/convex/lib/invoiceLateness";
-import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { DEFAULT_RECURRING_PAYMENT_RULE } from "@onetool/backend/convex/lib/recurringPaymentRules";
+import { useMutation } from "convex/react";
 import {
-	Plus,
-	Trash2,
-	CheckCircle2,
 	AlertCircle,
+	CheckCircle2,
 	DollarSign,
 	Loader2,
 	Lock,
+	Plus,
+	Trash2,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
+import { StatusBadge } from "@/components/domain/status-badge";
+import {
+	RecurringPaymentRuleEditor,
+	type RecurringPaymentRuleValue,
+	recurringPaymentRuleError,
+} from "@/components/shared/recurring-payment-rule-editor";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Input } from "@/components/ui/input";
 import Modal from "@/components/ui/modal";
-import { StatusBadge } from "@/components/domain/status-badge";
-import { cn } from "@/lib/utils";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useOrgToday } from "@/hooks/use-org-today";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import { useOrgToday } from "@/hooks/use-org-today";
-import { formatCurrency, parseCurrencyInput, roundCents } from "@/lib/money";
 import {
 	formatCalendarDate,
 	localDateToUtcMidnightMs,
 	utcMidnightMsToLocalDate,
 } from "@/lib/dates";
-import { DEFAULT_RECURRING_PAYMENT_RULE } from "@onetool/backend/convex/lib/recurringPaymentRules";
-import {
-	RecurringPaymentRuleEditor,
-	recurringPaymentRuleError,
-	type RecurringPaymentRuleValue,
-} from "@/components/shared/recurring-payment-rule-editor";
+import { formatCurrency, parseCurrencyInput, roundCents } from "@/lib/money";
+import { cn } from "@/lib/utils";
 
 // ============================================================================
 // Types
@@ -102,7 +102,7 @@ const lockOf = (status: string): RowLock | undefined =>
 /** Dollars kept on a locked row; mirrors `collectedAmount` on the backend. */
 const collectedOf = (
 	payment: ExistingPayment,
-	lock: RowLock | undefined
+	lock: RowLock | undefined,
 ): number | undefined => {
 	if (lock === undefined) return undefined;
 	if (lock === "paid") {
@@ -123,7 +123,7 @@ const countedAmount = (payment: LocalPayment) =>
 const setsDeadline = (payment: LocalPayment) => payment.lock !== "cancelled";
 
 const mapExistingPayments = (
-	existingPayments: ExistingPayment[]
+	existingPayments: ExistingPayment[],
 ): LocalPayment[] =>
 	existingPayments.map((p) => {
 		const lock = lockOf(p.status);
@@ -188,7 +188,7 @@ function PaymentRow({
 }: PaymentRowProps) {
 	const reduceMotion = useReducedMotion();
 	const [amountInput, setAmountInput] = useState(
-		payment.paymentAmount > 0 ? payment.paymentAmount.toFixed(2) : ""
+		payment.paymentAmount > 0 ? payment.paymentAmount.toFixed(2) : "",
 	);
 
 	// Sync amount input when payment changes externally
@@ -196,7 +196,7 @@ function PaymentRow({
 	if (payment.paymentAmount !== prevAmount) {
 		setPrevAmount(payment.paymentAmount);
 		setAmountInput(
-			payment.paymentAmount > 0 ? payment.paymentAmount.toFixed(2) : ""
+			payment.paymentAmount > 0 ? payment.paymentAmount.toFixed(2) : "",
 		);
 	}
 
@@ -232,7 +232,7 @@ function PaymentRow({
 				payment.lock === "refunded" && "border-border bg-muted/50",
 				payment.lock === "cancelled" && "border-border bg-muted/50 opacity-70",
 				!locked && isPast && "border-danger/40 bg-danger/5",
-				!locked && !isPast && "border-border bg-card hover:border-border/80"
+				!locked && !isPast && "border-border bg-card hover:border-border/80",
 			)}
 		>
 			<div className="absolute top-3 right-3 flex items-center gap-1.5">
@@ -260,7 +260,7 @@ function PaymentRow({
 							? "bg-success/20 text-success"
 							: !locked && isPast
 								? "bg-danger/15 text-danger"
-								: "bg-muted text-muted-foreground"
+								: "bg-muted text-muted-foreground",
 					)}
 				>
 					{index + 1}
@@ -288,7 +288,7 @@ function PaymentRow({
 								disabled={locked}
 								className={cn(
 									"h-9 text-sm",
-									locked && "cursor-not-allowed opacity-60"
+									locked && "cursor-not-allowed opacity-60",
 								)}
 							/>
 						</div>
@@ -314,7 +314,7 @@ function PaymentRow({
 									disabled={locked}
 									className={cn(
 										"h-9 pl-8 text-sm tabular-nums",
-										locked && "cursor-not-allowed opacity-60"
+										locked && "cursor-not-allowed opacity-60",
 									)}
 								/>
 							</div>
@@ -382,13 +382,13 @@ function PaymentsSummary({ payments, invoiceTotal }: PaymentsSummaryProps) {
 		useMemo(() => {
 			const sumOf = (
 				rows: LocalPayment[],
-				amountOf: (p: LocalPayment) => number
+				amountOf: (p: LocalPayment) => number,
 			) => roundCents(rows.reduce((acc, p) => acc + amountOf(p), 0));
 
 			const sum = sumOf(payments, countedAmount);
 			const difference = roundCents(sum - roundCents(invoiceTotal));
 			const settled = payments.filter(
-				(p) => p.lock === "paid" || p.lock === "refunded"
+				(p) => p.lock === "paid" || p.lock === "refunded",
 			);
 
 			return {
@@ -397,15 +397,14 @@ function PaymentsSummary({ payments, invoiceTotal }: PaymentsSummaryProps) {
 				isValid: difference === 0,
 				paidAmount: sumOf(
 					payments.filter((p) => p.lock === "paid"),
-					countedAmount
+					countedAmount,
 				),
-				refundedAmount: sumOf(
-					settled,
-					(p) => roundCents(p.paymentAmount - countedAmount(p))
+				refundedAmount: sumOf(settled, (p) =>
+					roundCents(p.paymentAmount - countedAmount(p)),
 				),
 				voidedAmount: sumOf(
 					payments.filter((p) => p.lock === "cancelled"),
-					(p) => p.paymentAmount
+					(p) => p.paymentAmount,
 				),
 			};
 		}, [payments, invoiceTotal]);
@@ -416,7 +415,7 @@ function PaymentsSummary({ payments, invoiceTotal }: PaymentsSummaryProps) {
 				"rounded-lg border p-4 transition-colors",
 				isValid
 					? "border-success/40 bg-success/10"
-					: "border-danger/40 bg-danger/10"
+					: "border-danger/40 bg-danger/10",
 			)}
 		>
 			<div className="flex items-start gap-3">
@@ -440,7 +439,7 @@ function PaymentsSummary({ payments, invoiceTotal }: PaymentsSummaryProps) {
 						<span
 							className={cn(
 								"text-lg font-semibold tabular-nums",
-								isValid ? "text-success" : "text-danger"
+								isValid ? "text-success" : "text-danger",
 							)}
 						>
 							{formatCurrency(sum)}
@@ -489,7 +488,7 @@ function PaymentsSummary({ payments, invoiceTotal }: PaymentsSummaryProps) {
 								<span
 									className={cn(
 										"font-medium",
-										difference > 0 ? "text-danger" : "text-warning-foreground"
+										difference > 0 ? "text-danger" : "text-warning-foreground",
 									)}
 								>
 									{difference > 0 ? "Over by" : "Short by"}
@@ -497,7 +496,7 @@ function PaymentsSummary({ payments, invoiceTotal }: PaymentsSummaryProps) {
 								<span
 									className={cn(
 										"font-semibold tabular-nums",
-										difference > 0 ? "text-danger" : "text-warning-foreground"
+										difference > 0 ? "text-danger" : "text-warning-foreground",
 									)}
 								>
 									{formatCurrency(Math.abs(difference))}
@@ -533,18 +532,20 @@ export function PaymentsConfigurationModal({
 }: PaymentsConfigurationModalProps) {
 	const toast = useToast();
 	const orgToday = useOrgToday();
-	const configurePayments = useMutation(api.payments.configurePaymentsWithScope);
+	const configurePayments = useMutation(
+		api.payments.configurePaymentsWithScope,
+	);
 
 	// Convert existing payments to local state
 	const [payments, setPayments] = useState<LocalPayment[]>(() =>
-		mapExistingPayments(existingPayments)
+		mapExistingPayments(existingPayments),
 	);
 
 	const [isSaving, setIsSaving] = useState(false);
 	const [showSaveScope, setShowSaveScope] = useState(false);
 	const [saveScope, setSaveScope] = useState<"invoice" | "future">("invoice");
 	const [futureRule, setFutureRule] = useState<RecurringPaymentRuleValue>(
-		recurringPaymentRule ?? DEFAULT_RECURRING_PAYMENT_RULE
+		recurringPaymentRule ?? DEFAULT_RECURRING_PAYMENT_RULE,
 	);
 	const [futureQuoteIds, setFutureQuoteIds] = useState<Id<"quotes">[]>([]);
 	// null means "follow the prefill"; a string means the user typed over it.
@@ -571,13 +572,13 @@ export function PaymentsConfigurationModal({
 
 	const editablePayments = useMemo(
 		() => payments.filter((p) => p.lock === undefined),
-		[payments]
+		[payments],
 	);
 
 	// Calculate validation state
 	const { isValid, difference } = useMemo(() => {
 		const sum = roundCents(
-			payments.reduce((acc, p) => acc + countedAmount(p), 0)
+			payments.reduce((acc, p) => acc + countedAmount(p), 0),
 		);
 		const diff = roundCents(sum - roundCents(invoiceTotal));
 		return { isValid: diff === 0, difference: diff };
@@ -599,10 +600,10 @@ export function PaymentsConfigurationModal({
 	const handleUpdatePayment = useCallback(
 		(id: string, updates: Partial<LocalPayment>) => {
 			setPayments((prev) =>
-				prev.map((p) => (p.id === id ? { ...p, ...updates } : p))
+				prev.map((p) => (p.id === id ? { ...p, ...updates } : p)),
 			);
 		},
-		[]
+		[],
 	);
 
 	const handleDeletePayment = useCallback((id: string) => {
@@ -615,8 +616,8 @@ export function PaymentsConfigurationModal({
 			prev.map((p) =>
 				p.lock === undefined
 					? { ...p, dueDate: p.dueDate + parsedShiftDays * DAY_MS }
-					: p
-			)
+					: p,
+			),
 		);
 	}, [canShift, parsedShiftDays]);
 
@@ -641,14 +642,17 @@ export function PaymentsConfigurationModal({
 		if (!isValid) {
 			toast.error(
 				"Validation Error",
-				"Payment amounts must equal the invoice total."
+				"Payment amounts must equal the invoice total.",
 			);
 			return;
 		}
 
 		for (const payment of editablePayments) {
 			if (payment.paymentAmount <= 0) {
-				toast.error("Validation Error", "All payments must have a positive amount.");
+				toast.error(
+					"Validation Error",
+					"All payments must have a positive amount.",
+				);
 				return;
 			}
 			if (!payment.dueDate) {
@@ -674,8 +678,14 @@ export function PaymentsConfigurationModal({
 			const result = await configurePayments({
 				invoiceId,
 				scope: recurringPaymentRule ? saveScope : "invoice",
-				futureRule: recurringPaymentRule && saveScope === "future" ? futureRule : undefined,
-				expectedPaymentRuleSourceRevisionId: recurringPaymentRule && saveScope === "future" ? paymentRuleSourceRevisionId : undefined,
+				futureRule:
+					recurringPaymentRule && saveScope === "future"
+						? futureRule
+						: undefined,
+				expectedPaymentRuleSourceRevisionId:
+					recurringPaymentRule && saveScope === "future"
+						? paymentRuleSourceRevisionId
+						: undefined,
 				payments: editablePayments.map((p, index) => ({
 					// Patching in place keeps a row's in-flight Stripe checkout alive.
 					id: p.originalId,
@@ -687,11 +697,11 @@ export function PaymentsConfigurationModal({
 			});
 
 			const deadline = Math.max(
-				...payments.filter(setsDeadline).map((p) => p.dueDate)
+				...payments.filter(setsDeadline).map((p) => p.dueDate),
 			);
 			toast.success(
 				"Schedule saved",
-				`This invoice is now due ${formatCalendarDate(deadline)}.`
+				`This invoice is now due ${formatCalendarDate(deadline)}.`,
 			);
 			if (result.futureProposal?.quoteIds.length) {
 				setFutureQuoteIds(result.futureProposal.quoteIds);
@@ -699,7 +709,10 @@ export function PaymentsConfigurationModal({
 				onClose();
 			}
 		} catch (error) {
-			toast.error("Error", convexErrorMessage(error, "Failed to save payments"));
+			toast.error(
+				"Error",
+				convexErrorMessage(error, "Failed to save payments"),
+			);
 		} finally {
 			setIsSaving(false);
 		}
@@ -813,21 +826,61 @@ export function PaymentsConfigurationModal({
 				<div className="mt-6 space-y-4 rounded-lg border border-border p-4">
 					<div>
 						<p className="font-medium text-foreground">Apply this change to</p>
-						<p className="text-sm text-muted-foreground">Future schedules are prepared as agreement revisions for customer approval.</p>
+						<p className="text-sm text-muted-foreground">
+							Future schedules are prepared as agreement revisions for customer
+							approval.
+						</p>
 					</div>
-					<RadioGroup value={saveScope} onValueChange={(value) => setSaveScope(value as "invoice" | "future")} className="space-y-3">
-						<label className="flex items-start gap-3"><RadioGroupItem value="invoice" className="mt-0.5" /><span><span className="block text-sm font-medium">This invoice</span><span className="block text-xs text-muted-foreground">Keep future invoices on their current schedule.</span></span></label>
-						<label className="flex items-start gap-3"><RadioGroupItem value="future" className="mt-0.5" /><span><span className="block text-sm font-medium">This and future invoices</span><span className="block text-xs text-muted-foreground">Prepare the new rule for customer approval.</span></span></label>
+					<RadioGroup
+						value={saveScope}
+						onValueChange={(value) =>
+							setSaveScope(value as "invoice" | "future")
+						}
+						className="space-y-3"
+					>
+						<label className="flex items-start gap-3">
+							<RadioGroupItem value="invoice" className="mt-0.5" />
+							<span>
+								<span className="block text-sm font-medium">This invoice</span>
+								<span className="block text-xs text-muted-foreground">
+									Keep future invoices on their current schedule.
+								</span>
+							</span>
+						</label>
+						<label className="flex items-start gap-3">
+							<RadioGroupItem value="future" className="mt-0.5" />
+							<span>
+								<span className="block text-sm font-medium">
+									This and future invoices
+								</span>
+								<span className="block text-xs text-muted-foreground">
+									Prepare the new rule for customer approval.
+								</span>
+							</span>
+						</label>
 					</RadioGroup>
-					{saveScope === "future" && <RecurringPaymentRuleEditor value={futureRule} onChange={setFutureRule} />}
+					{saveScope === "future" && (
+						<RecurringPaymentRuleEditor
+							value={futureRule}
+							onChange={setFutureRule}
+						/>
+					)}
 				</div>
 			)}
 
 			{futureQuoteIds.length > 0 && (
 				<div className="mt-6 rounded-lg border border-success/30 bg-success/10 p-4">
 					<p className="font-medium text-foreground">Invoice schedule saved</p>
-					<p className="mt-1 text-sm text-muted-foreground">The future schedule is awaiting approval.</p>
-					<Button nativeButton={false} className="mt-3" render={<Link href={`/quotes/${futureQuoteIds[0]}`} />}>Review agreement revision</Button>
+					<p className="mt-1 text-sm text-muted-foreground">
+						The future schedule is awaiting approval.
+					</p>
+					<Button
+						nativeButton={false}
+						className="mt-3"
+						render={<Link href={`/quotes/${futureQuoteIds[0]}`} />}
+					>
+						Review agreement revision
+					</Button>
 				</div>
 			)}
 
@@ -837,13 +890,15 @@ export function PaymentsConfigurationModal({
 					<Button variant="outline" onClick={onClose} disabled={isSaving}>
 						{futureQuoteIds.length > 0 ? "Close" : "Cancel"}
 					</Button>
-					{futureQuoteIds.length === 0 && <Button
-						onClick={handleSave}
-						disabled={!isValid || isSaving || editablePayments.length === 0}
-					>
-						{isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
-						{isSaving ? "Saving..." : "Save schedule"}
-					</Button>}
+					{futureQuoteIds.length === 0 && (
+						<Button
+							onClick={handleSave}
+							disabled={!isValid || isSaving || editablePayments.length === 0}
+						>
+							{isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+							{isSaving ? "Saving..." : "Save schedule"}
+						</Button>
+					)}
 				</div>
 
 				{!isValid && (

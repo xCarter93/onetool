@@ -1,15 +1,15 @@
 "use node";
 
-import Stripe from "stripe";
 import { ConvexError } from "convex/values";
-import { action, type ActionCtx } from "./_generated/server";
+import Stripe from "stripe";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { createStripeSdkClient } from "./lib/stripeSdk";
+import { type ActionCtx, action } from "./_generated/server";
 import {
-	deriveConnectStatusFromV2Account,
 	type ConnectStatus,
+	deriveConnectStatusFromV2Account,
 } from "./lib/stripeConnectStatus";
+import { createStripeSdkClient } from "./lib/stripeSdk";
 
 // Every binding and readiness value persisted here comes from a Stripe
 // response made in this action, never from request input.
@@ -69,7 +69,7 @@ function deriveConnectFields(context: ConnectContext): {
 async function retrieveOwnedAccount(
 	stripe: StripeClient,
 	accountId: string,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<Stripe.V2.Core.Account> {
 	const account = await stripe.v2.core.accounts.retrieve(accountId, {
 		include: ACCOUNT_INCLUDE,
@@ -89,14 +89,17 @@ function isMissingAccountError(err: unknown): boolean {
 }
 
 function withAccountId(account: Stripe.V2.Core.Account): AccountStatus {
-	return { accountId: account.id, ...deriveConnectStatusFromV2Account(account) };
+	return {
+		accountId: account.id,
+		...deriveConnectStatusFromV2Account(account),
+	};
 }
 
 async function createAndBind(
 	ctx: ActionCtx,
 	stripe: StripeClient,
 	context: ConnectContext,
-	idempotencyKeySuffix?: string
+	idempotencyKeySuffix?: string,
 ): Promise<AccountStatus> {
 	const { country, email } = deriveConnectFields(context);
 	const body: Stripe.V2.Core.AccountCreateParams = {
@@ -135,10 +138,13 @@ async function createAndBind(
 	const account = await stripe.v2.core.accounts.create(body, {
 		idempotencyKey,
 	});
-	await ctx.runMutation(internal.organizations.bindStripeConnectAccountInternal, {
-		orgId: context.orgId,
-		accountId: account.id,
-	});
+	await ctx.runMutation(
+		internal.organizations.bindStripeConnectAccountInternal,
+		{
+			orgId: context.orgId,
+			accountId: account.id,
+		},
+	);
 	return withAccountId(account);
 }
 
@@ -155,20 +161,20 @@ export const ensureAccount = action({
 			const account = await retrieveOwnedAccount(
 				stripe,
 				context.stripeConnectAccountId,
-				context.orgId
+				context.orgId,
 			);
 			return withAccountId(account);
 		} catch (err) {
 			if (!isMissingAccountError(err)) throw err;
 			await ctx.runMutation(
 				internal.organizations.clearStripeConnectStateInternal,
-				{ orgId: context.orgId }
+				{ orgId: context.orgId },
 			);
 			return await createAndBind(
 				ctx,
 				stripe,
 				context,
-				context.stripeConnectAccountId
+				context.stripeConnectAccountId,
 			);
 		}
 	},
@@ -177,7 +183,7 @@ export const ensureAccount = action({
 // v2 accounts don't surface external accounts; the v1 list endpoint does.
 async function readDefaultBank(
 	stripe: StripeClient,
-	accountId: string
+	accountId: string,
 ): Promise<{ last4: string; bankName: string | null } | null> {
 	try {
 		const externals = await stripe.accounts.listExternalAccounts(accountId, {
@@ -211,7 +217,7 @@ export const refreshStatus = action({
 		const account = await retrieveOwnedAccount(
 			stripe,
 			context.stripeConnectAccountId,
-			context.orgId
+			context.orgId,
 		);
 		const status = withAccountId(account);
 		const bank = await readDefaultBank(stripe, account.id);
@@ -226,7 +232,7 @@ export const refreshStatus = action({
 					payoutsEnabled: status.payoutsEnabled,
 					detailsSubmitted: status.detailsSubmitted,
 					...(bank ? { bankLast4: bank.last4, bankName: bank.bankName } : {}),
-				}
+				},
 			);
 		} catch (err) {
 			console.error("[stripeConnectActions] status write-through failed", err);

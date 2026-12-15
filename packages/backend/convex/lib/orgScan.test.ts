@@ -1,7 +1,7 @@
-import { describe, it, expect } from "vitest";
-import { scanOrgTable } from "./orgScan";
-import type { QueryCtx } from "../_generated/server";
+import { describe, expect, it } from "vitest";
 import type { Id } from "../_generated/dataModel";
+import type { QueryCtx } from "../_generated/server";
+import { scanOrgTable } from "./orgScan";
 
 type FakeRow = { _id: string; _creationTime: number };
 
@@ -13,7 +13,7 @@ type FakeRow = { _id: string; _creationTime: number };
  */
 function fakeCtx(rows: FakeRow[]) {
 	const sorted = [...rows].sort(
-		(a, b) => b._creationTime - a._creationTime || b._id.localeCompare(a._id)
+		(a, b) => b._creationTime - a._creationTime || b._id.localeCompare(a._id),
 	);
 	const reads = { total: 0 };
 	const db = {
@@ -75,13 +75,18 @@ describe("scanOrgTable cursor pagination", () => {
 			{ _id: "d", _creationTime: 100 },
 		]);
 		const result = await scanOrgTable(ctx, "clients", ORG, { batchSize: 2 });
-		expect(result.matches.map((r) => r._id).sort()).toEqual(["a", "b", "c", "d"]);
+		expect(result.matches.map((r) => r._id).sort()).toEqual([
+			"a",
+			"b",
+			"c",
+			"d",
+		]);
 		expect(result.truncated).toBe(false);
 	});
 
 	it("reports truncation when same-timestamp rows remain past the scan cap", async () => {
 		const { ctx } = fakeCtx(
-			["a", "b", "c", "d", "e"].map((_id) => ({ _id, _creationTime: 100 }))
+			["a", "b", "c", "d", "e"].map((_id) => ({ _id, _creationTime: 100 })),
 		);
 		const result = await scanOrgTable(ctx, "clients", ORG, {
 			batchSize: 2,
@@ -93,7 +98,7 @@ describe("scanOrgTable cursor pagination", () => {
 
 	it("does not report truncation when the cap lands exactly on the last row", async () => {
 		const { ctx } = fakeCtx(
-			["a", "b", "c", "d"].map((_id) => ({ _id, _creationTime: 100 }))
+			["a", "b", "c", "d"].map((_id) => ({ _id, _creationTime: 100 })),
 		);
 		const result = await scanOrgTable(ctx, "clients", ORG, {
 			batchSize: 2,

@@ -1,6 +1,6 @@
+import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, Text, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
-import { ChevronRight, type LucideIcon } from "lucide-react-native";
 import { fontFamily, frame } from "@/lib/theme";
 
 export type NotchContent =
@@ -20,9 +20,17 @@ export function Notch({ content }: { content: NotchContent }) {
 			? `${content.parent}, ${content.title}`
 			: content.text;
 	return (
-		<View style={styles.wrap} pointerEvents="none" accessibilityRole="header" accessibilityLabel={label}>
+		<View
+			style={styles.wrap}
+			pointerEvents="none"
+			accessibilityRole="header"
+			accessibilityLabel={label}
+		>
 			<Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-				<Path d={`M0 0C${W / 2} 0 ${W / 2} ${H} ${W} ${H}V0Z`} fill={frame.rail} />
+				<Path
+					d={`M0 0C${W / 2} 0 ${W / 2} ${H} ${W} ${H}V0Z`}
+					fill={frame.rail}
+				/>
 			</Svg>
 			<View style={styles.body}>
 				{content.kind === "crumb" ? (
@@ -38,7 +46,11 @@ export function Notch({ content }: { content: NotchContent }) {
 				) : (
 					<>
 						{content.icon ? (
-							<content.icon size={13} color={frame.railAccent} strokeWidth={2} />
+							<content.icon
+								size={13}
+								color={frame.railAccent}
+								strokeWidth={2}
+							/>
 						) : null}
 						<Text style={styles.title} numberOfLines={1}>
 							{content.text}
@@ -47,7 +59,10 @@ export function Notch({ content }: { content: NotchContent }) {
 				)}
 			</View>
 			<Svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
-				<Path d={`M${W} 0C${W / 2} 0 ${W / 2} ${H} 0 ${H}V0Z`} fill={frame.rail} />
+				<Path
+					d={`M${W} 0C${W / 2} 0 ${W / 2} ${H} 0 ${H}V0Z`}
+					fill={frame.rail}
+				/>
 			</Svg>
 		</View>
 	);

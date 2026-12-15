@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { convexTest } from "convex-test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "./_generated/api";
 import { setupConvexTest } from "./test.setup";
 
@@ -18,14 +18,14 @@ describe("stripeWebhookEvents lifecycle", () => {
 				eventType: "checkout.session.completed",
 				accountId: "acct_test",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		expect(result.proceed).toBe(true);
 		expect(result.eventDocId).toBeDefined();
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].status).toBe("processing");
@@ -41,7 +41,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_dup_1",
 				eventType: "checkout.session.completed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		expect(first.proceed).toBe(true);
 		await t.mutation(internal.stripeWebhookEvents.markEventProcessed, {
@@ -54,13 +54,13 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_dup_1",
 				eventType: "checkout.session.completed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		expect(second.proceed).toBe(false);
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].status).toBe("processed");
@@ -74,7 +74,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_retry_1",
 				eventType: "checkout.session.completed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		await t.mutation(internal.stripeWebhookEvents.markEventFailed, {
 			eventDocId: first.eventDocId!,
@@ -87,14 +87,14 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_retry_1",
 				eventType: "checkout.session.completed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		expect(second.proceed).toBe(true);
 		expect(second.eventDocId).toBe(first.eventDocId);
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].status).toBe("processing");
@@ -110,7 +110,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_lease_1",
 				eventType: "payout.paid",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		expect(first.proceed).toBe(true);
 
@@ -120,13 +120,13 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_lease_1",
 				eventType: "payout.paid",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		expect(second.proceed).toBe(false);
 		expect(second.inProgress).toBe(true);
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows[0].status).toBe("processing");
 		expect(rows[0].attemptCount).toBe(1);
@@ -148,11 +148,11 @@ describe("stripeWebhookEvents lifecycle", () => {
 					stripeEventId: "evt_lease_expired",
 					eventType: "payout.paid",
 					receivedAt: Date.now(),
-				}
+				},
 			);
 			expect(retry.proceed).toBe(true);
 			const rows = await t.run((ctx) =>
-				ctx.db.query("stripeWebhookEvents").collect()
+				ctx.db.query("stripeWebhookEvents").collect(),
 			);
 			expect(rows[0].attemptCount).toBe(2);
 			expect(rows[0].claimedAt).toBe(start + 10 * 60 * 1000);
@@ -168,7 +168,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_unresolved",
 				eventType: "charge.refunded",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		await t.mutation(internal.stripeWebhookEvents.markEventUnresolved, {
 			eventDocId: first.eventDocId!,
@@ -176,7 +176,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 			payload: { refunds: [] },
 		});
 		const parked = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(parked[0].status).toBe("unresolved");
 		expect(parked[0].paymentIntentId).toBe("pi_pending");
@@ -188,7 +188,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_unresolved",
 				eventType: "charge.refunded",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		expect(retry.proceed).toBe(true);
 	});
@@ -200,7 +200,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_proc_1",
 				eventType: "charge.refunded",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		await t.mutation(internal.stripeWebhookEvents.markEventProcessed, {
@@ -208,7 +208,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 		});
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows[0].status).toBe("processed");
 		expect(rows[0].processedAt).toBeGreaterThan(0);
@@ -221,7 +221,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_fail_1",
 				eventType: "charge.dispute.created",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		await t.mutation(internal.stripeWebhookEvents.markEventFailed, {
@@ -230,7 +230,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 		});
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows[0].status).toBe("failed");
 		expect(rows[0].failedAt).toBeGreaterThan(0);
@@ -244,7 +244,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_a",
 				eventType: "checkout.session.completed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		const b = await t.mutation(
 			internal.stripeWebhookEvents.startProcessingEvent,
@@ -252,7 +252,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 				stripeEventId: "evt_b",
 				eventType: "payment_intent.payment_failed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 
 		expect(a.proceed).toBe(true);
@@ -260,7 +260,7 @@ describe("stripeWebhookEvents lifecycle", () => {
 		expect(a.eventDocId).not.toBe(b.eventDocId);
 
 		const rows = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(rows).toHaveLength(2);
 	});
@@ -280,7 +280,7 @@ describe("stripeWebhookEvents retention sweep", () => {
 
 	async function record(
 		stripeEventId: string,
-		outcome: "processed" | "failed"
+		outcome: "processed" | "failed",
 	) {
 		const { eventDocId } = await t.mutation(
 			internal.stripeWebhookEvents.startProcessingEvent,
@@ -288,7 +288,7 @@ describe("stripeWebhookEvents retention sweep", () => {
 				stripeEventId,
 				eventType: "checkout.session.completed",
 				receivedAt: Date.now(),
-			}
+			},
 		);
 		if (!eventDocId) throw new Error("event row not created");
 		if (outcome === "processed") {
@@ -315,7 +315,7 @@ describe("stripeWebhookEvents retention sweep", () => {
 		await t.mutation(internal.stripeWebhookEvents.cleanupProcessedEvents, {});
 
 		const remaining = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(remaining.map((r) => r.stripeEventId).sort()).toEqual([
 			"evt_old_failed",
@@ -333,9 +333,9 @@ describe("stripeWebhookEvents retention sweep", () => {
 			ctx.db
 				.query("stripeWebhookEvents")
 				.withIndex("by_stripe_event_id", (q) =>
-					q.eq("stripeEventId", "evt_keep")
+					q.eq("stripeEventId", "evt_keep"),
 				)
-				.unique()
+				.unique(),
 		);
 		vi.setSystemTime(now);
 		await t.mutation(internal.stripeWebhookEvents.cleanupProcessedEvents, {
@@ -343,7 +343,7 @@ describe("stripeWebhookEvents retention sweep", () => {
 		});
 
 		const remaining = await t.run((ctx) =>
-			ctx.db.query("stripeWebhookEvents").collect()
+			ctx.db.query("stripeWebhookEvents").collect(),
 		);
 		expect(remaining.map((r) => r.stripeEventId)).toEqual(["evt_keep"]);
 	});

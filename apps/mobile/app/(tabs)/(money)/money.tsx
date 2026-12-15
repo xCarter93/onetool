@@ -1,24 +1,30 @@
-import { useCallback, useState } from "react";
-import { Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
-import { useRouter, type Href } from "expo-router";
+import { MenuView } from "@expo/ui/community/menu";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { type Href, useRouter } from "expo-router";
 import {
 	FileText,
 	HandCoins,
-	MoreHorizontal,
 	type LucideIcon,
+	MoreHorizontal,
 } from "lucide-react-native";
-import { MenuView } from "@expo/ui/community/menu";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { fontFamily, type, useTokens } from "@/lib/theme";
+import { useCallback, useState } from "react";
+import {
+	Pressable,
+	RefreshControl,
+	StyleSheet,
+	Text,
+	View,
+} from "react-native";
 import { CanvasScroll, Panel } from "@/components/canvas";
+import { CollectedChart } from "@/components/money/collected-chart";
+import { MoneyAmount } from "@/components/money/money-amount";
+import { NeedsAttention } from "@/components/money/needs-attention";
+import { PipelineStrip } from "@/components/money/pipeline-strip";
+import { RecentPayments } from "@/components/money/recent-payments";
 import { Eyebrow, SegmentedToggle } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
-import { MoneyAmount } from "@/components/money/money-amount";
-import { CollectedChart } from "@/components/money/collected-chart";
-import { PipelineStrip } from "@/components/money/pipeline-strip";
-import { NeedsAttention } from "@/components/money/needs-attention";
-import { RecentPayments } from "@/components/money/recent-payments";
 import { useCachedQuery } from "@/lib/offline/useCachedQuery";
+import { fontFamily, type, useTokens } from "@/lib/theme";
 import { useOrgToday } from "@/lib/use-org-today";
 import { usePermissions } from "@/lib/use-permissions";
 
@@ -95,10 +101,15 @@ export default function MoneyScreen({
 		<Panel>
 			{[0, 1, 2].map((i) => (
 				<View key={i} style={styles.skeletonRow}>
-					<View style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]} />
+					<View
+						style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]}
+					/>
 					<View style={styles.skeletonBody}>
 						<View
-							style={[styles.skeletonLine, { width: "55%", backgroundColor: t.lineSoft }]}
+							style={[
+								styles.skeletonLine,
+								{ width: "55%", backgroundColor: t.lineSoft },
+							]}
 						/>
 						<View
 							style={[
@@ -123,8 +134,18 @@ export default function MoneyScreen({
 				<Eyebrow>Outstanding</Eyebrow>
 				{loading ? (
 					<>
-						<View style={[styles.heroAmountSkeleton, { backgroundColor: t.lineSoft }]} />
-						<View style={[styles.heroSublineSkeleton, { backgroundColor: t.lineSoft }]} />
+						<View
+							style={[
+								styles.heroAmountSkeleton,
+								{ backgroundColor: t.lineSoft },
+							]}
+						/>
+						<View
+							style={[
+								styles.heroSublineSkeleton,
+								{ backgroundColor: t.lineSoft },
+							]}
+						/>
 					</>
 				) : (
 					<>
@@ -132,7 +153,9 @@ export default function MoneyScreen({
 						<View style={styles.heroSubRow}>
 							{overdueAmount > 0 ? (
 								<>
-									<View style={[styles.overdueDot, { backgroundColor: t.danger }]} />
+									<View
+										style={[styles.overdueDot, { backgroundColor: t.danger }]}
+									/>
 									<Text style={[styles.heroOverdue, { color: t.danger }]}>
 										{formatCurrency(overdueAmount)} overdue
 									</Text>
@@ -178,8 +201,16 @@ export default function MoneyScreen({
 				{!isPane ? (
 					<MoreButton
 						items={[
-							{ key: "quotes", label: "View quotes", run: () => browseWork("quote") },
-							{ key: "invoices", label: "View invoices", run: () => browseWork("invoice") },
+							{
+								key: "quotes",
+								label: "View quotes",
+								run: () => browseWork("quote"),
+							},
+							{
+								key: "invoices",
+								label: "View invoices",
+								run: () => browseWork("invoice"),
+							},
 						]}
 					/>
 				) : null}
@@ -187,7 +218,11 @@ export default function MoneyScreen({
 
 			<SegmentedToggle
 				segments={[
-					{ value: "attention", label: "Needs attention", count: health?.needsAttention.length ?? 0 },
+					{
+						value: "attention",
+						label: "Needs attention",
+						count: health?.needsAttention.length ?? 0,
+					},
 					{ value: "payments", label: "Payments" },
 				]}
 				value={tab}
@@ -242,12 +277,18 @@ function ActionButton({
 					<View
 						style={[
 							styles.actionTile,
-							{ backgroundColor: pressed ? t.secondary : t.card, borderColor: t.line },
+							{
+								backgroundColor: pressed ? t.secondary : t.card,
+								borderColor: t.line,
+							},
 						]}
 					>
 						<Icon size={18} color={t.ink} strokeWidth={2} />
 					</View>
-					<Text style={[styles.actionLabel, { color: t.sub }]} numberOfLines={1}>
+					<Text
+						style={[styles.actionLabel, { color: t.sub }]}
+						numberOfLines={1}
+					>
 						{label}
 					</Text>
 				</>
@@ -272,7 +313,10 @@ function MoreButton({
 				actions={items.map((i) => ({ id: i.key, title: i.label }))}
 			>
 				<View
-					style={[styles.actionTile, { backgroundColor: t.card, borderColor: t.line }]}
+					style={[
+						styles.actionTile,
+						{ backgroundColor: t.card, borderColor: t.line },
+					]}
 					accessible
 					accessibilityRole="button"
 					accessibilityLabel="More actions"

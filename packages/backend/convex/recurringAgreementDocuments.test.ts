@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, internal } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import {
 	createTestClient,
 	createTestClientContact,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 const NOW = Date.UTC(2026, 8, 6, 16);
 
@@ -890,13 +890,14 @@ describe("recurring agreement document boundaries", () => {
 	it("protects a visit override and restores the exact active agreement pricing", async () => {
 		const f = await fixture();
 		await approveControlled(f, "restore-agreement");
-		const copy = await t.run(async (ctx) =>
-			(
-				await ctx.db
-					.query("quotes")
-					.withIndex("by_client", (q) => q.eq("clientId", f.clientId))
-					.collect()
-			).find((quote) => quote._id !== f.quoteId)!,
+		const copy = await t.run(
+			async (ctx) =>
+				(
+					await ctx.db
+						.query("quotes")
+						.withIndex("by_client", (q) => q.eq("clientId", f.clientId))
+						.collect()
+				).find((quote) => quote._id !== f.quoteId)!,
 		);
 		await f.user.mutation(api.quotes.update, { id: copy._id, status: "draft" });
 		const line = await t.run((ctx) =>
@@ -933,13 +934,14 @@ describe("recurring agreement document boundaries", () => {
 	it("keeps the send-meter key when restoring a sent visit override", async () => {
 		const f = await fixture();
 		await approveControlled(f, "sent-override-agreement");
-		const copy = await t.run(async (ctx) =>
-			(
-				await ctx.db
-					.query("quotes")
-					.withIndex("by_client", (q) => q.eq("clientId", f.clientId))
-					.collect()
-			).find((quote) => quote._id !== f.quoteId)!,
+		const copy = await t.run(
+			async (ctx) =>
+				(
+					await ctx.db
+						.query("quotes")
+						.withIndex("by_client", (q) => q.eq("clientId", f.clientId))
+						.collect()
+				).find((quote) => quote._id !== f.quoteId)!,
 		);
 		await f.user.mutation(api.quotes.update, { id: copy._id, status: "draft" });
 		await f.user.mutation(api.quotes.update, { id: copy._id, status: "sent" });
@@ -1331,7 +1333,10 @@ describe("recurring agreement document boundaries", () => {
 		const f = await fixture();
 		await insertControlledDocument(f);
 		await f.user.mutation(api.quotes.update, { id: f.quoteId, status: "sent" });
-		await f.user.mutation(api.quotes.update, { id: f.quoteId, status: "draft" });
+		await f.user.mutation(api.quotes.update, {
+			id: f.quoteId,
+			status: "draft",
+		});
 		const revisionId = (await t.run((ctx) => ctx.db.get(f.quoteId)))!
 			.recurringAgreementRevisionId!;
 		const documentId = await insertControlledDocument(f);
@@ -1391,7 +1396,10 @@ describe("recurring agreement document boundaries", () => {
 		await expect(
 			f.user.mutation(api.quotes.update, { id: f.quoteId, status: "approved" }),
 		).rejects.toThrow(/client's approval/);
-		await f.user.mutation(api.quotes.update, { id: f.quoteId, status: "draft" });
+		await f.user.mutation(api.quotes.update, {
+			id: f.quoteId,
+			status: "draft",
+		});
 		await insertControlledDocument(f);
 		await f.user.mutation(api.quotes.update, { id: f.quoteId, status: "sent" });
 		await expect(
@@ -1406,9 +1414,7 @@ describe("recurring agreement document boundaries", () => {
 			quoteId: f.quoteId,
 			notActivated: false,
 		});
-		expect(
-			(await t.run((ctx) => ctx.db.get(f.quoteId)))?.status,
-		).toBe("sent");
+		expect((await t.run((ctx) => ctx.db.get(f.quoteId)))?.status).toBe("sent");
 	});
 
 	it("surfaces and withdraws a hand-approved agreement that never activated", async () => {

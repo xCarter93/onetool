@@ -4,7 +4,8 @@ export const communityArticles: HelpArticle[] = [
 	{
 		slug: "your-public-page",
 		title: "Your public community page",
-		subtitle: "Claim a free public page for your business, build it out in private, and publish it when it is ready.",
+		subtitle:
+			"Claim a free public page for your business, build it out in private, and publish it when it is ready.",
 		kind: "howto",
 		availability: "all",
 		permission: "Admins, and members with access to the community page.",
@@ -58,7 +59,8 @@ export const communityArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Claiming a community page with a title and URL",
-						asset: "community/your-public-page/claiming-a-community-page-with-a",
+						asset:
+							"community/your-public-page/claiming-a-community-page-with-a",
 					},
 				],
 			},
@@ -72,7 +74,7 @@ export const communityArticles: HelpArticle[] = [
 					{
 						type: "list",
 						items: [
-							"**Main Page Settings**: banner image, avatar or logo, page title, page URL, an optional tagline, and an SEO description for search engines. The tagline leads your page as its headline, like \"Lawns worth coming home to\". Leave it blank and your business name takes that spot.",
+							'**Main Page Settings**: banner image, avatar or logo, page title, page URL, an optional tagline, and an SEO description for search engines. The tagline leads your page as its headline, like "Lawns worth coming home to". Leave it blank and your business name takes that spot.',
 							"**Design**: three tabs. **Layout** picks the shape of your public page, **Brand** sets light or dark and your accent color, and **Sections** controls the order your public sections appear in, the layout each one uses, and a switch to leave any of them off.",
 							"**Business Info**: your name and title, **Licensed**, **Bonded**, and **Insured** badges, year established, license number, certifications, business hours, and social links.",
 							"**Bio**: tell visitors who you are and what makes your business different.",
@@ -260,15 +262,18 @@ export const communityArticles: HelpArticle[] = [
 			},
 			{
 				question: "Who on my team can edit the page?",
-				answer: "Admins, and members an admin has granted the community permission in [member permissions](/help/settings-and-team/member-permissions).",
+				answer:
+					"Admins, and members an admin has granted the community permission in [member permissions](/help/settings-and-team/member-permissions).",
 			},
 			{
 				question: "Can I take my page down?",
-				answer: "Yes. Click **Make Private** in the editor. The page goes offline immediately and your content is kept as a draft.",
+				answer:
+					"Yes. Click **Make Private** in the editor. The page goes offline immediately and your content is kept as a draft.",
 			},
 			{
 				question: "Can I change my page URL later?",
-				answer: "Yes, as long as the new URL is available. Links to the old address stop working, so share the new one everywhere you posted it.",
+				answer:
+					"Yes, as long as the new URL is available. Links to the old address stop working, so share the new one everywhere you posted it.",
 			},
 		],
 		related: [
@@ -280,10 +285,12 @@ export const communityArticles: HelpArticle[] = [
 	{
 		slug: "capturing-leads",
 		title: "Capturing leads from your page",
-		subtitle: "Quote requests from visitors become follow-up tasks for your team automatically.",
+		subtitle:
+			"Quote requests from visitors become follow-up tasks for your team automatically.",
 		kind: "howto",
 		availability: "all",
-		permission: "Admins, and members with access to the community page and tasks.",
+		permission:
+			"Admins, and members with access to the community page and tasks.",
 		keywords: [
 			"leads",
 			"quote request",
@@ -385,19 +392,23 @@ export const communityArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Will I get an email when someone submits the form?",
-				answer: "No. Requests appear as tasks in your workspace. If you want a notification, build an automation that reacts to new tasks.",
+				answer:
+					"No. Requests appear as tasks in your workspace. If you want a notification, build an automation that reacts to new tasks.",
 			},
 			{
 				question: "Does a request create a client record?",
-				answer: "Not on its own. A request creates an entry in your Requests inbox and a follow-up task. It becomes a client only when you choose **Add as client** (or **Send quote**, which adds them first), so strangers and bots never end up in your client list.",
+				answer:
+					"Not on its own. A request creates an entry in your Requests inbox and a follow-up task. It becomes a client only when you choose **Add as client** (or **Send quote**, which adds them first), so strangers and bots never end up in your client list.",
 			},
 			{
 				question: "What do the request statuses mean?",
-				answer: "**New** is untouched. **Contacted** and **Quoted** are yours to set as you work the request. **Client** is set automatically when you add the person as a client. **Archived** hides a request you are not pursuing.",
+				answer:
+					"**New** is untouched. **Contacted** and **Quoted** are yours to set as you work the request. **Client** is set automatically when you add the person as a client. **Archived** hides a request you are not pursuing.",
 			},
 			{
 				question: "What stops spam submissions?",
-				answer: "The form has built-in protections that limit repeated submissions, and obvious bot entries are dropped automatically. Some noise can still get through, so treat unexpected requests with normal caution.",
+				answer:
+					"The form has built-in protections that limit repeated submissions, and obvious bot entries are dropped automatically. Some noise can still get through, so treat unexpected requests with normal caution.",
 			},
 		],
 		related: [

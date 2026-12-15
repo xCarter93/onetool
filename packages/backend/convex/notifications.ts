@@ -1,23 +1,20 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation, internalMutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { getCurrentUserOrgId } from "./lib/auth";
-import { requireMembership } from "./lib/memberships";
-import {
-	filterUndefined,
-	requireUpdates,
-} from "./lib/crud";
-import { getOptionalOrgId, emptyListResult } from "./lib/queries";
-import { insertTeamMessage } from "./teamMessages";
-import { enqueuePush } from "./push";
-import { withReceipt } from "./lib/mutationReceipts";
+import { filterUndefined, requireUpdates } from "./lib/crud";
 import {
 	optionalUserQuery,
 	systemMutation,
-	userMutation,
 	type UserMutationCtx,
+	userMutation,
 } from "./lib/factories";
+import { requireMembership } from "./lib/memberships";
+import { withReceipt } from "./lib/mutationReceipts";
+import { emptyListResult, getOptionalOrgId } from "./lib/queries";
+import { internalMutation, mutation } from "./lib/triggers";
+import { enqueuePush } from "./push";
+import { insertTeamMessage } from "./teamMessages";
 
 /**
  * Notification operations
@@ -36,7 +33,7 @@ import {
 async function validateUserAccess(
 	ctx: QueryCtx | MutationCtx,
 	userId: Id<"users">,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 	const user = await ctx.db.get(userId);
@@ -56,7 +53,7 @@ async function createNotificationWithOrg(
 	data: Omit<
 		Doc<"notifications">,
 		"_id" | "_creationTime" | "orgId" | "priority"
-	>
+	>,
 ): Promise<Id<"notifications">> {
 	// Validate user access
 	await validateUserAccess(ctx, data.userId, ctx.orgId);
@@ -90,7 +87,10 @@ export const get = optionalUserQuery({
 		try {
 			return await ctx.orgEntity("notifications", args.id);
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in notifications:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in notifications:")
+			) {
 				return null;
 			}
 			throw error;
@@ -121,7 +121,7 @@ export const listForCurrentUser = optionalUserQuery({
 		const user = await ctx.db
 			.query("users")
 			.withIndex("by_external_id", (q) =>
-				q.eq("externalId", currentUser.subject)
+				q.eq("externalId", currentUser.subject),
 			)
 			.first();
 
@@ -139,13 +139,13 @@ export const listForCurrentUser = optionalUserQuery({
 							q
 								.eq("userId", user._id)
 								.eq("orgId", orgId)
-								.eq("isRead", args.isRead as boolean)
+								.eq("isRead", args.isRead as boolean),
 						)
 						.order("desc")
 				: ctx.db
 						.query("notifications")
 						.withIndex("by_user_org", (q) =>
-							q.eq("userId", user._id).eq("orgId", orgId)
+							q.eq("userId", user._id).eq("orgId", orgId),
 						)
 						.order("desc");
 
@@ -157,7 +157,7 @@ export const listForCurrentUser = optionalUserQuery({
 		const unreadCount = await ctx.db
 			.query("notifications")
 			.withIndex("by_user_org_read", (q) =>
-				q.eq("userId", user._id).eq("orgId", orgId).eq("isRead", false)
+				q.eq("userId", user._id).eq("orgId", orgId).eq("isRead", false),
 			)
 			.collect()
 			.then((unread) => unread.length);
@@ -196,9 +196,9 @@ export const celebrationsForCurrentUser = optionalUserQuery({
 						q
 							.eq("userId", user._id)
 							.eq("notificationType", notificationType)
-							.gt("_creationTime", cutoff)
+							.gt("_creationTime", cutoff),
 					)
-					.collect()
+					.collect(),
 			);
 		}
 
@@ -262,7 +262,7 @@ export const listByEntity = optionalUserQuery({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(),
 	},
@@ -282,7 +282,7 @@ export const listByEntity = optionalUserQuery({
 				q
 					.eq("orgId", orgId)
 					.eq("notificationType", mentionTypes[args.entityType])
-					.eq("entityId", args.entityId)
+					.eq("entityId", args.entityId),
 			)
 			.collect();
 
@@ -313,12 +313,12 @@ export const listByEntity = optionalUserQuery({
 					message: actualMessage,
 					author,
 				};
-			})
+			}),
 		);
 
 		// Sort by creation time (newest first for feed display)
 		return notificationsWithUsers.sort(
-			(a, b) => b._creationTime - a._creationTime
+			(a, b) => b._creationTime - a._creationTime,
 		);
 	},
 });
@@ -340,7 +340,7 @@ export const create = userMutation({
 			v.literal("invoice_overdue"),
 			v.literal("payment_received"),
 			v.literal("project_deadline"),
-			v.literal("team_assignment")
+			v.literal("team_assignment"),
 		),
 		title: v.string(),
 		message: v.string(),
@@ -350,14 +350,14 @@ export const create = userMutation({
 				v.literal("project"),
 				v.literal("quote"),
 				v.literal("invoice"),
-				v.literal("task")
-			)
+				v.literal("task"),
+			),
 		),
 		entityId: v.optional(v.string()),
 		actionUrl: v.optional(v.string()),
 		scheduledFor: v.optional(v.number()),
 		sentVia: v.optional(
-			v.union(v.literal("email"), v.literal("sms"), v.literal("in_app"))
+			v.union(v.literal("email"), v.literal("sms"), v.literal("in_app")),
 		),
 	},
 	handler: async (ctx, args): Promise<NotificationId> => {
@@ -396,7 +396,7 @@ export const update = userMutation({
 		actionUrl: v.optional(v.string()),
 		scheduledFor: v.optional(v.number()),
 		sentVia: v.optional(
-			v.union(v.literal("email"), v.literal("sms"), v.literal("in_app"))
+			v.union(v.literal("email"), v.literal("sms"), v.literal("in_app")),
 		),
 	},
 	handler: async (ctx, args): Promise<NotificationId> => {
@@ -487,7 +487,10 @@ export const markMultipleRead = userMutation({
 			try {
 				notification = await ctx.orgEntity("notifications", id);
 			} catch (error) {
-				if (error instanceof Error && error.message.startsWith("Entity not found in notifications:")) {
+				if (
+					error instanceof Error &&
+					error.message.startsWith("Entity not found in notifications:")
+				) {
 					continue;
 				}
 				throw error;
@@ -515,7 +518,7 @@ export const markAllRead = userMutation({
 		const unread = await ctx.db
 			.query("notifications")
 			.withIndex("by_user_org_read", (q) =>
-				q.eq("userId", ctx.user._id).eq("orgId", ctx.orgId).eq("isRead", false)
+				q.eq("userId", ctx.user._id).eq("orgId", ctx.orgId).eq("isRead", false),
 			)
 			.collect();
 
@@ -564,7 +567,7 @@ export const cleanupOldNotifications = userMutation({
 		// Filter to old read notifications
 		const toDelete = notifications.filter(
 			(notification) =>
-				notification.isRead && notification._creationTime < cutoffTime
+				notification.isRead && notification._creationTime < cutoffTime,
 		);
 
 		// Delete old notifications
@@ -592,7 +595,7 @@ export const createWebhookNotificationInternal = systemMutation({
 			v.literal("capability_degraded"),
 			v.literal("bank_account_changed"),
 			v.literal("stripe_disconnected"),
-			v.literal("payment_unapplied")
+			v.literal("payment_unapplied"),
 		),
 		paymentId: v.optional(v.id("payments")),
 		priority: v.union(v.literal("normal"), v.literal("high")),
@@ -603,7 +606,7 @@ export const createWebhookNotificationInternal = systemMutation({
 		const org = await ctx.db.get(ctx.orgId);
 		if (!org) {
 			console.warn(
-				`createWebhookNotificationInternal: org ${ctx.orgId} not found`
+				`createWebhookNotificationInternal: org ${ctx.orgId} not found`,
 			);
 			return null;
 		}
@@ -672,7 +675,7 @@ export const createMention = userMutation({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(),
 		entityName: v.string(),
@@ -684,14 +687,18 @@ export const createMention = userMutation({
 					fileName: v.string(),
 					fileSize: v.number(),
 					mimeType: v.string(),
-				})
-			)
+				}),
+			),
 		),
 		idempotencyKey: v.optional(v.string()),
 	},
 	handler: async (ctx, args): Promise<Id<"teamMessages">> => {
-		return withReceipt(ctx, args.idempotencyKey, "notifications.createMention", args, () =>
-			createMentionHandler(ctx, args)
+		return withReceipt(
+			ctx,
+			args.idempotencyKey,
+			"notifications.createMention",
+			args,
+			() => createMentionHandler(ctx, args),
 		);
 	},
 });
@@ -711,208 +718,206 @@ async function createMentionHandler(
 			fileSize: number;
 			mimeType: string;
 		}[];
-	}
+	},
 ): Promise<Id<"teamMessages">> {
-		// Get current user
-		const currentUser = await ctx.auth.getUserIdentity();
-		if (!currentUser) {
-			throw new Error("Not authenticated");
+	// Get current user
+	const currentUser = await ctx.auth.getUserIdentity();
+	if (!currentUser) {
+		throw new Error("Not authenticated");
+	}
+
+	const userOrgId = await getCurrentUserOrgId(ctx);
+
+	// Get the current user's record (the author)
+	const author = await ctx.db
+		.query("users")
+		.withIndex("by_external_id", (q) => q.eq("externalId", currentUser.subject))
+		.first();
+
+	if (!author) {
+		throw new Error("User not found");
+	}
+
+	// Validate message
+	if (!args.message.trim()) {
+		throw new Error("Message cannot be empty");
+	}
+
+	// Effective mention set: new array arg unioned with the deprecated single
+	// taggedUserId (live mobile binary), deduped. Used for the post's
+	// mentionedUserIds and the bell+push loop below.
+	const mentionedUserIds = Array.from(
+		new Set([
+			...(args.mentionedUserIds ?? []),
+			...(args.taggedUserId ? [args.taggedUserId] : []),
+		]),
+	);
+	const MAX_MENTIONS = 25;
+	if (mentionedUserIds.length > MAX_MENTIONS) {
+		throw new Error(`Maximum ${MAX_MENTIONS} tagged members per message`);
+	}
+	// Validate every mentioned user is in the same organization
+	for (const uid of mentionedUserIds) {
+		await validateUserAccess(ctx, uid, userOrgId);
+	}
+
+	// Validate attachments if provided
+	if (args.attachments && args.attachments.length > 0) {
+		const MAX_ATTACHMENTS = 10;
+		const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
+		const MAX_FILENAME_LENGTH = 255;
+		const MIME_TYPE_REGEX =
+			/^[a-zA-Z0-9][a-zA-Z0-9!#$&^_+-]+\/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]+$/;
+
+		// Validate attachment count
+		if (args.attachments.length > MAX_ATTACHMENTS) {
+			throw new Error("Maximum 10 attachments allowed per message");
 		}
 
-		const userOrgId = await getCurrentUserOrgId(ctx);
-
-		// Get the current user's record (the author)
-		const author = await ctx.db
-			.query("users")
-			.withIndex("by_external_id", (q) =>
-				q.eq("externalId", currentUser.subject)
-			)
-			.first();
-
-		if (!author) {
-			throw new Error("User not found");
-		}
-
-		// Validate message
-		if (!args.message.trim()) {
-			throw new Error("Message cannot be empty");
-		}
-
-		// Effective mention set: new array arg unioned with the deprecated single
-		// taggedUserId (live mobile binary), deduped. Used for the post's
-		// mentionedUserIds and the bell+push loop below.
-		const mentionedUserIds = Array.from(
-			new Set([
-				...(args.mentionedUserIds ?? []),
-				...(args.taggedUserId ? [args.taggedUserId] : []),
-			])
-		);
-		const MAX_MENTIONS = 25;
-		if (mentionedUserIds.length > MAX_MENTIONS) {
-			throw new Error(`Maximum ${MAX_MENTIONS} tagged members per message`);
-		}
-		// Validate every mentioned user is in the same organization
-		for (const uid of mentionedUserIds) {
-			await validateUserAccess(ctx, uid, userOrgId);
-		}
-
-		// Validate attachments if provided
-		if (args.attachments && args.attachments.length > 0) {
-			const MAX_ATTACHMENTS = 10;
-			const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
-			const MAX_FILENAME_LENGTH = 255;
-			const MIME_TYPE_REGEX =
-				/^[a-zA-Z0-9][a-zA-Z0-9!#$&^_+-]+\/[a-zA-Z0-9][a-zA-Z0-9!#$&^_.+-]+$/;
-
-			// Validate attachment count
-			if (args.attachments.length > MAX_ATTACHMENTS) {
-				throw new Error("Maximum 10 attachments allowed per message");
+		for (const attachment of args.attachments) {
+			// Validate fileName
+			const trimmedFileName = attachment.fileName.trim();
+			if (!trimmedFileName) {
+				throw new Error("Attachment fileName cannot be empty");
+			}
+			if (trimmedFileName.length > MAX_FILENAME_LENGTH) {
+				throw new Error(
+					`Attachment fileName exceeds maximum length of ${MAX_FILENAME_LENGTH} characters`,
+				);
+			}
+			// Check for path traversal patterns
+			if (
+				trimmedFileName.includes("../") ||
+				trimmedFileName.startsWith("/") ||
+				trimmedFileName.startsWith("\\")
+			) {
+				throw new Error(
+					`Invalid fileName: path traversal characters are not allowed`,
+				);
 			}
 
-			for (const attachment of args.attachments) {
-				// Validate fileName
-				const trimmedFileName = attachment.fileName.trim();
-				if (!trimmedFileName) {
-					throw new Error("Attachment fileName cannot be empty");
-				}
-				if (trimmedFileName.length > MAX_FILENAME_LENGTH) {
-					throw new Error(
-						`Attachment fileName exceeds maximum length of ${MAX_FILENAME_LENGTH} characters`
-					);
-				}
-				// Check for path traversal patterns
-				if (
-					trimmedFileName.includes("../") ||
-					trimmedFileName.startsWith("/") ||
-					trimmedFileName.startsWith("\\")
-				) {
-					throw new Error(
-						`Invalid fileName: path traversal characters are not allowed`
-					);
-				}
+			// Validate fileSize
+			if (attachment.fileSize <= 0) {
+				throw new Error("Attachment fileSize must be greater than 0");
+			}
+			if (attachment.fileSize > MAX_FILE_SIZE) {
+				throw new Error(
+					`Attachment fileSize exceeds maximum size of ${MAX_FILE_SIZE} bytes (100MB)`,
+				);
+			}
 
-				// Validate fileSize
-				if (attachment.fileSize <= 0) {
-					throw new Error("Attachment fileSize must be greater than 0");
-				}
-				if (attachment.fileSize > MAX_FILE_SIZE) {
+			// Validate mimeType
+			if (!attachment.mimeType.includes("/")) {
+				throw new Error("Invalid mimeType: must follow type/subtype pattern");
+			}
+			if (!MIME_TYPE_REGEX.test(attachment.mimeType)) {
+				throw new Error(`Invalid mimeType format: ${attachment.mimeType}`);
+			}
+
+			// Verify storageId exists
+			try {
+				const storageUrl = await ctx.storage.getUrl(attachment.storageId);
+				if (!storageUrl) {
 					throw new Error(
-						`Attachment fileSize exceeds maximum size of ${MAX_FILE_SIZE} bytes (100MB)`
+						`Storage file not found for storageId: ${attachment.storageId}`,
 					);
 				}
-
-				// Validate mimeType
-				if (!attachment.mimeType.includes("/")) {
-					throw new Error("Invalid mimeType: must follow type/subtype pattern");
-				}
-				if (!MIME_TYPE_REGEX.test(attachment.mimeType)) {
-					throw new Error(`Invalid mimeType format: ${attachment.mimeType}`);
-				}
-
-				// Verify storageId exists
-				try {
-					const storageUrl = await ctx.storage.getUrl(attachment.storageId);
-					if (!storageUrl) {
-						throw new Error(
-							`Storage file not found for storageId: ${attachment.storageId}`
-						);
-					}
-				} catch {
-					throw new Error(
-						`Invalid storageId: ${attachment.storageId} - file does not exist in storage`
-					);
-				}
+			} catch {
+				throw new Error(
+					`Invalid storageId: ${attachment.storageId} - file does not exist in storage`,
+				);
 			}
 		}
+	}
 
-		// Generate action URL
-		const actionUrl = `/${args.entityType}s/${args.entityId}`;
+	// Generate action URL
+	const actionUrl = `/${args.entityType}s/${args.entityId}`;
 
-		// Mention notification type — bell popover UX unchanged.
-		const notificationTypeMap = {
-			client: "client_mention" as const,
-			project: "project_mention" as const,
-			quote: "quote_mention" as const,
-		};
-		const notificationType = notificationTypeMap[args.entityType];
+	// Mention notification type — bell popover UX unchanged.
+	const notificationTypeMap = {
+		client: "client_mention" as const,
+		project: "project_mention" as const,
+		quote: "quote_mention" as const,
+	};
+	const notificationType = notificationTypeMap[args.entityType];
 
-		const title = `${author.name} mentioned you in ${args.entityName}`;
-		// Bell rows keep the legacy "authorId:message" composite so the bell
-		// popover author-strip (stripAuthorIdFromMessage) still works. The feed
-		// reads teamMessages instead and stores the raw message.
-		const messageWithAuthor = `${author._id}:${args.message}`;
+	const title = `${author.name} mentioned you in ${args.entityName}`;
+	// Bell rows keep the legacy "authorId:message" composite so the bell
+	// popover author-strip (stripAuthorIdFromMessage) still works. The feed
+	// reads teamMessages instead and stores the raw message.
+	const messageWithAuthor = `${author._id}:${args.message}`;
 
-		const hasAttachments = !!(args.attachments && args.attachments.length > 0);
+	const hasAttachments = !!(args.attachments && args.attachments.length > 0);
 
-		// One call = one feed post. Create it FIRST so attachments key off
-		// teamMessageId; roll it back if any attachment insert fails.
-		const teamMessageId = await insertTeamMessage(ctx, {
-			orgId: userOrgId,
-			entityType: args.entityType,
-			entityId: args.entityId,
-			message: args.message, // RAW message, no author prefix
-			authorType: "user",
-			authorUserId: author._id,
-			mentionedUserIds,
-			hasAttachments,
-		});
+	// One call = one feed post. Create it FIRST so attachments key off
+	// teamMessageId; roll it back if any attachment insert fails.
+	const teamMessageId = await insertTeamMessage(ctx, {
+		orgId: userOrgId,
+		entityType: args.entityType,
+		entityId: args.entityId,
+		message: args.message, // RAW message, no author prefix
+		authorType: "user",
+		authorUserId: author._id,
+		mentionedUserIds,
+		hasAttachments,
+	});
 
-		// Convex mutations roll back atomically on throw — a failed attachment
-		// insert discards the post above, so no manual cleanup is needed.
-		if (hasAttachments) {
-			for (const attachment of args.attachments!) {
-				await ctx.db.insert("messageAttachments", {
-					orgId: userOrgId,
-					teamMessageId,
-					uploadedBy: author._id,
-					entityType: args.entityType,
-					entityId: args.entityId,
-					fileName: attachment.fileName,
-					fileSize: attachment.fileSize,
-					mimeType: attachment.mimeType,
-					storageId: attachment.storageId,
-					uploadedAt: Date.now(),
-				});
-			}
-		}
-
-		// Bell notification + push per mentioned user. No mentions => post only.
-		// Attachments now live on the teamMessage (shown in the feed), so bell rows
-		// don't claim attachments.
-		const clerkIdentity = currentUser as typeof currentUser & {
-			activeOrgId?: string;
-			orgId?: string | null;
-			org_id?: string | null;
-		};
-		const clerkOrgId =
-			clerkIdentity.activeOrgId ??
-			clerkIdentity.orgId ??
-			clerkIdentity.org_id ??
-			"";
-
-		for (const uid of mentionedUserIds) {
-			const notificationId = await createNotificationWithOrg(ctx, {
-				userId: uid,
-				notificationType,
-				title,
-				message: messageWithAuthor,
+	// Convex mutations roll back atomically on throw — a failed attachment
+	// insert discards the post above, so no manual cleanup is needed.
+	if (hasAttachments) {
+		for (const attachment of args.attachments!) {
+			await ctx.db.insert("messageAttachments", {
+				orgId: userOrgId,
+				teamMessageId,
+				uploadedBy: author._id,
 				entityType: args.entityType,
 				entityId: args.entityId,
-				actionUrl,
-				isRead: false,
-				sentVia: "in_app",
-				sentAt: Date.now(),
-			});
-			await enqueuePush(ctx, {
-				notificationType,
-				taggedUserId: uid,
-				title,
-				body: args.message,
-				url: actionUrl,
-				notificationId,
-				orgId: clerkOrgId,
+				fileName: attachment.fileName,
+				fileSize: attachment.fileSize,
+				mimeType: attachment.mimeType,
+				storageId: attachment.storageId,
+				uploadedAt: Date.now(),
 			});
 		}
+	}
 
-		return teamMessageId;
+	// Bell notification + push per mentioned user. No mentions => post only.
+	// Attachments now live on the teamMessage (shown in the feed), so bell rows
+	// don't claim attachments.
+	const clerkIdentity = currentUser as typeof currentUser & {
+		activeOrgId?: string;
+		orgId?: string | null;
+		org_id?: string | null;
+	};
+	const clerkOrgId =
+		clerkIdentity.activeOrgId ??
+		clerkIdentity.orgId ??
+		clerkIdentity.org_id ??
+		"";
+
+	for (const uid of mentionedUserIds) {
+		const notificationId = await createNotificationWithOrg(ctx, {
+			userId: uid,
+			notificationType,
+			title,
+			message: messageWithAuthor,
+			entityType: args.entityType,
+			entityId: args.entityId,
+			actionUrl,
+			isRead: false,
+			sentVia: "in_app",
+			sentAt: Date.now(),
+		});
+		await enqueuePush(ctx, {
+			notificationType,
+			taggedUserId: uid,
+			title,
+			body: args.message,
+			url: actionUrl,
+			notificationId,
+			orgId: clerkOrgId,
+		});
+	}
+
+	return teamMessageId;
 }

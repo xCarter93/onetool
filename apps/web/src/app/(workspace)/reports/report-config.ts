@@ -1,3 +1,31 @@
+import { REPORT_SCAN_CEILING } from "@onetool/backend/convex/lib/orgScan";
+import {
+	DATE_RANGE_PRESETS,
+	type DateRangePreset,
+	type ReportConfigV2,
+	type ReportMetric,
+	type ReportVisualization,
+	type VisualizationOptions,
+} from "@onetool/backend/convex/lib/reportConfig";
+import {
+	DEFAULT_DETAIL_COLUMNS,
+	GROUP_BY_OPTIONS,
+	getReportDateField,
+	isGenericGroupBy,
+	RATIO_KEYS,
+	RATIO_METRICS,
+	type RatioKey,
+	REPORT_ENTITY_TYPES,
+	REPORT_FIELDS,
+	type ReportEntityType,
+} from "@onetool/backend/convex/lib/reportFields";
+import type { ReportFilters } from "@onetool/backend/convex/lib/reportFilters";
+import {
+	type ExecuteReportArgs,
+	effectiveDetailColumns,
+	isDetailModeActive,
+	resolveReportQueryArgs,
+} from "@onetool/backend/convex/lib/reportQueryArgs";
 import {
 	AreaChart,
 	BarChart3,
@@ -9,6 +37,7 @@ import {
 	Hash,
 	ListChecks,
 	ListOrdered,
+	type LucideIcon,
 	PieChart,
 	Radar,
 	ReceiptText,
@@ -16,37 +45,8 @@ import {
 	Target,
 	TrendingUp,
 	Users,
-	type LucideIcon,
 } from "lucide-react";
 import type { DateRange } from "react-day-picker";
-import type { ReportFilters } from "@onetool/backend/convex/lib/reportFilters";
-import {
-	DEFAULT_DETAIL_COLUMNS,
-	GROUP_BY_OPTIONS,
-	RATIO_KEYS,
-	RATIO_METRICS,
-	REPORT_ENTITY_TYPES,
-	REPORT_FIELDS,
-	getReportDateField,
-	isGenericGroupBy,
-	type RatioKey,
-	type ReportEntityType,
-} from "@onetool/backend/convex/lib/reportFields";
-import { REPORT_SCAN_CEILING } from "@onetool/backend/convex/lib/orgScan";
-import {
-	resolveReportQueryArgs,
-	isDetailModeActive,
-	effectiveDetailColumns,
-	type ExecuteReportArgs,
-} from "@onetool/backend/convex/lib/reportQueryArgs";
-import {
-	DATE_RANGE_PRESETS,
-	type DateRangePreset,
-	type ReportConfigV2,
-	type ReportMetric,
-	type ReportVisualization,
-	type VisualizationOptions,
-} from "@onetool/backend/convex/lib/reportConfig";
 import { formatCurrency } from "@/lib/money";
 
 export type EntityType = ReportEntityType;
@@ -55,8 +55,7 @@ export type VizType = ReportVisualization["type"];
 
 export type MeasureOp = "count" | "sum" | "avg" | "min" | "max";
 export type ReportMeasure =
-	| { op: "count" }
-	| { op: Exclude<MeasureOp, "count">; field: string };
+	{ op: "count" } | { op: Exclude<MeasureOp, "count">; field: string };
 
 export type ReportComparison = NonNullable<
 	NonNullable<ReportConfigV2["date"]>["comparison"]
@@ -64,10 +63,7 @@ export type ReportComparison = NonNullable<
 
 /** Rail vocabulary for `date.comparison`; "none" is the absent comparison. */
 export type CompareMode =
-	| "none"
-	| "previous_period"
-	| "previous_year"
-	| "custom";
+	"none" | "previous_period" | "previous_year" | "custom";
 
 export const compareModeOptions: { value: CompareMode; label: string }[] = [
 	{ value: "none", label: "None" },
@@ -121,7 +117,7 @@ function isDateRangePreset(value: string): value is DateRangePreset {
 }
 
 function customAbsoluteRange(
-	range: DateRange | undefined
+	range: DateRange | undefined,
 ): { kind: "absolute"; start?: number; end?: number } | undefined {
 	const start = range?.from?.getTime();
 	const end = range?.to
@@ -141,7 +137,7 @@ function buildConfigDate(state: BuilderConfigState): ReportConfigV2["date"] {
 		state.dateRangePreset === "custom"
 			? customAbsoluteRange(state.customDateRange)
 			: isDateRangePreset(state.dateRangePreset) &&
-				  state.dateRangePreset !== "all_time"
+					state.dateRangePreset !== "all_time"
 				? { kind: "preset" as const, preset: state.dateRangePreset }
 				: undefined;
 	// No bounds (all-time, unknown preset, custom-with-nothing-picked) — the
@@ -155,9 +151,7 @@ function buildConfigDate(state: BuilderConfigState): ReportConfigV2["date"] {
 }
 
 /** A comparison needs both ends of the current range to subtract from; all-time and half-open ranges have none. */
-export function comparisonRangeBounded(
-	date: ReportConfigV2["date"]
-): boolean {
+export function comparisonRangeBounded(date: ReportConfigV2["date"]): boolean {
 	const range = date?.range;
 	if (!range) return false;
 	if (range.kind === "preset") return range.preset !== "all_time";
@@ -167,7 +161,7 @@ export function comparisonRangeBounded(
 /** Pie/radar/radial have no second-series encoding, and raw rows aren't aggregated at all. */
 export function comparisonAuthorable(
 	config: ReportConfigV2,
-	vizType: VizType
+	vizType: VizType,
 ): boolean {
 	if (vizType === "pie" || vizType === "radar" || vizType === "radial") {
 		return false;
@@ -176,7 +170,7 @@ export function comparisonAuthorable(
 }
 
 function buildComparison(
-	state: BuilderConfigState
+	state: BuilderConfigState,
 ): ReportComparison | undefined {
 	const mode = state.compareMode;
 	if (mode === undefined || mode === "none") return undefined;
@@ -222,9 +216,7 @@ export function builderStateToSaved(state: BuilderConfigState): {
 			: undefined;
 
 	return {
-		config: comparison
-			? { ...config, date: { ...date!, comparison } }
-			: config,
+		config: comparison ? { ...config, date: { ...date!, comparison } } : config,
 		visualization,
 	};
 }
@@ -232,7 +224,7 @@ export function builderStateToSaved(state: BuilderConfigState): {
 /** Saved (config, visualization) → builder state. */
 export function savedToBuilderState(
 	config: ReportConfigV2,
-	visualization: ReportVisualization
+	visualization: ReportVisualization,
 ): BuilderConfigState {
 	const range = config.date?.range;
 	let dateRangePreset = "all_time";
@@ -289,15 +281,51 @@ export function savedToBuilderState(
 // Keyed off the backend catalog so adding a report entity fails web compile
 // until it gets a label/description/icon here; display order = catalog order.
 const entityDisplay = {
-	clients: { label: "Clients", description: "Customers and prospects", icon: Users },
-	projects: { label: "Projects", description: "Project information", icon: Briefcase },
-	tasks: { label: "Tasks", description: "Tasks and schedule items", icon: ListChecks },
-	quotes: { label: "Quotes", description: "Quotes and proposals", icon: FileText },
-	invoices: { label: "Invoices", description: "Invoices and revenue", icon: DollarSign },
-	payments: { label: "Payments", description: "Payments recorded against invoices", icon: CreditCard },
-	quoteLineItems: { label: "Quote Line Items", description: "Individual line items on quotes", icon: ListOrdered },
-	invoiceLineItems: { label: "Invoice Line Items", description: "Individual line items on invoices", icon: ReceiptText },
-	activities: { label: "Activities", description: "Activity log", icon: TrendingUp },
+	clients: {
+		label: "Clients",
+		description: "Customers and prospects",
+		icon: Users,
+	},
+	projects: {
+		label: "Projects",
+		description: "Project information",
+		icon: Briefcase,
+	},
+	tasks: {
+		label: "Tasks",
+		description: "Tasks and schedule items",
+		icon: ListChecks,
+	},
+	quotes: {
+		label: "Quotes",
+		description: "Quotes and proposals",
+		icon: FileText,
+	},
+	invoices: {
+		label: "Invoices",
+		description: "Invoices and revenue",
+		icon: DollarSign,
+	},
+	payments: {
+		label: "Payments",
+		description: "Payments recorded against invoices",
+		icon: CreditCard,
+	},
+	quoteLineItems: {
+		label: "Quote Line Items",
+		description: "Individual line items on quotes",
+		icon: ListOrdered,
+	},
+	invoiceLineItems: {
+		label: "Invoice Line Items",
+		description: "Individual line items on invoices",
+		icon: ReceiptText,
+	},
+	activities: {
+		label: "Activities",
+		description: "Activity log",
+		icon: TrendingUp,
+	},
 } satisfies Record<
 	ReportEntityType,
 	{ label: string; description: string; icon: LucideIcon }
@@ -312,8 +340,10 @@ export const entityOptions: {
 
 // Canonical list lives in the backend field registry so the builder, the
 // assistant's report-config generator, and executeReport can't drift.
-export const groupByOptions: Record<string, { value: string; label: string }[]> =
-	GROUP_BY_OPTIONS;
+export const groupByOptions: Record<
+	string,
+	{ value: string; label: string }[]
+> = GROUP_BY_OPTIONS;
 
 // The builder's picker offers only generic registry keys — the legacy magic
 // keys (month/client/conversionRate/completionRate) stay in GROUP_BY_OPTIONS
@@ -326,7 +356,7 @@ export const genericGroupByOptions: Record<
 	REPORT_ENTITY_TYPES.map((entity) => [
 		entity,
 		GROUP_BY_OPTIONS[entity].filter((o) => isGenericGroupBy(entity, o.value)),
-	])
+	]),
 );
 
 const RATIO_LABELS: Record<RatioKey, string> = {
@@ -372,7 +402,7 @@ export type MetricTargetOption = {
 
 function numericFieldsOf(entityType: EntityType) {
 	return Object.entries(REPORT_FIELDS[entityType].fields).filter(
-		([, def]) => def.type === "number" || def.type === "currency"
+		([, def]) => def.type === "number" || def.type === "currency",
 	);
 }
 
@@ -382,7 +412,7 @@ function numericFieldsOf(entityType: EntityType) {
  * Sum/Average/Min/Max control.
  */
 export function metricTargetOptionsFor(
-	entityType: EntityType
+	entityType: EntityType,
 ): MetricTargetOption[] {
 	const options: MetricTargetOption[] = [
 		{
@@ -416,7 +446,10 @@ export function metricTargetOptionsFor(
 }
 
 /** Target + aggregation → the saved metric. Non-aggregatable targets ignore `agg`. */
-export function buildMetric(target: MetricTarget, agg: MetricAgg): ReportMetric {
+export function buildMetric(
+	target: MetricTarget,
+	agg: MetricAgg,
+): ReportMetric {
 	switch (target.kind) {
 		case "count":
 			return { op: "count" };
@@ -464,14 +497,14 @@ export function metricOptionsFor(entityType: EntityType): MetricOption[] {
 
 /** Timestamp fields eligible as the date-range field; the entity default first. */
 export function dateFieldOptionsFor(
-	entityType: EntityType
+	entityType: EntityType,
 ): { value: string; label: string }[] {
 	const defaultField = getReportDateField(entityType);
 	const options = Object.entries(REPORT_FIELDS[entityType].fields)
 		.filter(([, def]) => def.type === "timestamp")
 		.map(([field, def]) => ({ value: field, label: def.label }));
 	options.sort((a, b) =>
-		a.value === defaultField ? -1 : b.value === defaultField ? 1 : 0
+		a.value === defaultField ? -1 : b.value === defaultField ? 1 : 0,
 	);
 	return options;
 }
@@ -516,7 +549,7 @@ export const dateRangeOptions = [
 ];
 
 export const entityLabels: Record<string, string> = Object.fromEntries(
-	entityOptions.map((o) => [o.value, o.label])
+	entityOptions.map((o) => [o.value, o.label]),
 );
 
 export const visualizationIcons: Record<VizType, LucideIcon> = {
@@ -556,9 +589,11 @@ export function formatRelativeTime(timestamp: number) {
 export function formatReportTotal(
 	total: number,
 	{ isCurrency, isPercent }: { isCurrency: boolean; isPercent: boolean },
-	options: { compact?: boolean } = {}
+	options: { compact?: boolean } = {},
 ): string {
-	return isPercent ? `${total}%` : formatReportValue(total, isCurrency, options);
+	return isPercent
+		? `${total}%`
+		: formatReportValue(total, isCurrency, options);
 }
 
 /**
@@ -569,38 +604,44 @@ export function formatReportTotal(
 export function formatReportValue(
 	value: number,
 	isCurrency: boolean,
-	options: { compact?: boolean } = {}
+	options: { compact?: boolean } = {},
 ): string {
 	if (!isCurrency) {
 		return value.toLocaleString("en-US");
 	}
-	return formatCurrency(value, options.compact ? { compact: true } : { whole: true });
+	return formatCurrency(
+		value,
+		options.compact ? { compact: true } : { whole: true },
+	);
 }
 
-// Canonical defaults live in the backend field registry (shared with the
-// assistant's report-config generator).
-export { DEFAULT_DETAIL_COLUMNS };
-
-// Shared with the assistant's toExecuteReportArgs via the backend contract
-// module — both feed the same executeReport query and must never drift.
-export { isDetailModeActive, effectiveDetailColumns, resolveReportQueryArgs };
 export type {
 	ReportConfigV2,
 	ReportMetric,
 	ReportVisualization,
 	VisualizationOptions,
 };
+// Canonical defaults live in the backend field registry (shared with the
+// assistant's report-config generator).
+// Shared with the assistant's toExecuteReportArgs via the backend contract
+// module — both feed the same executeReport query and must never drift.
+export {
+	DEFAULT_DETAIL_COLUMNS,
+	effectiveDetailColumns,
+	isDetailModeActive,
+	resolveReportQueryArgs,
+};
 
 export type ReportQueryArgs = ExecuteReportArgs;
 
 /** Shown when a report's underlying query hit the scan ceiling. */
 export const TRUNCATION_NOTICE = `Based on the most recent ${REPORT_SCAN_CEILING.toLocaleString(
-	"en-US"
+	"en-US",
 )} records — results may be incomplete.`;
 
 /** Same ceiling, but only the comparison scan hit it — the current range is complete. */
 export const COMPARE_TRUNCATION_NOTICE = `The comparison range is based on the most recent ${REPORT_SCAN_CEILING.toLocaleString(
-	"en-US"
+	"en-US",
 )} records — its figures may be incomplete.`;
 
 /**
@@ -609,7 +650,7 @@ export const COMPARE_TRUNCATION_NOTICE = `The comparison range is based on the m
  */
 export function percentChange(
 	current: number,
-	previous: number
+	previous: number,
 ): string | undefined {
 	if (previous === 0) return undefined;
 	const change = ((current - previous) / Math.abs(previous)) * 100;
@@ -623,4 +664,3 @@ export function pointsChange(current: number, previous: number): string {
 	const rounded = Math.abs(delta) < 0.05 ? 0 : delta;
 	return `${rounded > 0 ? "+" : rounded < 0 ? "-" : ""}${Math.abs(rounded).toFixed(1)} pts`;
 }
-

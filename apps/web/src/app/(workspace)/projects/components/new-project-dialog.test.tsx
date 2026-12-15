@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { Children, isValidElement, type ReactNode } from "react";
+
 import {
 	cleanup,
 	fireEvent,
@@ -7,15 +7,18 @@ import {
 	screen,
 	waitFor,
 } from "@testing-library/react";
+import { Children, isValidElement, type ReactNode } from "react";
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { createProject, permissionState, toastError, toastSuccess } = vi.hoisted(() => ({
-	createProject: vi.fn(),
-	permissionState: { hasAllRecords: true },
-	toastError: vi.fn(),
-	toastSuccess: vi.fn(),
-}));
+const { createProject, permissionState, toastError, toastSuccess } = vi.hoisted(
+	() => ({
+		createProject: vi.fn(),
+		permissionState: { hasAllRecords: true },
+		toastError: vi.fn(),
+		toastSuccess: vi.fn(),
+	}),
+);
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("convex/react", () => ({
@@ -144,7 +147,7 @@ import { NewProjectDialog } from "./new-project-dialog";
 function renderDialog(open = true) {
 	const onOpenChange = vi.fn();
 	const view = render(
-		<NewProjectDialog open={open} onOpenChange={onOpenChange} />
+		<NewProjectDialog open={open} onOpenChange={onOpenChange} />,
 	);
 	return { ...view, onOpenChange };
 }
@@ -199,9 +202,11 @@ describe("NewProjectDialog recurrence", () => {
 		expect(screen.getByLabelText("Repeats")).toHaveValue("weekly");
 		expect(screen.getByText("Ends")).toBeInTheDocument();
 		expect(screen.getByRole("option", { name: "Never" })).toBeInTheDocument();
-		expect(screen.getByRole("option", { name: "On a date" })).toBeInTheDocument();
 		expect(
-			screen.getByRole("option", { name: "After a number of visits" })
+			screen.getByRole("option", { name: "On a date" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("option", { name: "After a number of visits" }),
 		).toBeInTheDocument();
 		expect(document.querySelectorAll("form")).toHaveLength(1);
 
@@ -211,7 +216,7 @@ describe("NewProjectDialog recurrence", () => {
 		await waitFor(() => expect(createProject).not.toHaveBeenCalled());
 		expect(
 			screen.getAllByText("Choose a start date for the recurring schedule.")
-				.length
+				.length,
 		).toBeGreaterThan(0);
 	});
 
@@ -222,11 +227,11 @@ describe("NewProjectDialog recurrence", () => {
 
 		expect(
 			screen.getByText(
-				"Organization-wide project access is required to create a recurring series."
-			)
+				"Organization-wide project access is required to create a recurring series.",
+			),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Create project" })
+			screen.getByRole("button", { name: "Create project" }),
 		).toBeDisabled();
 		expect(screen.getByLabelText("Repeats")).toBeDisabled();
 	});
@@ -246,7 +251,7 @@ describe("NewProjectDialog recurrence", () => {
 					frequency: "weekly",
 					weekdays: [1],
 				}),
-			})
+			}),
 		);
 	});
 
@@ -275,11 +280,13 @@ describe("NewProjectDialog recurrence", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Create project" }));
 
 		await waitFor(() => expect(toastError).toHaveBeenCalledOnce());
-		expect(screen.getByLabelText("Project title *")).toHaveValue("Weekly cleaning");
+		expect(screen.getByLabelText("Project title *")).toHaveValue(
+			"Weekly cleaning",
+		);
 		fireEvent.click(screen.getByRole("button", { name: "Create project" }));
 		await waitFor(() => expect(createProject).toHaveBeenCalledTimes(2));
 		expect(createProject.mock.calls[1][0].recurrenceRule).toEqual(
-			createProject.mock.calls[0][0].recurrenceRule
+			createProject.mock.calls[0][0].recurrenceRule,
 		);
 	});
 
@@ -289,13 +296,13 @@ describe("NewProjectDialog recurrence", () => {
 		chooseCadence("daily");
 
 		view.rerender(
-			<NewProjectDialog open={false} onOpenChange={view.onOpenChange} />
+			<NewProjectDialog open={false} onOpenChange={view.onOpenChange} />,
 		);
 		view.rerender(<NewProjectDialog open onOpenChange={view.onOpenChange} />);
 
 		expect(screen.getByRole("button", { name: "One-off" })).toHaveAttribute(
 			"aria-pressed",
-			"true"
+			"true",
 		);
 		expect(screen.queryByText("Recurring schedule")).not.toBeInTheDocument();
 	});
@@ -311,7 +318,7 @@ describe("NewProjectDialog recurrence", () => {
 		});
 
 		expect(screen.getByRole("button", { name: "End date" })).toHaveTextContent(
-			new Date(2026, 8, 9).toDateString()
+			new Date(2026, 8, 9).toDateString(),
 		);
 	});
 });

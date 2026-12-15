@@ -1,4 +1,11 @@
 import { MarkerType } from "@xyflow/react";
+import {
+	computeDerivedLayout,
+	type DerivedLayoutResult,
+	getDefaultNodeSize,
+} from "./derived-layout";
+import { collectLoopBody } from "./graph-utils";
+import { legacyNodeToV2, normalizeNodeConfig } from "./legacy-load";
 import type {
 	ActionNodeConfig,
 	AdjustTimeNodeConfig,
@@ -15,13 +22,6 @@ import type {
 	WorkflowNodeConfig,
 } from "./node-types";
 import { triggerScopeObjectType } from "./node-types";
-import { legacyNodeToV2, normalizeNodeConfig } from "./legacy-load";
-import { collectLoopBody } from "./graph-utils";
-import {
-	computeDerivedLayout,
-	getDefaultNodeSize,
-	type DerivedLayoutResult,
-} from "./derived-layout";
 
 /**
  * Arrowheads on edges that enter a real node. Colors reference the
@@ -143,7 +143,7 @@ export function containerIdForLoop(loopId: string): string {
 export function applyDerivedLayout(
 	rfNodes: AppNode[],
 	rfEdges: AppEdge[],
-	layout: DerivedLayoutResult
+	layout: DerivedLayoutResult,
 ): { nodes: AppNode[]; edges: AppEdge[] } {
 	const nodes = rfNodes.map((n) => {
 		if (isContainerId(n.id)) {
@@ -183,7 +183,7 @@ function addTerminalStub(
 	sourceId: string,
 	sourceHandle?: string,
 	edgeType?: string,
-	edgeData?: Record<string, unknown>
+	edgeData?: Record<string, unknown>,
 ) {
 	const handleSuffix = sourceHandle ? `-${sourceHandle}` : "";
 	const terminalId = `${TERMINAL_PREFIX}${sourceId}${handleSuffix}`;
@@ -218,7 +218,7 @@ function addBranchGhost(
 	rfEdges: AppEdge[],
 	sourceId: string,
 	sourceHandle: string,
-	edgeData: Record<string, unknown>
+	edgeData: Record<string, unknown>,
 ) {
 	const ghostId = ghostIdFor(sourceId, sourceHandle);
 	const edgeId = `e-${sourceId}-${sourceHandle}-${ghostId}`;
@@ -247,7 +247,7 @@ function addBranchGhost(
 function resolveLoopBackSourceId(
 	startNodeId: string | undefined,
 	nodes: EditorNode[],
-	mergeConditionIds?: Set<string>
+	mergeConditionIds?: Set<string>,
 ): string {
 	if (!startNodeId) {
 		return "";
@@ -358,7 +358,7 @@ function planConditionMerges(nodes: EditorNode[]): Map<string, MergeExit[]> {
 /** Human title for the step a loop iterates over (never the raw node id). */
 function loopSourceStepLabel(
 	sourceNodeId: string | undefined,
-	nodes: EditorNode[]
+	nodes: EditorNode[],
 ): string | undefined {
 	if (!sourceNodeId) return undefined;
 	const source = nodes.find((n) => n.id === sourceNodeId);
@@ -376,7 +376,7 @@ function loopSourceStepLabel(
 function buildNodeData(
 	node: EditorNode,
 	trigger: TriggerConfig,
-	allNodes: EditorNode[]
+	allNodes: EditorNode[],
 ) {
 	const triggerObjectType = triggerScopeObjectType(trigger);
 
@@ -410,7 +410,7 @@ function buildNodeData(
 				triggerObjectType,
 				sourceStepLabel: loopSourceStepLabel(
 					(node.config as LoopNodeConfig | undefined)?.sourceNodeId,
-					allNodes
+					allNodes,
 				),
 			};
 		case "aggregate":
@@ -462,7 +462,7 @@ function buildNodeData(
  */
 export function automationToReactFlow(
 	trigger: TriggerConfig | null,
-	rawNodes: EditorNode[]
+	rawNodes: EditorNode[],
 ): { nodes: AppNode[]; edges: AppEdge[] } {
 	const rfNodes: AppNode[] = [];
 	const rfEdges: AppEdge[] = [];
@@ -493,7 +493,7 @@ export function automationToReactFlow(
 	// Run every incoming node through legacy-load conversion (idempotent for
 	// already-v2 rows); placeholders pass through untouched.
 	const nodes: EditorNode[] = rawNodes.map((n) =>
-		isPlaceholderEntry(n) ? n : legacyNodeToV2(n)
+		isPlaceholderEntry(n) ? n : legacyNodeToV2(n),
 	);
 
 	// Which nodes live inside a loop body, and which node/terminal carries the
@@ -525,7 +525,7 @@ export function automationToReactFlow(
 	for (const node of nodes) {
 		if (node.type === "loop" && node.bodyStartNodeId) {
 			loopBackSourceIds.add(
-				resolveLoopBackSourceId(node.bodyStartNodeId, nodes, mergeConditionIds)
+				resolveLoopBackSourceId(node.bodyStartNodeId, nodes, mergeConditionIds),
 			);
 		}
 	}
@@ -559,9 +559,16 @@ export function automationToReactFlow(
 			markerEnd: EDGE_ARROW,
 		});
 	} else {
-		addTerminalStub(rfNodes, rfEdges, TRIGGER_NODE_ID, undefined, RF_EDGE_TYPES.straight, {
-			branchType: "next" as const,
-		});
+		addTerminalStub(
+			rfNodes,
+			rfEdges,
+			TRIGGER_NODE_ID,
+			undefined,
+			RF_EDGE_TYPES.straight,
+			{
+				branchType: "next" as const,
+			},
+		);
 	}
 
 	// 4. Convert each workflow node to React Flow node + edges
@@ -628,7 +635,11 @@ export function automationToReactFlow(
 					target: node.bodyStartNodeId,
 					sourceHandle: "each",
 					type: RF_EDGE_TYPES.branchLabel,
-					data: { label: "For Each", variant: "yes", branchType: "each" as const },
+					data: {
+						label: "For Each",
+						variant: "yes",
+						branchType: "each" as const,
+					},
 					markerEnd: LOOP_ARROW,
 				} as AppEdge);
 			} else {
@@ -647,18 +658,32 @@ export function automationToReactFlow(
 					target: node.nextNodeId,
 					sourceHandle: "after",
 					type: RF_EDGE_TYPES.afterLast,
-					data: { label: "After Last", variant: "no", branchType: "after" as const },
+					data: {
+						label: "After Last",
+						variant: "no",
+						branchType: "after" as const,
+					},
 					markerEnd: LOOP_ARROW,
 				} as AppEdge);
 			} else {
-				addTerminalStub(rfNodes, rfEdges, node.id, "after", RF_EDGE_TYPES.afterLast, {
-					label: "After Last",
-					variant: "no",
-					branchType: "after" as const,
-					// A nested loop's dangling After-Last falls through to the
-					// OUTER loop's next item.
-					...impliedNextItemData(node.id, `${TERMINAL_PREFIX}${node.id}-after`),
-				});
+				addTerminalStub(
+					rfNodes,
+					rfEdges,
+					node.id,
+					"after",
+					RF_EDGE_TYPES.afterLast,
+					{
+						label: "After Last",
+						variant: "no",
+						branchType: "after" as const,
+						// A nested loop's dangling After-Last falls through to the
+						// OUTER loop's next item.
+						...impliedNextItemData(
+							node.id,
+							`${TERMINAL_PREFIX}${node.id}-after`,
+						),
+					},
+				);
 			}
 
 			// Loop-back edge: from last body node (or empty terminal) back to loop
@@ -666,7 +691,11 @@ export function automationToReactFlow(
 			// end/next_item) — an edge from a node that doesn't exist would be
 			// silently dropped by React Flow anyway.
 			const loopBackSourceId = node.bodyStartNodeId
-				? resolveLoopBackSourceId(node.bodyStartNodeId, nodes, mergeConditionIds)
+				? resolveLoopBackSourceId(
+						node.bodyStartNodeId,
+						nodes,
+						mergeConditionIds,
+					)
 				: ghostIdFor(node.id, "each");
 			if (loopBackSourceId) {
 				rfEdges.push({
@@ -695,10 +724,17 @@ export function automationToReactFlow(
 					markerEnd: EDGE_ARROW,
 				});
 			} else {
-				addTerminalStub(rfNodes, rfEdges, node.id, undefined, RF_EDGE_TYPES.straight, {
-					branchType: "next" as const,
-					...impliedNextItemData(node.id, `${TERMINAL_PREFIX}${node.id}`),
-				});
+				addTerminalStub(
+					rfNodes,
+					rfEdges,
+					node.id,
+					undefined,
+					RF_EDGE_TYPES.straight,
+					{
+						branchType: "next" as const,
+						...impliedNextItemData(node.id, `${TERMINAL_PREFIX}${node.id}`),
+					},
+				);
 			}
 		}
 	}
@@ -745,9 +781,16 @@ export function automationToReactFlow(
 				markerEnd: EDGE_ARROW,
 			} as AppEdge);
 		} else {
-			addTerminalStub(rfNodes, rfEdges, mergeId, undefined, RF_EDGE_TYPES.straight, {
-				branchType: "merge" as const,
-			});
+			addTerminalStub(
+				rfNodes,
+				rfEdges,
+				mergeId,
+				undefined,
+				RF_EDGE_TYPES.straight,
+				{
+					branchType: "merge" as const,
+				},
+			);
 		}
 	}
 
@@ -779,8 +822,11 @@ export function automationToReactFlow(
 	// Derived layout, estimate pass: default per-type sizes position the first
 	// paint; the flow component re-runs layout with real DOM measurements and
 	// animates the delta. Persisted node positions are deliberately ignored.
-	const layout = computeDerivedLayout(rfNodes, rfEdges, TRIGGER_NODE_ID, (_id, type) =>
-		getDefaultNodeSize(type)
+	const layout = computeDerivedLayout(
+		rfNodes,
+		rfEdges,
+		TRIGGER_NODE_ID,
+		(_id, type) => getDefaultNodeSize(type),
 	);
 
 	// Loop containers render behind everything (zIndex -1, prepended for paint order).
@@ -842,7 +888,7 @@ export function serializeEditorNodes(nodes: EditorNode[]): WorkflowNode[] {
  */
 export function reactFlowToFlatArray(
 	rfNodes: AppNode[],
-	rfEdges: AppEdge[]
+	rfEdges: AppEdge[],
 ): { trigger: TriggerConfig | null; nodes: WorkflowNode[] } {
 	const triggerRfNode = rfNodes.find((n) => n.id === TRIGGER_NODE_ID);
 	const trigger =
@@ -881,7 +927,7 @@ export function reactFlowToFlatArray(
 				(e) =>
 					e.source === mergeIdForCondition(rfNode.id) &&
 					e.data?.branchType === "merge" &&
-					!isTerminalId(e.target)
+					!isTerminalId(e.target),
 			);
 			if (mergeOut) mergeNodeId = mergeOut.target;
 		}

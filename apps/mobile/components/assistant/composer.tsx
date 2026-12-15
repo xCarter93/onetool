@@ -1,6 +1,6 @@
+import { ArrowUp } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { ArrowUp } from "lucide-react-native";
 import { fontFamily, radii, touch, type, useTokens } from "@/lib/theme";
 
 const PROMPT_MAX_LENGTH = 4000;
@@ -13,7 +13,12 @@ interface ComposerProps {
 }
 
 /** Multiline text input + send button — matches the frosted primary treatment. */
-export function Composer({ value, onChangeText, onSend, disabled }: ComposerProps) {
+export function Composer({
+	value,
+	onChangeText,
+	onSend,
+	disabled,
+}: ComposerProps) {
 	const t = useTokens();
 	const [focused, setFocused] = useState(false);
 	const canSend = value.trim().length > 0 && !disabled;
@@ -50,11 +55,16 @@ export function Composer({ value, onChangeText, onSend, disabled }: ComposerProp
 						{ backgroundColor: canSend ? t.primarySolid : t.secondary },
 					]}
 				>
-					<ArrowUp size={18} color={canSend ? "#ffffff" : t.faint} strokeWidth={2.4} />
+					<ArrowUp
+						size={18}
+						color={canSend ? "#ffffff" : t.faint}
+						strokeWidth={2.4}
+					/>
 				</Pressable>
 			</View>
 			<Text style={[styles.disclaimer, { color: t.faint }]}>
-				The assistant can make changes you ask for — double-check anything important.
+				The assistant can make changes you ask for — double-check anything
+				important.
 			</Text>
 		</View>
 	);

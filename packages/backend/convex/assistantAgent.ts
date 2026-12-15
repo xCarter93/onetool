@@ -2,9 +2,9 @@ import { openai } from "@ai-sdk/openai";
 import { Agent, stepCountIs, type UsageHandler } from "@convex-dev/agent";
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
-import { internalMutation } from "./lib/triggers";
 import { assistantTools } from "./assistantTools";
 import { trackAiGeneration } from "./lib/posthog";
+import { internalMutation } from "./lib/triggers";
 
 export const INSTRUCTIONS = `You are the OneTool assistant — a helpful teammate inside OneTool, a business management platform for small field-service businesses (cleaning, landscaping, HVAC, trades).
 
@@ -75,7 +75,7 @@ export const recordUsage = internalMutation({
 			// unattributable row rather than orphan it.
 			if (!meta) {
 				console.warn(
-					`agentUsage: no thread meta for threadId=${args.threadId}; skipping usage record`
+					`agentUsage: no thread meta for threadId=${args.threadId}; skipping usage record`,
 				);
 				return;
 			}

@@ -1,17 +1,17 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestIdentity,
-	createTestClient,
-	createTestProject,
-	createTestTask,
-	createTestQuote,
-	createTestInvoice,
-} from "./test.helpers";
 import { api } from "./_generated/api";
 import { REPORT_PRESETS } from "./lib/reportPresets";
 import { resolveReportQueryArgs } from "./lib/reportQueryArgs";
+import {
+	createTestClient,
+	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestProject,
+	createTestQuote,
+	createTestTask,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Every preset in the curated library must actually run through
@@ -21,7 +21,10 @@ import { resolveReportQueryArgs } from "./lib/reportQueryArgs";
  * test-local mapping.
  */
 
-const TABLE_WORKLIST_PRESET_IDS = new Set(["overdue-invoices", "quotes-awaiting-response"]);
+const TABLE_WORKLIST_PRESET_IDS = new Set([
+	"overdue-invoices",
+	"quotes-awaiting-response",
+]);
 
 describe("REPORT_PRESETS", () => {
 	it("has 16 presets with unique ids", () => {
@@ -33,7 +36,9 @@ describe("REPORT_PRESETS", () => {
 		const preset = REPORT_PRESETS.find((p) => p.id === "revenue-by-project");
 		if (!preset) throw new Error("revenue-by-project preset is missing");
 
-		expect(resolveReportQueryArgs(preset.config, preset.visualization)).toStrictEqual({
+		expect(
+			resolveReportQueryArgs(preset.config, preset.visualization),
+		).toStrictEqual({
 			entityType: "invoices",
 			config: {
 				version: 2,
@@ -47,7 +52,10 @@ describe("REPORT_PRESETS", () => {
 						},
 					],
 				},
-				date: { field: "paidAt", range: { kind: "preset", preset: "this_year" } },
+				date: {
+					field: "paidAt",
+					range: { kind: "preset", preset: "this_year" },
+				},
 				metric: { op: "sum", field: "total" },
 				groupBy: "projectId",
 			},
@@ -75,17 +83,29 @@ describe("REPORT_PRESETS", () => {
 
 		it("every preset executes without throwing and returns the expected result shape", async () => {
 			const org = await t.run(async (ctx) => await createTestOrg(ctx));
-			const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+			const asOrg = t.withIdentity(
+				createTestIdentity(org.clerkUserId, org.clerkOrgId),
+			);
 
 			const clientId = await t.run((ctx) =>
-				createTestClient(ctx, org.orgId, { status: "active", leadSource: "website" })
+				createTestClient(ctx, org.orgId, {
+					status: "active",
+					leadSource: "website",
+				}),
 			);
 			await t.run(async (ctx) => {
-				const completedProjectId = await createTestProject(ctx, org.orgId, clientId, {
-					status: "completed",
-				});
+				const completedProjectId = await createTestProject(
+					ctx,
+					org.orgId,
+					clientId,
+					{
+						status: "completed",
+					},
+				);
 				await ctx.db.patch(completedProjectId, { completedAt: Date.now() });
-				await createTestProject(ctx, org.orgId, clientId, { status: "planned" });
+				await createTestProject(ctx, org.orgId, clientId, {
+					status: "planned",
+				});
 
 				await createTestTask(ctx, org.orgId, {
 					status: "completed",
@@ -93,8 +113,14 @@ describe("REPORT_PRESETS", () => {
 				});
 				await createTestTask(ctx, org.orgId, { status: "pending" });
 
-				await createTestQuote(ctx, org.orgId, clientId, { status: "sent", total: 500 });
-				await createTestQuote(ctx, org.orgId, clientId, { status: "approved", total: 900 });
+				await createTestQuote(ctx, org.orgId, clientId, {
+					status: "sent",
+					total: 500,
+				});
+				await createTestQuote(ctx, org.orgId, clientId, {
+					status: "approved",
+					total: 900,
+				});
 
 				await createTestInvoice(ctx, org.orgId, clientId, {
 					status: "paid",
@@ -130,15 +156,21 @@ describe("REPORT_PRESETS", () => {
 			});
 
 			for (const preset of REPORT_PRESETS) {
-				const args = resolveReportQueryArgs(preset.config, preset.visualization);
+				const args = resolveReportQueryArgs(
+					preset.config,
+					preset.visualization,
+				);
 				const result = await asOrg.query(api.reportData.executeReport, args);
 
 				if (TABLE_WORKLIST_PRESET_IDS.has(preset.id)) {
-					expect(result.detail, `${preset.id} should return detail rows`).toBeDefined();
+					expect(
+						result.detail,
+						`${preset.id} should return detail rows`,
+					).toBeDefined();
 				} else {
 					expect(
 						Array.isArray(result.data),
-						`${preset.id} should return a data array`
+						`${preset.id} should return a data array`,
 					).toBe(true);
 				}
 			}

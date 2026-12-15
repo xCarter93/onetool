@@ -63,7 +63,7 @@ export function LineItemsTotals({
 									? "text-success"
 									: marginPct >= 20
 										? "text-warning"
-										: "text-destructive"
+										: "text-destructive",
 							)}
 						>
 							{formatCurrency(margin)} ({marginPct.toFixed(0)}%) margin

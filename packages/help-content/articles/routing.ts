@@ -4,11 +4,20 @@ export const routingArticles: HelpArticle[] = [
 	{
 		slug: "planning-a-route",
 		title: "Planning a route",
-		subtitle: "Turn your day's stops into an optimized driving route on the map.",
+		subtitle:
+			"Turn your day's stops into an optimized driving route on the map.",
 		kind: "howto",
 		availability: "business",
 		permission: "Admins, and members with access to clients.",
-		keywords: ["directions", "driving", "map", "stops", "optimize", "gas stations", "navigation"],
+		keywords: [
+			"directions",
+			"driving",
+			"map",
+			"stops",
+			"optimize",
+			"gas stations",
+			"navigation",
+		],
 		sections: [
 			{
 				heading: "The Routing page",
@@ -71,7 +80,8 @@ export const routingArticles: HelpArticle[] = [
 						type: "media",
 						media: "image",
 						caption: "Adding stops from client properties and typed addresses",
-						asset: "routing/planning-a-route/adding-stops-from-client-properties-and",
+						asset:
+							"routing/planning-a-route/adding-stops-from-client-properties-and",
 					},
 					{
 						type: "note",
@@ -123,19 +133,23 @@ export const routingArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "How many stops can a route have?",
-				answer: "Up to 23. If Plan from schedule finds more stops than that, it keeps the first 23 and tells you how many were left off.",
+				answer:
+					"Up to 23. If Plan from schedule finds more stops than that, it keeps the first 23 and tells you how many were left off.",
 			},
 			{
 				question: "Why is one of my stops flagged as unreachable?",
-				answer: "The address could not be reached by road, which usually means it is missing or imprecise. Update the address on the client property or the stop, or remove the stop, then compute the route again.",
+				answer:
+					"The address could not be reached by road, which usually means it is missing or imprecise. Update the address on the client property or the stop, or remove the stop, then compute the route again.",
 			},
 			{
 				question: "Can I check off stops as I drive?",
-				answer: "Yes, on the Today route. Each stop has a checkmark button that marks it visited, and the list shows how many stops you have visited. If the stop is linked to a task, OneTool also offers to mark the task done.",
+				answer:
+					"Yes, on the Today route. Each stop has a checkmark button that marks it visited, and the list shows how many stops you have visited. If the stop is linked to a task, OneTool also offers to mark the task done.",
 			},
 			{
 				question: "Can the assistant plan my route?",
-				answer: "Yes. Ask the [assistant](/help/ai-assistant/what-you-can-ask) to build today's route from your schedule, add or remove stops, or optimize the order.",
+				answer:
+					"Yes. Ask the [assistant](/help/ai-assistant/what-you-can-ask) to build today's route from your schedule, add or remove stops, or optimize the order.",
 			},
 		],
 		related: [
@@ -147,11 +161,19 @@ export const routingArticles: HelpArticle[] = [
 	{
 		slug: "saved-routes",
 		title: "Saved routes",
-		subtitle: "Keep the routes you drive often and reuse them for recurring runs.",
+		subtitle:
+			"Keep the routes you drive often and reuse them for recurring runs.",
 		kind: "howto",
 		availability: "business",
 		permission: "Admins, and members with access to clients.",
-		keywords: ["reuse", "recurring", "weekly", "route library", "template", "loop"],
+		keywords: [
+			"reuse",
+			"recurring",
+			"weekly",
+			"route library",
+			"template",
+			"loop",
+		],
 		sections: [
 			{
 				heading: "Why save a route",
@@ -223,15 +245,18 @@ export const routingArticles: HelpArticle[] = [
 		faq: [
 			{
 				question: "Does changing today's route change the saved one?",
-				answer: "No. Use today makes a copy for the day. The saved route stays exactly as you saved it until you edit it on the Saved routes tab and click Save changes.",
+				answer:
+					"No. Use today makes a copy for the day. The saved route stays exactly as you saved it until you edit it on the Saved routes tab and click Save changes.",
 			},
 			{
 				question: "Do saved routes update with my schedule?",
-				answer: "No. A saved route is a fixed list of stops. To build a route from the day's scheduled tasks and projects, use Plan from schedule on the Today tab instead.",
+				answer:
+					"No. A saved route is a fixed list of stops. To build a route from the day's scheduled tasks and projects, use Plan from schedule on the Today tab instead.",
 			},
 			{
 				question: "Can the assistant work with saved routes?",
-				answer: "Yes. Ask the [assistant](/help/ai-assistant/what-you-can-ask) to show a saved route by name or to build today's route from one.",
+				answer:
+					"Yes. Ask the [assistant](/help/ai-assistant/what-you-can-ask) to show a saved route by name or to build today's route from one.",
 			},
 		],
 		related: ["routing/planning-a-route", "ai-assistant/what-you-can-ask"],

@@ -1,10 +1,10 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { MutationCtx } from "./_generated/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { internalMutation } from "./lib/triggers";
-import { optionalUserQuery, userMutation } from "./lib/factories";
+import type { MutationCtx } from "./_generated/server";
 import type { UserMutationCtx, UserQueryCtx } from "./lib/factories";
+import { optionalUserQuery, userMutation } from "./lib/factories";
+import { internalMutation } from "./lib/triggers";
 
 /**
  * Organization document folders — the drive-explorer tree over
@@ -24,7 +24,7 @@ function normalizeName(raw: string): string {
 	}
 	if (name.length > MAX_FOLDER_NAME_LENGTH) {
 		throw new Error(
-			`Folder name must be ${MAX_FOLDER_NAME_LENGTH} characters or fewer`
+			`Folder name must be ${MAX_FOLDER_NAME_LENGTH} characters or fewer`,
 		);
 	}
 	return name;
@@ -34,12 +34,12 @@ function normalizeName(raw: string): string {
 async function childFolders(
 	ctx: UserQueryCtx | UserMutationCtx,
 	orgId: Id<"organizations">,
-	parentId: FolderId | undefined
+	parentId: FolderId | undefined,
 ): Promise<Folder[]> {
 	return await ctx.db
 		.query("organizationDocumentFolders")
 		.withIndex("by_org_parent", (q) =>
-			q.eq("orgId", orgId).eq("parentId", parentId)
+			q.eq("orgId", orgId).eq("parentId", parentId),
 		)
 		.collect();
 }
@@ -48,7 +48,7 @@ async function childFolders(
 async function collectSubtree(
 	ctx: UserQueryCtx | UserMutationCtx,
 	orgId: Id<"organizations">,
-	rootId: FolderId
+	rootId: FolderId,
 ): Promise<FolderId[]> {
 	const all: FolderId[] = [rootId];
 	const queue: FolderId[] = [rootId];
@@ -146,7 +146,7 @@ export const move = userMutation({
 			while (cursor) {
 				const ancestor: Folder = (await ctx.orgEntity(
 					"organizationDocumentFolders",
-					cursor
+					cursor,
 				))!;
 				if (ancestor._id === args.id) {
 					throw new Error("A folder cannot be moved into its own subtree");
@@ -168,7 +168,7 @@ export const getDeleteImpact = optionalUserQuery({
 	args: { id: v.id("organizationDocumentFolders") },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ folderCount: number; documentCount: number }> => {
 		const orgId = ctx.orgId;
 		if (!orgId) {
@@ -184,7 +184,7 @@ export const getDeleteImpact = optionalUserQuery({
 			const docs = await ctx.db
 				.query("organizationDocuments")
 				.withIndex("by_org_folder", (q) =>
-					q.eq("orgId", orgId).eq("folderId", folderId)
+					q.eq("orgId", orgId).eq("folderId", folderId),
 				)
 				.collect();
 			documentCount += docs.length;
@@ -201,7 +201,7 @@ const DELETE_BATCH = 100;
 async function deleteDocumentsPage(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	folderIds: FolderId[]
+	folderIds: FolderId[],
 ): Promise<number> {
 	let deleted = 0;
 	for (const folderId of folderIds) {
@@ -209,7 +209,7 @@ async function deleteDocumentsPage(
 		const docs = await ctx.db
 			.query("organizationDocuments")
 			.withIndex("by_org_folder", (q) =>
-				q.eq("orgId", orgId).eq("folderId", folderId)
+				q.eq("orgId", orgId).eq("folderId", folderId),
 			)
 			.take(DELETE_BATCH - deleted);
 		for (const doc of docs) {
@@ -244,7 +244,7 @@ export const remove = userMutation({
 	args: { id: v.id("organizationDocumentFolders") },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{ folderCount: number; documentCount: number }> => {
 		await ctx.requireLevel("orgDocuments", "delete");
 		await ctx.orgEntity("organizationDocumentFolders", args.id);
@@ -259,7 +259,7 @@ export const remove = userMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.organizationDocumentFolders.sweepPage,
-				{ orgId, folderIds }
+				{ orgId, folderIds },
 			);
 		}
 
@@ -280,7 +280,7 @@ export const sweepPage = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.organizationDocumentFolders.sweepPage,
-				args
+				args,
 			);
 			return null;
 		}

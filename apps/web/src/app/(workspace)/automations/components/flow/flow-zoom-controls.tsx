@@ -1,7 +1,7 @@
 "use client";
 
-import { Maximize, Minus, Plus } from "lucide-react";
 import { useReactFlow, useStore } from "@xyflow/react";
+import { Maximize, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -11,9 +11,17 @@ import {
 	DropdownMenuShortcut,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { cameraMs, fitViewOptionsFor, type CanvasReserve } from "./automation-flow";
+import {
+	type CanvasReserve,
+	cameraMs,
+	fitViewOptionsFor,
+} from "./automation-flow";
 import { ShortcutKeys } from "./flow-shortcuts";
 
 const ZOOM_PRESETS: { zoom: number; keys?: string[] }[] = [
@@ -44,7 +52,7 @@ export function FlowZoomControls({
 			aria-label="Zoom"
 			className={cn(
 				"flex items-center gap-0.5 rounded-lg border border-border bg-card p-0.5",
-				className
+				className,
 			)}
 		>
 			<Tooltip>

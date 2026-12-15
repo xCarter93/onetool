@@ -1,25 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import Link from "next/link";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/reui/badge";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-	AddressAutocomplete,
-	type AddressData,
-} from "@/components/ui/address-autocomplete";
-import { ListProvider } from "@/components/shared/sortable-list";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { cn } from "@/lib/utils";
 import {
 	Bookmark,
 	Building2,
@@ -33,6 +14,25 @@ import {
 	Sparkles,
 	X,
 } from "lucide-react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { Badge } from "@/components/reui/badge";
+import { ListProvider } from "@/components/shared/sortable-list";
+import {
+	AddressAutocomplete,
+	type AddressData,
+} from "@/components/ui/address-autocomplete";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
+import { Switch } from "@/components/ui/switch";
+import { cn } from "@/lib/utils";
 
 export type StopDraft = {
 	/** dnd + React key; stable per row */
@@ -112,7 +112,8 @@ function formatDuration(seconds: number): string {
 
 function propertyDisplayAddress(p: GeocodedProperty): string {
 	return (
-		p.formattedAddress ?? `${p.streetAddress}, ${p.city}, ${p.state} ${p.zipCode}`
+		p.formattedAddress ??
+		`${p.streetAddress}, ${p.city}, ${p.state} ${p.zipCode}`
 	);
 }
 
@@ -135,7 +136,7 @@ function PropertyPicker({
 		return available.filter((p) =>
 			[p.clientCompanyName, p.propertyName, propertyDisplayAddress(p)]
 				.filter(Boolean)
-				.some((s) => s!.toLowerCase().includes(q))
+				.some((s) => s!.toLowerCase().includes(q)),
 		);
 	}, [properties, usedPropertyIds, search]);
 
@@ -283,7 +284,7 @@ export function StopListPanel({
 
 	const usedPropertyIds = useMemo(
 		() => new Set(stops.flatMap((s) => (s.propertyId ? [s.propertyId] : []))),
-		[stops]
+		[stops],
 	);
 
 	const hasComputedResult = !previewOnly && !dirty && route?.geometry != null;
@@ -291,13 +292,10 @@ export function StopListPanel({
 
 	const sortableItems = useMemo(
 		() => stops.map((s) => ({ ...s, id: s.key })),
-		[stops]
+		[stops],
 	);
 
-	const renderStopRow = (
-		item: StopDraft & { id: string },
-		index: number
-	) => (
+	const renderStopRow = (item: StopDraft & { id: string }, index: number) => (
 		<div className="flex min-w-0 items-center gap-2.5">
 			{onStopStatusChange && !unreachableIndices.has(index) ? (
 				<button
@@ -311,12 +309,12 @@ export function StopListPanel({
 						"group/check flex size-6 shrink-0 items-center justify-center rounded-full text-2xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 						item.status === "visited"
 							? "bg-success-soft text-success-foreground hover:bg-success/20"
-							: "bg-info-soft text-info-foreground hover:bg-success-soft"
+							: "bg-info-soft text-info-foreground hover:bg-success-soft",
 					)}
 					onClick={() =>
 						onStopStatusChange(
 							index,
-							item.status === "visited" ? "pending" : "visited"
+							item.status === "visited" ? "pending" : "visited",
 						)
 					}
 				>
@@ -324,9 +322,7 @@ export function StopListPanel({
 						<Check className="size-3.5" aria-hidden />
 					) : (
 						<>
-							<span className="group-hover/check:hidden">
-								{index + 1}
-							</span>
+							<span className="group-hover/check:hidden">{index + 1}</span>
 							<Check
 								className="hidden size-3.5 group-hover/check:block"
 								aria-hidden
@@ -340,7 +336,7 @@ export function StopListPanel({
 						"flex size-6 shrink-0 items-center justify-center rounded-full text-2xs font-bold",
 						unreachableIndices.has(index)
 							? "bg-danger-soft text-danger-foreground"
-							: "bg-info-soft text-info-foreground"
+							: "bg-info-soft text-info-foreground",
 					)}
 				>
 					{index + 1}
@@ -350,8 +346,7 @@ export function StopListPanel({
 				<span
 					className={cn(
 						"block truncate text-sm",
-						item.status === "visited" &&
-							"text-muted-foreground line-through"
+						item.status === "visited" && "text-muted-foreground line-through",
 					)}
 				>
 					{item.label}
@@ -365,8 +360,7 @@ export function StopListPanel({
 					legs[index] && (
 						<span className="block text-xs text-muted-foreground">
 							{formatDistance(legs[index].distanceMeters)} ·{" "}
-							{formatDuration(legs[index].durationSeconds)} from
-							previous
+							{formatDuration(legs[index].durationSeconds)} from previous
 						</span>
 					)
 				)}
@@ -376,9 +370,7 @@ export function StopListPanel({
 					variant="ghost"
 					size="icon-sm"
 					aria-label={`Remove ${item.label}`}
-					onClick={() =>
-						onStopsChange(stops.filter((s) => s.key !== item.key))
-					}
+					onClick={() => onStopsChange(stops.filter((s) => s.key !== item.key))}
 				>
 					<X className="size-3.5" aria-hidden />
 				</Button>
@@ -523,9 +515,7 @@ export function StopListPanel({
 							variant="outline"
 							size="sm"
 							className="gap-1.5"
-							onClick={() =>
-								setEntryMode(entryMode === "stop" ? null : "stop")
-							}
+							onClick={() => setEntryMode(entryMode === "stop" ? null : "stop")}
 						>
 							<MapPin className="size-3.5" aria-hidden />
 							Address
@@ -568,26 +558,26 @@ export function StopListPanel({
 							Add stops from client properties or by address.
 						</p>
 					</div>
-				) : (
-					previewOnly ? (
-						<div className="flex flex-col">
-							{sortableItems.map((item, index) => (
-								<div
-									key={item.id}
-									className="flex items-center gap-3 border-b border-border p-2"
-								>
-									<div className="min-w-0 flex-1">{renderStopRow(item, index)}</div>
+				) : previewOnly ? (
+					<div className="flex flex-col">
+						{sortableItems.map((item, index) => (
+							<div
+								key={item.id}
+								className="flex items-center gap-3 border-b border-border p-2"
+							>
+								<div className="min-w-0 flex-1">
+									{renderStopRow(item, index)}
 								</div>
-							))}
-						</div>
-					) : (
-						<ListProvider
-							items={sortableItems}
-							onReorder={(items) => onStopsChange(items)}
-							itemClassName="p-2"
-							renderItem={renderStopRow}
-						/>
-					)
+							</div>
+						))}
+					</div>
+				) : (
+					<ListProvider
+						items={sortableItems}
+						onReorder={(items) => onStopsChange(items)}
+						itemClassName="p-2"
+						renderItem={renderStopRow}
+					/>
 				)}
 			</div>
 
@@ -624,7 +614,9 @@ export function StopListPanel({
 			<div className="flex gap-2">
 				<Button
 					className="flex-1 gap-1.5"
-					disabled={previewOnly || computing || stops.length === 0 || !startLabel}
+					disabled={
+						previewOnly || computing || stops.length === 0 || !startLabel
+					}
 					onClick={() => onCompute(true)}
 				>
 					{computing ? (
@@ -637,7 +629,9 @@ export function StopListPanel({
 				<Button
 					variant="outline"
 					className="flex-1"
-					disabled={previewOnly || computing || stops.length === 0 || !startLabel}
+					disabled={
+						previewOnly || computing || stops.length === 0 || !startLabel
+					}
 					onClick={() => onCompute(false)}
 				>
 					Route as listed
@@ -713,7 +707,10 @@ export function StopListPanel({
 								htmlFor="gas-toggle"
 								className="flex items-center gap-1.5 text-xs font-normal"
 							>
-								<Fuel className="size-3.5 text-warning-foreground" aria-hidden />
+								<Fuel
+									className="size-3.5 text-warning-foreground"
+									aria-hidden
+								/>
 								Gas stations along route
 								{gasLoading && (
 									<Loader2
@@ -735,7 +732,7 @@ export function StopListPanel({
 						<div
 							className={cn(
 								"flex items-center justify-between gap-2",
-								!gasEnabled && "pointer-events-none opacity-50"
+								!gasEnabled && "pointer-events-none opacity-50",
 							)}
 						>
 							<span className="text-xs text-muted-foreground">Max detour</span>

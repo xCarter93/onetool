@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { createPortal } from "react-dom";
 import {
-	useSmoothText,
-	useUIMessages,
 	optimisticallySendMessage,
 	type UIMessage,
+	useSmoothText,
+	useUIMessages,
 } from "@convex-dev/agent/react";
 import { api } from "@onetool/backend/convex/_generated/api";
+import { PROMPT_MAX_LENGTH } from "@onetool/backend/convex/lib/assistantShared";
+import type { BuilderReportConfig } from "@onetool/backend/convex/reportConfigGeneration";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { ConvexError } from "convex/values";
 import {
@@ -30,10 +30,12 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { type ComponentProps, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/domain/empty-state";
+import { HelpArticleDrawer, LearnMoreLink } from "@/components/help/learn-more";
 import {
 	Attachment,
 	AttachmentAction,
@@ -41,6 +43,7 @@ import {
 	AttachmentContent,
 	AttachmentTitle,
 } from "@/components/ui/attachment";
+import { Button } from "@/components/ui/button";
 import {
 	MessageScroller,
 	MessageScrollerButton,
@@ -49,31 +52,25 @@ import {
 	MessageScrollerProvider,
 	MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
-import { EmptyState } from "@/components/domain/empty-state";
 import {
 	Sheet,
 	SheetContent,
 	SheetDescription,
 	SheetTitle,
 } from "@/components/ui/sheet";
-import { HelpArticleDrawer, LearnMoreLink } from "@/components/help/learn-more";
-import { resolveHelpRef } from "@/lib/help";
+import { Textarea } from "@/components/ui/textarea";
 import { useEntitlements } from "@/hooks/use-entitlements";
+import { resolveHelpRef } from "@/lib/help";
 import { cn } from "@/lib/utils";
-import {
-	ToolPartRenderer,
-	type AssistantToolPart,
-} from "./renderers";
-import { useCurrentRecord, type CurrentRecord } from "./use-current-record";
-import { useScreenContext } from "./use-screen-context";
 import { useAssistantSurface } from "./assistant-surface-context";
 import { QuoteReplyPill } from "./quote-reply-pill";
+import { type AssistantToolPart, ToolPartRenderer } from "./renderers";
 import {
 	useApplyReportConfig,
 	useReportBuilderMounted,
 } from "./report-config-apply-context";
-import type { BuilderReportConfig } from "@onetool/backend/convex/reportConfigGeneration";
-import { PROMPT_MAX_LENGTH } from "@onetool/backend/convex/lib/assistantShared";
+import { type CurrentRecord, useCurrentRecord } from "./use-current-record";
+import { useScreenContext } from "./use-screen-context";
 
 const SUGGESTIONS = [
 	"What's on the schedule this week?",
@@ -86,7 +83,7 @@ const SUGGESTIONS = [
 function suggestionsFor(
 	builderMounted: boolean,
 	record: CurrentRecord | null,
-	pathname?: string | null
+	pathname?: string | null,
 ): string[] {
 	if (pathname === "/routing") {
 		return [
@@ -182,8 +179,8 @@ function MarkdownLink({
 		}
 		return (
 			// rel="noreferrer" so clicking a model-emitted external link cannot leak the
-				// workspace URL (which can encode client/project ids) via the Referer header.
-				<a href={href} {...props} rel="noreferrer">
+			// workspace URL (which can encode client/project ids) via the Referer header.
+			<a href={href} {...props} rel="noreferrer">
 				{children}
 			</a>
 		);
@@ -318,7 +315,7 @@ function MessageItem({
 						{quote}
 					</p>
 				)}
-			<div className="max-w-[85%] rounded-lg rounded-br-sm border border-primary/15 bg-primary/10 px-3.5 py-2 text-[13px] whitespace-pre-wrap break-words">
+				<div className="max-w-[85%] rounded-lg rounded-br-sm border border-primary/15 bg-primary/10 px-3.5 py-2 text-[13px] whitespace-pre-wrap break-words">
 					{body}
 				</div>
 			</div>
@@ -412,10 +409,7 @@ function ContextBanner({
 				<>
 					<span className="min-w-0 truncate">
 						<span className="font-medium text-foreground">{record.name}</span>
-						<span className="text-muted-foreground">
-							{" "}
-							· {record.kindLabel}
-						</span>
+						<span className="text-muted-foreground"> · {record.kindLabel}</span>
 						{record.status && (
 							<span className="capitalize text-muted-foreground">
 								{" "}
@@ -452,7 +446,7 @@ function HeaderButton({
 			className={cn(
 				"inline-flex cursor-pointer items-center justify-center rounded-lg p-2 text-muted-foreground transition-colors hover:bg-foreground/[0.06] hover:text-foreground",
 				active && "bg-foreground/[0.08] text-foreground",
-				className
+				className,
 			)}
 			aria-label={label}
 		>
@@ -475,8 +469,8 @@ function UpgradePrompt() {
 					The assistant isn&rsquo;t available right now
 				</p>
 				<p className="mx-auto mt-1 max-w-xs text-sm text-muted-foreground">
-					The assistant is turned off for your organization. Check the
-					Billing tab for details.
+					The assistant is turned off for your organization. Check the Billing
+					tab for details.
 				</p>
 			</div>
 			<Link
@@ -503,13 +497,13 @@ export function AssistantPanel() {
 	const [isResponding, setIsResponding] = useState(false);
 	// The thread streamResponse is running in; the user may be viewing another.
 	const [respondingThreadId, setRespondingThreadId] = useState<string | null>(
-		null
+		null,
 	);
 	const [stopping, setStopping] = useState(false);
 	const stopRequestedRef = useRef(false);
 	// Prompt message ids whose reply the user stopped, labeled apart from real failures.
 	const [stoppedPrompts, setStoppedPrompts] = useState<ReadonlySet<string>>(
-		() => new Set()
+		() => new Set(),
 	);
 	const [quote, setQuote] = useState<string | null>(null);
 	const [sendError, setSendError] = useState<{
@@ -539,7 +533,9 @@ export function AssistantPanel() {
 	// Free plans meter daily messages; business orgs get no meter at all.
 	const messageMeter = meter("assistantMessages");
 	const messagesLeft =
-		messageMeter && messageMeter.limit !== null && messageMeter.remaining !== null
+		messageMeter &&
+		messageMeter.limit !== null &&
+		messageMeter.remaining !== null
 			? { remaining: messageMeter.remaining, limit: messageMeter.limit }
 			: null;
 	// client-executed tool calls (navigate, configureReport) already run.
@@ -551,16 +547,16 @@ export function AssistantPanel() {
 
 	const threads = useQuery(
 		api.assistantChat.listThreads,
-		open && showHistory ? {} : "skip"
+		open && showHistory ? {} : "skip",
 	);
 	const messages = useUIMessages(
 		api.assistantChat.listThreadMessages,
 		threadId ? { threadId } : "skip",
-		{ initialNumItems: 30, stream: true }
+		{ initialNumItems: 30, stream: true },
 	);
 	const createThread = useMutation(api.assistantChat.createThread);
 	const sendMessage = useMutation(
-		api.assistantChat.sendMessage
+		api.assistantChat.sendMessage,
 	).withOptimisticUpdate((store, args) => {
 		optimisticallySendMessage(api.assistantChat.listThreadMessages)(store, {
 			threadId: args.threadId,
@@ -580,9 +576,11 @@ export function AssistantPanel() {
 		let cancelled = false;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		const attempt = async () => {
-			const { aborted } = await abortResponse({ threadId: target }).catch(() => ({
-				aborted: 0,
-			}));
+			const { aborted } = await abortResponse({ threadId: target }).catch(
+				() => ({
+					aborted: 0,
+				}),
+			);
 			if (!cancelled && aborted === 0) timer = setTimeout(attempt, 750);
 		};
 		void attempt();
@@ -607,21 +605,21 @@ export function AssistantPanel() {
 					(p) =>
 						p.type.startsWith("tool-") &&
 						p.state !== "output-available" &&
-						p.state !== "output-error"
+						p.state !== "output-error",
 				)
 			: undefined;
 	const isStreamingText =
 		lastMessage?.role === "assistant" &&
 		lastMessage.status === "streaming" &&
 		lastMessage.parts.some(
-			(p) => p.type === "text" && (p as { text: string }).text.length > 0
+			(p) => p.type === "text" && (p as { text: string }).text.length > 0,
 		);
 	const viewingResponse = threadId !== null && threadId === respondingThreadId;
 	// A reply shares its prompt's order.
 	const stoppedOrders = new Set(
 		results
 			.filter((m) => m.role === "user" && stoppedPrompts.has(m.id))
-			.map((m) => m.order)
+			.map((m) => m.order),
 	);
 	const draftPrompt = input.trim() ? withQuote(quote, input.trim()) : "";
 	const showThinking = viewingResponse && !runningToolPart && !isStreamingText;
@@ -657,13 +655,13 @@ export function AssistantPanel() {
 							(p.type === "tool-navigate" ||
 								p.type === "tool-configureReport") &&
 							p.state === "output-available" &&
-							typeof p.toolCallId === "string"
-					)
+							typeof p.toolCallId === "string",
+					),
 			);
 		// First non-loading snapshot is thread history — record, don't replay.
 		if (seenClientToolCallsRef.current === null) {
 			seenClientToolCallsRef.current = new Set(
-				messageParts.flat().map((p) => p.toolCallId as string)
+				messageParts.flat().map((p) => p.toolCallId as string),
 			);
 			return;
 		}
@@ -673,7 +671,7 @@ export function AssistantPanel() {
 			const configuredBuilder = parts.some(
 				(p) =>
 					p.type === "tool-configureReport" &&
-					(p.output as { ok?: boolean })?.ok === true
+					(p.output as { ok?: boolean })?.ok === true,
 			);
 			for (const part of parts) {
 				const id = part.toolCallId as string;
@@ -767,7 +765,7 @@ export function AssistantPanel() {
 								title: "The assistant hit a snag",
 								detail: "Your message wasn't answered.",
 								retryable: true,
-							}
+							},
 				);
 			}
 		} finally {
@@ -803,302 +801,298 @@ export function AssistantPanel() {
 
 	const content = (
 		<>
-					<div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-						<div>
-							<h2 className="flex items-center gap-2 text-base font-semibold">
-								<Sparkles className="size-4 text-primary" />
-								Assistant
-							</h2>
-							<p className="text-xs text-muted-foreground">
-								Ask about your clients, schedule, quotes, invoices, and more
-							</p>
-						</div>
-						<div className="flex items-center gap-1">
-							{!locked && (
-								<>
-									<HeaderButton
-										onClick={() => setShowHistory((v) => !v)}
-										label="Conversation history"
-										active={showHistory}
-									>
-										<History className="size-4" />
-									</HeaderButton>
-									<HeaderButton
-										onClick={startNewChat}
-										label="New conversation"
-									>
-										<MessageSquarePlus className="size-4" />
-									</HeaderButton>
-								</>
-							)}
-							{/* Docked mode needs xl (sidebar + panel + usable content),
+			<div className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
+				<div>
+					<h2 className="flex items-center gap-2 text-base font-semibold">
+						<Sparkles className="size-4 text-primary" />
+						Assistant
+					</h2>
+					<p className="text-xs text-muted-foreground">
+						Ask about your clients, schedule, quotes, invoices, and more
+					</p>
+				</div>
+				<div className="flex items-center gap-1">
+					{!locked && (
+						<>
+							<HeaderButton
+								onClick={() => setShowHistory((v) => !v)}
+								label="Conversation history"
+								active={showHistory}
+							>
+								<History className="size-4" />
+							</HeaderButton>
+							<HeaderButton onClick={startNewChat} label="New conversation">
+								<MessageSquarePlus className="size-4" />
+							</HeaderButton>
+						</>
+					)}
+					{/* Docked mode needs xl (sidebar + panel + usable content),
 							    so the pin toggle only exists there. */}
-							<HeaderButton
-								onClick={togglePinned}
-								label={
-									pinned ? "Unpin assistant" : "Pin assistant to the side"
-								}
-								active={pinned}
-								className="hidden xl:inline-flex"
-							>
-								{pinned ? (
-									<PinOff className="size-4" />
-								) : (
-									<Pin className="size-4" />
-								)}
-							</HeaderButton>
-							<HeaderButton
-								onClick={() => setOpen(false)}
-								label="Close assistant"
-							>
-								<X className="size-4" />
-							</HeaderButton>
+					<HeaderButton
+						onClick={togglePinned}
+						label={pinned ? "Unpin assistant" : "Pin assistant to the side"}
+						active={pinned}
+						className="hidden xl:inline-flex"
+					>
+						{pinned ? (
+							<PinOff className="size-4" />
+						) : (
+							<Pin className="size-4" />
+						)}
+					</HeaderButton>
+					<HeaderButton onClick={() => setOpen(false)} label="Close assistant">
+						<X className="size-4" />
+					</HeaderButton>
+				</div>
+			</div>
+
+			{locked && <UpgradePrompt />}
+
+			{!locked && (
+				<ContextBanner record={currentRecord} builderMounted={builderMounted} />
+			)}
+
+			{!locked &&
+				(showHistory ? (
+					<div className="flex-1 overflow-y-auto p-2">
+						{threads === undefined ? (
+							<div className="flex justify-center py-8">
+								<Loader2 className="size-5 animate-spin text-muted-foreground" />
+							</div>
+						) : threads.length === 0 ? (
+							<p className="py-8 text-center text-sm text-muted-foreground">
+								No conversations yet
+							</p>
+						) : (
+							threads.map((t) => (
+								<button
+									key={t.threadId}
+									type="button"
+									onClick={() => {
+										setThreadId(t.threadId);
+										setShowHistory(false);
+										// Historical thread: seed the baseline from its first
+										// snapshot so past tool effects never replay.
+										seenClientToolCallsRef.current = null;
+									}}
+									className={cn(
+										"w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-foreground/[0.04]",
+										t.threadId === threadId && "bg-foreground/[0.06]",
+									)}
+								>
+									<span className="line-clamp-1">{t.title}</span>
+									<span className="text-xs text-muted-foreground">
+										{new Date(t.lastMessageAt).toLocaleDateString(undefined, {
+											month: "short",
+											day: "numeric",
+										})}
+									</span>
+								</button>
+							))
+						)}
+					</div>
+				) : !threadId || messageCount === 0 ? (
+					<div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-4">
+						<EmptyState
+							size="md"
+							icon={<Sparkles />}
+							title="Ask about your business"
+							description="I can look at live data across your whole workspace."
+							action={
+								<div className="flex w-full max-w-sm flex-col items-center gap-2">
+									{suggestionsFor(builderMounted, currentRecord, pathname).map(
+										(s) => (
+											<Button
+												key={s}
+												variant="outline"
+												onClick={() => void handleSend(s)}
+												disabled={isResponding}
+												className="h-auto w-full justify-start px-3.5 py-2.5 text-start text-sm font-normal whitespace-normal"
+											>
+												{s}
+											</Button>
+										),
+									)}
+									<LearnMoreLink
+										article="ai-assistant/what-you-can-ask"
+										label="What can I ask?"
+										className="mt-2 text-xs"
+									/>
+								</div>
+							}
+						/>
+					</div>
+				) : (
+					<MessageScrollerProvider autoScroll defaultScrollPosition="end">
+						<div
+							ref={transcriptRef}
+							className="relative flex min-h-0 flex-1 flex-col"
+						>
+							<MessageScroller className="min-h-0 flex-1">
+								<MessageScrollerViewport>
+									<MessageScrollerContent
+										aria-busy={viewingResponse}
+										className="gap-4 px-4 py-4"
+									>
+										{messages.results.map((message) => (
+											<MessageScrollerItem
+												key={message.key}
+												messageId={message.key}
+												className="[content-visibility:visible]"
+											>
+												<MessageItem
+													message={message}
+													stopped={
+														message.role === "assistant" &&
+														stoppedOrders.has(message.order)
+													}
+													onQuote={handleQuote}
+												/>
+											</MessageScrollerItem>
+										))}
+										{(showThinking || (stopping && viewingResponse)) && (
+											<MessageScrollerItem
+												aria-hidden
+												className="[content-visibility:visible]"
+											>
+												<div className="flex items-center gap-2 text-sm text-muted-foreground">
+													<Loader2 className="size-3.5 animate-spin" />
+													{stopping ? "Stopping…" : "Thinking…"}
+												</div>
+											</MessageScrollerItem>
+										)}
+									</MessageScrollerContent>
+								</MessageScrollerViewport>
+								<MessageScrollerButton />
+							</MessageScroller>
+							{/* Outside the aria-busy log, which holds announcements until the reply ends. */}
+							<p role="status" className="sr-only">
+								{stopping && viewingResponse
+									? "Stopping…"
+									: showThinking
+										? "Thinking…"
+										: ""}
+							</p>
+							<QuoteReplyPill host={transcriptRef} onQuote={handleQuote} />
+						</div>
+					</MessageScrollerProvider>
+				))}
+
+			{!locked && !showHistory && (
+				<div className="shrink-0 border-t border-border p-3">
+					{messagesLeft && (
+						<p className="mb-1.5 px-1 text-right text-[11px] text-muted-foreground">
+							{messagesLeft.remaining} of {messagesLeft.limit} messages left
+							today
+						</p>
+					)}
+					{sendError && (
+						<div
+							role="alert"
+							className="mb-2 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs"
+						>
+							<CircleAlert className="mt-0.5 size-3.5 shrink-0 text-danger-fg" />
+							<div className="min-w-0 flex-1">
+								<p className="font-medium text-foreground">{sendError.title}</p>
+								<p className="text-muted-foreground">{sendError.detail}</p>
+							</div>
+							{sendError.retryable && draftPrompt === sendError.prompt ? (
+								<Button
+									variant="outline"
+									size="xs"
+									onClick={() => void handleSend()}
+								>
+									Try again
+								</Button>
+							) : (
+								<Button
+									variant="ghost"
+									size="icon-xs"
+									aria-label="Dismiss"
+									onClick={() => setSendError(null)}
+								>
+									<X />
+								</Button>
+							)}
+						</div>
+					)}
+					<div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-2 focus-within:border-primary/40">
+						{quote && (
+							<Attachment size="xs" className="w-full gap-2">
+								<MessageSquareQuote
+									className="size-3.5 shrink-0 text-muted-foreground"
+									aria-hidden
+								/>
+								<AttachmentContent>
+									<AttachmentTitle className="text-muted-foreground italic">
+										{quote}
+									</AttachmentTitle>
+								</AttachmentContent>
+								<AttachmentActions>
+									<AttachmentAction
+										aria-label="Remove quote"
+										onClick={() => setQuote(null)}
+									>
+										<X />
+									</AttachmentAction>
+								</AttachmentActions>
+							</Attachment>
+						)}
+						<div className="flex items-end gap-2">
+							<Textarea
+								// During the pin handoff the exiting overlay copy unmounts
+								// after the docked copy mounts — ignore its null assignment
+								// so the ref keeps pointing at the live composer.
+								ref={(el) => {
+									if (el) inputRef.current = el;
+								}}
+								value={input}
+								onChange={(e) => setInput(e.target.value)}
+								onKeyDown={(e) => {
+									if (
+										e.key === "Enter" &&
+										!e.shiftKey &&
+										!e.nativeEvent.isComposing
+									) {
+										e.preventDefault();
+										void handleSend();
+									}
+								}}
+								placeholder="Ask about your business…"
+								rows={1}
+								maxLength={PROMPT_MAX_LENGTH}
+								autoFocus
+								className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent p-1.5 text-[13px] shadow-none focus-visible:ring-0"
+							/>
+							{isResponding ? (
+								<button
+									type="button"
+									onClick={handleStop}
+									disabled={stopping}
+									className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm bg-foreground text-background transition-opacity disabled:opacity-40"
+									aria-label={stopping ? "Stopping response" : "Stop response"}
+								>
+									<Square className="size-3 fill-current" />
+								</button>
+							) : (
+								<button
+									type="button"
+									onClick={() => void handleSend()}
+									disabled={!input.trim()}
+									className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm bg-primary text-primary-foreground transition-opacity disabled:opacity-40"
+									aria-label="Send message"
+								>
+									<ArrowUp className="size-4" />
+								</button>
+							)}
 						</div>
 					</div>
-
-					{locked && <UpgradePrompt />}
-
-					{!locked && (
-						<ContextBanner
-							record={currentRecord}
-							builderMounted={builderMounted}
-						/>
-					)}
-
-					{!locked && (showHistory ? (
-						<div className="flex-1 overflow-y-auto p-2">
-							{threads === undefined ? (
-								<div className="flex justify-center py-8">
-									<Loader2 className="size-5 animate-spin text-muted-foreground" />
-								</div>
-							) : threads.length === 0 ? (
-								<p className="py-8 text-center text-sm text-muted-foreground">
-									No conversations yet
-								</p>
-							) : (
-								threads.map((t) => (
-									<button
-										key={t.threadId}
-										type="button"
-										onClick={() => {
-											setThreadId(t.threadId);
-											setShowHistory(false);
-											// Historical thread: seed the baseline from its first
-											// snapshot so past tool effects never replay.
-											seenClientToolCallsRef.current = null;
-										}}
-										className={cn(
-											"w-full cursor-pointer rounded-lg px-3 py-2.5 text-left text-sm transition-colors hover:bg-foreground/[0.04]",
-											t.threadId === threadId && "bg-foreground/[0.06]"
-										)}
-									>
-										<span className="line-clamp-1">{t.title}</span>
-										<span className="text-xs text-muted-foreground">
-											{new Date(t.lastMessageAt).toLocaleDateString(undefined, {
-												month: "short",
-												day: "numeric",
-											})}
-										</span>
-									</button>
-								))
-							)}
-						</div>
-					) : (
-						!threadId || messageCount === 0 ? (
-							<div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-4">
-								<EmptyState
-									size="md"
-									icon={<Sparkles />}
-									title="Ask about your business"
-									description="I can look at live data across your whole workspace."
-									action={
-										<div className="flex w-full max-w-sm flex-col items-center gap-2">
-											{suggestionsFor(builderMounted, currentRecord, pathname).map((s) => (
-												<Button
-													key={s}
-													variant="outline"
-													onClick={() => void handleSend(s)}
-													disabled={isResponding}
-													className="h-auto w-full justify-start px-3.5 py-2.5 text-start text-sm font-normal whitespace-normal"
-												>
-													{s}
-												</Button>
-											))}
-											<LearnMoreLink
-												article="ai-assistant/what-you-can-ask"
-												label="What can I ask?"
-												className="mt-2 text-xs"
-											/>
-										</div>
-									}
-								/>
-							</div>
-						) : (
-							<MessageScrollerProvider autoScroll defaultScrollPosition="end">
-								<div ref={transcriptRef} className="relative flex min-h-0 flex-1 flex-col">
-									<MessageScroller className="min-h-0 flex-1">
-										<MessageScrollerViewport>
-											<MessageScrollerContent
-												aria-busy={viewingResponse}
-												className="gap-4 px-4 py-4"
-											>
-												{messages.results.map((message) => (
-													<MessageScrollerItem
-														key={message.key}
-														messageId={message.key}
-														className="[content-visibility:visible]"
-													>
-														<MessageItem
-															message={message}
-															stopped={
-																message.role === "assistant" &&
-																stoppedOrders.has(message.order)
-															}
-															onQuote={handleQuote}
-														/>
-													</MessageScrollerItem>
-												))}
-												{(showThinking || (stopping && viewingResponse)) && (
-													<MessageScrollerItem
-														aria-hidden
-														className="[content-visibility:visible]"
-													>
-														<div className="flex items-center gap-2 text-sm text-muted-foreground">
-															<Loader2 className="size-3.5 animate-spin" />
-															{stopping ? "Stopping…" : "Thinking…"}
-														</div>
-													</MessageScrollerItem>
-												)}
-											</MessageScrollerContent>
-										</MessageScrollerViewport>
-										<MessageScrollerButton />
-									</MessageScroller>
-									{/* Outside the aria-busy log, which holds announcements until the reply ends. */}
-									<p role="status" className="sr-only">
-										{stopping && viewingResponse
-											? "Stopping…"
-											: showThinking
-												? "Thinking…"
-												: ""}
-									</p>
-									<QuoteReplyPill host={transcriptRef} onQuote={handleQuote} />
-								</div>
-							</MessageScrollerProvider>
-						)
-					))}
-
-					{!locked && !showHistory && (
-						<div className="shrink-0 border-t border-border p-3">
-							{messagesLeft && (
-								<p className="mb-1.5 px-1 text-right text-[11px] text-muted-foreground">
-									{messagesLeft.remaining} of {messagesLeft.limit} messages left
-									today
-								</p>
-							)}
-							{sendError && (
-								<div
-									role="alert"
-									className="mb-2 flex items-start gap-2 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-xs"
-								>
-									<CircleAlert className="mt-0.5 size-3.5 shrink-0 text-danger-fg" />
-									<div className="min-w-0 flex-1">
-										<p className="font-medium text-foreground">{sendError.title}</p>
-										<p className="text-muted-foreground">{sendError.detail}</p>
-									</div>
-									{sendError.retryable && draftPrompt === sendError.prompt ? (
-										<Button
-											variant="outline"
-											size="xs"
-											onClick={() => void handleSend()}
-										>
-											Try again
-										</Button>
-									) : (
-										<Button
-											variant="ghost"
-											size="icon-xs"
-											aria-label="Dismiss"
-											onClick={() => setSendError(null)}
-										>
-											<X />
-										</Button>
-									)}
-								</div>
-							)}
-							<div className="flex flex-col gap-2 rounded-lg border border-border bg-card p-2 focus-within:border-primary/40">
-								{quote && (
-									<Attachment size="xs" className="w-full gap-2">
-										<MessageSquareQuote className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-										<AttachmentContent>
-											<AttachmentTitle className="text-muted-foreground italic">
-												{quote}
-											</AttachmentTitle>
-										</AttachmentContent>
-										<AttachmentActions>
-											<AttachmentAction
-												aria-label="Remove quote"
-												onClick={() => setQuote(null)}
-											>
-												<X />
-											</AttachmentAction>
-										</AttachmentActions>
-									</Attachment>
-								)}
-								<div className="flex items-end gap-2">
-									<Textarea
-										// During the pin handoff the exiting overlay copy unmounts
-										// after the docked copy mounts — ignore its null assignment
-										// so the ref keeps pointing at the live composer.
-										ref={(el) => {
-											if (el) inputRef.current = el;
-										}}
-										value={input}
-										onChange={(e) => setInput(e.target.value)}
-										onKeyDown={(e) => {
-											if (
-												e.key === "Enter" &&
-												!e.shiftKey &&
-												!e.nativeEvent.isComposing
-											) {
-												e.preventDefault();
-												void handleSend();
-											}
-										}}
-										placeholder="Ask about your business…"
-										rows={1}
-										maxLength={PROMPT_MAX_LENGTH}
-										autoFocus
-										className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent p-1.5 text-[13px] shadow-none focus-visible:ring-0"
-									/>
-									{isResponding ? (
-										<button
-											type="button"
-											onClick={handleStop}
-											disabled={stopping}
-											className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm bg-foreground text-background transition-opacity disabled:opacity-40"
-											aria-label={stopping ? "Stopping response" : "Stop response"}
-										>
-											<Square className="size-3 fill-current" />
-										</button>
-									) : (
-										<button
-											type="button"
-											onClick={() => void handleSend()}
-											disabled={!input.trim()}
-											className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-sm bg-primary text-primary-foreground transition-opacity disabled:opacity-40"
-											aria-label="Send message"
-										>
-											<ArrowUp className="size-4" />
-										</button>
-									)}
-								</div>
-							</div>
-							<p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-								The assistant can make changes you ask for — double-check
-								anything important.
-							</p>
-						</div>
-					)}
+					<p className="mt-1.5 text-center text-[11px] text-muted-foreground">
+						The assistant can make changes you ask for — double-check anything
+						important.
+					</p>
+				</div>
+			)}
 		</>
 	);
 
@@ -1143,7 +1137,7 @@ export function AssistantPanel() {
 					inert={!(docked && open)}
 					className={cn(
 						"shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out",
-						docked && open ? "w-[26.5rem] starting:w-0" : "w-0"
+						docked && open ? "w-[26.5rem] starting:w-0" : "w-0",
 					)}
 				>
 					{docked && (
@@ -1191,7 +1185,7 @@ export function AssistantPanel() {
 							</motion.div>
 						)}
 					</AnimatePresence>,
-					dockAnchor
+					dockAnchor,
 				)}
 		</>
 	);

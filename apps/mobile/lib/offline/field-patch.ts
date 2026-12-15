@@ -49,11 +49,16 @@ export function planTaskUpdate<T extends { status?: unknown }>(
 	edited: Partial<T>,
 ): TaskSavePlan<T> {
 	const { patch, expectedValues } = buildFieldPatch(loaded, edited);
-	const completing = patch.status === "completed" && loaded.status !== "completed";
+	const completing =
+		patch.status === "completed" && loaded.status !== "completed";
 	if (!completing) return { completeOp: false, patch, expectedValues };
 	const { status: _s, ...restPatch } = patch;
 	const { status: _es, ...restExpected } = expectedValues;
-	return { completeOp: true, patch: restPatch as Partial<T>, expectedValues: restExpected as Partial<T> };
+	return {
+		completeOp: true,
+		patch: restPatch as Partial<T>,
+		expectedValues: restExpected as Partial<T>,
+	};
 }
 
 const OVERLAY_SKIP_KEYS = new Set(["id", "expectedValues", "idempotencyKey"]);

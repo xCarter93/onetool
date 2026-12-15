@@ -1,15 +1,18 @@
 import type React from "react";
 import type { FeatureKey } from "./manifest";
-import type { SceneShell } from "./ui/scene-shell";
 import { ASSISTANT_SHELL, AssistantContent } from "./scenes/assistant";
 import { AUTOMATIONS_SHELL, AutomationsContent } from "./scenes/automations";
 import { CLIENTS_SHELL, ClientsContent } from "./scenes/clients";
 import { INVOICE_PAID_SHELL, InvoicePaidContent } from "./scenes/invoice-paid";
-import { PORTAL_APPROVE_SHELL, PortalApproveContent } from "./scenes/portal-approve";
+import {
+	PORTAL_APPROVE_SHELL,
+	PortalApproveContent,
+} from "./scenes/portal-approve";
 import { QUOTE_BUILD_SHELL, QuoteBuildContent } from "./scenes/quote-build";
 import { REPORTS_SHELL, ReportsContent } from "./scenes/reports";
 import { ROUTING_SHELL, RoutingContent } from "./scenes/routing";
 import { TASKS_SHELL, TasksScheduleContent } from "./scenes/tasks-schedule";
+import type { SceneShell } from "./ui/scene-shell";
 
 export interface ScenePart {
 	/**
@@ -32,7 +35,10 @@ export interface ScenePart {
 export const SCENE_PARTS: Record<FeatureKey, ScenePart> = {
 	clients: { Content: ClientsContent, shell: CLIENTS_SHELL },
 	"quote-build": { Content: QuoteBuildContent, shell: QUOTE_BUILD_SHELL },
-	"portal-approve": { Content: PortalApproveContent, shell: PORTAL_APPROVE_SHELL },
+	"portal-approve": {
+		Content: PortalApproveContent,
+		shell: PORTAL_APPROVE_SHELL,
+	},
 	tasks: { Content: TasksScheduleContent, shell: TASKS_SHELL },
 	routing: { Content: RoutingContent, shell: ROUTING_SHELL },
 	"invoice-paid": { Content: InvoicePaidContent, shell: INVOICE_PAID_SHELL },

@@ -25,7 +25,7 @@ interface StripeCheckoutSession {
  */
 export async function verifyStripeSession(
 	sessionId: string,
-	stripeAccountId?: string
+	stripeAccountId?: string,
 ): Promise<StripeSessionVerification> {
 	const apiKey = process.env.STRIPE_SECRET_KEY;
 	if (!apiKey) {
@@ -52,7 +52,10 @@ export async function verifyStripeSession(
 
 	// Extract payment intent ID (may be expanded object or string).
 	let paymentIntentId: string | null = null;
-	if (typeof session.payment_intent === "object" && session.payment_intent?.id) {
+	if (
+		typeof session.payment_intent === "object" &&
+		session.payment_intent?.id
+	) {
 		paymentIntentId = session.payment_intent.id;
 	} else if (typeof session.payment_intent === "string") {
 		paymentIntentId = session.payment_intent;

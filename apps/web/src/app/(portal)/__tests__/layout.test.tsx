@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect } from "vitest";
+
 import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 import { BrandHeader } from "@/components/portal/brand-header";
 import { PoweredByOneTool } from "@/components/portal/powered-by-onetool";
 

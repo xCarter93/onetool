@@ -1,29 +1,28 @@
-import { internalAction } from "./_generated/server";
-import { internalMutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
-import { getResendClient } from "./lib/resendClient";
 import type { Doc, Id } from "./_generated/dataModel";
+import { internalAction } from "./_generated/server";
+import { FALLBACK_REPLY_TO_EMAIL } from "./email/branding";
 import { deriveVisibleText, stripTagBlocks } from "./email/replyParser";
 import {
+	bumpThread,
 	resolveInboundThread,
 	stripPlusTag,
-	bumpThread,
 } from "./email/threads";
-import { FALLBACK_REPLY_TO_EMAIL } from "./email/branding";
-import { externalIoPool, EXTERNAL_FETCH_RETRY } from "./externalIoPool";
+import { EXTERNAL_FETCH_RETRY, externalIoPool } from "./externalIoPool";
+import { getResendClient } from "./lib/resendClient";
+import { internalMutation } from "./lib/triggers";
 
 // Validate RESEND_API_KEY before initializing client
 if (!process.env.RESEND_API_KEY) {
 	throw new Error(
 		"RESEND_API_KEY environment variable is not set. " +
-			"Please configure it in your Convex dashboard under Settings > Environment Variables."
+			"Please configure it in your Convex dashboard under Settings > Environment Variables.",
 	);
 }
 
 /** Cap on vendor error text copied onto an attachment row. */
 const ATTACHMENT_ERROR_CAP = 1000;
-
 
 /**
  * Handle inbound email from Resend webhook (Action)
@@ -51,13 +50,13 @@ export const handleInboundEmail = internalAction({
 					content_type: v.string(),
 					content_disposition: v.optional(v.string()),
 					content_id: v.optional(v.string()),
-				})
-			)
+				}),
+			),
 		),
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<{
 		success: boolean;
 		emailMessageId?: string;
@@ -78,13 +77,12 @@ export const handleInboundEmail = internalAction({
 		// future In-Reply-To/References lookups can match; the Resend emailId is
 		// a last-resort placeholder only (same lossy-by-design tradeoff as the
 		// thread backfill).
-		const rfcMessageId =
-			content.rfcMessageId ?? args.messageId ?? args.emailId;
+		const rfcMessageId = content.rfcMessageId ?? args.messageId ?? args.emailId;
 		const inReplyTo = content.inReplyTo ?? args.inReplyTo;
 		const references = capReferences(
 			content.references.length > 0
 				? content.references
-				: (args.references ?? [])
+				: (args.references ?? []),
 		);
 		const receivedForAddress = content.receivedForAddress ?? args.to[0];
 		const visibleText = deriveVisibleText({
@@ -144,8 +142,8 @@ export const processInboundEmail = internalMutation({
 					content_type: v.string(),
 					content_disposition: v.optional(v.string()),
 					content_id: v.optional(v.string()),
-				})
-			)
+				}),
+			),
 		),
 		htmlBody: v.optional(v.string()),
 		textBody: v.optional(v.string()),
@@ -209,7 +207,7 @@ export const processInboundEmail = internalMutation({
 			) {
 				// Don't log sender/subject: inbound mail is third-party PII.
 				console.log(
-					`Skipping inbound email to shared address ${baseAddress}. Resend email id: ${args.emailId}`
+					`Skipping inbound email to shared address ${baseAddress}. Resend email id: ${args.emailId}`,
 				);
 				return {
 					success: true,
@@ -222,14 +220,14 @@ export const processInboundEmail = internalMutation({
 			organization = await ctx.db
 				.query("organizations")
 				.withIndex("by_receiving_address", (q) =>
-					q.eq("receivingAddress", baseAddress)
+					q.eq("receivingAddress", baseAddress),
 				)
 				.first();
 		}
 
 		if (!organization) {
 			console.error(
-				`Organization not found for receiving address: ${baseAddress}`
+				`Organization not found for receiving address: ${baseAddress}`,
 			);
 			return { success: false, error: "Organization not found" };
 		}
@@ -241,7 +239,7 @@ export const processInboundEmail = internalMutation({
 		const clientContact = await ctx.db
 			.query("clientContacts")
 			.withIndex("by_org_email", (q) =>
-				q.eq("orgId", organization._id).eq("email", contactEmail)
+				q.eq("orgId", organization._id).eq("email", contactEmail),
 			)
 			.first();
 		let clientId: Id<"clients"> | null = clientContact?.clientId ?? null;
@@ -388,7 +386,7 @@ export const processInboundEmail = internalMutation({
 					retry: EXTERNAL_FETCH_RETRY,
 					onComplete: internal.resendReceiving.onAttachmentDownloadComplete,
 					context: { attachmentRowId },
-				}
+				},
 			);
 		}
 
@@ -418,7 +416,7 @@ export const downloadAttachmentAction = internalAction({
 		const bytes = await fetchAttachment(args.emailId, args.attachmentId);
 
 		const storageId = await ctx.storage.store(
-			new Blob([bytes], { type: args.contentType })
+			new Blob([bytes], { type: args.contentType }),
 		);
 
 		let adopted = false;
@@ -429,7 +427,7 @@ export const downloadAttachmentAction = internalAction({
 					attachmentRowId: args.attachmentRowId,
 					storageId,
 					size: bytes.byteLength,
-				}
+				},
 			);
 		} catch (err) {
 			// Reclaim the blob we just wrote; the row it belonged to is gone, so
@@ -464,7 +462,7 @@ export const attachStoredFile = internalMutation({
 		const row = await ctx.db.get(args.attachmentRowId);
 		if (!row) {
 			throw new Error(
-				`Attachment row ${args.attachmentRowId} no longer exists`
+				`Attachment row ${args.attachmentRowId} no longer exists`,
 			);
 		}
 		if (row.storageId) return false; // already stored; a retry raced the original
@@ -590,7 +588,7 @@ const utf8Length = (value: string): number =>
 
 function capBody(
 	value: string | undefined,
-	maxBytes: number
+	maxBytes: number,
 ): string | undefined {
 	if (!value) return undefined;
 	if (utf8Length(value) <= maxBytes) return value;
@@ -610,18 +608,17 @@ function capBody(
 	if (lastCode >= 0xd800 && lastCode <= 0xdbff) out = out.slice(0, -1);
 
 	console.warn(
-		`Inbound body truncated from ${value.length} chars to ${out.length} (${maxBytes}-byte cap)`
+		`Inbound body truncated from ${value.length} chars to ${out.length} (${maxBytes}-byte cap)`,
 	);
 	return out;
 }
 
 async function fetchInboundContent(
-	emailId: string
+	emailId: string,
 ): Promise<NormalizedInboundContent | null> {
 	try {
-		const { data, error } = await getResendClient().emails.receiving.get(
-			emailId
-		);
+		const { data, error } =
+			await getResendClient().emails.receiving.get(emailId);
 
 		if (error) {
 			console.error(`Resend API error:`, error);
@@ -670,7 +667,7 @@ async function fetchInboundContent(
  */
 async function fetchAttachment(
 	emailId: string,
-	attachmentId: string
+	attachmentId: string,
 ): Promise<ArrayBuffer> {
 	const { data, error } =
 		await getResendClient().emails.receiving.attachments.get({
@@ -680,7 +677,7 @@ async function fetchAttachment(
 
 	if (error) {
 		throw new Error(
-			`Resend attachment metadata failed for ${attachmentId}: ${error.message}`
+			`Resend attachment metadata failed for ${attachmentId}: ${error.message}`,
 		);
 	}
 	if (!data?.download_url) {
@@ -690,7 +687,7 @@ async function fetchAttachment(
 	const response = await fetch(data.download_url);
 	if (!response.ok) {
 		throw new Error(
-			`Attachment download failed for ${attachmentId}: ${response.status} ${response.statusText}`
+			`Attachment download failed for ${attachmentId}: ${response.status} ${response.statusText}`,
 		);
 	}
 

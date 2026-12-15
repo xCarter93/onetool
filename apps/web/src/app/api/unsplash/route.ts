@@ -1,5 +1,5 @@
-import { env } from "@/env";
 import { NextResponse } from "next/server";
+import { env } from "@/env";
 import type { UnsplashSearchResponse } from "@/types/unsplash";
 
 export const revalidate = 3600; // Cache for 1 hour
@@ -15,7 +15,7 @@ export async function GET(request: Request) {
 				console.error("UNSPLASH_ACCESS_KEY is not defined");
 				return NextResponse.json(
 					{ error: "Missing Unsplash API key" },
-					{ status: 500 }
+					{ status: 500 },
 				);
 			}
 
@@ -26,7 +26,7 @@ export async function GET(request: Request) {
 			} catch {
 				return NextResponse.json(
 					{ error: "Invalid download URL" },
-					{ status: 400 }
+					{ status: 400 },
 				);
 			}
 
@@ -34,7 +34,7 @@ export async function GET(request: Request) {
 			if (url.protocol !== "https:") {
 				return NextResponse.json(
 					{ error: "Only HTTPS URLs are allowed" },
-					{ status: 400 }
+					{ status: 400 },
 				);
 			}
 
@@ -46,7 +46,7 @@ export async function GET(request: Request) {
 			if (!isUnsplashDomain) {
 				return NextResponse.json(
 					{ error: "Only Unsplash URLs are allowed" },
-					{ status: 400 }
+					{ status: 400 },
 				);
 			}
 
@@ -88,7 +88,7 @@ export async function GET(request: Request) {
 				next: {
 					revalidate: 3600, // Cache for 1 hour
 				},
-			}
+			},
 		);
 
 		if (!response.ok) {
@@ -122,7 +122,7 @@ export async function GET(request: Request) {
 				headers: {
 					"Cache-Control": "public, s-maxage=3600, stale-while-revalidate=7200",
 				},
-			}
+			},
 		);
 	} catch (error) {
 		console.error("Error fetching Unsplash images:", error);
@@ -167,7 +167,7 @@ export async function GET(request: Request) {
 			},
 			{
 				status: 200,
-			}
+			},
 		);
 	}
 }

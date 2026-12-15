@@ -1,30 +1,36 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { PanelLeft, PanelLeftClose, Plus, AlertTriangle, FlaskConical } from "lucide-react";
-import type { Node } from "@xyflow/react";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
-import { Button } from "@/components/ui/button";
-import Modal from "@/components/ui/modal";
+import type { Node } from "@xyflow/react";
+import {
+	AlertTriangle,
+	FlaskConical,
+	PanelLeft,
+	PanelLeftClose,
+	Plus,
+} from "lucide-react";
+import { useMemo, useState } from "react";
 import {
 	PillTabs,
 	PillTabsContent,
 	PillTabsList,
 	PillTabsTrigger,
 } from "@/components/shared/pill-tabs";
+import { Button } from "@/components/ui/button";
+import Modal from "@/components/ui/modal";
+import type { RunRecordRef } from "../../hooks/use-automation-editor";
 import type { EditorNode } from "../../lib/flow-adapter";
 import {
-	MAX_FORMULAS,
-	triggerScopeObjectType,
 	type FormulaResource,
+	MAX_FORMULAS,
+	type TriggerConfig,
+	triggerScopeObjectType,
 	type WorkflowNode,
 	type WorkflowNodeType,
-	type TriggerConfig,
 } from "../../lib/node-types";
-import type { RunRecordRef } from "../../hooks/use-automation-editor";
-import { FormulaEditorModal, type SampleRecord } from "./formula-editor-modal";
 import { DebugPanel } from "./debug-panel";
 import type { DebugFocus } from "./debug-timeline";
+import { FormulaEditorModal, type SampleRecord } from "./formula-editor-modal";
 
 export type DrawerTab = "resources" | "debug";
 
@@ -53,19 +59,23 @@ interface WorkflowDrawerProps {
 	onCancelTest: () => void;
 }
 
-const RETURN_TYPE_BADGE_LABELS: Record<FormulaResource["returnType"], string> = {
-	number: "NUM",
-	currency: "$",
-	text: "TXT",
-	date: "DATE",
-	boolean: "BOOL",
-};
+const RETURN_TYPE_BADGE_LABELS: Record<FormulaResource["returnType"], string> =
+	{
+		number: "NUM",
+		currency: "$",
+		text: "TXT",
+		date: "DATE",
+		boolean: "BOOL",
+	};
 
 /**
  * Text fields interpolate {{path}}; formula expressions parse {path} — see
  * packages/backend/convex/lib/formula/tokenizer.ts. Exported for testing.
  */
-export function formatVariableToken(path: string, format: "text" | "formula"): string {
+export function formatVariableToken(
+	path: string,
+	format: "text" | "formula",
+): string {
 	return format === "formula" ? `{${path}}` : `{{${path}}}`;
 }
 
@@ -94,14 +104,16 @@ type FormulaReferences = { nodes: WorkflowNode[]; formulas: FormulaResource[] };
 function findFormulaReferences(
 	id: string,
 	nodes: WorkflowNode[],
-	formulas: FormulaResource[]
+	formulas: FormulaResource[],
 ): FormulaReferences {
 	const token = `formula.${id}`;
 	return {
 		nodes: nodes.filter(
-			(n) => n.config != null && JSON.stringify(n.config).includes(token)
+			(n) => n.config != null && JSON.stringify(n.config).includes(token),
 		),
-		formulas: formulas.filter((f) => f.id !== id && f.expression.includes(token)),
+		formulas: formulas.filter(
+			(f) => f.id !== id && f.expression.includes(token),
+		),
 	};
 }
 
@@ -128,9 +140,9 @@ export function WorkflowDrawer({
 }: WorkflowDrawerProps) {
 	// Which variable + syntax was last copied — drives the row's check-mark.
 	// null = closed; { formula: null } = create; { formula: F } = edit F.
-	const [formulaModal, setFormulaModal] = useState<{ formula: FormulaResource | null } | null>(
-		null
-	);
+	const [formulaModal, setFormulaModal] = useState<{
+		formula: FormulaResource | null;
+	} | null>(null);
 	// Pending formula deletion, awaiting confirmation.
 	const [deleteTarget, setDeleteTarget] = useState<{
 		formula: FormulaResource;
@@ -139,14 +151,15 @@ export function WorkflowDrawer({
 
 	const workflowNodes = useMemo(
 		() => nodes.filter((n): n is WorkflowNode => n.type !== "placeholder"),
-		[nodes]
+		[nodes],
 	);
-
 
 	const handleSaveFormula = (next: FormulaResource) => {
 		const exists = formulas.some((f) => f.id === next.id);
 		onFormulasChange(
-			exists ? formulas.map((f) => (f.id === next.id ? next : f)) : [...formulas, next]
+			exists
+				? formulas.map((f) => (f.id === next.id ? next : f))
+				: [...formulas, next],
 		);
 	};
 
@@ -173,7 +186,7 @@ export function WorkflowDrawer({
 		// Close the editor if it's still open on the just-deleted formula, else
 		// its Save would re-append (restore) it.
 		setFormulaModal((current) =>
-			current?.formula?.id === deletedId ? null : current
+			current?.formula?.id === deletedId ? null : current,
 		);
 		setDeleteTarget(null);
 	};
@@ -214,7 +227,8 @@ export function WorkflowDrawer({
 					<div className="space-y-1">
 						<p className="text-sm font-medium text-foreground">
 							Delete{" "}
-							<span className="font-semibold">{deleteTarget.formula.name}</span>?
+							<span className="font-semibold">{deleteTarget.formula.name}</span>
+							?
 						</p>
 						<p className="text-sm text-muted-foreground">
 							This cannot be undone once you save the workflow.
@@ -275,7 +289,6 @@ export function WorkflowDrawer({
 		);
 	}
 
-
 	return (
 		<div className="absolute bottom-3 left-3 top-3 z-10 flex w-[320px] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-floating">
 			<div className="flex h-11 shrink-0 items-center justify-between border-b border-border pl-4 pr-2">
@@ -327,7 +340,8 @@ export function WorkflowDrawer({
 						</div>
 						{formulas.length === 0 ? (
 							<p className="text-sm text-muted-foreground">
-								No formulas yet — reusable expressions you can reference anywhere.
+								No formulas yet — reusable expressions you can reference
+								anywhere.
 							</p>
 						) : (
 							<div className="space-y-0.5">

@@ -1,8 +1,14 @@
+import { type Href, router } from "expo-router";
+import {
+	ArrowDownLeft,
+	ArrowUpRight,
+	CalendarDays,
+	FolderKanban,
+} from "lucide-react-native";
 import type { ComponentType } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { router, type Href } from "expo-router";
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, FolderKanban } from "lucide-react-native";
 import { Badge } from "@/components/ui";
+import { mapWebPathToMobileRoute } from "@/lib/assistant-nav";
 import {
 	buildScheduleRows,
 	clientRow,
@@ -11,16 +17,22 @@ import {
 	invoiceRow,
 	projectRow,
 	quoteRow,
+	type RecordRow,
 	ROW_CAP,
+	type ScheduleRow,
 	skuRow,
 	teamMemberRow,
-	type RecordRow,
-	type ScheduleRow,
 } from "@/lib/assistant-renderers";
-import { mapWebPathToMobileRoute } from "@/lib/assistant-nav";
 import { formatCurrency } from "@/lib/format";
-import { STATUS, fontFamily, type, useTokens } from "@/lib/theme";
-import { Divided, EmptyPanel, MoreNote, Panel, SectionLabel, text } from "./panel";
+import { fontFamily, STATUS, type, useTokens } from "@/lib/theme";
+import {
+	Divided,
+	EmptyPanel,
+	MoreNote,
+	Panel,
+	SectionLabel,
+	text,
+} from "./panel";
 
 interface RendererProps {
 	output: unknown;
@@ -29,7 +41,9 @@ interface RendererProps {
 function RecordLine({ row }: { row: RecordRow }) {
 	const t = useTokens();
 	const route = row.href ? mapWebPathToMobileRoute(row.href) : null;
-	const known = row.status ? STATUS[row.status as keyof typeof STATUS] : undefined;
+	const known = row.status
+		? STATUS[row.status as keyof typeof STATUS]
+		: undefined;
 	return (
 		<Pressable
 			disabled={!route}
@@ -54,7 +68,10 @@ function RecordLine({ row }: { row: RecordRow }) {
 					</Text>
 				) : null}
 				{row.status ? (
-					<Badge status={row.status} label={known ? undefined : humanize(row.status)} />
+					<Badge
+						status={row.status}
+						label={known ? undefined : humanize(row.status)}
+					/>
 				) : null}
 			</View>
 		</Pressable>
@@ -66,7 +83,9 @@ function createRecordListRenderer<T>(
 	toRow: (item: T) => RecordRow,
 ): ComponentType<RendererProps> {
 	return function RecordListRenderer({ output }: RendererProps) {
-		const result = output as { items?: unknown[]; totalCount?: number } | undefined;
+		const result = output as
+			| { items?: unknown[]; totalCount?: number }
+			| undefined;
 		const items = Array.isArray(result?.items) ? (result.items as T[]) : [];
 		if (items.length === 0) return <EmptyPanel>{emptyLabel}</EmptyPanel>;
 		return (
@@ -85,11 +104,26 @@ function createRecordListRenderer<T>(
 	};
 }
 
-export const ClientsRenderer = createRecordListRenderer("No clients found.", clientRow);
-export const ProjectsRenderer = createRecordListRenderer("No projects found.", projectRow);
-export const QuotesRenderer = createRecordListRenderer("No quotes found.", quoteRow);
-export const InvoicesRenderer = createRecordListRenderer("No invoices found.", invoiceRow);
-export const SkusRenderer = createRecordListRenderer("No services found.", skuRow);
+export const ClientsRenderer = createRecordListRenderer(
+	"No clients found.",
+	clientRow,
+);
+export const ProjectsRenderer = createRecordListRenderer(
+	"No projects found.",
+	projectRow,
+);
+export const QuotesRenderer = createRecordListRenderer(
+	"No quotes found.",
+	quoteRow,
+);
+export const InvoicesRenderer = createRecordListRenderer(
+	"No invoices found.",
+	invoiceRow,
+);
+export const SkusRenderer = createRecordListRenderer(
+	"No services found.",
+	skuRow,
+);
 export const TeamMembersRenderer = createRecordListRenderer(
 	"No team members found.",
 	teamMemberRow,
@@ -108,7 +142,9 @@ function ScheduleSection({
 	const Icon = icon;
 	return (
 		<View>
-			<SectionLabel icon={<Icon size={12} color={t.faint} />}>{label}</SectionLabel>
+			<SectionLabel icon={<Icon size={12} color={t.faint} />}>
+				{label}
+			</SectionLabel>
 			{rows.slice(0, ROW_CAP).map((row, i) => (
 				<Divided key={row.id} first={i === 0}>
 					<View style={styles.row}>
@@ -117,7 +153,10 @@ function ScheduleSection({
 								{row.primary}
 							</Text>
 							{row.secondary ? (
-								<Text style={[text.secondary, { color: t.sub }]} numberOfLines={1}>
+								<Text
+									style={[text.secondary, { color: t.sub }]}
+									numberOfLines={1}
+								>
 									{row.secondary}
 								</Text>
 							) : null}
@@ -143,7 +182,11 @@ export function ScheduleRenderer({ output }: RendererProps) {
 					<ScheduleSection label="Tasks" icon={CalendarDays} rows={tasks} />
 				) : null}
 				{projects.length > 0 ? (
-					<ScheduleSection label="Projects" icon={FolderKanban} rows={projects} />
+					<ScheduleSection
+						label="Projects"
+						icon={FolderKanban}
+						rows={projects}
+					/>
 				) : null}
 			</View>
 		</Panel>
@@ -165,7 +208,10 @@ interface EmailsOutput {
 // sentAt is a real timestamp, so local time is correct here.
 function formatSentAt(sentAt: string | number | undefined) {
 	if (sentAt === undefined) return "";
-	return new Date(sentAt).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+	return new Date(sentAt).toLocaleDateString("en-US", {
+		month: "short",
+		day: "numeric",
+	});
 }
 
 export function EmailsRenderer({ output }: RendererProps) {

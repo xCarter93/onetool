@@ -1,28 +1,28 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check } from "lucide-react";
+import { type CSSProperties, type ReactNode, useRef, useState } from "react";
+import { useMediaQuery } from "@/hooks/use-media-query";
 import { formatCurrency } from "@/lib/money";
 import { BUSINESS_MONTHLY_USD, BUSINESS_YEARLY_USD } from "@/lib/plan-pricing";
 import { cn } from "@/lib/utils";
 import { Lede, Section, SectionHeading } from "../primitives";
+import { useRevealOnce } from "../use-reveal-once";
 import {
 	CREW_SIZES,
+	type CrewSize,
+	cheapestRival,
 	DEFAULT_CREW,
 	FEATURE_ROWS,
+	type FeatureCell,
 	FOOTNOTE_SOURCES,
+	quoteFor,
 	RETRIEVED_LABEL,
 	VENDORS,
-	cheapestRival,
-	quoteFor,
-	vendor,
-	type CrewSize,
-	type FeatureCell,
 	type Vendor,
 	type VendorKey,
+	vendor,
 } from "./competitor-data";
-import { useRevealOnce } from "../use-reveal-once";
-import { useMediaQuery } from "@/hooks/use-media-query";
 
 const PEOPLE = { one: "person", other: "people" } as const;
 const pluralRules = new Intl.PluralRules("en-US");
@@ -52,7 +52,17 @@ function tierIncluded(v: Vendor, crew: CrewSize, cell: FeatureCell): boolean {
 	return needed >= 0 && tierRank(v, quote.planName) >= needed;
 }
 
-function FeatureValue({ cell, v, crew, index }: { cell: FeatureCell; v: Vendor; crew: CrewSize; index: number }) {
+function FeatureValue({
+	cell,
+	v,
+	crew,
+	index,
+}: {
+	cell: FeatureCell;
+	v: Vendor;
+	crew: CrewSize;
+	index: number;
+}) {
 	const isUs = v.isUs;
 	if (cell.kind === "unpublished") return <Unpublished />;
 	if (cell.kind === "soon") {
@@ -75,22 +85,29 @@ function FeatureValue({ cell, v, crew, index }: { cell: FeatureCell; v: Vendor; 
 		<span className="inline-flex items-start gap-[7px] text-sm text-(--ink-2)">
 			<span
 				aria-hidden="true"
-				className={cn("flex h-5 flex-none items-center", isUs ? "lp-check text-(--paid)" : "text-(--ink-3)")}
+				className={cn(
+					"flex h-5 flex-none items-center",
+					isUs ? "lp-check text-(--paid)" : "text-(--ink-3)",
+				)}
 				style={isUs ? ({ "--i": index } as CSSProperties) : undefined}
 			>
 				<Check strokeWidth={2.5} className="size-3.5" />
 			</span>
 			<span className="sr-only">Included.</span>
-			{cell.kind === "included" && cell.label ? <span>{cell.label}</span> : null}
+			{cell.kind === "included" && cell.label ? (
+				<span>{cell.label}</span>
+			) : null}
 		</span>
 	);
 }
 
-const SEGMENT_GROUP = "flex w-full overflow-hidden rounded-xl border border-(--rule-2) bg-(--sheet)";
+const SEGMENT_GROUP =
+	"flex w-full overflow-hidden rounded-xl border border-(--rule-2) bg-(--sheet)";
 // Draw focus inside the clipped control frame.
 const SEGMENT =
 	"min-h-[44px] flex-1 basis-0 cursor-pointer border-r border-(--rule) text-base transition-colors last:border-r-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--accent-ink)";
-const SEGMENT_ON = "bg-(--accent-wash) font-semibold text-(--accent-ink) shadow-[inset_0_-2px_0_0_var(--accent)]";
+const SEGMENT_ON =
+	"bg-(--accent-wash) font-semibold text-(--accent-ink) shadow-[inset_0_-2px_0_0_var(--accent)]";
 const SEGMENT_OFF = "text-(--ink-2) hover:text-(--ink)";
 
 function CrewStepper({
@@ -121,7 +138,11 @@ function CrewStepper({
 							type="button"
 							aria-pressed={selected}
 							onClick={() => onChange(size)}
-							className={cn(SEGMENT, "tabular-nums", selected ? SEGMENT_ON : SEGMENT_OFF)}
+							className={cn(
+								SEGMENT,
+								"tabular-nums",
+								selected ? SEGMENT_ON : SEGMENT_OFF,
+							)}
 						>
 							{size}
 							<span className="sr-only"> {people(size)}</span>
@@ -133,13 +154,26 @@ function CrewStepper({
 	);
 }
 
-function RivalPicker({ rival, onChange }: { rival: Vendor; onChange: (key: VendorKey) => void }) {
+function RivalPicker({
+	rival,
+	onChange,
+}: {
+	rival: Vendor;
+	onChange: (key: VendorKey) => void;
+}) {
 	return (
 		<div className="grid gap-2">
-			<span id="compare-rival-label" className="text-sm font-medium text-(--ink-2)">
+			<span
+				id="compare-rival-label"
+				className="text-sm font-medium text-(--ink-2)"
+			>
 				Compare with
 			</span>
-			<div role="group" aria-labelledby="compare-rival-label" className={SEGMENT_GROUP}>
+			<div
+				role="group"
+				aria-labelledby="compare-rival-label"
+				className={SEGMENT_GROUP}
+			>
 				{RIVALS.map((v) => {
 					const selected = v.key === rival.key;
 					return (
@@ -148,7 +182,11 @@ function RivalPicker({ rival, onChange }: { rival: Vendor; onChange: (key: Vendo
 							type="button"
 							aria-pressed={selected}
 							onClick={() => onChange(v.key)}
-							className={cn(SEGMENT, "px-1 text-sm", selected ? SEGMENT_ON : SEGMENT_OFF)}
+							className={cn(
+								SEGMENT,
+								"px-1 text-sm",
+								selected ? SEGMENT_ON : SEGMENT_OFF,
+							)}
 						>
 							{v.name}
 						</button>
@@ -178,7 +216,8 @@ function SavingsLine({ crew, rival }: { crew: CrewSize; rival: Vendor }) {
 					</span>{" "}
 					a year in subscription fees compared with {rivalPlan} {forCrew}.{" "}
 					<span className="text-base font-normal text-(--ink-2)">
-						Card payments carry {formatCurrency(1, { whole: true })} per transaction on top of your Stripe rate.
+						Card payments carry {formatCurrency(1, { whole: true })} per
+						transaction on top of your Stripe rate.
 					</span>
 				</>
 			);
@@ -207,13 +246,28 @@ function SavingsLine({ crew, rival }: { crew: CrewSize; rival: Vendor }) {
 	);
 }
 
-const ROW_LABEL = "border-b border-(--rule) px-3 py-[13px] text-left text-sm font-normal text-(--ink-2) md:px-5";
+const ROW_LABEL =
+	"border-b border-(--rule) px-3 py-[13px] text-left text-sm font-normal text-(--ink-2) md:px-5";
 
 const US_COLUMN = "border-l border-l-(--rule-3) bg-(--accent-wash)";
 
-function Cell({ v, className, children }: { v: Vendor; className?: string; children: ReactNode }) {
+function Cell({
+	v,
+	className,
+	children,
+}: {
+	v: Vendor;
+	className?: string;
+	children: ReactNode;
+}) {
 	return (
-		<td className={cn("border-b border-(--rule) px-3 py-[13px] md:px-4", v.isUs && US_COLUMN, className)}>
+		<td
+			className={cn(
+				"border-b border-(--rule) px-3 py-[13px] md:px-4",
+				v.isUs && US_COLUMN,
+				className,
+			)}
+		>
 			{children}
 		</td>
 	);
@@ -247,7 +301,11 @@ function LedgerTable({ crew, vendors }: { crew: CrewSize; vendors: Vendor[] }) {
 							Published rates
 						</th>
 						{vendors.map((v) => (
-							<th key={v.key} scope="col" className={cn(HEAD_CELL, v.isUs && US_COLUMN)}>
+							<th
+								key={v.key}
+								scope="col"
+								className={cn(HEAD_CELL, v.isUs && US_COLUMN)}
+							>
 								{v.name}
 							</th>
 						))}
@@ -270,7 +328,9 @@ function LedgerTable({ crew, vendors }: { crew: CrewSize; vendors: Vendor[] }) {
 													/mo
 												</span>
 											</span>
-											<span className="mt-0.5 block text-xs text-(--ink-3)">{quote.planName} plan</span>
+											<span className="mt-0.5 block text-xs text-(--ink-3)">
+												{quote.planName} plan
+											</span>
 										</span>
 									) : (
 										<span className="block text-xl">
@@ -289,7 +349,12 @@ function LedgerTable({ crew, vendors }: { crew: CrewSize; vendors: Vendor[] }) {
 							</th>
 							{vendors.map((v) => (
 								<Cell key={v.key} v={v}>
-									<FeatureValue cell={row.cells[v.key]} v={v} crew={crew} index={i} />
+									<FeatureValue
+										cell={row.cells[v.key]}
+										v={v}
+										crew={crew}
+										index={i}
+									/>
 								</Cell>
 							))}
 						</tr>
@@ -300,7 +365,9 @@ function LedgerTable({ crew, vendors }: { crew: CrewSize; vendors: Vendor[] }) {
 	);
 }
 
-const SOURCE_URL = Object.fromEntries(FOOTNOTE_SOURCES.map((s) => [s.name, s.url]));
+const SOURCE_URL = Object.fromEntries(
+	FOOTNOTE_SOURCES.map((s) => [s.name, s.url]),
+);
 
 function Source({ name }: { name: (typeof FOOTNOTE_SOURCES)[number]["name"] }) {
 	return (
@@ -319,16 +386,24 @@ function Footnote() {
 	return (
 		<div className="grid max-w-[46rem] gap-2 text-xs leading-[1.65] text-(--ink-2)">
 			<p>
-				<Check aria-hidden="true" className="mr-1 inline size-3.5 align-[-2px]" /> Included at the price shown.
-				&ldquo;Needs&rdquo; plus a plan name means you&rsquo;d have to move up to that plan to get it. &ldquo;Not
-				published&rdquo; means we found nothing about it on the vendor&rsquo;s own pages.
+				<Check
+					aria-hidden="true"
+					className="mr-1 inline size-3.5 align-[-2px]"
+				/>{" "}
+				Included at the price shown. &ldquo;Needs&rdquo; plus a plan name means
+				you&rsquo;d have to move up to that plan to get it. &ldquo;Not
+				published&rdquo; means we found nothing about it on the vendor&rsquo;s
+				own pages.
 			</p>
 			<p>
-				Prices are month-to-month list prices from the <Source name="Jobber" />, <Source name="Housecall Pro" /> and{" "}
-				<Source name="Joby" /> pricing pages, read on {RETRIEVED_LABEL}. Each is the cheapest plan that covers your
-				crew. Paying yearly costs less: Jobber from {money(29)} a month, Housecall Pro from {money(59)} a month,
-				OneTool {money(BUSINESS_YEARLY_USD)} a year. Joby publishes no yearly rate. <Source name="Workiz" /> publishes
-				no base price, so it isn&rsquo;t listed.
+				Prices are month-to-month list prices from the <Source name="Jobber" />,{" "}
+				<Source name="Housecall Pro" /> and <Source name="Joby" /> pricing
+				pages, read on {RETRIEVED_LABEL}. Each is the cheapest plan that covers
+				your crew. Paying yearly costs less: Jobber from {money(29)} a month,
+				Housecall Pro from {money(59)} a month, OneTool{" "}
+				{money(BUSINESS_YEARLY_USD)} a year. Joby publishes no yearly rate.{" "}
+				<Source name="Workiz" /> publishes no base price, so it isn&rsquo;t
+				listed.
 			</p>
 		</div>
 	);
@@ -351,8 +426,8 @@ export function Compare() {
 					What the same crew costs elsewhere.
 				</SectionHeading>
 				<Lede className="mt-0 max-w-[30rem]">
-					See how published monthly prices change as your crew grows. OneTool&rsquo;s
-					Business price stays flat through 20 seats.
+					See how published monthly prices change as your crew grows.
+					OneTool&rsquo;s Business price stays flat through 20 seats.
 				</Lede>
 			</div>
 

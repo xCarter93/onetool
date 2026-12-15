@@ -2,10 +2,10 @@
 // modal. Quotes and invoices differ in their status/meter rules but resolve
 // recipients, attachments and suppression identically.
 import { ConvexError, v } from "convex/values";
-import { MutationCtx } from "../_generated/server";
 import { Id } from "../_generated/dataModel";
-import { isSuppressed } from "./suppressions";
+import { MutationCtx } from "../_generated/server";
 import { outboundAttachmentValidator } from "./attachments";
+import { isSuppressed } from "./suppressions";
 
 /** Resend's own per-message recipient ceiling. */
 const MAX_RECIPIENTS = 50;
@@ -48,7 +48,7 @@ function normalize(addresses: string[] | undefined): string[] {
  */
 export function resolveRecipients(
 	args: { to?: string[]; cc?: string[]; bcc?: string[] },
-	fallbackTo: string
+	fallbackTo: string,
 ): { to: string[]; cc: string[]; bcc: string[] } {
 	const to = normalize(args.to);
 	// An explicit-but-invalid to list must not silently reroute to the primary contact.
@@ -89,7 +89,7 @@ export function resolveRecipients(
 export async function assertNoSuppressedRecipients(
 	ctx: MutationCtx,
 	orgId: Id<"organizations">,
-	addresses: string[]
+	addresses: string[],
 ): Promise<void> {
 	for (const address of addresses) {
 		if (await isSuppressed(ctx, orgId, address)) {

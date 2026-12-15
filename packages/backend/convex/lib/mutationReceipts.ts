@@ -12,7 +12,7 @@ function canonicalize(value: unknown): unknown {
 			Object.entries(value as Record<string, unknown>)
 				.filter(([, entryValue]) => entryValue !== undefined)
 				.sort(([a], [b]) => a.localeCompare(b))
-				.map(([key, entryValue]) => [key, canonicalize(entryValue)])
+				.map(([key, entryValue]) => [key, canonicalize(entryValue)]),
 		);
 	}
 	return value;
@@ -44,7 +44,7 @@ export async function withReceipt<T>(
 	idempotencyKey: string | undefined,
 	operation: string,
 	args: Record<string, unknown>,
-	run: () => Promise<T>
+	run: () => Promise<T>,
 ): Promise<T> {
 	if (idempotencyKey === undefined) return run();
 	if (idempotencyKey.length < 1 || idempotencyKey.length > MAX_KEY_LENGTH) {
@@ -58,7 +58,10 @@ export async function withReceipt<T>(
 	const existing = await ctx.db
 		.query("mutationReceipts")
 		.withIndex("by_org_user_key", (q) =>
-			q.eq("orgId", ctx.orgId).eq("userId", ctx.user._id).eq("key", idempotencyKey)
+			q
+				.eq("orgId", ctx.orgId)
+				.eq("userId", ctx.user._id)
+				.eq("key", idempotencyKey),
 		)
 		.unique();
 
@@ -66,7 +69,8 @@ export async function withReceipt<T>(
 		if (existing.argsHash !== argsHash) {
 			throw new ConvexError({
 				code: "IDEMPOTENCY_KEY_REUSED",
-				message: "This idempotency key was already used with different arguments.",
+				message:
+					"This idempotency key was already used with different arguments.",
 			});
 		}
 		return existing.result as T;
@@ -88,7 +92,7 @@ export async function withReceipt<T>(
 /** Field-patch base-value check (PRD-mobile-offline §3.5) — CONFLICT/FIELD_CHANGED on any mismatch. */
 export function assertExpectedValues(
 	current: Record<string, unknown>,
-	expected: Record<string, unknown> | undefined
+	expected: Record<string, unknown> | undefined,
 ): void {
 	if (!expected) return;
 	const mismatched = Object.keys(expected).filter((key) => {

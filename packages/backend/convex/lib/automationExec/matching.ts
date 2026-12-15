@@ -1,6 +1,6 @@
-import { MutationCtx } from "../../_generated/server";
-import { Id } from "../../_generated/dataModel";
 import { internal } from "../../_generated/api";
+import { Id } from "../../_generated/dataModel";
+import { MutationCtx } from "../../_generated/server";
 import { rateLimiter } from "../../rateLimits";
 import type { VariableScope } from "../conditionEval";
 import { entitlementsFromDocs, isFeatureAllowed } from "../entitlements";
@@ -37,7 +37,7 @@ export function executableDefinition(automation: AutomationDoc): {
  */
 export function automationFormulaTz(
 	trigger: AutomationTrigger,
-	orgTimezone: string | undefined
+	orgTimezone: string | undefined,
 ): string {
 	if ("type" in trigger && trigger.type === "scheduled") {
 		return trigger.schedule.timezone;
@@ -48,7 +48,7 @@ export function automationFormulaTz(
 /** Extract a user id from a "manual:"/"test:"/"actor:" triggeredBy marker. */
 export function parseActorUserId(
 	ctx: MutationCtx,
-	triggeredBy: string
+	triggeredBy: string,
 ): Id<"users"> | null {
 	const match = /^(?:manual|test|actor):(.+)$/.exec(triggeredBy);
 	if (!match) return null;
@@ -85,7 +85,7 @@ export async function buildGlobalsScope(
 	nowMs: number,
 	trigger: AutomationTrigger,
 	triggeredBy: string,
-	run: NonNullable<VariableScope["run"]>
+	run: NonNullable<VariableScope["run"]>,
 ): Promise<Pick<VariableScope, "workflow" | "org" | "user" | "run">> {
 	const org = await ctx.db.get(orgId);
 	const globals: Pick<VariableScope, "workflow" | "org" | "user" | "run"> = {
@@ -108,7 +108,7 @@ export async function buildGlobalsScope(
 export function runMetadata(
 	automation: AutomationDoc,
 	executionId: Id<"workflowExecutions">,
-	trigger: AutomationTrigger
+	trigger: AutomationTrigger,
 ): NonNullable<VariableScope["run"]> {
 	return {
 		automationName: automation.name,
@@ -120,6 +120,7 @@ export function runMetadata(
 
 // Configuration constants for safety limits
 const MAX_RECURSION_DEPTH = 5; // Max chain of automations triggering each other
+
 // Run-start budget lives in rateLimits.ts next to the automationRunStarts
 // limiter config so the two enforcement legs cannot drift.
 export {
@@ -158,7 +159,7 @@ export type MatchAndScheduleParams = {
  */
 export async function matchAndScheduleAutomations(
 	ctx: MutationCtx & { orgId: Id<"organizations"> },
-	params: MatchAndScheduleParams
+	params: MatchAndScheduleParams,
 ): Promise<MatchAndScheduleResult> {
 	const orgId = ctx.orgId;
 
@@ -166,7 +167,7 @@ export async function matchAndScheduleAutomations(
 	if (params.recursionDepth >= MAX_RECURSION_DEPTH) {
 		console.warn(
 			`Automation recursion limit reached (depth: ${params.recursionDepth}) for org ${orgId}. ` +
-				`Chain: ${params.executionChain.join(" → ")}`
+				`Chain: ${params.executionChain.join(" → ")}`,
 		);
 		return { triggered: 0, recursionLimited: true };
 	}
@@ -183,7 +184,7 @@ export async function matchAndScheduleAutomations(
 			changedFields: params.changedFields,
 			entityId: params.entityId,
 			actorUserId: params.actorUserId,
-		}
+		},
 	);
 
 	if (automations.length === 0) {
@@ -203,7 +204,7 @@ export async function matchAndScheduleAutomations(
 	for (const automation of automations) {
 		if (params.executionChain.includes(automation._id)) {
 			console.warn(
-				`Automation loop detected: ${automation._id} already in chain. Skipping.`
+				`Automation loop detected: ${automation._id} already in chain. Skipping.`,
 			);
 			// Log as skipped (zero-duration: completedAt == triggeredAt).
 			const skippedAt = Date.now();
@@ -237,7 +238,7 @@ export async function matchAndScheduleAutomations(
 		const existing = await ctx.db
 			.query("workflowExecutions")
 			.withIndex("by_org_dedupeKey", (q) =>
-				q.eq("orgId", orgId).eq("dedupeKey", candidate.dedupeKey)
+				q.eq("orgId", orgId).eq("dedupeKey", candidate.dedupeKey),
 			)
 			.first();
 		if (existing) continue;
@@ -258,7 +259,7 @@ export async function matchAndScheduleAutomations(
 	const orgDoc = await ctx.db.get(orgId);
 	const orgPremium = isFeatureAllowed(
 		entitlementsFromDocs(orgDoc).plan,
-		"automationPublish"
+		"automationPublish",
 	);
 	const entitled: { automation: AutomationDoc; dedupeKey: string }[] = [];
 	for (const candidate of remaining) {
@@ -300,7 +301,7 @@ export async function matchAndScheduleAutomations(
 	if (!limit.ok) {
 		console.warn(
 			`Automation rate limit reached for org ${orgId}. ` +
-				`${entitled.length} run(s) requested this dispatch.`
+				`${entitled.length} run(s) requested this dispatch.`,
 		);
 		return { triggered: 0, rateLimited: true };
 	}
@@ -309,7 +310,6 @@ export async function matchAndScheduleAutomations(
 
 	// Schedule execution for each matching automation
 	for (const { automation, dedupeKey } of entitled) {
-
 		// Build new execution chain
 		const newChain = [...params.executionChain, automation._id];
 
@@ -374,7 +374,7 @@ export async function matchAndScheduleAutomations(
 				eventNewValue: params.toStatus,
 				executionChain: newChain,
 				recursionDepth: params.recursionDepth + 1,
-			}
+			},
 		);
 
 		triggered++;

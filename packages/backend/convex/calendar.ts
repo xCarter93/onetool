@@ -1,6 +1,6 @@
-import { query } from "./_generated/server";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { query } from "./_generated/server";
 import { getCurrentUserOrgId } from "./lib/auth";
 import { optionalUserQuery, userMutation } from "./lib/factories";
 import {
@@ -43,7 +43,7 @@ export const getCalendarEvents = optionalUserQuery({
 						q
 							.eq("orgId", userOrgId)
 							.gte("date", args.startDate)
-							.lte("date", args.endDate)
+							.lte("date", args.endDate),
 					)
 					.collect()
 			: [];
@@ -52,7 +52,7 @@ export const getCalendarEvents = optionalUserQuery({
 		const scopedTasks = await ctx.applyReadScope(
 			"tasks",
 			rawTasks,
-			(t) => t.assigneeUserId === ctx.user._id
+			(t) => t.assigneeUserId === ctx.user._id,
 		);
 		const allTasks = await filterActiveScheduledItems(ctx, scopedTasks);
 
@@ -60,7 +60,7 @@ export const getCalendarEvents = optionalUserQuery({
 		const scopedProjects = await ctx.applyReadScope(
 			"projects",
 			allProjects,
-			(p) => p.assignedUserIds?.includes(ctx.user._id) ?? false
+			(p) => p.assignedUserIds?.includes(ctx.user._id) ?? false,
 		);
 		const projects = scopedProjects.filter((project) => {
 			// Projects without dates are not shown on calendar
@@ -91,7 +91,7 @@ export const getCalendarEvents = optionalUserQuery({
 		const clientMap = new Map<Id<"clients">, Doc<"clients">>(
 			clientResults
 				.filter((c): c is Doc<"clients"> => c !== null)
-				.map((c) => [c._id, c])
+				.map((c) => [c._id, c]),
 		);
 
 		// Transform projects to calendar events

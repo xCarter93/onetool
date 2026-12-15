@@ -13,7 +13,9 @@ export function ScheduleSkeleton() {
 	const t = useTokens();
 
 	const bar = (width: number | `${number}%`, height: number) => (
-		<View style={[styles.line, { width, height, backgroundColor: t.lineSoft }]} />
+		<View
+			style={[styles.line, { width, height, backgroundColor: t.lineSoft }]}
+		/>
 	);
 
 	const groupLabel = (width: number) => (
@@ -58,7 +60,9 @@ export function ScheduleSkeleton() {
 				{bar("62%", 13)}
 				{bar("38%", 10)}
 			</View>
-			<View style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}>
+			<View
+				style={[styles.panel, { backgroundColor: t.card, borderColor: t.line }]}
+			>
 				{groupLabel(76)}
 				{row(false)}
 				{row(false)}

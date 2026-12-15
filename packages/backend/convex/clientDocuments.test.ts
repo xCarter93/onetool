@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
 import { Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 describe("ClientDocuments", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -21,7 +21,7 @@ describe("ClientDocuments", () => {
 			const { userId, orgId, clerkUserId, clerkOrgId } = await t.run(
 				async (ctx) => {
 					return await createTestOrg(ctx);
-				}
+				},
 			);
 
 			const clientId = await t.run(async (ctx) => {
@@ -29,7 +29,7 @@ describe("ClientDocuments", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			// Generate upload URL and simulate file upload
@@ -83,9 +83,7 @@ describe("ClientDocuments", () => {
 				return { clientId };
 			});
 
-			const asUserA = t.withIdentity(
-				createTestIdentity("user_a", "org_a")
-			);
+			const asUserA = t.withIdentity(createTestIdentity("user_a", "org_a"));
 
 			const storageId = await t.run(async (ctx) => {
 				return await ctx.storage.store(new Blob(["test"]));
@@ -99,23 +97,21 @@ describe("ClientDocuments", () => {
 					fileSize: 512,
 					mimeType: "application/pdf",
 					storageId,
-				})
+				}),
 			).rejects.toThrow("Client does not belong to your organization");
 		});
 
 		it("should fail with invalid file metadata", async () => {
-			const { orgId, clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => {
-					return await createTestOrg(ctx);
-				}
-			);
+			const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
+				return await createTestOrg(ctx);
+			});
 
 			const clientId = await t.run(async (ctx) => {
 				return await createTestClient(ctx, orgId);
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const storageId = await t.run(async (ctx) => {
@@ -131,7 +127,7 @@ describe("ClientDocuments", () => {
 					fileSize: 512,
 					mimeType: "application/x-executable",
 					storageId,
-				})
+				}),
 			).rejects.toThrow("not allowed");
 
 			// Zero file size
@@ -143,7 +139,7 @@ describe("ClientDocuments", () => {
 					fileSize: 0,
 					mimeType: "application/pdf",
 					storageId,
-				})
+				}),
 			).rejects.toThrow("greater than 0");
 		});
 	});
@@ -162,9 +158,7 @@ describe("ClientDocuments", () => {
 			});
 
 			// Create a doc in org A
-			const asUserA = t.withIdentity(
-				createTestIdentity("user_a", "org_a")
-			);
+			const asUserA = t.withIdentity(createTestIdentity("user_a", "org_a"));
 
 			const storageId = await t.run(async (ctx) => {
 				return await ctx.storage.store(new Blob(["content"]));
@@ -190,21 +184,17 @@ describe("ClientDocuments", () => {
 				});
 			});
 
-			const asUserB = t.withIdentity(
-				createTestIdentity("user_b", "org_b")
-			);
+			const asUserB = t.withIdentity(createTestIdentity("user_b", "org_b"));
 
-			const docsFromB = await asUserB.query(
-				api.clientDocuments.listByClient,
-				{ clientId: clientA }
-			);
+			const docsFromB = await asUserB.query(api.clientDocuments.listByClient, {
+				clientId: clientA,
+			});
 			expect(docsFromB).toHaveLength(0);
 
 			// Org A should see its own docs
-			const docsFromA = await asUserA.query(
-				api.clientDocuments.listByClient,
-				{ clientId: clientA }
-			);
+			const docsFromA = await asUserA.query(api.clientDocuments.listByClient, {
+				clientId: clientA,
+			});
 			expect(docsFromA).toHaveLength(1);
 			expect(docsFromA[0].name).toBe("OrgA-Doc.pdf");
 		});
@@ -213,7 +203,7 @@ describe("ClientDocuments", () => {
 			const { userId, orgId, clerkUserId, clerkOrgId } = await t.run(
 				async (ctx) => {
 					return await createTestOrg(ctx);
-				}
+				},
 			);
 
 			const clientId = await t.run(async (ctx) => {
@@ -251,7 +241,7 @@ describe("ClientDocuments", () => {
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const docs = await asUser.query(api.clientDocuments.listByClient, {
@@ -266,18 +256,16 @@ describe("ClientDocuments", () => {
 
 	describe("remove", () => {
 		it("should delete from storage and DB", async () => {
-			const { orgId, clerkUserId, clerkOrgId } = await t.run(
-				async (ctx) => {
-					return await createTestOrg(ctx);
-				}
-			);
+			const { orgId, clerkUserId, clerkOrgId } = await t.run(async (ctx) => {
+				return await createTestOrg(ctx);
+			});
 
 			const clientId = await t.run(async (ctx) => {
 				return await createTestClient(ctx, orgId);
 			});
 
 			const asUser = t.withIdentity(
-				createTestIdentity(clerkUserId, clerkOrgId)
+				createTestIdentity(clerkUserId, clerkOrgId),
 			);
 
 			const storageId = await t.run(async (ctx) => {
@@ -322,9 +310,7 @@ describe("ClientDocuments", () => {
 				return await createTestClient(ctx, orgA.orgId);
 			});
 
-			const asUserA = t.withIdentity(
-				createTestIdentity("user_a", "org_a")
-			);
+			const asUserA = t.withIdentity(createTestIdentity("user_a", "org_a"));
 
 			const storageId = await t.run(async (ctx) => {
 				return await ctx.storage.store(new Blob(["content"]));
@@ -350,12 +336,10 @@ describe("ClientDocuments", () => {
 				});
 			});
 
-			const asUserB = t.withIdentity(
-				createTestIdentity("user_b", "org_b")
-			);
+			const asUserB = t.withIdentity(createTestIdentity("user_b", "org_b"));
 
 			await expect(
-				asUserB.mutation(api.clientDocuments.remove, { id: docId })
+				asUserB.mutation(api.clientDocuments.remove, { id: docId }),
 			).rejects.toThrow();
 		});
 	});

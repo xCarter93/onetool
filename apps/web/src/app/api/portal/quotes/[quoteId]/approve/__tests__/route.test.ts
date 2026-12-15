@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
 import { ConvexError } from "convex/values";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Hoisted mocks --------------------------------------------------------------
 const cookieHolder: { value: string | null } = { value: "test-cookie-jwt" };

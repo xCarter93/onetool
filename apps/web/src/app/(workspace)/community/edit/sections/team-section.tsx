@@ -1,14 +1,13 @@
 "use client";
 
-import React, { useRef } from "react";
-import Image from "next/image";
 import { ImageIcon, Loader2, Plus, Trash2, Users } from "lucide-react";
+import Image from "next/image";
+import React, { useRef } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { SectionShell } from "./section-shell";
 import {
 	MAX_TEAM_BIO_LENGTH,
 	MAX_TEAM_MEMBERS,
@@ -16,6 +15,7 @@ import {
 	MAX_TEAM_ROLE_LENGTH,
 	type TeamMember,
 } from "../use-community-page-form";
+import { SectionShell } from "./section-shell";
 
 interface TeamSectionProps {
 	teamMembers: TeamMember[];

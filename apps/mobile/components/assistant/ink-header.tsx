@@ -1,8 +1,8 @@
+import { Sparkles } from "lucide-react-native";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { Sparkles } from "lucide-react-native";
-import { fontFamily, radii, tokens, type, useTokens } from "@/lib/theme";
 import { pageTitleFromPathname, tabFromPathname } from "@/lib/shell-routes";
+import { fontFamily, radii, tokens, type, useTokens } from "@/lib/theme";
 
 const TAB_LABEL: Record<string, string> = {
 	today: "Today",
@@ -43,19 +43,32 @@ export function AssistantInkHeader({
 }) {
 	const t = useTokens();
 	return (
-		<View style={[styles.wrap, { backgroundColor: t.card, borderBottomColor: t.line }]}>
-			{grabber ? <View style={[styles.grabber, { backgroundColor: t.line }]} /> : null}
+		<View
+			style={[
+				styles.wrap,
+				{ backgroundColor: t.card, borderBottomColor: t.line },
+			]}
+		>
+			{grabber ? (
+				<View style={[styles.grabber, { backgroundColor: t.line }]} />
+			) : null}
 			<View style={[styles.row, topInset > 0 && { marginTop: topInset }]}>
 				<View style={[styles.tile, { backgroundColor: t.secondary }]}>
 					<Sparkles size={18} color={t.frostedInk} strokeWidth={2.2} />
 				</View>
 				<View style={styles.headerText}>
-					<Text style={[styles.title, { color: t.ink }]} accessibilityRole="header">
+					<Text
+						style={[styles.title, { color: t.ink }]}
+						accessibilityRole="header"
+					>
 						Assistant
 					</Text>
 					{context ? (
 						<View style={[styles.chip, { backgroundColor: t.secondary }]}>
-							<Text style={[styles.chipText, { color: t.sub }]} numberOfLines={1}>
+							<Text
+								style={[styles.chipText, { color: t.sub }]}
+								numberOfLines={1}
+							>
 								Viewing {context}
 							</Text>
 						</View>

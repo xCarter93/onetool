@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
 import {
 	createPremiumTestIdentity,
 	createTestClient,
 	createTestClientProperty,
 	createTestOrgWithAddress,
 } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 // A Sunday afternoon so today's visit, its tasks and the week window all agree.
 const NOW = Date.UTC(2026, 8, 6, 16);
@@ -45,7 +45,7 @@ describe("suppressed recurring visits stay off every schedule surface", () => {
 			return { ...created, clientId };
 		});
 		const asUser = t.withIdentity(
-			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId)
+			createPremiumTestIdentity(org.clerkUserId, org.clerkOrgId),
 		);
 		const projectId = await asUser.mutation(api.projects.create, {
 			clientId: org.clientId,
@@ -68,9 +68,9 @@ describe("suppressed recurring visits stay off every schedule surface", () => {
 			ctx.db
 				.query("projects")
 				.withIndex("by_series_start", (q) =>
-					q.eq("recurringSeriesId", seriesId)
+					q.eq("recurringSeriesId", seriesId),
 				)
-				.collect()
+				.collect(),
 		);
 		expect(visits.length).toBeGreaterThanOrEqual(4);
 		return { ...org, asUser, seriesId, visits };
@@ -79,7 +79,7 @@ describe("suppressed recurring visits stay off every schedule surface", () => {
 	async function taskOn(
 		asUser: ReturnType<typeof t.withIdentity>,
 		visit: Doc<"projects">,
-		status: "pending" | "in-progress"
+		status: "pending" | "in-progress",
 	) {
 		return await asUser.mutation(api.tasks.create, {
 			title: `Work on ${visit.title}`,
@@ -112,7 +112,7 @@ describe("suppressed recurring visits stay off every schedule surface", () => {
 		});
 
 		const states = await t.run(async (ctx) =>
-			Promise.all([active, toSkip, toPause].map((v) => ctx.db.get(v._id)))
+			Promise.all([active, toSkip, toPause].map((v) => ctx.db.get(v._id))),
 		);
 		expect(states.map((p) => p?.recurringState)).toEqual([
 			undefined,
@@ -136,11 +136,11 @@ describe("suppressed recurring visits stay off every schedule surface", () => {
 		]);
 		expect(
 			projectIds(
-				await asUser.query(api.tasks.getUpcoming, { today: START_OF_TODAY })
-			)
+				await asUser.query(api.tasks.getUpcoming, { today: START_OF_TODAY }),
+			),
 		).toEqual([active._id]);
 		expect(
-			await asUser.query(api.tasks.getSidebarCounts, { today: START_OF_TODAY })
+			await asUser.query(api.tasks.getSidebarCounts, { today: START_OF_TODAY }),
 		).toEqual({ todayTasks: 1, overdue: 0 });
 
 		const home = await asUser.query(api.homeStats.getHomeStats, {});
@@ -151,7 +151,7 @@ describe("suppressed recurring visits stay off every schedule surface", () => {
 			await expect(
 				asUser.mutation(api.routes.seedFromSchedule, {
 					date: suppressed.startDate!,
-				})
+				}),
 			).rejects.toThrow(/No scheduled work/);
 		const activeDay = await asUser.mutation(api.routes.seedFromSchedule, {
 			date: active.startDate!,

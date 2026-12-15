@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalMutation } from "../lib/triggers";
 import { syncQuoteTotals } from "../lib/quoteTotals";
+import { internalMutation } from "../lib/triggers";
 
 const BATCH_SIZE = 100;
 
@@ -24,7 +24,7 @@ export const backfillQuoteTotals = internalMutation({
 			await ctx.scheduler.runAfter(
 				0,
 				internal.migrations.backfillQuoteTotals.backfillQuoteTotals,
-				{ cursor: page.continueCursor }
+				{ cursor: page.continueCursor },
 			);
 		}
 		return { scanned: page.page.length, isDone: page.isDone };

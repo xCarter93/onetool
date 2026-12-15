@@ -1,11 +1,11 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState } from "react";
-import { useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { FileText, History, Paperclip, RefreshCw, X } from "lucide-react";
+import { Fragment, useEffect, useRef, useState } from "react";
 
 import {
 	Attachment,
@@ -28,8 +28,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import {
-	isBlockedAttachmentFilename,
 	type ComposerAttachment,
+	isBlockedAttachmentFilename,
 } from "./attachment-types";
 import { formatBytes } from "./email-attachment-list";
 
@@ -53,7 +53,7 @@ function formatVersionDate(ms: number): string {
 export function pdfFileName(
 	entityLabel: string,
 	version: number,
-	signed: boolean
+	signed: boolean,
 ): string {
 	return `${entityLabel}-v${version}${signed ? "-signed" : ""}.pdf`;
 }
@@ -62,7 +62,7 @@ export function pdfFileName(
 export function resolvePdfSelection(
 	selection: PdfSelection,
 	latestDocument: Doc<"documents"> | null | undefined,
-	versions: Doc<"documents">[] | undefined
+	versions: Doc<"documents">[] | undefined,
 ): { document: Doc<"documents">; signed: boolean } | null {
 	if (!selection) return null;
 	if (selection.kind === "latest") {
@@ -134,7 +134,9 @@ export function EntityEmailAttachments({
 
 	const resolved = resolvePdfSelection(selection, latestDocument, versions);
 	const pickerVersions = versions ?? [];
-	const showStale = Boolean(resolved && isStale && selection?.kind === "latest");
+	const showStale = Boolean(
+		resolved && isStale && selection?.kind === "latest",
+	);
 
 	const handleRegenerate = async () => {
 		if (!onRegenerate || isRegenerating) return;
@@ -153,13 +155,13 @@ export function EntityEmailAttachments({
 
 		const picked = Array.from(files);
 		const blocked = picked.filter((file) =>
-			isBlockedAttachmentFilename(file.name)
+			isBlockedAttachmentFilename(file.name),
 		);
 		if (blocked.length > 0) {
 			setAttachmentError(
 				`Programs and scripts can't be emailed (${blocked
 					.map((file) => file.name)
-					.join(", ")}). Attach a document, image, or PDF instead.`
+					.join(", ")}). Attach a document, image, or PDF instead.`,
 			);
 			// Re-picking the same file fires no change event unless the input is cleared.
 			if (fileInputRef.current) fileInputRef.current.value = "";
@@ -203,13 +205,13 @@ export function EntityEmailAttachments({
 			}
 			if (failures.length > 0) {
 				const serverError = failures.find(
-					(error) => error instanceof ConvexError
+					(error) => error instanceof ConvexError,
 				);
 				toast.error(
 					"Upload failed",
 					serverError
 						? convexErrorMessage(serverError, "Try attaching the file again.")
-						: "Try attaching the file again."
+						: "Try attaching the file again.",
 				);
 			}
 		} finally {
@@ -224,7 +226,10 @@ export function EntityEmailAttachments({
 			{resolved || uploads.length > 0 ? (
 				<AttachmentGroup className="gap-2">
 					{resolved ? (
-						<Attachment size="sm" className="max-w-[22rem] rounded-lg px-2 py-1.5">
+						<Attachment
+							size="sm"
+							className="max-w-[22rem] rounded-lg px-2 py-1.5"
+						>
 							<AttachmentMedia className="rounded-md bg-muted">
 								<FileText className="h-4 w-4" aria-hidden="true" />
 							</AttachmentMedia>
@@ -233,7 +238,7 @@ export function EntityEmailAttachments({
 									{pdfFileName(
 										entityLabel,
 										resolved.document.version,
-										resolved.signed
+										resolved.signed,
 									)}
 								</AttachmentTitle>
 								<AttachmentDescription className="text-xs">
@@ -277,10 +282,7 @@ export function EntityEmailAttachments({
 													aria-label="Choose a version"
 													title="Choose a version"
 												>
-													<History
-														className="h-3.5 w-3.5"
-														aria-hidden="true"
-													/>
+													<History className="h-3.5 w-3.5" aria-hidden="true" />
 												</Button>
 											}
 										/>
@@ -288,38 +290,38 @@ export function EntityEmailAttachments({
 											{/* GroupLabel throws outside a Menu.Group in Base UI */}
 											<DropdownMenuGroup>
 												<DropdownMenuLabel>Attach version</DropdownMenuLabel>
-											<DropdownMenuItem
-												onClick={() => onSelectionChange({ kind: "latest" })}
-											>
-												Always the latest
-											</DropdownMenuItem>
-											{pickerVersions.map((doc) => (
-												<Fragment key={doc._id}>
-													<DropdownMenuItem
-														onClick={() =>
-															onSelectionChange({
-																kind: "version",
-																documentId: doc._id,
-															})
-														}
-													>
-														Version {doc.version} ·{" "}
-														{formatVersionDate(doc.generatedAt)}
-													</DropdownMenuItem>
-													{doc.signedStorageId ? (
+												<DropdownMenuItem
+													onClick={() => onSelectionChange({ kind: "latest" })}
+												>
+													Always the latest
+												</DropdownMenuItem>
+												{pickerVersions.map((doc) => (
+													<Fragment key={doc._id}>
 														<DropdownMenuItem
 															onClick={() =>
 																onSelectionChange({
-																	kind: "signed",
+																	kind: "version",
 																	documentId: doc._id,
 																})
 															}
 														>
-															Version {doc.version}, signed
+															Version {doc.version} ·{" "}
+															{formatVersionDate(doc.generatedAt)}
 														</DropdownMenuItem>
-													) : null}
-												</Fragment>
-											))}
+														{doc.signedStorageId ? (
+															<DropdownMenuItem
+																onClick={() =>
+																	onSelectionChange({
+																		kind: "signed",
+																		documentId: doc._id,
+																	})
+																}
+															>
+																Version {doc.version}, signed
+															</DropdownMenuItem>
+														) : null}
+													</Fragment>
+												))}
 											</DropdownMenuGroup>
 										</DropdownMenuContent>
 									</DropdownMenu>
@@ -361,8 +363,8 @@ export function EntityEmailAttachments({
 									onClick={() =>
 										commitUploads(
 											uploadsRef.current.filter(
-												(f) => f.storageId !== upload.storageId
-											)
+												(f) => f.storageId !== upload.storageId,
+											),
 										)
 									}
 									disabled={disabled}

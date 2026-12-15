@@ -1,17 +1,29 @@
+import { api } from "@onetool/backend/convex/_generated/api";
+import { FlashList } from "@shopify/flash-list";
+import { usePaginatedQuery } from "convex/react";
+import { type Href, useRouter } from "expo-router";
+import { Activity as ActivityIcon } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import { FlashList } from "@shopify/flash-list";
-import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
-import { usePaginatedQuery } from "convex/react";
-import { useRouter, type Href } from "expo-router";
-import { Activity as ActivityIcon } from "lucide-react-native";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { fontFamily, useTokens } from "@/lib/theme";
-import { GUTTER, EmptyPanel, NOTCH_CLEARANCE, PageHeader, Panel, SectionLabel, CANVAS_HEADER as canvasHeader } from "@/components/canvas";
-import { Button } from "@/components/ui";
 import { ActivityRow } from "@/components/activity/activity-row";
-import { groupByDay, type ActivityDaySection, type ActivityLink } from "@/lib/activity-feed";
-import { sameRef, type RecordRef } from "@/lib/selection-context";
+import {
+	CANVAS_HEADER as canvasHeader,
+	EmptyPanel,
+	GUTTER,
+	NOTCH_CLEARANCE,
+	PageHeader,
+	Panel,
+	SectionLabel,
+} from "@/components/canvas";
+import { Button } from "@/components/ui";
+import {
+	type ActivityDaySection,
+	type ActivityLink,
+	groupByDay,
+} from "@/lib/activity-feed";
+import { type RecordRef, sameRef } from "@/lib/selection-context";
+import { useReopenTabBarAtTop } from "@/lib/shell-chrome";
+import { fontFamily, useTokens } from "@/lib/theme";
 
 // Every loaded page stays a live subscription; cap mirrors web's SHEET_MAX_ITEMS
 // (home/components/activity-card.tsx).
@@ -64,9 +76,16 @@ export default function ActivityScreen({
 		results: activities,
 		status,
 		loadMore,
-	} = usePaginatedQuery(api.activities.feed, {}, { initialNumItems: PAGE_SIZE });
+	} = usePaginatedQuery(
+		api.activities.feed,
+		{},
+		{ initialNumItems: PAGE_SIZE },
+	);
 
-	const days = useMemo(() => groupByDay(activities, nowMs), [activities, nowMs]);
+	const days = useMemo(
+		() => groupByDay(activities, nowMs),
+		[activities, nowMs],
+	);
 
 	// On iPad pane: a row tap drives the shell selection when the link resolves
 	// to a detail ref. Otherwise (iPhone, or a link with no detail pane body)
@@ -101,7 +120,9 @@ export default function ActivityScreen({
 							activity={activity}
 							nowMs={nowMs}
 							selected={isPane && sameRef(ref, selected)}
-							onPress={activity.link ? () => openRecord(activity.link!) : undefined}
+							onPress={
+								activity.link ? () => openRecord(activity.link!) : undefined
+							}
 						/>
 					);
 				})}
@@ -115,13 +136,25 @@ export default function ActivityScreen({
 			<Panel>
 				{[0, 1, 2].map((i) => (
 					<View key={i} style={styles.skeletonRow}>
-						<View style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]} />
+						<View
+							style={[styles.skeletonTile, { backgroundColor: t.lineSoft }]}
+						/>
 						<View style={styles.skeletonBody}>
-							<View style={[styles.skeleton, { backgroundColor: t.lineSoft, width: "62%", height: 13 }]} />
 							<View
 								style={[
 									styles.skeleton,
-									{ backgroundColor: t.lineSoft, width: "34%", height: 11, marginTop: 6 },
+									{ backgroundColor: t.lineSoft, width: "62%", height: 13 },
+								]}
+							/>
+							<View
+								style={[
+									styles.skeleton,
+									{
+										backgroundColor: t.lineSoft,
+										width: "34%",
+										height: 11,
+										marginTop: 6,
+									},
 								]}
 							/>
 						</View>
@@ -135,7 +168,9 @@ export default function ActivityScreen({
 	const atCap = activities.length >= MAX_ITEMS;
 	const Footer =
 		days.length === 0 ? null : status === "Exhausted" ? (
-			<Text style={[styles.footerNote, { color: t.sub }]}>You are all caught up.</Text>
+			<Text style={[styles.footerNote, { color: t.sub }]}>
+				You are all caught up.
+			</Text>
 		) : atCap ? (
 			<Text style={[styles.footerNote, { color: t.sub }]}>
 				{`Showing the ${MAX_ITEMS} most recent events.`}
@@ -144,7 +179,9 @@ export default function ActivityScreen({
 			<Button
 				title={loadingMore ? "Loading older activity" : "Load older activity"}
 				variant="secondary"
-				onPress={() => loadMore(Math.min(PAGE_SIZE, MAX_ITEMS - activities.length))}
+				onPress={() =>
+					loadMore(Math.min(PAGE_SIZE, MAX_ITEMS - activities.length))
+				}
 				disabled={loadingMore}
 				style={styles.loadMore}
 			/>
@@ -161,9 +198,7 @@ export default function ActivityScreen({
 				</View>
 			)}
 			{status === "LoadingFirstPage" ? (
-				<View style={[styles.listContent, { paddingTop: 12 }]}>
-					{Skeleton}
-				</View>
+				<View style={[styles.listContent, { paddingTop: 12 }]}>{Skeleton}</View>
 			) : (
 				<FlashList
 					contentInsetAdjustmentBehavior="automatic"

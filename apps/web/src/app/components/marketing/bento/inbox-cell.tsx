@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
 import { SquarePen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { PanelBar } from "./feature";
 import { useMotionPaused } from "../motion-pause";
 import { useInView } from "../use-in-view";
+import { PanelBar } from "./feature";
 import { useCellLive } from "./use-cell-live";
 
 type Thread = {
@@ -65,22 +65,38 @@ const EARLIER: Thread[] = [
 
 function Row({ thread, last = false }: { thread: Thread; last?: boolean }) {
 	return (
-		<div className={cn("flex gap-2 px-4 py-2", !last && "border-b border-(--rule)")}>
+		<div
+			className={cn(
+				"flex gap-2 px-4 py-2",
+				!last && "border-b border-(--rule)",
+			)}
+		>
 			<span
 				className={cn(
 					"mt-[7px] size-1.5 shrink-0 rounded-full",
-					thread.unread ? "bg-(--accent-ink)" : "bg-transparent"
+					thread.unread ? "bg-(--accent-ink)" : "bg-transparent",
 				)}
 			/>
 			<div className="min-w-0 flex-1">
 				<div className="flex items-baseline justify-between gap-3">
-					<p className={cn("text-sm text-(--ink)", thread.unread ? "font-semibold" : "font-medium")}>
+					<p
+						className={cn(
+							"text-sm text-(--ink)",
+							thread.unread ? "font-semibold" : "font-medium",
+						)}
+					>
 						<span className="hidden @md:inline">{thread.contact} · </span>
 						{thread.client}
 					</p>
-					<span className="shrink-0 text-xs tabular-nums text-(--ink-2)">{thread.time}</span>
+					<span className="shrink-0 text-xs tabular-nums text-(--ink-2)">
+						{thread.time}
+					</span>
 				</div>
-				<p className={cn("text-xs text-(--ink)", thread.unread && "font-medium")}>{thread.subject}</p>
+				<p
+					className={cn("text-xs text-(--ink)", thread.unread && "font-medium")}
+				>
+					{thread.subject}
+				</p>
 				<p className="text-xs text-(--ink-2)">{thread.preview}</p>
 			</div>
 		</div>
@@ -111,7 +127,7 @@ export function InboxCell() {
 			<div
 				className={cn(
 					"grid transition-[grid-template-rows,opacity] duration-500 ease-(--lp-ease) motion-reduce:transition-opacity",
-					shown ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+					shown ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
 				)}
 			>
 				<div className="min-h-0 overflow-hidden">
@@ -119,7 +135,11 @@ export function InboxCell() {
 				</div>
 			</div>
 			{EARLIER.map((thread, index) => (
-				<Row key={thread.subject} thread={thread} last={index === EARLIER.length - 1} />
+				<Row
+					key={thread.subject}
+					thread={thread}
+					last={index === EARLIER.length - 1}
+				/>
 			))}
 		</div>
 	);

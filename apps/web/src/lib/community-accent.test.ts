@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
 	COMMUNITY_ACCENT_PRESETS,
 	COMMUNITY_PAGE_BACKGROUND,
-	DEFAULT_COMMUNITY_ACCENT,
 	contrastRatio,
+	DEFAULT_COMMUNITY_ACCENT,
 	isAccentHex,
 	normalizeAccent,
 	oklchToRgb,
@@ -79,7 +79,10 @@ describe("COMMUNITY_PAGE_BACKGROUND", () => {
 		);
 		const blockFor = (selector: string) => {
 			const start = css.indexOf(selector);
-			expect(start, `${selector} block missing from shared.css`).toBeGreaterThan(-1);
+			expect(
+				start,
+				`${selector} block missing from shared.css`,
+			).toBeGreaterThan(-1);
 			return css.slice(start, css.indexOf("}", start));
 		};
 		const bgIn = (block: string) => block.match(/--bg:\s*([^;]+);/)?.[1].trim();
@@ -87,7 +90,9 @@ describe("COMMUNITY_PAGE_BACKGROUND", () => {
 		expect(bgIn(blockFor(":root,\n.light:not(.react-flow) {"))).toBe(
 			COMMUNITY_PAGE_BACKGROUND.light,
 		);
-		expect(bgIn(blockFor(".dark:not(.react-flow) {"))).toBe(COMMUNITY_PAGE_BACKGROUND.dark);
+		expect(bgIn(blockFor(".dark:not(.react-flow) {"))).toBe(
+			COMMUNITY_PAGE_BACKGROUND.dark,
+		);
 	});
 });
 

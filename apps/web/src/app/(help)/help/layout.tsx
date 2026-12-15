@@ -1,11 +1,11 @@
 import "@/app/globals.css";
 import "@/app/app-theme.css";
 import type { Metadata } from "next";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { HelpFooter } from "@/components/help/help-footer";
 import { HelpHeader } from "@/components/help/help-header";
 import { HelpSearchProvider } from "@/components/help/help-search";
 import { HelpMobileNav, HelpSidebarNav } from "@/components/help/help-sidebar";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 export const metadata: Metadata = {
 	title: {

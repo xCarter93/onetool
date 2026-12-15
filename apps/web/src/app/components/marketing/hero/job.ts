@@ -17,6 +17,9 @@ export const JOB = {
 	taxRate: 0.0825,
 } as const;
 
-export const JOB_SUBTOTAL = JOB.lines.reduce((sum, line) => sum + line.price, 0);
+export const JOB_SUBTOTAL = JOB.lines.reduce(
+	(sum, line) => sum + line.price,
+	0,
+);
 export const JOB_TAX = roundCents(JOB_SUBTOTAL * JOB.taxRate);
 export const JOB_TOTAL = roundCents(JOB_SUBTOTAL + JOB_TAX);

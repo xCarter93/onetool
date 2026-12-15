@@ -1,6 +1,8 @@
 "use client";
 
+import { TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
 	Dialog,
 	DialogClose,
@@ -10,10 +12,8 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TriangleAlert } from "lucide-react";
+import { Spinner } from "@/components/ui/spinner";
 
 export interface DocumentPreviewModalProps {
 	open: boolean;
@@ -83,7 +83,7 @@ export function DocumentPreviewModal({
 				setError(
 					err instanceof Error
 						? err.message
-						: "Something went wrong while building the preview."
+						: "Something went wrong while building the preview.",
 				);
 			}
 		})();
@@ -121,9 +121,7 @@ export function DocumentPreviewModal({
 							<p className="text-sm font-medium text-foreground">
 								Preview could not be built
 							</p>
-							<p className="max-w-sm text-sm text-muted-foreground">
-								{error}
-							</p>
+							<p className="max-w-sm text-sm text-muted-foreground">{error}</p>
 						</div>
 					) : url ? (
 						<object
@@ -162,9 +160,7 @@ export function DocumentPreviewModal({
 				</div>
 
 				<DialogFooter>
-					<DialogClose render={<Button variant="outline" />}>
-						Close
-					</DialogClose>
+					<DialogClose render={<Button variant="outline" />}>Close</DialogClose>
 					{primaryAction ? (
 						<Button
 							onClick={primaryAction.onAction}

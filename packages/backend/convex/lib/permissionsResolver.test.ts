@@ -1,7 +1,8 @@
-import { convexTest } from "convex-test";
 import { ConvexError } from "convex/values";
+import { convexTest } from "convex-test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setupConvexTest } from "../test.setup";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import {
 	addMemberToOrg,
 	createTestClient,
@@ -9,15 +10,14 @@ import {
 	createTestOrg,
 	createTestProject,
 } from "../test.helpers";
-import type { Id } from "../_generated/dataModel";
-import type { MutationCtx } from "../_generated/server";
+import { setupConvexTest } from "../test.setup";
+import { type ActorScope, userQuery } from "./factories";
 import { DEFAULT_MEMBER_PERMISSIONS } from "./permissionKeys";
 import {
 	checkLevel,
 	getEffectivePermissions,
 	getEffectivePermissionsFor,
 } from "./permissions";
-import { userQuery, type ActorScope } from "./factories";
 
 /**
  * Resolver + factory-helper coverage for granular RBAC
@@ -37,10 +37,11 @@ describe("granular RBAC resolver", () => {
 	async function invokeRegisteredFunction<T>(
 		fn: unknown,
 		ctx: unknown,
-		args: Record<string, unknown> = {}
+		args: Record<string, unknown> = {},
 	): Promise<T> {
-		return await (fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> })
-			._handler(ctx, args);
+		return await (
+			fn as { _handler: (ctx: unknown, args: unknown) => Promise<T> }
+		)._handler(ctx, args);
 	}
 
 	// t.run re-throws errors that cross its transaction boundary with `.data`
@@ -58,12 +59,12 @@ describe("granular RBAC resolver", () => {
 	async function findMembership(
 		ctx: { db: MutationCtx["db"] },
 		orgId: Id<"organizations">,
-		userId: Id<"users">
+		userId: Id<"users">,
 	) {
 		const membership = await ctx.db
 			.query("organizationMemberships")
 			.withIndex("by_org_user", (q) =>
-				q.eq("orgId", orgId).eq("userId", userId)
+				q.eq("orgId", orgId).eq("userId", userId),
 			)
 			.unique();
 		if (!membership) throw new Error("membership not found");
@@ -72,7 +73,7 @@ describe("granular RBAC resolver", () => {
 
 	// ── Resolver: getEffectivePermissionsFor / getEffectivePermissions ──────
 
-	it("owner (org.ownerUserId) resolves to \"all\", independent of membership role", async () => {
+	it('owner (org.ownerUserId) resolves to "all", independent of membership role', async () => {
 		const { userId, orgId } = await t.run(async (ctx) => {
 			const setup = await createTestOrg(ctx, {
 				clerkUserId: "user_owner_all",
@@ -92,7 +93,7 @@ describe("granular RBAC resolver", () => {
 		expect(result).toBe("all");
 	});
 
-	it("admin membership role resolves to \"all\" for a non-owner user", async () => {
+	it('admin membership role resolves to "all" for a non-owner user', async () => {
 		const { orgId } = await t.run(async (ctx) => {
 			return await createTestOrg(ctx, {
 				clerkUserId: "user_owner_2",
@@ -291,7 +292,10 @@ describe("granular RBAC resolver", () => {
 	// ── ctx helpers via userQuery-wrapped handlers ─────────────────────────
 
 	describe("ctx helpers", () => {
-		async function seedOrgWithMember(orgClerkId: string, memberClerkId: string) {
+		async function seedOrgWithMember(
+			orgClerkId: string,
+			memberClerkId: string,
+		) {
 			const org = await t.run(async (ctx) => {
 				return await createTestOrg(ctx, {
 					clerkUserId: `${orgClerkId}_owner`,
@@ -309,7 +313,7 @@ describe("granular RBAC resolver", () => {
 		it("requireLevel throws FORBIDDEN with object + level", async () => {
 			const { org, member } = await seedOrgWithMember(
 				"org_enforced_11",
-				"user_enforced_11"
+				"user_enforced_11",
 			);
 
 			let caught: unknown;
@@ -341,7 +345,7 @@ describe("granular RBAC resolver", () => {
 		it("applyReadScope: returns only in-scope rows for a scoped member", async () => {
 			const { org, member } = await seedOrgWithMember(
 				"org_scope_12",
-				"user_scope_12"
+				"user_scope_12",
 			);
 			const { clientAId, clientBId } = await t.run(async (ctx) => {
 				const clientAId = await createTestClient(ctx, org.orgId, {
@@ -361,10 +365,8 @@ describe("granular RBAC resolver", () => {
 				{ id: "in-scope", clientId: clientAId },
 				{ id: "out-of-scope", clientId: clientBId },
 			];
-			const keep = (
-				row: { clientId: Id<"clients"> },
-				scope: ActorScope
-			) => scope.clientIds.has(row.clientId);
+			const keep = (row: { clientId: Id<"clients"> }, scope: ActorScope) =>
+				scope.clientIds.has(row.clientId);
 
 			const enforcedRows = await t.run(async (ctx) => {
 				(ctx.auth as any).getUserIdentity = async () =>
@@ -383,7 +385,7 @@ describe("granular RBAC resolver", () => {
 		it("requireRecordScope throws FORBIDDEN(scope) for scoped members but skips the predicate for hasAllRecords callers", async () => {
 			const { org, member } = await seedOrgWithMember(
 				"org_recordscope_13",
-				"user_recordscope_13"
+				"user_recordscope_13",
 			);
 
 			let caught: unknown;
@@ -434,7 +436,7 @@ describe("granular RBAC resolver", () => {
 		it("gateRead: excludes for scoped members; admins always pass", async () => {
 			const { org, member } = await seedOrgWithMember(
 				"org_gateread_14",
-				"user_gateread_14"
+				"user_gateread_14",
 			);
 
 			const enforcedIncluded = await t.run(async (ctx) => {
@@ -464,7 +466,7 @@ describe("granular RBAC resolver", () => {
 		it("scopedToActor: allRecords grants lift the scope regardless of the legacy JWT role", async () => {
 			const { org, member } = await seedOrgWithMember(
 				"org_diverge_15",
-				"user_diverge_15"
+				"user_diverge_15",
 			);
 			const other = await t.run(async (ctx) => {
 				return await addMemberToOrg(ctx, org.orgId, {
@@ -473,11 +475,7 @@ describe("granular RBAC resolver", () => {
 			});
 
 			await t.run(async (ctx) => {
-				const membership = await findMembership(
-					ctx,
-					org.orgId,
-					member.userId
-				);
+				const membership = await findMembership(ctx, org.orgId, member.userId);
 				// allRecords lifts the scope even though the JWT still carries
 				// orgRole="org:member": grants decide, the legacy role does not.
 				await ctx.db.patch(membership._id, {
@@ -501,7 +499,7 @@ describe("granular RBAC resolver", () => {
 						await factoryCtx.scopedToActor(
 							"tasks",
 							rows,
-							(row) => row.assigneeUserId
+							(row) => row.assigneeUserId,
 						),
 				});
 				return await invokeRegisteredFunction<typeof rows>(fn, ctx);

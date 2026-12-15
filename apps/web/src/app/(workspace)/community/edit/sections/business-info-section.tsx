@@ -1,23 +1,22 @@
 "use client";
 
-import React from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-	Facebook,
-	Instagram,
-	Youtube,
-	Linkedin,
-	Globe,
-	ShieldCheck,
-	Handshake,
 	BadgeCheck,
 	Check,
+	Facebook,
+	Globe,
+	Handshake,
+	Instagram,
+	Linkedin,
+	ShieldCheck,
+	Youtube,
 } from "lucide-react";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import { Field, FieldLabel } from "@/components/ui/field";
+import React from "react";
 import { TagsInput } from "@/components/shared/tags-input";
-import { Switch } from "@/components/ui/switch";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
 	Select,
 	SelectContent,
@@ -25,9 +24,10 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import { SectionShell } from "./section-shell";
-import type { DaySchedule, SocialLinks } from "../use-community-page-form";
+import { Switch } from "@/components/ui/switch";
 import { isValidUrl } from "@/lib/validators";
+import type { DaySchedule, SocialLinks } from "../use-community-page-form";
+import { SectionShell } from "./section-shell";
 
 interface BusinessInfoSectionProps {
 	// Owner Info
@@ -119,7 +119,6 @@ const SOCIAL_PLATFORMS = [
 	},
 ] as const;
 
-
 /**
  * Individual social link input — own render boundary so typing in one
  * doesn't re-render the other 6. Validation computed directly in render.
@@ -189,10 +188,7 @@ export const BusinessInfoSection = React.memo(function BusinessInfoSection({
 }: BusinessInfoSectionProps) {
 	const currentYear = new Date().getFullYear();
 
-	const updateSchedule = (
-		index: number,
-		updates: Partial<DaySchedule>,
-	) => {
+	const updateSchedule = (index: number, updates: Partial<DaySchedule>) => {
 		setBusinessSchedule((prev) =>
 			prev.map((item, i) => (i === index ? { ...item, ...updates } : item)),
 		);
@@ -238,11 +234,28 @@ export const BusinessInfoSection = React.memo(function BusinessInfoSection({
 			<div className="space-y-4 border-t border-border/40 pt-6">
 				<h3 className={sublabelClass}>Credentials</h3>
 				<div className="flex flex-wrap gap-3">
-					{([
-						{ label: "Licensed", icon: ShieldCheck, checked: isLicensed, toggle: setIsLicensed },
-						{ label: "Bonded", icon: Handshake, checked: isBonded, toggle: setIsBonded },
-						{ label: "Insured", icon: BadgeCheck, checked: isInsured, toggle: setIsInsured },
-					] as const).map((cred) => (
+					{(
+						[
+							{
+								label: "Licensed",
+								icon: ShieldCheck,
+								checked: isLicensed,
+								toggle: setIsLicensed,
+							},
+							{
+								label: "Bonded",
+								icon: Handshake,
+								checked: isBonded,
+								toggle: setIsBonded,
+							},
+							{
+								label: "Insured",
+								icon: BadgeCheck,
+								checked: isInsured,
+								toggle: setIsInsured,
+							},
+						] as const
+					).map((cred) => (
 						<button
 							key={cred.label}
 							type="button"

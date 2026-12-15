@@ -1,34 +1,41 @@
-import { useEffect, useState } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useAction, useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useKeepAwake } from "expo-keep-awake";
 import * as Location from "expo-location";
 import { router } from "expo-router";
-import { useShellNav } from "@/lib/shell-nav";
-import { useAction, useMutation } from "convex/react";
-import { ConvexError } from "convex/values";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { ChevronLeft, Fuel, Map } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { CanvasScroll, EmptyPanel } from "@/components/canvas";
-import { colors, fontFamily, radii, shadow, type, useTokens } from "@/lib/theme";
-import { MapboxModule } from "@/lib/mapbox";
-import { useCachedQuery } from "@/lib/offline/useCachedQuery";
-import { saveOffline, useOnlineAction, useOpenOps } from "@/lib/offline/hooks";
-import { RouteMap, type GasStation } from "@/components/routes/route-map";
+import { type GasStation, RouteMap } from "@/components/routes/route-map";
 import { RouteSheet } from "@/components/routes/route-sheet";
 import { StopCarousel } from "@/components/routes/stop-carousel";
+import { todayDateId, utcMsFromDateId } from "@/lib/date";
+import { MapboxModule } from "@/lib/mapbox";
+import { saveOffline, useOnlineAction, useOpenOps } from "@/lib/offline/hooks";
+import { useCachedQuery } from "@/lib/offline/useCachedQuery";
 import {
 	appleMapsUrl,
 	applyRouteOverlay,
 	googleMapsRouteUrl,
 	googleMapsUrl,
+	type LngLat,
 	nextPendingStop,
+	type RouteStop,
 	routeOverlay,
 	stopsInOrder,
-	type LngLat,
-	type RouteStop,
 } from "@/lib/route-run";
-import { todayDateId, utcMsFromDateId } from "@/lib/date";
+import { useShellNav } from "@/lib/shell-nav";
+import {
+	colors,
+	fontFamily,
+	radii,
+	shadow,
+	type,
+	useTokens,
+} from "@/lib/theme";
 
 // Routes tab root. Full-bleed native map fills the canvas edge to edge; the
 // bottom sheet only PICKS a route — a selected/running route swaps it for a
@@ -67,10 +74,18 @@ function initialFocus(route: Doc<"routes"> | null | undefined): number {
 
 /** Sync-issues-screen display label for a queued stop status change. */
 function stopStatusLabel(status: "visited" | "skipped" | "pending"): string {
-	return status === "visited" ? "Arrived" : status === "skipped" ? "Skip" : "Undo";
+	return status === "visited"
+		? "Arrived"
+		: status === "skipped"
+			? "Skip"
+			: "Undo";
 }
 
-function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }) {
+function RoutesBody({
+	headerMode: _headerMode,
+}: {
+	headerMode: "root" | "pane";
+}) {
 	const shellNav = useShellNav();
 	const t = useTokens();
 
@@ -116,7 +131,7 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 				(r) =>
 					r.kind === "daily" &&
 					r.startedAt !== undefined &&
-					r.completedAt === undefined
+					r.completedAt === undefined,
 			);
 		if (running) {
 			setSelectedId(running._id);
@@ -151,9 +166,13 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 	const rawSelected = all.find((r) => r._id === selectedId) ?? null;
 	// Queued stop statuses and start/finish reflect immediately, before the op
 	// syncs — everything below reads `selected`, never `rawSelected`.
-	const selectedOverlay = rawSelected ? routeOverlay(routeOps, rawSelected._id) : null;
+	const selectedOverlay = rawSelected
+		? routeOverlay(routeOps, rawSelected._id)
+		: null;
 	const selected =
-		rawSelected && selectedOverlay ? applyRouteOverlay(rawSelected, selectedOverlay) : rawSelected;
+		rawSelected && selectedOverlay
+			? applyRouteOverlay(rawSelected, selectedOverlay)
+			: rawSelected;
 	const running =
 		selected !== null &&
 		selected.kind === "daily" &&
@@ -187,7 +206,7 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 					? e.data
 					: e instanceof Error
 						? e.message
-						: "Something went wrong"
+						: "Something went wrong",
 			);
 		} finally {
 			setBusy(false);
@@ -196,7 +215,7 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 
 	const onSetStatus = async (
 		order: number,
-		status: "visited" | "skipped" | "pending"
+		status: "visited" | "skipped" | "pending",
 	) => {
 		if (!selected) return;
 		const stop = orderedStops.find((s) => s.order === order);
@@ -227,13 +246,11 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 			// Auto-advance: focus the next pending card, or the overview
 			// (which offers Finish) when the day is done.
 			const stops = orderedStops.map((s) =>
-				s.order === order ? { ...s, status } : s
+				s.order === order ? { ...s, status } : s,
 			);
 			const next = nextPendingStop(stops);
 			setFocusIndex(
-				next
-					? stops.findIndex((s) => s.order === next.order) + 1
-					: 0
+				next ? stops.findIndex((s) => s.order === next.order) + 1 : 0,
 			);
 		}
 	};
@@ -249,13 +266,21 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 			restarting
 				? { routeId: selected._id }
 				: { routeId: selected._id, ifNotCompleted: true },
-			{ display: { title: `${restarting ? "Restart" : "Start"} route: ${selected.name}` } },
+			{
+				display: {
+					title: `${restarting ? "Restart" : "Start"} route: ${selected.name}`,
+				},
+			},
 		);
 		// Running is now guaranteed, so focus the next pending stop directly —
 		// avoids faking a `startedAt` timestamp just to satisfy `initialFocus`.
 		const next = nextPendingStop(selected.stops);
 		setFocusIndex(
-			next ? stopsInOrder(selected.stops).findIndex((s) => s.order === next.order) + 1 : 0,
+			next
+				? stopsInOrder(selected.stops).findIndex(
+						(s) => s.order === next.order,
+					) + 1
+				: 0,
 		);
 	};
 
@@ -382,13 +407,7 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 						<FloatChip
 							onPress={() => selectRoute(null)}
 							label="All routes"
-							icon={
-								<ChevronLeft
-									size={14}
-									color={t.ink}
-									strokeWidth={2.25}
-								/>
-							}
+							icon={<ChevronLeft size={14} color={t.ink} strokeWidth={2.25} />}
 						/>
 						{selected.geometry !== undefined && premium !== false ? (
 							<FloatChip
@@ -436,9 +455,7 @@ function RoutesBody({ headerMode: _headerMode }: { headerMode: "root" | "pane" }
 					onSendGoogle={
 						googleHandoff
 							? () => {
-									Linking.openURL(googleHandoff.url).catch(
-										() => {}
-									);
+									Linking.openURL(googleHandoff.url).catch(() => {});
 								}
 							: undefined
 					}
@@ -493,7 +510,10 @@ function FloatChip({
 		>
 			{icon}
 			<Text
-				style={[styles.chipLabel, { color: active ? colors.primaryForeground : t.ink }]}
+				style={[
+					styles.chipLabel,
+					{ color: active ? colors.primaryForeground : t.ink },
+				]}
 			>
 				{label}
 			</Text>

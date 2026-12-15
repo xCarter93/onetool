@@ -1,22 +1,25 @@
 "use client";
 
-import * as React from "react";
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import {
-	useTable,
 	type ColumnDef,
 	type SortingState,
+	useTable,
 } from "@tanstack/react-table";
 import { useMutation } from "convex/react";
 import { ArrowRight, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
-
+import * as React from "react";
+import { useCreateRecord } from "@/components/domain/create-record-provider";
+import { EmptyState } from "@/components/domain/empty-state";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { StatusBadge, type StatusRole } from "@/components/domain/status-badge";
 import {
 	DataGrid,
 	DataGridContainer,
-	dataGridFeatures,
 	type DataGridFeatures,
+	dataGridFeatures,
 } from "@/components/reui/data-grid/data-grid";
 import { DataGridTable } from "@/components/reui/data-grid/data-grid-table";
 import { Button } from "@/components/ui/button";
@@ -27,10 +30,6 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { StatusBadge, type StatusRole } from "@/components/domain/status-badge";
-import { EmptyState } from "@/components/domain/empty-state";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { useCreateRecord } from "@/components/domain/create-record-provider";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
 import { formatRelativeTime } from "@/lib/notification-utils";
@@ -83,11 +82,11 @@ export function RequestsTable({
 			} catch (error) {
 				toast.error(
 					"Could not update the request",
-					convexErrorMessage(error, "Please try again")
+					convexErrorMessage(error, "Please try again"),
 				);
 			}
 		},
-		[updateStatus, toast]
+		[updateStatus, toast],
 	);
 
 	const promote = React.useCallback(
@@ -97,20 +96,20 @@ export function RequestsTable({
 				const clientId = await promoteToClient({ leadId: lead._id });
 				toast.success(
 					`${lead.name} added as a client`,
-					"Status moved to Client"
+					"Status moved to Client",
 				);
 				return clientId;
 			} catch (error) {
 				toast.error(
 					"Could not add the client",
-					convexErrorMessage(error, "Please try again")
+					convexErrorMessage(error, "Please try again"),
 				);
 				return null;
 			} finally {
 				setBusyId(null);
 			}
 		},
-		[promoteToClient, toast]
+		[promoteToClient, toast],
 	);
 
 	const sendQuote = React.useCallback(
@@ -120,7 +119,7 @@ export function RequestsTable({
 			if (!clientId) return;
 			openCreate({ type: "quote", clientId });
 		},
-		[promote, openCreate]
+		[promote, openCreate],
 	);
 
 	const columns = React.useMemo<ColumnDef<DataGridFeatures, Lead>[]>(
@@ -212,9 +211,7 @@ export function RequestsTable({
 										Add as client
 									</DropdownMenuItem>
 								)}
-								<DropdownMenuItem
-									render={<a href={`mailto:${lead.email}`} />}
-								>
+								<DropdownMenuItem render={<a href={`mailto:${lead.email}`} />}>
 									Reply by email
 								</DropdownMenuItem>
 								<DropdownMenuSeparator />
@@ -239,7 +236,7 @@ export function RequestsTable({
 				},
 			},
 		],
-		[busyId, promote, sendQuote, setStatus]
+		[busyId, promote, sendQuote, setStatus],
 	);
 
 	const table = useTable({

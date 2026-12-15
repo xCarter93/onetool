@@ -13,7 +13,7 @@ export type ConfidenceState = "high" | "low" | "manual" | "skipped";
  */
 export function getConfidenceState(
 	mapping: { schemaField: string; confidence: number },
-	isManuallyOverridden: boolean
+	isManuallyOverridden: boolean,
 ): ConfidenceState {
 	if (mapping.schemaField === "__skip__") return "skipped";
 	if (isManuallyOverridden) return "manual";
@@ -26,7 +26,7 @@ export function getConfidenceState(
  */
 export function detectTypeMismatches(
 	sampleValues: string[],
-	fieldDef: { type: string; options?: readonly string[] }
+	fieldDef: { type: string; options?: readonly string[] },
 ): string[] {
 	const messages = new Set<string>();
 
@@ -36,7 +36,7 @@ export function detectTypeMismatches(
 		if (fieldDef.type === "enum" && fieldDef.options) {
 			if (!fieldDef.options.includes(value)) {
 				messages.add(
-					`"${value}" is not a valid option (expected: ${fieldDef.options.join(", ")})`
+					`"${value}" is not a valid option (expected: ${fieldDef.options.join(", ")})`,
 				);
 			}
 		}

@@ -1,5 +1,10 @@
 import React from "react";
-import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from "remotion";
+import {
+	AbsoluteFill,
+	interpolate,
+	useCurrentFrame,
+	useVideoConfig,
+} from "remotion";
 import { fontFamily } from "../lib/font";
 import { CARD, useJobTheme } from "./theme";
 
@@ -51,8 +56,11 @@ export const SceneFrame: React.FC<{
 				style={{
 					backgroundImage: `linear-gradient(to right, ${T.rule} 1px, transparent 1px), linear-gradient(to bottom, ${T.rule} 1px, transparent 1px)`,
 					backgroundSize: "64px 64px",
-					maskImage: "radial-gradient(120% 80% at 70% 20%, #000 0%, transparent 74%)",
-					opacity: interpolate(frame, [0, 20], [0, 0.85], { extrapolateRight: "clamp" }),
+					maskImage:
+						"radial-gradient(120% 80% at 70% 20%, #000 0%, transparent 74%)",
+					opacity: interpolate(frame, [0, 20], [0, 0.85], {
+						extrapolateRight: "clamp",
+					}),
 				}}
 			/>
 
@@ -64,7 +72,9 @@ export const SceneFrame: React.FC<{
 						letterSpacing: "0.14em",
 						textTransform: "uppercase",
 						color: T.accentInk,
-						opacity: interpolate(frame, [2, 16], [0, 1], { extrapolateRight: "clamp" }),
+						opacity: interpolate(frame, [2, 16], [0, 1], {
+							extrapolateRight: "clamp",
+						}),
 						translate: `0 ${interpolate(frame, [2, 18], [10, 0], { extrapolateRight: "clamp" })}px`,
 					}}
 				>
@@ -79,7 +89,9 @@ export const SceneFrame: React.FC<{
 						lineHeight: 1.05,
 						maxWidth: 1180,
 						whiteSpace: "nowrap",
-						opacity: interpolate(frame, [6, 22], [0, 1], { extrapolateRight: "clamp" }),
+						opacity: interpolate(frame, [6, 22], [0, 1], {
+							extrapolateRight: "clamp",
+						}),
 						translate: `0 ${interpolate(frame, [6, 24], [14, 0], { extrapolateRight: "clamp" })}px`,
 					}}
 				>
@@ -109,7 +121,9 @@ export const SceneFrame: React.FC<{
 						backgroundColor: T.sheet,
 						boxShadow: T.shadow,
 						overflow: "hidden",
-						opacity: interpolate(frame, [0, 0.5 * fps], [0, 1], { extrapolateRight: "clamp" }),
+						opacity: interpolate(frame, [0, 0.5 * fps], [0, 1], {
+							extrapolateRight: "clamp",
+						}),
 						translate: `0 ${interpolate(frame, [0, 0.8 * fps], [46, 0], { extrapolateRight: "clamp" })}px`,
 						scale: `${interpolate(frame, [0, 0.8 * fps], [0.985, 1], { extrapolateRight: "clamp" })}`,
 					}}
@@ -122,7 +136,9 @@ export const SceneFrame: React.FC<{
 };
 
 /** Card header: name left, quiet meta right, hairline under. */
-export const CardHead: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const CardHead: React.FC<{ children: React.ReactNode }> = ({
+	children,
+}) => {
 	const T = useJobTheme();
 	return (
 		<div
@@ -140,10 +156,10 @@ export const CardHead: React.FC<{ children: React.ReactNode }> = ({ children }) 
 	);
 };
 
-export const Row: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({
-	children,
-	style,
-}) => {
+export const Row: React.FC<{
+	children: React.ReactNode;
+	style?: React.CSSProperties;
+}> = ({ children, style }) => {
 	const T = useJobTheme();
 	return (
 		<div
@@ -162,10 +178,10 @@ export const Row: React.FC<{ children: React.ReactNode; style?: React.CSSPropert
 };
 
 /** The closing note every full-frame card ends on. */
-export const Note: React.FC<{ children: React.ReactNode; style?: React.CSSProperties }> = ({
-	children,
-	style,
-}) => {
+export const Note: React.FC<{
+	children: React.ReactNode;
+	style?: React.CSSProperties;
+}> = ({ children, style }) => {
 	const T = useJobTheme();
 	return (
 		<div

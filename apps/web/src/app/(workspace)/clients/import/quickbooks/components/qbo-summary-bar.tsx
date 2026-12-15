@@ -32,7 +32,12 @@ export function QboSummaryBar({
 }: {
 	totalFetched: number;
 	counts?: PlanCounts;
-	results?: { linked: number; imported: number; sites: number; skipped: number };
+	results?: {
+		linked: number;
+		imported: number;
+		sites: number;
+		skipped: number;
+	};
 }) {
 	const customersLabel = `${totalFetched} customer${totalFetched !== 1 ? "s" : ""}`;
 
@@ -42,12 +47,19 @@ export function QboSummaryBar({
 			<div
 				className={cn(
 					"grid grid-cols-2 gap-3",
-					hasSites ? "sm:grid-cols-5" : "sm:grid-cols-4"
+					hasSites ? "sm:grid-cols-5" : "sm:grid-cols-4",
 				)}
 			>
-				<StatCard dotClass="bg-muted-foreground/50" muted label={customersLabel} />
+				<StatCard
+					dotClass="bg-muted-foreground/50"
+					muted
+					label={customersLabel}
+				/>
 				<StatCard dotClass="bg-success" label={`${results.linked} linked`} />
-				<StatCard dotClass="bg-primary" label={`${results.imported} imported`} />
+				<StatCard
+					dotClass="bg-primary"
+					label={`${results.imported} imported`}
+				/>
 				{hasSites && (
 					<StatCard
 						dotClass="bg-primary"
@@ -70,10 +82,14 @@ export function QboSummaryBar({
 		<div
 			className={cn(
 				"grid grid-cols-2 gap-3",
-				hasSites ? "sm:grid-cols-6" : "sm:grid-cols-5"
+				hasSites ? "sm:grid-cols-6" : "sm:grid-cols-5",
 			)}
 		>
-			<StatCard dotClass="bg-muted-foreground/50" muted label={customersLabel} />
+			<StatCard
+				dotClass="bg-muted-foreground/50"
+				muted
+				label={customersLabel}
+			/>
 			<StatCard dotClass="bg-success" label={`${counts.link} will link`} />
 			<StatCard
 				dotClass="bg-primary"

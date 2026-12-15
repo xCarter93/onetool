@@ -1,15 +1,18 @@
+import { usePathname, useRouter, useSegments } from "expo-router";
+import { StatusBar } from "expo-status-bar";
+import { CalendarDays } from "lucide-react-native";
 import React, { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { StatusBar } from "expo-status-bar";
-import { usePathname, useRouter, useSegments } from "expo-router";
-import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area-context";
-import { CalendarDays } from "lucide-react-native";
-import { frame } from "@/lib/theme";
-import { pageTitleFromPathname } from "@/lib/shell-routes";
-import { useOrgToday } from "@/lib/use-org-today";
+import {
+	SafeAreaInsetsContext,
+	useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { SyncStatusRow } from "@/components/offline/sync-status-row";
-import { RailHeader } from "./rail-header";
+import { pageTitleFromPathname } from "@/lib/shell-routes";
+import { frame } from "@/lib/theme";
+import { useOrgToday } from "@/lib/use-org-today";
 import { Notch, type NotchContent } from "./notch";
+import { RailHeader } from "./rail-header";
 
 const TAB_LABELS: Record<string, string> = {
 	"(today)": "Today",
@@ -45,7 +48,10 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
 
 	// A modal above the tabs (assistant, task form) changes the pathname; keep naming the place underneath.
 	const [place, setPlace] = useState({ tab: segments[1] as string, pathname });
-	if (segments[0] === "(tabs)" && (place.tab !== segments[1] || place.pathname !== pathname)) {
+	if (
+		segments[0] === "(tabs)" &&
+		(place.tab !== segments[1] || place.pathname !== pathname)
+	) {
 		setPlace({ tab: segments[1] as string, pathname });
 	}
 
@@ -63,7 +69,9 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
 			<RailHeader onBack={pageTitle ? () => router.back() : undefined} />
 			<SyncStatusRow style={styles.sync} />
 			<View style={styles.canvas}>
-				<SafeAreaInsetsContext.Provider value={NO_INSETS}>{children}</SafeAreaInsetsContext.Provider>
+				<SafeAreaInsetsContext.Provider value={NO_INSETS}>
+					{children}
+				</SafeAreaInsetsContext.Provider>
 				<Notch content={notch} />
 			</View>
 		</View>

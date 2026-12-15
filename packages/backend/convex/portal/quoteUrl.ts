@@ -23,7 +23,7 @@ export function buildPortalQuoteUrl(options: {
  */
 export function optionalPortalQuoteUrl(
 	portalAccessId: string | undefined,
-	quoteId: string
+	quoteId: string,
 ): string | null {
 	if (!portalAccessId || !process.env.PORTAL_JWT_ISSUER) return null;
 	return buildPortalQuoteUrl({ portalAccessId, quoteId });

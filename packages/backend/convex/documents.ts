@@ -1,9 +1,8 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { ConvexError, v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId } from "./lib/auth";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
 import { ActivityHelpers } from "./lib/activities";
+import { getCurrentUserOrgId } from "./lib/auth";
 import {
 	isRecordInActorScope,
 	optionalUserQuery,
@@ -12,10 +11,11 @@ import {
 import {
 	attachQuoteDocumentSnapshot,
 	loadCurrentQuoteContentSnapshot,
-	quoteContentSnapshotValidator,
 	quoteContentSnapshotsEqual,
+	quoteContentSnapshotValidator,
 } from "./lib/quoteContentSnapshot";
 import { assertQuoteDocumentMutable } from "./lib/quoteDecisionEvidence";
+import { mutation } from "./lib/triggers";
 
 /**
  * Document operations with embedded CRUD helpers
@@ -29,7 +29,7 @@ import { assertQuoteDocumentMutable } from "./lib/quoteDecisionEvidence";
  */
 async function getDocumentWithOrgValidation(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"documents">
+	id: Id<"documents">,
 ): Promise<Doc<"documents"> | null> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	const document = await ctx.db.get(id);
@@ -50,7 +50,7 @@ async function getDocumentWithOrgValidation(
  */
 async function getDocumentOrThrow(
 	ctx: QueryCtx | MutationCtx,
-	id: Id<"documents">
+	id: Id<"documents">,
 ): Promise<Doc<"documents">> {
 	const document = await getDocumentWithOrgValidation(ctx, id);
 	if (!document) {
@@ -66,7 +66,7 @@ async function validateDocumentOwnership(
 	ctx: QueryCtx | MutationCtx,
 	documentType: "quote" | "invoice",
 	documentId: string,
-	existingOrgId?: Id<"organizations">
+	existingOrgId?: Id<"organizations">,
 ): Promise<void> {
 	const userOrgId = existingOrgId ?? (await getCurrentUserOrgId(ctx));
 	let document: Doc<"quotes"> | Doc<"invoices"> | null;
@@ -95,7 +95,7 @@ async function isDocumentParentInScope(
 		orgId: Id<"organizations">;
 	},
 	documentType: "quote" | "invoice",
-	documentId: string
+	documentId: string,
 ): Promise<boolean> {
 	const parent =
 		documentType === "quote"
@@ -113,7 +113,7 @@ async function isDocumentParentInScope(
  */
 async function createDocumentWithOrg(
 	ctx: MutationCtx,
-	data: Omit<Doc<"documents">, "_id" | "_creationTime" | "orgId">
+	data: Omit<Doc<"documents">, "_id" | "_creationTime" | "orgId">,
 ): Promise<Id<"documents">> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 
@@ -134,7 +134,7 @@ async function createDocumentWithOrg(
 async function updateDocumentWithValidation(
 	ctx: MutationCtx,
 	id: Id<"documents">,
-	updates: Partial<Doc<"documents">>
+	updates: Partial<Doc<"documents">>,
 ): Promise<void> {
 	// Validate document exists and belongs to user's org
 	await getDocumentOrThrow(ctx, id);
@@ -144,7 +144,7 @@ async function updateDocumentWithValidation(
 		await validateDocumentOwnership(
 			ctx,
 			updates.documentType,
-			updates.documentId
+			updates.documentId,
 		);
 	}
 
@@ -181,7 +181,7 @@ export const list = optionalUserQuery({
 				.withIndex("by_document", (q) =>
 					q
 						.eq("documentType", args.documentType!)
-						.eq("documentId", args.documentId!)
+						.eq("documentId", args.documentId!),
 				)
 				.collect();
 
@@ -192,9 +192,13 @@ export const list = optionalUserQuery({
 			const inScope = await isDocumentParentInScope(
 				ctx,
 				args.documentType,
-				args.documentId
+				args.documentId,
 			);
-			documents = await ctx.applyReadScope("documents", documents, () => inScope);
+			documents = await ctx.applyReadScope(
+				"documents",
+				documents,
+				() => inScope,
+			);
 		} else {
 			// Get all documents for organization
 			documents = await ctx.db
@@ -205,7 +209,7 @@ export const list = optionalUserQuery({
 			// Filter by document type if specified
 			if (args.documentType) {
 				documents = documents.filter(
-					(doc) => doc.documentType === args.documentType
+					(doc) => doc.documentType === args.documentType,
 				);
 			}
 			// KNOWN LIMIT:
@@ -242,9 +246,13 @@ export const get = optionalUserQuery({
 		const inScope = await isDocumentParentInScope(
 			ctx,
 			document.documentType,
-			document.documentId
+			document.documentId,
 		);
-		const [visible] = await ctx.applyReadScope("documents", [document], () => inScope);
+		const [visible] = await ctx.applyReadScope(
+			"documents",
+			[document],
+			() => inScope,
+		);
 		return visible ?? null;
 	},
 });
@@ -268,7 +276,7 @@ export const getLatest = optionalUserQuery({
 			ctx,
 			args.documentType,
 			args.documentId,
-			userOrgId
+			userOrgId,
 		);
 
 		const documents = await ctx.db
@@ -276,7 +284,7 @@ export const getLatest = optionalUserQuery({
 			.withIndex("by_document", (q) =>
 				q
 					.eq("documentType", args.documentType)
-					.eq("documentId", args.documentId)
+					.eq("documentId", args.documentId),
 			)
 			.collect();
 
@@ -291,9 +299,13 @@ export const getLatest = optionalUserQuery({
 		const inScope = await isDocumentParentInScope(
 			ctx,
 			args.documentType,
-			args.documentId
+			args.documentId,
 		);
-		orgDocuments = await ctx.applyReadScope("documents", orgDocuments, () => inScope);
+		orgDocuments = await ctx.applyReadScope(
+			"documents",
+			orgDocuments,
+			() => inScope,
+		);
 
 		if (orgDocuments.length === 0) {
 			return null;
@@ -328,7 +340,7 @@ export const getAllVersions = optionalUserQuery({
 			ctx,
 			args.documentType,
 			args.documentId,
-			userOrgId
+			userOrgId,
 		);
 
 		const documents = await ctx.db
@@ -336,7 +348,7 @@ export const getAllVersions = optionalUserQuery({
 			.withIndex("by_document", (q) =>
 				q
 					.eq("documentType", args.documentType)
-					.eq("documentId", args.documentId)
+					.eq("documentId", args.documentId),
 			)
 			.collect();
 
@@ -347,9 +359,13 @@ export const getAllVersions = optionalUserQuery({
 		const inScope = await isDocumentParentInScope(
 			ctx,
 			args.documentType,
-			args.documentId
+			args.documentId,
 		);
-		orgDocuments = await ctx.applyReadScope("documents", orgDocuments, () => inScope);
+		orgDocuments = await ctx.applyReadScope(
+			"documents",
+			orgDocuments,
+			() => inScope,
+		);
 
 		// Sort by version (descending - newest first)
 		return orgDocuments.sort((a, b) => {
@@ -375,21 +391,38 @@ export const create = userMutation({
 	handler: async (ctx, args): Promise<DocumentId> => {
 		await ctx.requireLevel("documents", "modify");
 		await ctx.requireRecordScope("documents", () =>
-			isDocumentParentInScope(ctx, args.documentType, args.documentId)
+			isDocumentParentInScope(ctx, args.documentType, args.documentId),
 		);
-		await validateDocumentOwnership(ctx, args.documentType, args.documentId, ctx.orgId);
+		await validateDocumentOwnership(
+			ctx,
+			args.documentType,
+			args.documentId,
+			ctx.orgId,
+		);
 		if (args.documentType === "quote") {
 			const quote = await ctx.db.get(args.documentId as Id<"quotes">);
 			if (quote?.recurringAgreementTerms)
-				throw new ConvexError("Generate recurring agreement PDFs with OneTool's server renderer");
+				throw new ConvexError(
+					"Generate recurring agreement PDFs with OneTool's server renderer",
+				);
 		}
 		let quoteContentSnapshot = args.quoteContentSnapshot;
 		if (quoteContentSnapshot) {
 			if (args.documentType !== "quote")
-				throw new ConvexError("Quote content snapshots can only be attached to quote documents");
-			const current = await loadCurrentQuoteContentSnapshot(ctx, args.documentId as Id<"quotes">);
-			if (!current || !quoteContentSnapshotsEqual(quoteContentSnapshot, current))
-				throw new ConvexError("Quote changed while the PDF was generated; generate it again");
+				throw new ConvexError(
+					"Quote content snapshots can only be attached to quote documents",
+				);
+			const current = await loadCurrentQuoteContentSnapshot(
+				ctx,
+				args.documentId as Id<"quotes">,
+			);
+			if (
+				!current ||
+				!quoteContentSnapshotsEqual(quoteContentSnapshot, current)
+			)
+				throw new ConvexError(
+					"Quote changed while the PDF was generated; generate it again",
+				);
 			quoteContentSnapshot = current;
 		}
 		// If no version specified, auto-increment from existing documents
@@ -400,7 +433,7 @@ export const create = userMutation({
 				.withIndex("by_document", (q) =>
 					q
 						.eq("documentType", args.documentType)
-						.eq("documentId", args.documentId)
+						.eq("documentId", args.documentId),
 				)
 				.collect();
 
@@ -423,8 +456,14 @@ export const create = userMutation({
 		});
 		if (quoteContentSnapshot) {
 			const document = await ctx.db.get(documentId);
-			if (!document) throw new ConvexError("Generated quote document was not found");
-			await attachQuoteDocumentSnapshot(ctx, document, quoteContentSnapshot, "workspace");
+			if (!document)
+				throw new ConvexError("Generated quote document was not found");
+			await attachQuoteDocumentSnapshot(
+				ctx,
+				document,
+				quoteContentSnapshot,
+				"workspace",
+			);
 		}
 
 		// Log activity for quote PDFs
@@ -434,7 +473,7 @@ export const create = userMutation({
 				await ActivityHelpers.quotePdfGenerated(
 					ctx,
 					quote as Doc<"quotes">,
-					version
+					version,
 				);
 			}
 		}
@@ -461,7 +500,7 @@ export const update = userMutation({
 
 		// Filter out undefined values
 		const filteredUpdates = Object.fromEntries(
-			Object.entries(updates).filter(([, value]) => value !== undefined)
+			Object.entries(updates).filter(([, value]) => value !== undefined),
 		) as Partial<DocumentDocument>;
 
 		if (Object.keys(filteredUpdates).length === 0) {
@@ -470,7 +509,7 @@ export const update = userMutation({
 
 		const document = await getDocumentOrThrow(ctx, id);
 		await ctx.requireRecordScope("documents", () =>
-			isDocumentParentInScope(ctx, document.documentType, document.documentId)
+			isDocumentParentInScope(ctx, document.documentType, document.documentId),
 		);
 		await assertQuoteDocumentMutable(ctx, document, "update");
 
@@ -490,7 +529,7 @@ export const remove = userMutation({
 		await ctx.requireLevel("documents", "delete");
 		const document = await getDocumentOrThrow(ctx, args.id);
 		await ctx.requireRecordScope("documents", () =>
-			isDocumentParentInScope(ctx, document.documentType, document.documentId)
+			isDocumentParentInScope(ctx, document.documentType, document.documentId),
 		);
 		await assertQuoteDocumentMutable(ctx, document, "remove");
 
@@ -616,9 +655,13 @@ export const getDocumentUrl = optionalUserQuery({
 		const inScope = await isDocumentParentInScope(
 			ctx,
 			document.documentType,
-			document.documentId
+			document.documentId,
 		);
-		const [visible] = await ctx.applyReadScope("documents", [document], () => inScope);
+		const [visible] = await ctx.applyReadScope(
+			"documents",
+			[document],
+			() => inScope,
+		);
 		if (!visible) {
 			return null;
 		}
@@ -657,9 +700,13 @@ export const getBoldsignStatus = optionalUserQuery({
 		const inScope = await isDocumentParentInScope(
 			ctx,
 			document.documentType,
-			document.documentId
+			document.documentId,
 		);
-		const [visible] = await ctx.applyReadScope("documents", [document], () => inScope);
+		const [visible] = await ctx.applyReadScope(
+			"documents",
+			[document],
+			() => inScope,
+		);
 		return visible?.boldsign || null;
 	},
 });
@@ -674,7 +721,7 @@ export const getAllDocumentsWithSignatures = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<
 		Array<{
 			_id: DocumentId;
@@ -694,7 +741,7 @@ export const getAllDocumentsWithSignatures = optionalUserQuery({
 			ctx,
 			args.documentType,
 			args.documentId,
-			userOrgId
+			userOrgId,
 		);
 
 		const documents = await ctx.db
@@ -702,7 +749,7 @@ export const getAllDocumentsWithSignatures = optionalUserQuery({
 			.withIndex("by_document", (q) =>
 				q
 					.eq("documentType", args.documentType)
-					.eq("documentId", args.documentId)
+					.eq("documentId", args.documentId),
 			)
 			.collect();
 
@@ -710,7 +757,7 @@ export const getAllDocumentsWithSignatures = optionalUserQuery({
 		let orgDocuments = documents
 			.filter(
 				(doc) =>
-					doc.orgId === userOrgId && doc.boldsign && doc.version !== undefined
+					doc.orgId === userOrgId && doc.boldsign && doc.version !== undefined,
 			)
 			.map((doc) => ({
 				_id: doc._id,
@@ -723,9 +770,13 @@ export const getAllDocumentsWithSignatures = optionalUserQuery({
 		const inScope = await isDocumentParentInScope(
 			ctx,
 			args.documentType,
-			args.documentId
+			args.documentId,
 		);
-		orgDocuments = await ctx.applyReadScope("documents", orgDocuments, () => inScope);
+		orgDocuments = await ctx.applyReadScope(
+			"documents",
+			orgDocuments,
+			() => inScope,
+		);
 
 		// Sort by version (descending - newest first), falling back to generatedAt
 		return orgDocuments.sort((a, b) => {
@@ -775,10 +826,10 @@ export const listSignedByProject = optionalUserQuery({
 					ctx.db
 						.query("documents")
 						.withIndex("by_document", (q) =>
-							q.eq("documentType", "quote").eq("documentId", quoteId)
+							q.eq("documentType", "quote").eq("documentId", quoteId),
 						)
-						.collect()
-				)
+						.collect(),
+				),
 			)
 		)
 			.flat()
@@ -789,14 +840,14 @@ export const listSignedByProject = optionalUserQuery({
 			(doc) =>
 				doc.orgId === userOrgId &&
 				doc.signedStorageId !== undefined &&
-				doc.boldsign?.status === "Completed"
+				doc.boldsign?.status === "Completed",
 		);
 
 		// Single shared parent project - scope check is cheap here.
 		signedDocuments = await ctx.applyReadScope(
 			"documents",
 			signedDocuments,
-			(_doc, scope) => scope.projectIds.has(args.projectId)
+			(_doc, scope) => scope.projectIds.has(args.projectId),
 		);
 
 		// Generate download URLs and return metadata
@@ -819,7 +870,7 @@ export const listSignedByProject = optionalUserQuery({
 					completedAt: doc.boldsign?.completedAt,
 					type: "signed-quote" as const,
 				};
-			})
+			}),
 		);
 
 		// Sort by completion date (most recent first)

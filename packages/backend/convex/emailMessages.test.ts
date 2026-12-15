@@ -1,13 +1,13 @@
 import { convexTest } from "convex-test";
-import { describe, it, expect, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { Id } from "./_generated/dataModel";
 import {
-	createTestOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 } from "./test.helpers";
-import { Id } from "./_generated/dataModel";
+import { setupConvexTest } from "./test.setup";
 
 describe("EmailMessages", () => {
 	let t: ReturnType<typeof convexTest>;
@@ -41,12 +41,13 @@ describe("EmailMessages", () => {
 			openedAt?: number;
 			sentBy?: Id<"users">;
 			hasAttachments?: boolean;
-		} = {}
+		} = {},
 	): Promise<Id<"emailMessages">> {
 		return await ctx.db.insert("emailMessages", {
 			orgId,
 			clientId,
-			resendEmailId: overrides.resendEmailId ?? `resend_${Date.now()}_${Math.random()}`,
+			resendEmailId:
+				overrides.resendEmailId ?? `resend_${Date.now()}_${Math.random()}`,
 			direction: overrides.direction ?? "outbound",
 			threadId: overrides.threadId,
 			threadDocId: overrides.threadDocId,
@@ -82,7 +83,7 @@ describe("EmailMessages", () => {
 			unreadCount?: number;
 			status?: "open" | "archived";
 			participantEmails?: string[];
-		} = {}
+		} = {},
 	): Promise<Id<"emailThreads">> {
 		return await ctx.db.insert("emailThreads", {
 			orgId,
@@ -94,8 +95,7 @@ describe("EmailMessages", () => {
 			messageCount: overrides.messageCount ?? 1,
 			unreadCount: overrides.unreadCount ?? 0,
 			status: overrides.status ?? "open",
-			participantEmails:
-				overrides.participantEmails ?? ["sender@example.com"],
+			participantEmails: overrides.participantEmails ?? ["sender@example.com"],
 		});
 	}
 
@@ -115,10 +115,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const emails = await asUser.query(api.emailMessages.listByClient, {
 				clientId,
@@ -150,10 +152,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const emails = await asUser.query(api.emailMessages.listByClient, {
 				clientId,
@@ -176,7 +180,9 @@ describe("EmailMessages", () => {
 				return { clerkUserId, clerkOrgId, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 			const emails = await asUser.query(api.emailMessages.listByClient, {
 				clientId,
 				limit: 2,
@@ -218,10 +224,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, resendEmailId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const email = await asUser.query(api.emailMessages.getByResendId, {
 				resendEmailId,
@@ -238,7 +246,9 @@ describe("EmailMessages", () => {
 				return { clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const email = await asUser.query(api.emailMessages.getByResendId, {
 				resendEmailId: "non_existent_id",
@@ -264,7 +274,9 @@ describe("EmailMessages", () => {
 				return { orgId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const emails = await asUser.query(api.emailMessages.getRecentEmails, {});
 
@@ -286,7 +298,9 @@ describe("EmailMessages", () => {
 				return { orgId, clerkUserId, clerkOrgId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const emails = await asUser.query(api.emailMessages.getRecentEmails, {
 				limit: 3,
@@ -320,10 +334,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const count = await asUser.query(api.emailMessages.countUnopened, {
 				clientId,
@@ -349,10 +365,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const count = await asUser.query(api.emailMessages.countUnopened, {
 				clientId,
@@ -370,20 +388,30 @@ describe("EmailMessages", () => {
 					const clientId = await createTestClient(ctx, orgId);
 
 					// Create emails with various statuses
-					await createTestEmailMessage(ctx, orgId, clientId, { status: "sent" });
-					await createTestEmailMessage(ctx, orgId, clientId, { status: "sent" });
-					await createTestEmailMessage(ctx, orgId, clientId, { status: "delivered" });
+					await createTestEmailMessage(ctx, orgId, clientId, {
+						status: "sent",
+					});
+					await createTestEmailMessage(ctx, orgId, clientId, {
+						status: "sent",
+					});
+					await createTestEmailMessage(ctx, orgId, clientId, {
+						status: "delivered",
+					});
 					await createTestEmailMessage(ctx, orgId, clientId, {
 						status: "opened",
 						openedAt: Date.now(),
 					});
-					await createTestEmailMessage(ctx, orgId, clientId, { status: "bounced" });
+					await createTestEmailMessage(ctx, orgId, clientId, {
+						status: "bounced",
+					});
 
 					return { orgId, clerkUserId, clerkOrgId, clientId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const stats = await asUser.query(api.emailMessages.getClientEmailStats, {
 				clientId,
@@ -415,59 +443,75 @@ describe("EmailMessages", () => {
 
 	describe("listThreadsByClient", () => {
 		it("should return thread summaries keyed by threadDocId, newest-first", async () => {
-			const { orgId, clerkUserId, clerkOrgId, clientId, mainThreadId, otherThreadId } =
-				await t.run(async (ctx) => {
-					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
-					const clientId = await createTestClient(ctx, orgId);
+			const {
+				orgId,
+				clerkUserId,
+				clerkOrgId,
+				clientId,
+				mainThreadId,
+				otherThreadId,
+			} = await t.run(async (ctx) => {
+				const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
+				const clientId = await createTestClient(ctx, orgId);
 
-					// Older thread with 2 messages
-					const mainThreadId = await createTestEmailThread(ctx, orgId, clientId, {
-						subject: "Initial Message",
-						subjectNormalized: "initial message",
-						lastMessagePreview: "Re: Initial Message",
-						lastMessageAt: Date.now() - 2000,
-						messageCount: 2,
-					});
-					await createTestEmailMessage(ctx, orgId, clientId, {
-						threadDocId: mainThreadId,
-						subject: "Initial Message",
-						sentAt: Date.now() - 3000,
-					});
-					await createTestEmailMessage(ctx, orgId, clientId, {
-						threadDocId: mainThreadId,
-						subject: "Re: Initial Message",
-						sentAt: Date.now() - 2000,
-					});
+				// Older thread with 2 messages
+				const mainThreadId = await createTestEmailThread(ctx, orgId, clientId, {
+					subject: "Initial Message",
+					subjectNormalized: "initial message",
+					lastMessagePreview: "Re: Initial Message",
+					lastMessageAt: Date.now() - 2000,
+					messageCount: 2,
+				});
+				await createTestEmailMessage(ctx, orgId, clientId, {
+					threadDocId: mainThreadId,
+					subject: "Initial Message",
+					sentAt: Date.now() - 3000,
+				});
+				await createTestEmailMessage(ctx, orgId, clientId, {
+					threadDocId: mainThreadId,
+					subject: "Re: Initial Message",
+					sentAt: Date.now() - 2000,
+				});
 
-					// Newer thread with 1 message
-					const otherThreadId = await createTestEmailThread(ctx, orgId, clientId, {
+				// Newer thread with 1 message
+				const otherThreadId = await createTestEmailThread(
+					ctx,
+					orgId,
+					clientId,
+					{
 						subject: "Different Topic",
 						subjectNormalized: "different topic",
 						lastMessagePreview: "Different Topic",
 						lastMessageAt: Date.now() - 1000,
 						messageCount: 1,
-					});
-					await createTestEmailMessage(ctx, orgId, clientId, {
-						threadDocId: otherThreadId,
-						subject: "Different Topic",
-						sentAt: Date.now() - 1000,
-					});
-
-					return {
-						orgId,
-						clerkUserId,
-						clerkOrgId,
-						clientId,
-						mainThreadId,
-						otherThreadId,
-					};
+					},
+				);
+				await createTestEmailMessage(ctx, orgId, clientId, {
+					threadDocId: otherThreadId,
+					subject: "Different Topic",
+					sentAt: Date.now() - 1000,
 				});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
-
-			const threads = await asUser.query(api.emailMessages.listThreadsByClient, {
-				clientId,
+				return {
+					orgId,
+					clerkUserId,
+					clerkOrgId,
+					clientId,
+					mainThreadId,
+					otherThreadId,
+				};
 			});
+
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
+
+			const threads = await asUser.query(
+				api.emailMessages.listThreadsByClient,
+				{
+					clientId,
+				},
+			);
 
 			expect(threads).toHaveLength(2);
 
@@ -505,11 +549,16 @@ describe("EmailMessages", () => {
 				return { clerkUserId, clerkOrgId, clientId };
 			});
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
-			const threads = await asUser.query(api.emailMessages.listThreadsByClient, {
-				clientId,
-			});
+			const threads = await asUser.query(
+				api.emailMessages.listThreadsByClient,
+				{
+					clientId,
+				},
+			);
 
 			expect(threads).toHaveLength(1);
 			expect(threads[0].hasUnread).toBe(true);
@@ -521,11 +570,16 @@ describe("EmailMessages", () => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
 
-					const openThreadId = await createTestEmailThread(ctx, orgId, clientId, {
-						subject: "Open Thread",
-						subjectNormalized: "open thread",
-						status: "open",
-					});
+					const openThreadId = await createTestEmailThread(
+						ctx,
+						orgId,
+						clientId,
+						{
+							subject: "Open Thread",
+							subjectNormalized: "open thread",
+							status: "open",
+						},
+					);
 					await createTestEmailThread(ctx, orgId, clientId, {
 						subject: "Archived Thread",
 						subjectNormalized: "archived thread",
@@ -533,58 +587,65 @@ describe("EmailMessages", () => {
 					});
 
 					return { clerkUserId, clerkOrgId, clientId, openThreadId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
-			const threads = await asUser.query(api.emailMessages.listThreadsByClient, {
-				clientId,
-			});
+			const threads = await asUser.query(
+				api.emailMessages.listThreadsByClient,
+				{
+					clientId,
+				},
+			);
 
 			expect(threads).toHaveLength(1);
 			expect(threads[0].threadDocId).toBe(openThreadId);
 		});
 
 		it("should not return threads from other organizations", async () => {
-			const { clerkUserId1, clerkOrgId1, clientId1 } = await t.run(async (ctx) => {
-				const {
-					orgId: orgId1,
-					clerkUserId: clerkUserId1,
-					clerkOrgId: clerkOrgId1,
-				} = await createTestOrg(ctx, {
-					clerkUserId: "user_threads_org1",
-					clerkOrgId: "org_threads_1",
-					orgName: "Threads Org 1",
-				});
-				const clientId1 = await createTestClient(ctx, orgId1);
-				await createTestEmailThread(ctx, orgId1, clientId1, {
-					subject: "Org 1 Thread",
-					subjectNormalized: "org 1 thread",
-				});
+			const { clerkUserId1, clerkOrgId1, clientId1 } = await t.run(
+				async (ctx) => {
+					const {
+						orgId: orgId1,
+						clerkUserId: clerkUserId1,
+						clerkOrgId: clerkOrgId1,
+					} = await createTestOrg(ctx, {
+						clerkUserId: "user_threads_org1",
+						clerkOrgId: "org_threads_1",
+						orgName: "Threads Org 1",
+					});
+					const clientId1 = await createTestClient(ctx, orgId1);
+					await createTestEmailThread(ctx, orgId1, clientId1, {
+						subject: "Org 1 Thread",
+						subjectNormalized: "org 1 thread",
+					});
 
-				// Second org, different client
-				const { orgId: orgId2 } = await createTestOrg(ctx, {
-					clerkUserId: "user_threads_org2",
-					clerkOrgId: "org_threads_2",
-					orgName: "Threads Org 2",
-				});
-				const clientId2 = await createTestClient(ctx, orgId2);
-				await createTestEmailThread(ctx, orgId2, clientId2, {
-					subject: "Org 2 Thread",
-					subjectNormalized: "org 2 thread",
-				});
+					// Second org, different client
+					const { orgId: orgId2 } = await createTestOrg(ctx, {
+						clerkUserId: "user_threads_org2",
+						clerkOrgId: "org_threads_2",
+						orgName: "Threads Org 2",
+					});
+					const clientId2 = await createTestClient(ctx, orgId2);
+					await createTestEmailThread(ctx, orgId2, clientId2, {
+						subject: "Org 2 Thread",
+						subjectNormalized: "org 2 thread",
+					});
 
-				return { clerkUserId1, clerkOrgId1, clientId1 };
-			});
+					return { clerkUserId1, clerkOrgId1, clientId1 };
+				},
+			);
 
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			const threads = await asUser1.query(
 				api.emailMessages.listThreadsByClient,
-				{ clientId: clientId1 }
+				{ clientId: clientId1 },
 			);
 
 			expect(threads).toHaveLength(1);
@@ -599,11 +660,16 @@ describe("EmailMessages", () => {
 					const { orgId, clerkUserId, clerkOrgId } = await createTestOrg(ctx);
 					const clientId = await createTestClient(ctx, orgId);
 
-					const threadDocId = await createTestEmailThread(ctx, orgId, clientId, {
-						subject: "Third Message",
-						subjectNormalized: "first message",
-						messageCount: 3,
-					});
+					const threadDocId = await createTestEmailThread(
+						ctx,
+						orgId,
+						clientId,
+						{
+							subject: "Third Message",
+							subjectNormalized: "first message",
+							messageCount: 3,
+						},
+					);
 
 					// Create emails in the thread with different timestamps
 					await createTestEmailMessage(ctx, orgId, clientId, {
@@ -623,10 +689,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { clerkUserId, clerkOrgId, threadDocId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const messages = await asUser.query(api.emailMessages.getEmailThread, {
 				threadDocId,
@@ -650,7 +718,7 @@ describe("EmailMessages", () => {
 						ctx,
 						orgId,
 						clientId,
-						{ subject: "With Sender", subjectNormalized: "with sender" }
+						{ subject: "With Sender", subjectNormalized: "with sender" },
 					);
 
 					await createTestEmailMessage(ctx, orgId, clientId, {
@@ -660,10 +728,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { clerkUserId, clerkOrgId, threadDocId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const messages = await asUser.query(api.emailMessages.getEmailThread, {
 				threadDocId,
@@ -698,7 +768,7 @@ describe("EmailMessages", () => {
 						ctx,
 						orgId2,
 						clientId2,
-						{ subject: "Org 2 Only", subjectNormalized: "org 2 only" }
+						{ subject: "Org 2 Only", subjectNormalized: "org 2 only" },
 					);
 					await createTestEmailMessage(ctx, orgId2, clientId2, {
 						threadDocId: threadDocId2,
@@ -706,18 +776,17 @@ describe("EmailMessages", () => {
 					});
 
 					return { clerkUserId1, clerkOrgId1, threadDocId2 };
-				}
+				},
 			);
 
 			const asUser1 = t.withIdentity(
-				createTestIdentity(clerkUserId1, clerkOrgId1)
+				createTestIdentity(clerkUserId1, clerkOrgId1),
 			);
 
 			// User in org 1 must not read org 2's thread
-			const messages = await asUser1.query(
-				api.emailMessages.getEmailThread,
-				{ threadDocId: threadDocId2 }
-			);
+			const messages = await asUser1.query(api.emailMessages.getEmailThread, {
+				threadDocId: threadDocId2,
+			});
 
 			expect(messages).toBeNull();
 		});
@@ -746,20 +815,24 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, emailId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const emailWithAttachments = await asUser.query(
 				api.emailMessages.getEmailWithAttachments,
-				{ emailMessageId: emailId }
+				{ emailMessageId: emailId },
 			);
 
 			expect(emailWithAttachments).not.toBeNull();
 			expect(emailWithAttachments?.hasAttachments).toBe(true);
 			expect(emailWithAttachments?.attachments).toHaveLength(1);
-			expect(emailWithAttachments?.attachments[0].filename).toBe("document.pdf");
+			expect(emailWithAttachments?.attachments[0].filename).toBe(
+				"document.pdf",
+			);
 		});
 
 		it("should return email without attachments when none exist", async () => {
@@ -773,14 +846,16 @@ describe("EmailMessages", () => {
 					});
 
 					return { orgId, clerkUserId, clerkOrgId, emailId };
-				}
+				},
 			);
 
-			const asUser = t.withIdentity(createTestIdentity(clerkUserId, clerkOrgId));
+			const asUser = t.withIdentity(
+				createTestIdentity(clerkUserId, clerkOrgId),
+			);
 
 			const emailWithAttachments = await asUser.query(
 				api.emailMessages.getEmailWithAttachments,
-				{ emailMessageId: emailId }
+				{ emailMessageId: emailId },
 			);
 
 			expect(emailWithAttachments).not.toBeNull();
@@ -793,12 +868,15 @@ describe("EmailMessages", () => {
 			const { clerkUserId1, clerkOrgId1, clientId1, clerkOrgId2 } = await t.run(
 				async (ctx) => {
 					// Create first organization with emails
-					const { orgId: orgId1, clerkUserId: clerkUserId1, clerkOrgId: clerkOrgId1 } =
-						await createTestOrg(ctx, {
-							clerkUserId: "user_org1",
-							clerkOrgId: "org_1",
-							orgName: "Org 1",
-						});
+					const {
+						orgId: orgId1,
+						clerkUserId: clerkUserId1,
+						clerkOrgId: clerkOrgId1,
+					} = await createTestOrg(ctx, {
+						clerkUserId: "user_org1",
+						clerkOrgId: "org_1",
+						orgName: "Org 1",
+					});
 					const clientId1 = await createTestClient(ctx, orgId1, {
 						companyName: "Client Org 1",
 					});
@@ -808,12 +886,15 @@ describe("EmailMessages", () => {
 					});
 
 					// Create second organization with emails
-					const { orgId: orgId2, clerkUserId: clerkUserId2, clerkOrgId: clerkOrgId2 } =
-						await createTestOrg(ctx, {
-							clerkUserId: "user_org2",
-							clerkOrgId: "org_2",
-							orgName: "Org 2",
-						});
+					const {
+						orgId: orgId2,
+						clerkUserId: clerkUserId2,
+						clerkOrgId: clerkOrgId2,
+					} = await createTestOrg(ctx, {
+						clerkUserId: "user_org2",
+						clerkOrgId: "org_2",
+						orgName: "Org 2",
+					});
 					const clientId2 = await createTestClient(ctx, orgId2, {
 						companyName: "Client Org 2",
 					});
@@ -823,10 +904,12 @@ describe("EmailMessages", () => {
 					});
 
 					return { clerkUserId1, clerkOrgId1, clientId1, clerkOrgId2 };
-				}
+				},
 			);
 
-			const asUser1 = t.withIdentity(createTestIdentity(clerkUserId1, clerkOrgId1));
+			const asUser1 = t.withIdentity(
+				createTestIdentity(clerkUserId1, clerkOrgId1),
+			);
 
 			// User 1 should only see emails from their organization
 			const emails = await asUser1.query(api.emailMessages.listByClient, {
@@ -841,17 +924,25 @@ describe("EmailMessages", () => {
 			const { clerkUserId1, clerkOrgId1, clientId1 } = await t.run(
 				async (ctx) => {
 					// Create first organization
-					const { orgId: orgId1, clerkUserId: clerkUserId1, clerkOrgId: clerkOrgId1 } =
-						await createTestOrg(ctx, {
-							clerkUserId: "user_stats_org1",
-							clerkOrgId: "org_stats_1",
-							orgName: "Stats Org 1",
-						});
+					const {
+						orgId: orgId1,
+						clerkUserId: clerkUserId1,
+						clerkOrgId: clerkOrgId1,
+					} = await createTestOrg(ctx, {
+						clerkUserId: "user_stats_org1",
+						clerkOrgId: "org_stats_1",
+						orgName: "Stats Org 1",
+					});
 					const clientId1 = await createTestClient(ctx, orgId1);
 
 					// Create emails for org 1
-					await createTestEmailMessage(ctx, orgId1, clientId1, { status: "sent" });
-					await createTestEmailMessage(ctx, orgId1, clientId1, { status: "opened", openedAt: Date.now() });
+					await createTestEmailMessage(ctx, orgId1, clientId1, {
+						status: "sent",
+					});
+					await createTestEmailMessage(ctx, orgId1, clientId1, {
+						status: "opened",
+						openedAt: Date.now(),
+					});
 
 					// Create second organization with same client structure
 					const { orgId: orgId2 } = await createTestOrg(ctx, {
@@ -863,14 +954,18 @@ describe("EmailMessages", () => {
 
 					// Create many more emails for org 2
 					for (let i = 0; i < 10; i++) {
-						await createTestEmailMessage(ctx, orgId2, clientId2, { status: "sent" });
+						await createTestEmailMessage(ctx, orgId2, clientId2, {
+							status: "sent",
+						});
 					}
 
 					return { clerkUserId1, clerkOrgId1, clientId1 };
-				}
+				},
 			);
 
-			const asUser1 = t.withIdentity(createTestIdentity(clerkUserId1, clerkOrgId1));
+			const asUser1 = t.withIdentity(
+				createTestIdentity(clerkUserId1, clerkOrgId1),
+			);
 
 			const stats = await asUser1.query(api.emailMessages.getClientEmailStats, {
 				clientId: clientId1,

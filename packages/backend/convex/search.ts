@@ -1,6 +1,6 @@
 import { v } from "convex/values";
-import { optionalUserQuery } from "./lib/factories";
 import type { Doc, Id } from "./_generated/dataModel";
+import { optionalUserQuery } from "./lib/factories";
 
 // Cost is O(matched rows), not O(org rows): every bucket reads its table
 // through the `search_text` search index (digest maintained in lib/triggers.ts,
@@ -78,19 +78,19 @@ export const globalSearch = optionalUserQuery({
 				ctx.db
 					.query("clients")
 					.withSearchIndex("search_text", (s) =>
-						s.search("searchText", searchQuery).eq("orgId", orgId)
+						s.search("searchText", searchQuery).eq("orgId", orgId),
 					)
 					.take(OVERSCAN),
 				ctx.db
 					.query("clientContacts")
 					.withSearchIndex("search_text", (s) =>
-						s.search("searchText", searchQuery).eq("orgId", orgId)
+						s.search("searchText", searchQuery).eq("orgId", orgId),
 					)
 					.take(OVERSCAN),
 				ctx.db
 					.query("clientProperties")
 					.withSearchIndex("search_text", (s) =>
-						s.search("searchText", searchQuery).eq("orgId", orgId)
+						s.search("searchText", searchQuery).eq("orgId", orgId),
 					)
 					.take(OVERSCAN),
 			]);
@@ -106,7 +106,7 @@ export const globalSearch = optionalUserQuery({
 
 			const visibleClients = (
 				await ctx.applyReadScope("clients", clientRows, (c, s) =>
-					s.clientIds.has(c._id)
+					s.clientIds.has(c._id),
 				)
 			).filter((c) => c.status !== "archived");
 
@@ -115,7 +115,7 @@ export const globalSearch = optionalUserQuery({
 					clientId: c._id,
 					kind: "client",
 					label: c.companyName,
-				})
+				}),
 			);
 
 			const parents: Doc<"clients">[] = [];
@@ -131,11 +131,11 @@ export const globalSearch = optionalUserQuery({
 			const clientNameById = new Map(
 				(
 					await ctx.applyReadScope("clients", parents, (c, s) =>
-						s.clientIds.has(c._id)
+						s.clientIds.has(c._id),
 					)
 				)
 					.filter((c) => c.status !== "archived")
-					.map((c) => [c._id, c.companyName] as const)
+					.map((c) => [c._id, c.companyName] as const),
 			);
 
 			const contactHits = contactRows
@@ -147,7 +147,7 @@ export const globalSearch = optionalUserQuery({
 						kind: "contact",
 						label: clientNameById.get(row.clientId)!,
 						detail: `${row.firstName} ${row.lastName}`,
-					})
+					}),
 				);
 
 			const propertyHits = propertyRows
@@ -159,13 +159,13 @@ export const globalSearch = optionalUserQuery({
 						kind: "property",
 						label: clientNameById.get(row.clientId)!,
 						detail: `${row.streetAddress}, ${row.city}`,
-					})
+					}),
 				);
 
 			// Each source is already capped; the merged bucket needs its own cap.
 			result.clients = [...clientHits, ...contactHits, ...propertyHits].slice(
 				0,
-				BUCKET_LIMIT
+				BUCKET_LIMIT,
 			);
 		}
 
@@ -173,20 +173,20 @@ export const globalSearch = optionalUserQuery({
 			const rows = await ctx.db
 				.query("projects")
 				.withSearchIndex("search_text", (s) =>
-					s.search("searchText", searchQuery).eq("orgId", orgId)
+					s.search("searchText", searchQuery).eq("orgId", orgId),
 				)
 				.take(OVERSCAN);
 			const visible = await ctx.scopedToActor(
 				"projects",
 				rows,
-				(p) => p.assignedUserIds
+				(p) => p.assignedUserIds,
 			);
 			result.projects = visible.slice(0, BUCKET_LIMIT).map(
 				(p): ProjectSearchHit => ({
 					projectId: p._id,
 					label: p.title,
 					detail: p.projectNumber,
-				})
+				}),
 			);
 		}
 
@@ -194,25 +194,25 @@ export const globalSearch = optionalUserQuery({
 			const rows = await ctx.db
 				.query("quotes")
 				.withSearchIndex("search_text", (s) =>
-					s.search("searchText", searchQuery).eq("orgId", orgId)
+					s.search("searchText", searchQuery).eq("orgId", orgId),
 				)
 				.take(OVERSCAN);
 			const visible = await ctx.applyReadScope("quotes", rows, (row, s) =>
 				row.projectId
 					? s.projectIds.has(row.projectId)
-					: s.clientIds.has(row.clientId)
+					: s.clientIds.has(row.clientId),
 			);
 			result.quotes = await Promise.all(
-				visible.slice(0, BUCKET_LIMIT).map(
-					async (row): Promise<QuoteSearchHit> => {
+				visible
+					.slice(0, BUCKET_LIMIT)
+					.map(async (row): Promise<QuoteSearchHit> => {
 						const client = await ctx.db.get(row.clientId);
 						return {
 							quoteId: row._id,
 							label: row.title ?? row.quoteNumber ?? "Untitled quote",
 							detail: client?.companyName,
 						};
-					}
-				)
+					}),
 			);
 		}
 
@@ -221,25 +221,25 @@ export const globalSearch = optionalUserQuery({
 			const rows = await ctx.db
 				.query("invoices")
 				.withSearchIndex("search_text", (s) =>
-					s.search("searchText", searchQuery).eq("orgId", orgId)
+					s.search("searchText", searchQuery).eq("orgId", orgId),
 				)
 				.take(OVERSCAN);
 			const visible = await ctx.applyReadScope("invoices", rows, (row, s) =>
 				row.projectId
 					? s.projectIds.has(row.projectId)
-					: s.clientIds.has(row.clientId)
+					: s.clientIds.has(row.clientId),
 			);
 			result.invoices = await Promise.all(
-				visible.slice(0, BUCKET_LIMIT).map(
-					async (row): Promise<InvoiceSearchHit> => {
+				visible
+					.slice(0, BUCKET_LIMIT)
+					.map(async (row): Promise<InvoiceSearchHit> => {
 						const client = await ctx.db.get(row.clientId);
 						return {
 							invoiceId: row._id,
 							label: row.invoiceNumber,
 							detail: client?.companyName,
 						};
-					}
-				)
+					}),
 			);
 		}
 
@@ -247,13 +247,13 @@ export const globalSearch = optionalUserQuery({
 			const rows = await ctx.db
 				.query("tasks")
 				.withSearchIndex("search_text", (s) =>
-					s.search("searchText", searchQuery).eq("orgId", orgId)
+					s.search("searchText", searchQuery).eq("orgId", orgId),
 				)
 				.take(OVERSCAN);
 			const visible = await ctx.scopedToActor(
 				"tasks",
 				rows,
-				(t) => t.assigneeUserId
+				(t) => t.assigneeUserId,
 			);
 			result.tasks = visible.slice(0, BUCKET_LIMIT);
 		}

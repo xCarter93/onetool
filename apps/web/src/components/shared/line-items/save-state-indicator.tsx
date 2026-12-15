@@ -21,7 +21,7 @@ export function SaveStateIndicator({
 					: state === "saving"
 						? "text-muted-foreground"
 						: "text-success",
-				className
+				className,
 			)}
 			aria-live="polite"
 		>

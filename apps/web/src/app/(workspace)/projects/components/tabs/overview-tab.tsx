@@ -1,20 +1,20 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
 import { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { MentionSection } from "@/components/shared/mention-section";
+import {
+	CheckCircle,
+	ClipboardList,
+	DollarSign,
+	FileText,
+	Pencil,
+	Receipt,
+} from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
 import { HighlightMetricGrid } from "@/components/shared/highlight-metric-grid";
+import { MentionSection } from "@/components/shared/mention-section";
 import { RelatedRecordsFrame } from "@/components/shared/related-records-frame";
 import { useToast } from "@/hooks/use-toast";
 import { convexErrorMessage } from "@/lib/convex-error";
-import {
-	ClipboardList,
-	DollarSign,
-	CheckCircle,
-	FileText,
-	Receipt,
-	Pencil,
-} from "lucide-react";
 import { formatCurrency } from "@/lib/money";
 import { ProjectScheduleCalendar } from "../project-schedule-calendar";
 import { useProjectEditScope } from "../recurrence/project-edit-scope";
@@ -123,9 +123,7 @@ export function OverviewTab({
 		<div className="space-y-8">
 			{/* Highlights */}
 			<div>
-				<h3 className="workspace-section-heading">
-					Highlights
-				</h3>
+				<h3 className="workspace-section-heading">Highlights</h3>
 				<HighlightMetricGrid
 					metrics={[
 						{
@@ -152,9 +150,7 @@ export function OverviewTab({
 
 			{/* Schedule */}
 			<div>
-				<h3 className="workspace-section-heading">
-					Schedule
-				</h3>
+				<h3 className="workspace-section-heading">Schedule</h3>
 
 				{/* Description — full-width, click to edit */}
 				<div

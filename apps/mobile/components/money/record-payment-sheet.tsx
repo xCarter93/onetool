@@ -1,3 +1,4 @@
+import { Banknote, Check, Landmark, Wallet, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import {
 	Alert,
@@ -8,12 +9,11 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-import { Banknote, Check, Landmark, Wallet, X } from "lucide-react-native";
-import { badgeTone, fontFamily, radii, type, useTokens } from "@/lib/theme";
+import { SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { FormSheet } from "@/components/sheets/form-sheet";
 import { Button, SegmentedToggle } from "@/components/ui";
 import { formatCurrency } from "@/lib/format";
-import { FormSheet } from "@/components/sheets/form-sheet";
-import { SheetField, SheetInput } from "@/components/sheets/create-sheet";
+import { badgeTone, fontFamily, radii, type, useTokens } from "@/lib/theme";
 
 export type ManualMethod = "cash" | "check" | "other";
 
@@ -47,7 +47,7 @@ export function RecordPaymentSheet({
 	onSubmit: (
 		amount: number,
 		method: ManualMethod,
-		note?: string
+		note?: string,
 	) => Promise<boolean>;
 }) {
 	const t = useTokens();
@@ -84,14 +84,10 @@ export function RecordPaymentSheet({
 			onClose();
 			return;
 		}
-		Alert.alert(
-			"Discard this payment?",
-			"Your changes haven't been saved.",
-			[
-				{ text: "Keep editing", style: "cancel" },
-				{ text: "Discard", style: "destructive", onPress: onClose },
-			]
-		);
+		Alert.alert("Discard this payment?", "Your changes haven't been saved.", [
+			{ text: "Keep editing", style: "cancel" },
+			{ text: "Discard", style: "destructive", onPress: onClose },
+		]);
 	}, [saving, dirty, onClose]);
 
 	const amount = Number.parseFloat(amountText.replace(/[^0-9.]/g, ""));
@@ -112,7 +108,12 @@ export function RecordPaymentSheet({
 	};
 
 	return (
-		<FormSheet visible={visible} onDismiss={attemptClose} dirty={dirty} snapPoint="75%">
+		<FormSheet
+			visible={visible}
+			onDismiss={attemptClose}
+			dirty={dirty}
+			snapPoint="75%"
+		>
 			<View style={[styles.root, { backgroundColor: t.bg }]}>
 				<View style={styles.topBar}>
 					<Text style={[styles.topTitle, { color: t.ink }]}>
@@ -144,7 +145,12 @@ export function RecordPaymentSheet({
 							{formatCurrency(done.amount, { exact: true })} recorded against{" "}
 							{invoiceNumber}. It will sync automatically.
 						</Text>
-						<Button title="Done" variant="solid" onPress={onClose} style={styles.successBtn} />
+						<Button
+							title="Done"
+							variant="solid"
+							onPress={onClose}
+							style={styles.successBtn}
+						/>
 					</View>
 				) : (
 					<>

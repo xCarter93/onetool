@@ -1,0 +1,41 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"includes": [
+			"**",
+			"!pnpm-lock.yaml",
+			"!pnpm-workspace.yaml",
+			"!**/*.md",
+			"!ds-bundle",
+			"!docs",
+			"!**/convex/_generated",
+			"!apps/web/src/components/ui",
+			"!apps/web/src/components/reui",
+			"!apps/web/src/components/blocks"
+		]
+	},
+	"formatter": {
+		"enabled": true
+	},
+	"linter": {
+		"enabled": false
+	},
+	"assist": {
+		"enabled": true,
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"css": {
+		"parser": {
+			"tailwindDirectives": true
+		}
+	}
+}

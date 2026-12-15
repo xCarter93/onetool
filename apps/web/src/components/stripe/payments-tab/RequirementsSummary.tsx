@@ -1,7 +1,7 @@
 "use client";
 
+import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import React from "react";
-import { Check, AlertTriangle, Loader2 } from "lucide-react";
 
 interface RequirementsSummaryProps {
 	currentlyDue?: string[];

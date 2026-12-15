@@ -1,3 +1,14 @@
+import { useOrganization } from "@clerk/expo";
+import { api } from "@onetool/backend/convex/_generated/api";
+import { useQuery } from "convex/react";
+import * as Brightness from "expo-brightness";
+import { useKeepAwake } from "expo-keep-awake";
+import { LinearGradient } from "expo-linear-gradient";
+import * as MediaLibrary from "expo-media-library";
+import { router, useFocusEffect } from "expo-router";
+import * as Sharing from "expo-sharing";
+import { StatusBar } from "expo-status-bar";
+import { Download, Share2, X } from "lucide-react-native";
 import { useCallback, useRef, useState } from "react";
 import {
 	ActivityIndicator,
@@ -7,21 +18,9 @@ import {
 	Text,
 	View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { StatusBar } from "expo-status-bar";
-import { LinearGradient } from "expo-linear-gradient";
-import { router, useFocusEffect } from "expo-router";
-import { useOrganization } from "@clerk/expo";
-import { useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import { Download, Share2, X } from "lucide-react-native";
 import QRCode from "react-native-qrcode-svg";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { captureRef } from "react-native-view-shot";
-import * as Brightness from "expo-brightness";
-import * as MediaLibrary from "expo-media-library";
-import * as Sharing from "expo-sharing";
-import { useKeepAwake } from "expo-keep-awake";
-import { usePermissions } from "@/lib/use-permissions";
 import {
 	fontFamily,
 	frame,
@@ -30,6 +29,7 @@ import {
 	type,
 	useTokens,
 } from "@/lib/theme";
+import { usePermissions } from "@/lib/use-permissions";
 
 // Hardcoded on purpose — matches the web community route exactly. `?src=qr`
 // feeds the community page's fixed source enum (P5b) so scans are attributable.
@@ -214,7 +214,10 @@ export default function CommunityQrScreen() {
 						<View
 							ref={cardRef}
 							collapsable={false}
-							style={[styles.card, { backgroundColor: t.card, borderColor: t.line }]}
+							style={[
+								styles.card,
+								{ backgroundColor: t.card, borderColor: t.line },
+							]}
 						>
 							<View style={styles.identity}>
 								{organization?.imageUrl ? (
@@ -234,7 +237,10 @@ export default function CommunityQrScreen() {
 										</Text>
 									</LinearGradient>
 								)}
-								<Text numberOfLines={1} style={[styles.orgName, { color: t.ink }]}>
+								<Text
+									numberOfLines={1}
+									style={[styles.orgName, { color: t.ink }]}
+								>
 									{orgName}
 								</Text>
 							</View>
@@ -257,7 +263,10 @@ export default function CommunityQrScreen() {
 								)}
 							</View>
 
-							<Text numberOfLines={1} style={[styles.caption, { color: t.sub }]}>
+							<Text
+								numberOfLines={1}
+								style={[styles.caption, { color: t.sub }]}
+							>
 								{`${COMMUNITY_HOST}/communities/${slug}`}
 							</Text>
 						</View>
@@ -288,7 +297,9 @@ export default function CommunityQrScreen() {
 									style={({ pressed }) => [
 										styles.railSquareLg,
 										{
-											backgroundColor: pressed ? frame.railBorder : frame.railRaised,
+											backgroundColor: pressed
+												? frame.railBorder
+												: frame.railRaised,
 											borderColor: frame.railBorder,
 										},
 										(busy !== null || qrFailed) && styles.dimmed,
@@ -313,7 +324,9 @@ export default function CommunityQrScreen() {
 									style={({ pressed }) => [
 										styles.railSquareLg,
 										{
-											backgroundColor: pressed ? frame.railBorder : frame.railRaised,
+											backgroundColor: pressed
+												? frame.railBorder
+												: frame.railRaised,
 											borderColor: frame.railBorder,
 										},
 										(busy !== null || qrFailed) && styles.dimmed,
@@ -322,7 +335,11 @@ export default function CommunityQrScreen() {
 									{busy === "save" ? (
 										<ActivityIndicator color={frame.railText} />
 									) : (
-										<Download size={20} color={frame.railText} strokeWidth={2} />
+										<Download
+											size={20}
+											color={frame.railText}
+											strokeWidth={2}
+										/>
 									)}
 								</Pressable>
 								<Text style={[styles.actionLabel, { color: frame.railMuted }]}>

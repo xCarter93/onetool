@@ -16,13 +16,13 @@ import {
 } from "@/components/ui/tooltip";
 import {
 	buildMetric,
+	type EntityType,
+	type MetricAgg,
+	type MetricTargetOption,
 	metricAggOf,
 	metricAggOptions,
 	metricTargetOptionsFor,
 	metricTargetValue,
-	type EntityType,
-	type MetricAgg,
-	type MetricTargetOption,
 	type ReportMetric,
 } from "../report-config";
 
@@ -90,7 +90,8 @@ export function ReportMetricControls({
 				<Select
 					value={agg}
 					onValueChange={(value) => {
-						if (value) onChange(buildMetric(selected.target, value as MetricAgg));
+						if (value)
+							onChange(buildMetric(selected.target, value as MetricAgg));
 					}}
 				>
 					<SelectTrigger className="w-28 shrink-0">

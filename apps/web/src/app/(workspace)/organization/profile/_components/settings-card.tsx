@@ -72,11 +72,7 @@ export function SettingsCardHeader({
 }: React.ComponentProps<"div"> & { gradient?: boolean }) {
 	return (
 		<div
-			className={cn(
-				"relative px-6 py-5",
-				gradient && "bg-muted/40",
-				className,
-			)}
+			className={cn("relative px-6 py-5", gradient && "bg-muted/40", className)}
 			{...props}
 		>
 			<div className="relative">{children}</div>

@@ -3,16 +3,16 @@
 import {
 	BaseEdge,
 	EdgeLabelRenderer,
+	type EdgeProps,
 	getSmoothStepPath,
 	Position,
-	type EdgeProps,
 } from "@xyflow/react";
-import { NextItemMarker } from "./next-item-marker";
 import { getBranchPlusY } from "./edge-geometry";
-import { edgeStroke } from "./edge-style";
+import { useEdgeHovered } from "./edge-hover-context";
 import { EdgeInsertButton } from "./edge-insert-button";
 import { EdgeLabelPill } from "./edge-label-pill";
-import { useEdgeHovered } from "./edge-hover-context";
+import { edgeStroke } from "./edge-style";
+import { NextItemMarker } from "./next-item-marker";
 
 /** Vertical stem below the source before the fan-out turns toward its lane. */
 const FAN_DROP = 24;
@@ -21,8 +21,10 @@ const FAN_DROP = 24;
 function displayLabel(label: string | undefined, branchType: string): string {
 	if (label === "Yes" || (!label && branchType === "yes")) return "Is true";
 	if (label === "No" || (!label && branchType === "no")) return "Is false";
-	if (label === "For Each" || (!label && branchType === "each")) return "For Each";
-	if (label === "After Last" || (!label && branchType === "after")) return "After Last";
+	if (label === "For Each" || (!label && branchType === "each"))
+		return "For Each";
+	if (label === "After Last" || (!label && branchType === "after"))
+		return "After Last";
 	return label || "";
 }
 
@@ -94,7 +96,12 @@ export function BranchLabelEdge(props: EdgeProps) {
 				interactionWidth={interactionWidth}
 				style={{
 					...style,
-					...edgeStroke({ loop, dashed: isTerminal || ghostTarget, hovered, selected }),
+					...edgeStroke({
+						loop,
+						dashed: isTerminal || ghostTarget,
+						hovered,
+						selected,
+					}),
 				}}
 			/>
 			<EdgeLabelRenderer>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 /** How long to wait for the frame document before admitting it will not come. */
@@ -137,7 +137,10 @@ export function PreviewFrame({ width, title, children }: PreviewFrameProps) {
 	}, [width]);
 
 	return (
-		<div ref={wrapperRef} className="relative size-full overflow-hidden bg-background">
+		<div
+			ref={wrapperRef}
+			className="relative size-full overflow-hidden bg-background"
+		>
 			<iframe
 				ref={frameRef}
 				title={title}

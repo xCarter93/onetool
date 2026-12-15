@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import type { Route } from "next";
-import { useQuery, usePaginatedQuery } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { usePaginatedQuery, useQuery } from "convex/react";
 import { ArrowRight, Search } from "lucide-react";
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { EmptyState } from "@/components/domain/empty-state";
 import { Frame, FramePanel } from "@/components/reui/frame";
@@ -30,8 +30,8 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useIsOrgSwitching } from "@/hooks/use-is-org-switching";
-import { cn } from "@/lib/utils";
 import { resolveNotificationHref } from "@/lib/notification-utils";
+import { cn } from "@/lib/utils";
 import ActivityItem, {
 	ActivityTimelineItem,
 	type ActivityWithUser,
@@ -130,7 +130,7 @@ function ActivitySheet() {
 	const { results, status, loadMore } = usePaginatedQuery(
 		api.activities.feed,
 		entityFilter === "all" ? {} : { entityType: entityFilter },
-		{ initialNumItems: SHEET_PAGE_SIZE }
+		{ initialNumItems: SHEET_PAGE_SIZE },
 	);
 
 	const items = useMemo(() => {
@@ -138,7 +138,7 @@ function ActivitySheet() {
 		const term = search.trim().toLowerCase();
 		if (!term) return capped;
 		return capped.filter((item) =>
-			item.entityName.toLowerCase().includes(term)
+			item.entityName.toLowerCase().includes(term),
 		);
 	}, [results, search]);
 

@@ -1,17 +1,17 @@
 "use client";
 
-import React from "react";
-import { Wrench } from "lucide-react";
 import type { JSONContent } from "@tiptap/react";
-import { CommunityEditor } from "@/components/tiptap/community-editor";
-import { TagsInput } from "@/components/shared/tags-input";
+import { Wrench } from "lucide-react";
+import React from "react";
 import { Badge } from "@/components/reui/badge";
-import { FieldLabel, FieldDescription } from "@/components/ui/field";
-import { SectionShell } from "./section-shell";
+import { TagsInput } from "@/components/shared/tags-input";
+import { CommunityEditor } from "@/components/tiptap/community-editor";
+import { FieldDescription, FieldLabel } from "@/components/ui/field";
 import {
 	MAX_SERVICE_TAGS,
 	normalizeServiceTags,
 } from "../use-community-page-form";
+import { SectionShell } from "./section-shell";
 
 interface ServicesSectionProps {
 	servicesContent: JSONContent | undefined;

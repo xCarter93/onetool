@@ -1,12 +1,12 @@
 import { ArrowRight, Phone } from "lucide-react";
-import { CredentialStrip } from "../components/credential-strip";
-import { BusinessHoursCard } from "../components/business-hours-card";
-import { SocialLinks } from "../components/social-links";
-import { OwnerInfo } from "../components/owner-info";
-import { EmptySectionHint } from "../components/empty-section-hint";
 import { CONTACT_FORM_ID } from "../community-page-view";
+import { BusinessHoursCard } from "../components/business-hours-card";
+import { CredentialStrip } from "../components/credential-strip";
+import { EmptySectionHint } from "../components/empty-section-hint";
+import { OwnerInfo } from "../components/owner-info";
+import { SocialLinks } from "../components/social-links";
 import { HeroBackdrop } from "./hero-backdrop";
-import { SectionStack, type LayoutBodyProps } from "./layout-body";
+import { type LayoutBodyProps, SectionStack } from "./layout-body";
 
 /**
  * Storefront — for an owner who sells set plans. Two things a visitor came for

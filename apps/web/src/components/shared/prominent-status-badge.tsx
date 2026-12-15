@@ -1,11 +1,11 @@
 import {
+	BanknotesIcon,
 	CheckCircleIcon,
 	ClockIcon,
-	XCircleIcon,
+	DocumentCheckIcon,
 	ExclamationCircleIcon,
 	PaperAirplaneIcon,
-	BanknotesIcon,
-	DocumentCheckIcon,
+	XCircleIcon,
 } from "@heroicons/react/24/solid";
 
 type StatusSize = "default" | "large" | "xl";
@@ -94,8 +94,7 @@ const getSizeClasses = (size: StatusSize, showIcon: boolean) => {
 			};
 		case "large":
 			return {
-				container:
-					"px-4 py-2 text-base font-semibold border-2 rounded-lg",
+				container: "px-4 py-2 text-base font-semibold border-2 rounded-lg",
 				icon: showIcon ? "w-5 h-5 mr-2" : "",
 			};
 		case "default":

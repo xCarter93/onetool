@@ -30,11 +30,11 @@ export function GlassLogoCard() {
 			withTiming(1, {
 				duration: 1000,
 				easing: Easing.bezier(0.18, 0.9, 0.25, 1.05),
-			})
+			}),
 		);
 		tag.value = withDelay(
 			950,
-			withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) })
+			withTiming(1, { duration: 800, easing: Easing.out(Easing.quad) }),
 		);
 	}, [reduceMotion, logo, tag]);
 

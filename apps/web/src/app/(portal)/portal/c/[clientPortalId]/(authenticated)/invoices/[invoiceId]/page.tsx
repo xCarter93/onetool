@@ -1,12 +1,11 @@
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
+import { fetchQuery } from "convex/nextjs";
 import { ArrowLeft } from "lucide-react";
-
-import { readSessionCookie } from "@/lib/portal/cookie";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { InvoiceDetailIsland } from "@/components/portal/invoices/invoice-detail-island";
+import { readSessionCookie } from "@/lib/portal/cookie";
 
 export default async function InvoiceDetailPage({
 	params,
@@ -26,11 +25,7 @@ export default async function InvoiceDetailPage({
 	try {
 		[data, pdfResult] = await Promise.all([
 			fetchQuery(api.portal.invoices.get, { invoiceId }, { token }),
-			fetchQuery(
-				api.portal.invoices.getDownloadUrl,
-				{ invoiceId },
-				{ token },
-			),
+			fetchQuery(api.portal.invoices.getDownloadUrl, { invoiceId }, { token }),
 		]);
 	} catch {
 		// NOT_FOUND, FORBIDDEN, draft/cancelled masquerade — all collapse to 404.

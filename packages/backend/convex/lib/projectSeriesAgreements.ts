@@ -1,13 +1,8 @@
 import { ConvexError } from "convex/values";
+import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { internal } from "../_generated/api";
-import {
-	applyApprovedAgreementToExistingProjects,
-	recurringQuoteFields,
-	snapshotQuoteVersion,
-	writeRecurringQuoteLines,
-} from "./projectSeriesQuotes";
+import { emitStatusChangeEvent } from "../eventBus";
 import { nextQuoteNumber } from "./orgCounters";
 import {
 	addCalendarDays,
@@ -15,20 +10,26 @@ import {
 	listRecurrenceDates,
 	validateRecurrenceRule,
 } from "./projectRecurrence";
-import { validateRecurringPaymentRule } from "./recurringPaymentRules";
-import type { RecurringPaymentRule } from "./recurringPaymentRules";
+import {
+	applyApprovedAgreementToExistingProjects,
+	recurringQuoteFields,
+	snapshotQuoteVersion,
+	writeRecurringQuoteLines,
+} from "./projectSeriesQuotes";
 import {
 	approveMonthlyPaymentRevision,
 	assertMonthlyAgreementTerms,
 } from "./recurringPaymentChanges";
-import { emitStatusChangeEvent } from "../eventBus";
+import type { RecurringPaymentRule } from "./recurringPaymentRules";
+import { validateRecurringPaymentRule } from "./recurringPaymentRules";
 
 export {
-	agreementApprovalNotActivated,
-	recurringAgreementTermsValidator,
-	type RecurringAgreementTerms,
 	type AgreementPaymentRule,
+	agreementApprovalNotActivated,
+	type RecurringAgreementTerms,
+	recurringAgreementTermsValidator,
 } from "./recurringAgreementTerms";
+
 import {
 	agreementApprovalNotActivated,
 	type RecurringAgreementTerms,
@@ -175,18 +176,20 @@ async function visitInvoiced(
 			.query("invoices")
 			.withIndex("by_quote", (q) => q.eq("quoteId", quoteId))
 			.first()) ||
-		(await ctx.db
-			.query("invoices")
-			.withIndex("by_project", (q) => q.eq("projectId", projectId))
-			.first()) ||
-		(await ctx.db
-			.query("invoiceGroups")
-			.withIndex("by_source_quote", (q) => q.eq("sourceQuoteId", quoteId))
-			.first()) ||
-		(await ctx.db
-			.query("invoiceGroups")
-			.withIndex("by_source_project", (q) => q.eq("sourceProjectId", projectId))
-			.first()),
+			(await ctx.db
+				.query("invoices")
+				.withIndex("by_project", (q) => q.eq("projectId", projectId))
+				.first()) ||
+			(await ctx.db
+				.query("invoiceGroups")
+				.withIndex("by_source_quote", (q) => q.eq("sourceQuoteId", quoteId))
+				.first()) ||
+			(await ctx.db
+				.query("invoiceGroups")
+				.withIndex("by_source_project", (q) =>
+					q.eq("sourceProjectId", projectId),
+				)
+				.first()),
 	);
 }
 
@@ -249,12 +252,12 @@ async function startedOrBilled(
 			.query("invoices")
 			.withIndex("by_project", (q) => q.eq("projectId", project._id))
 			.first()) ||
-		(await ctx.db
-			.query("invoiceGroups")
-			.withIndex("by_source_project", (q) =>
-				q.eq("sourceProjectId", project._id),
-			)
-			.first()),
+			(await ctx.db
+				.query("invoiceGroups")
+				.withIndex("by_source_project", (q) =>
+					q.eq("sourceProjectId", project._id),
+				)
+				.first()),
 	);
 }
 

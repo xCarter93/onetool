@@ -3,8 +3,9 @@
 // line-item mutations call `syncQuoteTotals` so the stored `quote.subtotal`/
 // `taxAmount`/`total` (and the revenue aggregates keyed on `total`) never go
 // stale. All math delegates to lib/money.ts — amounts are dollars.
-import type { QueryCtx, MutationCtx } from "../_generated/server";
+
 import type { Id } from "../_generated/dataModel";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { computeQuoteTotals } from "./money";
 
 export async function calculateQuoteTotals(
@@ -16,7 +17,7 @@ export async function calculateQuoteTotals(
 		discountType?: "percentage" | "fixed";
 		taxEnabled?: boolean;
 		taxRate?: number;
-	}
+	},
 ): Promise<{ subtotal: number; taxAmount: number; total: number }> {
 	const lineItems = await ctx.db
 		.query("quoteLineItems")
@@ -40,7 +41,7 @@ export async function calculateQuoteTotals(
 export async function syncQuoteTotals(
 	ctx: MutationCtx,
 	quoteId: Id<"quotes">,
-	options?: { touchContent?: boolean }
+	options?: { touchContent?: boolean },
 ): Promise<void> {
 	const quote = await ctx.db.get(quoteId);
 	if (!quote) return;

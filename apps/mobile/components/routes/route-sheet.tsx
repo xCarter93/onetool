@@ -1,9 +1,9 @@
+import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
+import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
+import { Plus } from "lucide-react-native";
 import React, { useMemo, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import BottomSheet, { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { SafeAreaView } from "react-native-screens/experimental";
-import { Plus } from "lucide-react-native";
-import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
 import { Panel, RecordRow, SectionLabel } from "@/components/canvas";
 import { Button } from "@/components/ui";
 import { formatDistance, formatDuration } from "@/lib/route-run";
@@ -84,9 +84,7 @@ export function RouteSheet(props: RouteSheetProps) {
 					) : null}
 				</View>
 				{props.error ? (
-					<Text style={[styles.error, { color: t.danger }]}>
-						{props.error}
-					</Text>
+					<Text style={[styles.error, { color: t.danger }]}>{props.error}</Text>
 				) : null}
 				{props.premium !== false && props.daily.length === 0 ? (
 					<>
@@ -113,8 +111,8 @@ export function RouteSheet(props: RouteSheetProps) {
 					</>
 				) : empty ? (
 					<Text style={[styles.emptyCopy, { color: t.sub }]}>
-						No routes yet. Plan one on the web and it shows up here,
-						ready to drive.
+						No routes yet. Plan one on the web and it shows up here, ready to
+						drive.
 					</Text>
 				) : null}
 				{props.daily.length > 0 ? (

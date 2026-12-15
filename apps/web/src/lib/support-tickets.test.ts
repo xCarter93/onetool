@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Ticket } from "posthog-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const waitForSupportAvailable = vi.fn<() => Promise<boolean>>();
 const getSupportTickets = vi.fn<() => Promise<Ticket[] | null>>();

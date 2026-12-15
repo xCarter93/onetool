@@ -41,7 +41,7 @@ export function ConditionSentenceSummary({
 					</span>
 				) : (
 					<React.Fragment key={index}>{part.text}</React.Fragment>
-				)
+				),
 			)}
 		</div>
 	);

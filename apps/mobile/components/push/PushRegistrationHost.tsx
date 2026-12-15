@@ -1,21 +1,21 @@
+import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Notifications from "expo-notifications";
+import { type Href, router } from "expo-router";
 import {
 	createContext,
+	type PropsWithChildren,
 	useCallback,
 	useContext,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
-	type PropsWithChildren,
 } from "react";
-import { router, type Href } from "expo-router";
-import { useAuth, useOrganization, useOrganizationList } from "@clerk/expo";
-import * as Notifications from "expo-notifications";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { PushPrePrompt } from "@/components/push/PushPrePrompt";
 import { normalizeActionUrl } from "@/lib/push-deeplink";
 import { usePushRegistration } from "@/lib/use-push-registration";
-import { PushPrePrompt } from "@/components/push/PushPrePrompt";
 
 // PUSH-05: foreground display policy. Set ONCE at module load — never inside a
 // component (would re-register on every render). Uses the SDK 53+ banner/list
@@ -54,7 +54,8 @@ const PushBridgeContext = createContext<PushBridge | null>(null);
 
 export function usePushBridge(): PushBridge {
 	const ctx = useContext(PushBridgeContext);
-	if (!ctx) throw new Error("usePushBridge must be used under PushRegistrationHost");
+	if (!ctx)
+		throw new Error("usePushBridge must be used under PushRegistrationHost");
 	return ctx;
 }
 

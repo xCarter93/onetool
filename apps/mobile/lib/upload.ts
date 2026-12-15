@@ -1,9 +1,9 @@
-import { ActionSheetIOS, Alert, Platform } from "react-native";
-import * as DocumentPicker from "expo-document-picker";
-import * as ImagePicker from "expo-image-picker";
-import * as FileSystem from "expo-file-system/legacy";
-import { resolveMime } from "./mime";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import * as DocumentPicker from "expo-document-picker";
+import * as FileSystem from "expo-file-system/legacy";
+import * as ImagePicker from "expo-image-picker";
+import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { resolveMime } from "./mime";
 
 // A picked file normalized across the photo library, camera, and Files. size
 // may be 0 when the source omits it — callers derive it from disk before upload.
@@ -28,8 +28,8 @@ function chooseSource(): Promise<Source | null> {
 				},
 				(i) =>
 					resolve(
-						i === 0 ? "library" : i === 1 ? "camera" : i === 2 ? "files" : null
-					)
+						i === 0 ? "library" : i === 1 ? "camera" : i === 2 ? "files" : null,
+					),
 			);
 		} else {
 			Alert.alert(
@@ -40,7 +40,7 @@ function chooseSource(): Promise<Source | null> {
 					{ text: "Take Photo", onPress: () => resolve("camera") },
 					{ text: "Choose File", onPress: () => resolve("files") },
 				],
-				{ cancelable: true, onDismiss: () => resolve(null) }
+				{ cancelable: true, onDismiss: () => resolve(null) },
 			);
 		}
 	});
@@ -48,7 +48,9 @@ function chooseSource(): Promise<Source | null> {
 
 // The picker reports a server-allowed name+MIME; camera shots arrive without a
 // filename, so synthesize one with an extension resolveMime can read.
-function normalizeImage(asset: ImagePicker.ImagePickerAsset): PickedFile | null {
+function normalizeImage(
+	asset: ImagePicker.ImagePickerAsset,
+): PickedFile | null {
 	let name = asset.fileName ?? "";
 	if (!name) {
 		const ext = asset.mimeType?.split("/")[1] ?? "jpg";
@@ -61,7 +63,7 @@ function normalizeImage(asset: ImagePicker.ImagePickerAsset): PickedFile | null 
 
 async function pickImages(
 	source: "library" | "camera",
-	multiple: boolean
+	multiple: boolean,
 ): Promise<PickedFile[]> {
 	const perm =
 		source === "camera"
@@ -70,14 +72,17 @@ async function pickImages(
 	if (!perm.granted) {
 		Alert.alert(
 			source === "camera" ? "Camera access needed" : "Photo access needed",
-			"Enable access in Settings to upload from here."
+			"Enable access in Settings to upload from here.",
 		);
 		return [];
 	}
 
 	const result =
 		source === "camera"
-			? await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 0.8 })
+			? await ImagePicker.launchCameraAsync({
+					mediaTypes: ["images"],
+					quality: 0.8,
+				})
 			: await ImagePicker.launchImageLibraryAsync({
 					mediaTypes: ["images"],
 					allowsMultipleSelection: multiple,
@@ -135,7 +140,7 @@ export async function pickUpload(opts?: {
 // fetch() can't read a local file:// blob, so a Blob body uploads empty / throws.
 export async function uploadToConvex(
 	uploadUrl: string,
-	file: { uri: string; mimeType: string }
+	file: { uri: string; mimeType: string },
 ): Promise<Id<"_storage">> {
 	const result = await FileSystem.uploadAsync(uploadUrl, file.uri, {
 		httpMethod: "POST",
@@ -145,6 +150,8 @@ export async function uploadToConvex(
 	if (result.status < 200 || result.status >= 300) {
 		throw new Error(`Upload failed (HTTP ${result.status})`);
 	}
-	const { storageId } = JSON.parse(result.body) as { storageId: Id<"_storage"> };
+	const { storageId } = JSON.parse(result.body) as {
+		storageId: Id<"_storage">;
+	};
 	return storageId;
 }

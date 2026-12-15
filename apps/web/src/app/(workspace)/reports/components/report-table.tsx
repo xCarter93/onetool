@@ -1,7 +1,8 @@
 "use client";
 
-import React from "react";
 import type { ReportFieldType } from "@onetool/backend/convex/lib/reportFields";
+import React from "react";
+import { Badge } from "@/components/ui/badge";
 import {
 	Table,
 	TableBody,
@@ -10,9 +11,13 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
-import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/money";
-import { formatDate, formatReportTotal, formatReportValue, percentChange } from "../report-config";
+import {
+	formatDate,
+	formatReportTotal,
+	formatReportValue,
+	percentChange,
+} from "../report-config";
 
 interface DataPoint {
 	name: string;
@@ -54,13 +59,19 @@ interface ReportTableProps {
 	onBucketClick?: (bucketKey: string, bucketLabel: string) => void;
 }
 
-function formatDetailCell(value: string | number | boolean | null, type: ReportFieldType): string {
+function formatDetailCell(
+	value: string | number | boolean | null,
+	type: ReportFieldType,
+): string {
 	if (value === null) return "—";
 	// Raw rows are record-level amounts — exact cents, matching the CSV export.
-	if (type === "currency" && typeof value === "number") return formatCurrency(value);
-	if (type === "timestamp" && typeof value === "number") return formatDate(value);
+	if (type === "currency" && typeof value === "number")
+		return formatCurrency(value);
+	if (type === "timestamp" && typeof value === "number")
+		return formatDate(value);
 	if (type === "boolean") return value ? "Yes" : "No";
-	if (type === "number" && typeof value === "number") return value.toLocaleString("en-US");
+	if (type === "number" && typeof value === "number")
+		return value.toLocaleString("en-US");
 	return String(value);
 }
 
@@ -137,11 +148,13 @@ export function ReportTable({
 		<div className="space-y-4">
 			{/* Summary stats */}
 			<div className="flex items-center justify-between text-sm">
-				<span className="text-muted-foreground">
-					{data.length} rows
-				</span>
+				<span className="text-muted-foreground">{data.length} rows</span>
 				<span className="font-medium text-foreground">
-					Total: {formatReportTotal(total, { isCurrency: totalIsCurrency, isPercent: totalIsPercent })}
+					Total:{" "}
+					{formatReportTotal(total, {
+						isCurrency: totalIsCurrency,
+						isPercent: totalIsPercent,
+					})}
 				</span>
 			</div>
 
@@ -219,7 +232,7 @@ export function ReportTable({
 												{typeof item.compareValue === "number"
 													? formatReportValue(
 															item.compareValue,
-															itemValueIsCurrency
+															itemValueIsCurrency,
 														)
 													: "—"}
 											</TableCell>
@@ -273,4 +286,3 @@ export function ReportTable({
 		</div>
 	);
 }
-

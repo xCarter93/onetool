@@ -1,13 +1,13 @@
-import Image from "next/image";
 import { ArrowRight, Phone } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { CredentialStrip } from "../components/credential-strip";
-import { BusinessHoursCard } from "../components/business-hours-card";
-import { SocialLinks } from "../components/social-links";
-import { OwnerInfo } from "../components/owner-info";
 import { CONTACT_FORM_ID } from "../community-page-view";
+import { BusinessHoursCard } from "../components/business-hours-card";
+import { CredentialStrip } from "../components/credential-strip";
+import { OwnerInfo } from "../components/owner-info";
+import { SocialLinks } from "../components/social-links";
 import { HeroBackdrop } from "./hero-backdrop";
-import { SectionStack, type LayoutBodyProps } from "./layout-body";
+import { type LayoutBodyProps, SectionStack } from "./layout-body";
 
 /**
  * Showcase — the default. Photographs of finished work carry the page, so they
@@ -30,7 +30,7 @@ export function ShowcaseBody(props: LayoutBodyProps) {
 						className={cn(
 							"grid gap-10",
 							heroPhotos.length > 0 &&
-								"lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center"
+								"lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-center",
 						)}
 					>
 						<div>
@@ -81,13 +81,13 @@ export function ShowcaseBody(props: LayoutBodyProps) {
 									"grid gap-2 sm:gap-3",
 									heroPhotos.length === 1 && "grid-cols-1",
 									heroPhotos.length === 2 && "grid-cols-2",
-									heroPhotos.length >= 3 && "grid-cols-3"
+									heroPhotos.length >= 3 && "grid-cols-3",
 								)}
 							>
 								<div
 									className={cn(
 										"relative aspect-4/3 overflow-hidden rounded-2xl ring-1 ring-border bg-muted",
-										heroPhotos.length >= 3 && "col-span-2 row-span-2"
+										heroPhotos.length >= 3 && "col-span-2 row-span-2",
 									)}
 								>
 									<Image
@@ -104,7 +104,7 @@ export function ShowcaseBody(props: LayoutBodyProps) {
 										key={photo.storageId}
 										className={cn(
 											"relative overflow-hidden rounded-xl ring-1 ring-border bg-muted",
-											heroPhotos.length === 2 ? "aspect-4/3" : "aspect-square"
+											heroPhotos.length === 2 ? "aspect-4/3" : "aspect-square",
 										)}
 									>
 										<Image

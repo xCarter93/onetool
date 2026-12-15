@@ -1,43 +1,9 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import Link from "next/link";
-import { useQuery, useMutation, useAction } from "convex/react";
-import { ConvexError } from "convex/values";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Doc, Id } from "@onetool/backend/convex/_generated/dataModel";
-import { PermissionGate } from "@/components/domain/permission-gate";
-import { EmptyState } from "@/components/domain/empty-state";
-import { SegmentedControl } from "@/components/domain/segmented-control";
-import { LearnMoreLink } from "@/components/help/learn-more";
-import { Button } from "@/components/ui/button";
-import {
-	Select,
-	SelectTrigger,
-	SelectContent,
-	SelectValue,
-	SelectItem,
-} from "@/components/ui/select";
-import { todayUtcMidnightMs } from "@/lib/dates";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useToast } from "@/hooks/use-toast";
-import { convexErrorMessage } from "@/lib/convex-error";
-import { useEntitlements } from "@/hooks/use-entitlements";
-import { usePublishScreenContext } from "@/components/assistant/use-screen-context";
-import { usePublishCurrentRecord } from "@/components/assistant/use-current-record";
-import type { AddressData } from "@/components/ui/address-autocomplete";
-import { RoutingMap } from "./components/routing-map";
-import {
-	StopListPanel,
-	type GasDeviation,
-	type GeocodedProperty,
-	type StopDraft,
-} from "./components/stop-list-panel";
+import { useAction, useMutation, useQuery } from "convex/react";
+import { ConvexError } from "convex/values";
 import {
 	CalendarCheck,
 	CalendarPlus,
@@ -45,6 +11,40 @@ import {
 	Plus,
 	Trash2,
 } from "lucide-react";
+import Link from "next/link";
+import { useCallback, useMemo, useState } from "react";
+import { usePublishCurrentRecord } from "@/components/assistant/use-current-record";
+import { usePublishScreenContext } from "@/components/assistant/use-screen-context";
+import { EmptyState } from "@/components/domain/empty-state";
+import { PermissionGate } from "@/components/domain/permission-gate";
+import { SegmentedControl } from "@/components/domain/segmented-control";
+import { LearnMoreLink } from "@/components/help/learn-more";
+import type { AddressData } from "@/components/ui/address-autocomplete";
+import { Button } from "@/components/ui/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+} from "@/components/ui/select";
+import { useEntitlements } from "@/hooks/use-entitlements";
+import { useToast } from "@/hooks/use-toast";
+import { convexErrorMessage } from "@/lib/convex-error";
+import { todayUtcMidnightMs } from "@/lib/dates";
+import { RoutingMap } from "./components/routing-map";
+import {
+	type GasDeviation,
+	type GeocodedProperty,
+	type StopDraft,
+	StopListPanel,
+} from "./components/stop-list-panel";
 
 type StartDraft = {
 	kind: "org" | "manual";
@@ -104,11 +104,12 @@ function RoutingWorkspace() {
 	const [view, setView] = useState<RoutingView>("today");
 	// null until members load; then "me" in multi-member orgs, org-wide solo (D3)
 	const [assignee, setAssignee] = useState<Id<"users"> | "everyone" | null>(
-		null
+		null,
 	);
 	const [seeding, setSeeding] = useState(false);
-	const [selectedRouteId, setSelectedRouteId] =
-		useState<Id<"routes"> | null>(null);
+	const [selectedRouteId, setSelectedRouteId] = useState<Id<"routes"> | null>(
+		null,
+	);
 	const [draftName, setDraftName] = useState("");
 	const [draftStart, setDraftStart] = useState<StartDraft | null>(null);
 	const [draftRoundTrip, setDraftRoundTrip] = useState(true);
@@ -132,13 +133,13 @@ function RoutingWorkspace() {
 
 	const selectedRoute = useMemo(
 		() => savedRoutes?.find((r) => r._id === selectedRouteId) ?? null,
-		[savedRoutes, selectedRouteId]
+		[savedRoutes, selectedRouteId],
 	);
 
 	// Default the assignee once org members load (render-time, runs once)
 	if (assignee === null && members !== undefined && currentUser !== undefined) {
 		setAssignee(
-			members.length > 1 && currentUser ? currentUser._id : "everyone"
+			members.length > 1 && currentUser ? currentUser._id : "everyone",
 		);
 	}
 
@@ -151,14 +152,14 @@ function RoutingWorkspace() {
 				(r) =>
 					r.kind === "daily" &&
 					r.date === today &&
-					r.assigneeUserId === assigneeUserId
+					r.assigneeUserId === assigneeUserId,
 			) ?? null,
-		[savedRoutes, today, assigneeUserId]
+		[savedRoutes, today, assigneeUserId],
 	);
 	// Legacy pre-kind rows read as saved
 	const savedLibrary = useMemo(
 		() => (savedRoutes ?? []).filter((r) => r.kind !== "daily"),
-		[savedRoutes]
+		[savedRoutes],
 	);
 
 	// Assistant screen context: view parameters and IDs only, never data
@@ -211,7 +212,7 @@ function RoutingWorkspace() {
 							? `${displayStops.filter((s) => s.status === "visited").length} of ${displayStops.length} visited`
 							: "saved",
 				}
-			: null
+			: null,
 	);
 
 	const properties: GeocodedProperty[] = useMemo(
@@ -232,9 +233,9 @@ function RoutingWorkspace() {
 								longitude: p.longitude,
 							},
 						]
-					: []
+					: [],
 			),
-		[propertiesData]
+		[propertiesData],
 	);
 
 	// Editing helpers: snapshot current display values into the draft, apply
@@ -305,7 +306,7 @@ function RoutingWorkspace() {
 			(r) =>
 				r.kind === "daily" &&
 				r.date === today &&
-				r.assigneeUserId === nextAssignee
+				r.assigneeUserId === nextAssignee,
 		);
 		if (nextDaily) selectRoute(nextDaily._id);
 		else resetToNewRoute();
@@ -329,12 +330,12 @@ function RoutingWorkspace() {
 				.join(" · ");
 			toast.success(
 				`Planned ${result.stopCount} ${result.stopCount === 1 ? "stop" : "stops"} from the schedule`,
-				detail || undefined
+				detail || undefined,
 			);
 		} catch (error) {
 			toast.error(
 				"Couldn't plan from the schedule",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		} finally {
 			setSeeding(false);
@@ -355,7 +356,7 @@ function RoutingWorkspace() {
 		} catch (error) {
 			toast.error(
 				"Couldn't use this route today",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		}
 	};
@@ -364,7 +365,7 @@ function RoutingWorkspace() {
 		async (
 			routeId: Id<"routes">,
 			deviation: GasDeviation,
-			geometry: string
+			geometry: string,
 		) => {
 			setGasLoading(true);
 			try {
@@ -377,14 +378,14 @@ function RoutingWorkspace() {
 			} catch (error) {
 				toast.error(
 					"Gas station search failed",
-					convexErrorMessage(error, "Please try again.")
+					convexErrorMessage(error, "Please try again."),
 				);
 				setGasEnabled(false);
 			} finally {
 				setGasLoading(false);
 			}
 		},
-		[searchGas, toast]
+		[searchGas, toast],
 	);
 
 	// Persist the current draft (create or update). Returns null when the
@@ -438,7 +439,7 @@ function RoutingWorkspace() {
 		} catch (error) {
 			toast.error(
 				"Couldn't save the route",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		} finally {
 			setSaving(false);
@@ -457,7 +458,7 @@ function RoutingWorkspace() {
 
 	const handleStopStatus = async (
 		order: number,
-		status: "pending" | "visited"
+		status: "pending" | "visited",
 	) => {
 		if (previewOnly || !selectedRouteId) return;
 		const stop = displayStops[order];
@@ -477,7 +478,7 @@ function RoutingWorkspace() {
 		} catch (error) {
 			toast.error(
 				"Couldn't update the stop",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		}
 	};
@@ -494,7 +495,7 @@ function RoutingWorkspace() {
 			if (!result.applied) {
 				toast.warning(
 					"Route changed while computing",
-					"The result was discarded. Try again."
+					"The result was discarded. Try again.",
 				);
 				return;
 			}
@@ -516,13 +517,13 @@ function RoutingWorkspace() {
 				setUnreachableIndices(new Set(data.stopIndices));
 				toast.error(
 					"Some stops can't be reached by road",
-					"They're flagged in the stop list — remove them or fix their addresses, then recompute."
+					"They're flagged in the stop list — remove them or fix their addresses, then recompute.",
 				);
 				return;
 			}
 			toast.error(
 				"Route computation failed",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		} finally {
 			setComputing(false);
@@ -541,7 +542,7 @@ function RoutingWorkspace() {
 			void fetchGasStations(
 				selectedRouteId,
 				gasDeviation,
-				selectedRoute.geometry
+				selectedRoute.geometry,
 			);
 		}
 	};
@@ -549,11 +550,7 @@ function RoutingWorkspace() {
 	const handleGasDeviationChange = (deviation: GasDeviation) => {
 		setGasDeviation(deviation);
 		if (gasEnabled && selectedRouteId && selectedRoute?.geometry) {
-			void fetchGasStations(
-				selectedRouteId,
-				deviation,
-				selectedRoute.geometry
-			);
+			void fetchGasStations(selectedRouteId, deviation, selectedRoute.geometry);
 		}
 	};
 
@@ -566,7 +563,7 @@ function RoutingWorkspace() {
 		} catch (error) {
 			toast.error(
 				"Could not delete route",
-				convexErrorMessage(error, "Please try again.")
+				convexErrorMessage(error, "Please try again."),
 			);
 		}
 	};
@@ -592,10 +589,10 @@ function RoutingWorkspace() {
 			{/* Header */}
 			<div className="workspace-page-header flex flex-wrap items-start justify-between gap-3">
 				<div>
-						<h1 className="text-2xl font-bold text-foreground">Routing</h1>
-						<p className="text-sm text-muted-foreground">
-							Plan the most efficient route between your stops
-						</p>
+					<h1 className="text-2xl font-bold text-foreground">Routing</h1>
+					<p className="text-sm text-muted-foreground">
+						Plan the most efficient route between your stops
+					</p>
 				</div>
 				<div className="flex flex-wrap items-center gap-2">
 					<SegmentedControl<RoutingView>
@@ -615,7 +612,10 @@ function RoutingWorkspace() {
 										handleAssigneeChange(value as Id<"users"> | "everyone")
 									}
 								>
-									<SelectTrigger className="h-8 w-44" aria-label="Route assignee">
+									<SelectTrigger
+										className="h-8 w-44"
+										aria-label="Route assignee"
+									>
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
@@ -646,16 +646,18 @@ function RoutingWorkspace() {
 											: "Plan from schedule"}
 								</Button>
 							)}
-							{!previewOnly && dailyRoute && selectedRouteId === dailyRoute._id && (
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									aria-label="Delete today's route"
-									onClick={handleDeleteRoute}
-								>
-									<Trash2 className="size-4" aria-hidden />
-								</Button>
-							)}
+							{!previewOnly &&
+								dailyRoute &&
+								selectedRouteId === dailyRoute._id && (
+									<Button
+										variant="ghost"
+										size="icon-sm"
+										aria-label="Delete today's route"
+										onClick={handleDeleteRoute}
+									>
+										<Trash2 className="size-4" aria-hidden />
+									</Button>
+								)}
 						</>
 					) : (
 						<>
@@ -775,86 +777,86 @@ function RoutingWorkspace() {
 					/>
 				</div>
 			) : (
-			<div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-				<div className="workspace-panel w-full min-w-0 shrink-0 overflow-hidden lg:w-[26rem]">
-					<StopListPanel
-						name={displayName}
-						onNameChange={(name) => {
-							beginEdit();
-							setDraftName(name);
-							setDirty(true);
-						}}
-						startLabel={displayStart?.label ?? null}
-						onUseOrgStart={
-							orgStart
-								? () => {
-										beginEdit();
-										setDraftStart(orgStart);
-										setDirty(true);
-									}
-								: null
-						}
-						onManualStart={(address: AddressData) => {
-							beginEdit();
-							setDraftStart({
-								kind: "manual",
-								label:
-									address.formattedAddress ||
-									`${address.streetAddress}, ${address.city}`,
-								latitude: address.latitude!,
-								longitude: address.longitude!,
-							});
-							setDirty(true);
-						}}
-						roundTrip={displayRoundTrip}
-						onRoundTripChange={(roundTrip) => {
-							beginEdit();
-							setDraftRoundTrip(roundTrip);
-							setDirty(true);
-						}}
-						stops={displayStops}
-						onStopsChange={editStops}
-						unreachableIndices={unreachableIndices}
-						properties={properties}
-						route={dirty ? null : selectedRoute}
-						routeKind={
-							selectedRoute
-								? selectedRoute.kind === "daily"
-									? "daily"
-									: "saved"
-								: null
-						}
-						dirty={dirty}
-						saving={saving}
-						onSave={() => void handleSave()}
-						onDiscard={handleDiscard}
-						onStopStatusChange={
-							!previewOnly && !dirty && selectedRoute?.kind === "daily"
-								? (order, status) => void handleStopStatus(order, status)
-								: null
-						}
-						computing={computing}
-						onCompute={(optimize) => void handleCompute(optimize)}
-						gasEnabled={gasEnabled}
-						onGasToggle={handleGasToggle}
-						gasDeviation={gasDeviation}
-						onGasDeviationChange={handleGasDeviationChange}
-						gasLoading={gasLoading}
-						gasCount={visibleGasStations.length}
-						previewOnly={previewOnly}
-					/>
+				<div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
+					<div className="workspace-panel w-full min-w-0 shrink-0 overflow-hidden lg:w-[26rem]">
+						<StopListPanel
+							name={displayName}
+							onNameChange={(name) => {
+								beginEdit();
+								setDraftName(name);
+								setDirty(true);
+							}}
+							startLabel={displayStart?.label ?? null}
+							onUseOrgStart={
+								orgStart
+									? () => {
+											beginEdit();
+											setDraftStart(orgStart);
+											setDirty(true);
+										}
+									: null
+							}
+							onManualStart={(address: AddressData) => {
+								beginEdit();
+								setDraftStart({
+									kind: "manual",
+									label:
+										address.formattedAddress ||
+										`${address.streetAddress}, ${address.city}`,
+									latitude: address.latitude!,
+									longitude: address.longitude!,
+								});
+								setDirty(true);
+							}}
+							roundTrip={displayRoundTrip}
+							onRoundTripChange={(roundTrip) => {
+								beginEdit();
+								setDraftRoundTrip(roundTrip);
+								setDirty(true);
+							}}
+							stops={displayStops}
+							onStopsChange={editStops}
+							unreachableIndices={unreachableIndices}
+							properties={properties}
+							route={dirty ? null : selectedRoute}
+							routeKind={
+								selectedRoute
+									? selectedRoute.kind === "daily"
+										? "daily"
+										: "saved"
+									: null
+							}
+							dirty={dirty}
+							saving={saving}
+							onSave={() => void handleSave()}
+							onDiscard={handleDiscard}
+							onStopStatusChange={
+								!previewOnly && !dirty && selectedRoute?.kind === "daily"
+									? (order, status) => void handleStopStatus(order, status)
+									: null
+							}
+							computing={computing}
+							onCompute={(optimize) => void handleCompute(optimize)}
+							gasEnabled={gasEnabled}
+							onGasToggle={handleGasToggle}
+							gasDeviation={gasDeviation}
+							onGasDeviationChange={handleGasDeviationChange}
+							gasLoading={gasLoading}
+							gasCount={visibleGasStations.length}
+							previewOnly={previewOnly}
+						/>
+					</div>
+					<div className="workspace-panel min-h-[420px] min-w-0 flex-1 overflow-hidden">
+						<RoutingMap
+							start={displayStart}
+							stops={displayStops}
+							geometry={routeGeometry}
+							gasStations={visibleGasStations}
+							unreachableIndices={unreachableIndices}
+							previewOnly={previewOnly}
+						/>
+					</div>
 				</div>
-				<div className="workspace-panel min-h-[420px] min-w-0 flex-1 overflow-hidden">
-					<RoutingMap
-						start={displayStart}
-						stops={displayStops}
-						geometry={routeGeometry}
-						gasStations={visibleGasStations}
-						unreachableIndices={unreachableIndices}
-						previewOnly={previewOnly}
-					/>
-				</div>
-			</div>
 			)}
 		</div>
 	);

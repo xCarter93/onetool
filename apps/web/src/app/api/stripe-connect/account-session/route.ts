@@ -16,7 +16,7 @@ export async function POST() {
 		if (!ctx.stripeConnectAccountId) {
 			return NextResponse.json(
 				{ error: "Stripe account not yet onboarded" },
-				{ status: 400 }
+				{ status: 400 },
 			);
 		}
 
@@ -61,7 +61,7 @@ export async function POST() {
 					documents: { enabled: true },
 				},
 			},
-			{ idempotencyKey: crypto.randomUUID() }
+			{ idempotencyKey: crypto.randomUUID() },
 		);
 
 		return NextResponse.json({ clientSecret: accountSession.client_secret });

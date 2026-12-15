@@ -1,23 +1,21 @@
-import { query } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId, getCurrentUser } from "./lib/auth";
-import {
-	filterUndefined,
-} from "./lib/crud";
-import { emptyListResult } from "./lib/queries";
-import { optionalUserQuery, userMutation } from "./lib/factories";
 import type { MutationCtx } from "./_generated/server";
+import { query } from "./_generated/server";
+import { getCurrentUser, getCurrentUserOrgId } from "./lib/auth";
+import { filterUndefined } from "./lib/crud";
 import {
-	METERS,
 	entitlementsFromIdentity,
+	METERS,
 	requireMeter,
 } from "./lib/entitlements";
+import { optionalUserQuery, userMutation } from "./lib/factories";
+import { emptyListResult } from "./lib/queries";
 import {
 	reportConfigV2Validator,
 	reportVisualizationValidator,
 } from "./lib/reportConfig";
+import { mutation } from "./lib/triggers";
 
 /**
  * Saved-report slot check (current-count semantics): creating past the cap
@@ -27,7 +25,7 @@ import {
  */
 async function assertSavedReportSlot(
 	ctx: MutationCtx,
-	orgId: Id<"organizations">
+	orgId: Id<"organizations">,
 ): Promise<void> {
 	const { plan } = await entitlementsFromIdentity(ctx);
 	const cap = METERS.savedReports[plan];
@@ -83,12 +81,18 @@ export const get = optionalUserQuery({
 		try {
 			report = await ctx.orgEntity("reports", args.id);
 		} catch (error) {
-			if (error instanceof Error && error.message.startsWith("Entity not found in reports:")) {
+			if (
+				error instanceof Error &&
+				error.message.startsWith("Entity not found in reports:")
+			) {
 				return null;
 			}
 			throw error;
 		}
-		await ctx.requireRecordScope("reports", () => report.createdBy === ctx.user._id);
+		await ctx.requireRecordScope(
+			"reports",
+			() => report.createdBy === ctx.user._id,
+		);
 		return report;
 	},
 });
@@ -180,7 +184,10 @@ export const update = userMutation({
 	handler: async (ctx, args): Promise<Id<"reports">> => {
 		await ctx.requireLevel("reports", "modify");
 		const report = await ctx.orgEntity("reports", args.id);
-		await ctx.requireRecordScope("reports", () => report.createdBy === ctx.user._id);
+		await ctx.requireRecordScope(
+			"reports",
+			() => report.createdBy === ctx.user._id,
+		);
 
 		const { id: _, ...updateFields } = args;
 		const updates = filterUndefined({
@@ -201,7 +208,10 @@ export const remove = userMutation({
 	handler: async (ctx, args): Promise<void> => {
 		await ctx.requireLevel("reports", "delete");
 		const report = await ctx.orgEntity("reports", args.id);
-		await ctx.requireRecordScope("reports", () => report.createdBy === ctx.user._id);
+		await ctx.requireRecordScope(
+			"reports",
+			() => report.createdBy === ctx.user._id,
+		);
 		await ctx.db.delete(report._id);
 	},
 });
@@ -220,7 +230,10 @@ export const duplicate = userMutation({
 
 		const report = await ctx.orgEntity("reports", args.id);
 		// Scoped members may only duplicate their own reports (source content copy)
-		await ctx.requireRecordScope("reports", () => report.createdBy === ctx.user._id);
+		await ctx.requireRecordScope(
+			"reports",
+			() => report.createdBy === ctx.user._id,
+		);
 		await assertSavedReportSlot(ctx, report.orgId);
 		const now = Date.now();
 

@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { addDays, format, isAfter, isBefore, isSameDay } from "date-fns";
-import { CheckCircle2, CircleDollarSign, Send } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import { addDays, format, isAfter, isBefore, isSameDay } from "date-fns";
+import type { LucideIcon } from "lucide-react";
+import { CheckCircle2, CircleDollarSign, Send } from "lucide-react";
+import { useCallback, useMemo, useState } from "react";
 import {
 	EventCalendar,
 	type EventCalendarRenderEventProps,
@@ -224,7 +224,7 @@ export function ProjectScheduleCalendar({
 		},
 		// rangeStart/rangeEnd are derived Dates; key on the stored numbers.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[startDate, endDate]
+		[startDate, endDate],
 	);
 
 	const renderEvent = useCallback(
@@ -242,7 +242,7 @@ export function ProjectScheduleCalendar({
 				)}
 			</>
 		),
-		[]
+		[],
 	);
 
 	const canEditTasks = can("tasks", "modify");
@@ -253,7 +253,7 @@ export function ProjectScheduleCalendar({
 			const task = tasks?.find((t) => t._id === occurrence.event.id);
 			if (task) setEditingTask(task);
 		},
-		[tasks, canEditTasks]
+		[tasks, canEditTasks],
 	);
 
 	const hasMilestones = milestonesByDay.size > 0;

@@ -3,6 +3,8 @@
 import { formatDistanceToNowStrict } from "date-fns";
 import { ChevronDown, Plus, RefreshCw } from "lucide-react";
 import type { Ticket } from "posthog-js";
+import { EmptyState } from "@/components/domain/empty-state";
+import { StatusBadge } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -12,8 +14,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
-import { EmptyState } from "@/components/domain/empty-state";
-import { StatusBadge } from "@/components/domain/status-badge";
 import type { SupportIntent } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import {
@@ -177,9 +177,7 @@ function TicketRow({
 			className={cn(
 				"flex w-full cursor-pointer items-start gap-2.5 py-2.5 pl-3 pr-3 text-left transition-colors duration-150",
 				"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-				selected
-					? "bg-primary/10"
-					: "hover:bg-muted/60"
+				selected ? "bg-primary/10" : "hover:bg-muted/60",
 			)}
 		>
 			<span className="relative mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
@@ -198,7 +196,7 @@ function TicketRow({
 						<span
 							className={cn(
 								"truncate text-sm text-foreground",
-								unread ? "font-semibold" : "font-medium"
+								unread ? "font-semibold" : "font-medium",
 							)}
 						>
 							{meta.label}
@@ -216,7 +214,7 @@ function TicketRow({
 				<span
 					className={cn(
 						"line-clamp-1 block text-xs",
-						unread ? "font-medium text-foreground" : "text-muted-foreground"
+						unread ? "font-medium text-foreground" : "text-muted-foreground",
 					)}
 				>
 					{ticket.last_message || "No messages yet"}

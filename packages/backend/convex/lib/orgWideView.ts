@@ -16,7 +16,7 @@ export async function requireOrgWideView(
 		requireLevel: (o: PermissionObject, l: "view") => Promise<void>;
 		requireRecordScope: (
 			o: PermissionObject,
-			isInScope: () => boolean | Promise<boolean>
+			isInScope: () => boolean | Promise<boolean>,
 		) => Promise<void>;
 	},
 	...objects: PermissionObject[]

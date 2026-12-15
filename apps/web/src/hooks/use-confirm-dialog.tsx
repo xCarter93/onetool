@@ -2,13 +2,13 @@
 
 import React, {
 	createContext,
+	ReactNode,
+	useCallback,
 	useContext,
 	useState,
-	useCallback,
-	ReactNode,
 } from "react";
-import Modal from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import Modal from "@/components/ui/modal";
 
 interface ConfirmDialogOptions {
 	title: string;
@@ -37,7 +37,7 @@ export const ConfirmDialogProvider: React.FC<ConfirmDialogProviderProps> = ({
 	const [isOpen, setIsOpen] = useState(false);
 	const [options, setOptions] = useState<ConfirmDialogOptions | null>(null);
 	const [resolver, setResolver] = useState<((value: boolean) => void) | null>(
-		null
+		null,
 	);
 
 	const confirm = useCallback(
@@ -48,7 +48,7 @@ export const ConfirmDialogProvider: React.FC<ConfirmDialogProviderProps> = ({
 				setResolver(() => resolve);
 			});
 		},
-		[]
+		[],
 	);
 
 	const handleConfirm = useCallback(() => {
@@ -216,7 +216,7 @@ export const useConfirmDialog = (): ConfirmDialogContextType => {
 	const context = useContext(ConfirmDialogContext);
 	if (!context) {
 		throw new Error(
-			"useConfirmDialog must be used within a ConfirmDialogProvider"
+			"useConfirmDialog must be used within a ConfirmDialogProvider",
 		);
 	}
 	return context;

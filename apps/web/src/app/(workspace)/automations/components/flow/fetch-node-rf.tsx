@@ -1,16 +1,19 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo, type ReactNode } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
+import { type FetchNodeConfig, OBJECT_TYPE_LABELS } from "../../lib/node-types";
 import { stepIdentity } from "../../lib/step-family";
-import { OBJECT_TYPE_LABELS, type FetchNodeConfig } from "../../lib/node-types";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
 function sentence(config: FetchNodeConfig | undefined): ReactNode {
-	const entityLabel = config?.objectType ? OBJECT_TYPE_LABELS[config.objectType] : null;
-	const filterCount = config?.filters?.reduce((sum, g) => sum + g.rules.length, 0) ?? 0;
+	const entityLabel = config?.objectType
+		? OBJECT_TYPE_LABELS[config.objectType]
+		: null;
+	const filterCount =
+		config?.filters?.reduce((sum, g) => sum + g.rules.length, 0) ?? 0;
 	if (filterCount === 0) {
 		return (
 			<>
@@ -21,14 +24,20 @@ function sentence(config: FetchNodeConfig | undefined): ReactNode {
 	return (
 		<>
 			Find <SummarySlot value={entityLabel} /> matching{" "}
-			<SummarySlot value={`${filterCount} filter${filterCount > 1 ? "s" : ""}`} />
+			<SummarySlot
+				value={`${filterCount} filter${filterCount > 1 ? "s" : ""}`}
+			/>
 		</>
 	);
 }
 
 export const FetchNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as FetchNodeConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const config = (data as Record<string, unknown>)?.config as
+		| FetchNodeConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("fetch_records");
 
 	return (

@@ -12,7 +12,9 @@ async function portalPriorRevision(
 	const earlier = await ctx.db
 		.query("projectSeriesAgreementRevisions")
 		.withIndex("by_series_revision", (q) =>
-			q.eq("seriesId", revision.seriesId).lt("revisionNumber", revision.revisionNumber),
+			q
+				.eq("seriesId", revision.seriesId)
+				.lt("revisionNumber", revision.revisionNumber),
 		)
 		.order("desc")
 		.collect();

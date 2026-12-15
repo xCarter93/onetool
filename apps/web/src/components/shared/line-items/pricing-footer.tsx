@@ -43,7 +43,7 @@ export function PricingFooter({
 	const [dirty, setDirty] = useState(false);
 	// Raw input text so intermediate entries ("6.", "0.0") survive a keystroke.
 	const [discountText, setDiscountText] = useState(() =>
-		String(value.discountAmount ?? 0)
+		String(value.discountAmount ?? 0),
 	);
 	const [taxText, setTaxText] = useState(() => String(value.taxRate ?? 0));
 
@@ -123,7 +123,9 @@ export function PricingFooter({
 	const labelClass = "shrink-0 text-[13px] text-muted-foreground";
 
 	return (
-		<div className={cn("flex flex-wrap items-center gap-x-4 gap-y-3", className)}>
+		<div
+			className={cn("flex flex-wrap items-center gap-x-4 gap-y-3", className)}
+		>
 			<div className="flex items-center gap-2">
 				<label htmlFor="line-items-discount" className={labelClass}>
 					Discount
@@ -132,7 +134,7 @@ export function PricingFooter({
 					className={cn(
 						"w-36",
 						disabled && "opacity-70",
-						discountInvalid && "border-destructive"
+						discountInvalid && "border-destructive",
 					)}
 				>
 					<InputGroupInput
@@ -158,7 +160,7 @@ export function PricingFooter({
 							aria-label="Discount in dollars"
 							disabled={disabled}
 							className={cn(
-								form.discountType === "fixed" && "bg-primary/10 text-primary"
+								form.discountType === "fixed" && "bg-primary/10 text-primary",
 							)}
 							onClick={() => edit({ discountType: "fixed" })}
 						>
@@ -171,7 +173,7 @@ export function PricingFooter({
 							disabled={disabled}
 							className={cn(
 								form.discountType === "percentage" &&
-									"bg-primary/10 text-primary"
+									"bg-primary/10 text-primary",
 							)}
 							onClick={() => edit({ discountType: "percentage" })}
 						>
@@ -189,7 +191,7 @@ export function PricingFooter({
 					className={cn(
 						"w-32",
 						disabled && "opacity-70",
-						taxInvalid && "border-destructive"
+						taxInvalid && "border-destructive",
 					)}
 				>
 					<InputGroupInput

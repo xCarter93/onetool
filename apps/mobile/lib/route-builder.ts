@@ -120,7 +120,7 @@ export function fromRoute(route: RouteLike): RouteDraft {
 /** Appends a property-backed stop. Caller checks `canAddStop` first. */
 export function addPropertyStop(
 	draft: RouteDraft,
-	property: GeocodedProperty
+	property: GeocodedProperty,
 ): RouteDraft {
 	const stop: DraftStop = {
 		key: newKey(),
@@ -135,7 +135,7 @@ export function addPropertyStop(
 /** Appends a manual-address stop. Null-coordinate rejection is the caller's job. */
 export function addManualStop(
 	draft: RouteDraft,
-	address: ManualStopAddress
+	address: ManualStopAddress,
 ): RouteDraft {
 	const stop: DraftStop = {
 		key: newKey(),
@@ -153,7 +153,11 @@ export function removeStop(draft: RouteDraft, key: string): RouteDraft {
 }
 
 /** Moves a stop up (-1) or down (+1); clamps at the ends (no-op past an edge). */
-export function moveStop(draft: RouteDraft, key: string, dir: -1 | 1): RouteDraft {
+export function moveStop(
+	draft: RouteDraft,
+	key: string,
+	dir: -1 | 1,
+): RouteDraft {
 	const index = draft.stops.findIndex((s) => s.key === key);
 	if (index === -1) return draft;
 	const target = index + dir;
@@ -184,7 +188,7 @@ export function toWireStops(draft: RouteDraft): WireStop[] {
 
 export function usedPropertyIds(draft: RouteDraft): Set<string> {
 	return new Set(
-		draft.stops.flatMap((s) => (s.propertyId ? [s.propertyId] : []))
+		draft.stops.flatMap((s) => (s.propertyId ? [s.propertyId] : [])),
 	);
 }
 
@@ -194,7 +198,7 @@ export function usedPropertyIds(draft: RouteDraft): Set<string> {
 export function filterProperties(
 	list: GeocodedProperty[],
 	query: string,
-	usedIds: ReadonlySet<string>
+	usedIds: ReadonlySet<string>,
 ): GeocodedProperty[] {
 	const unused = list.filter((p) => !usedIds.has(p._id));
 	const q = query.trim().toLowerCase();
@@ -202,6 +206,6 @@ export function filterProperties(
 	return unused.filter((p) =>
 		[p.clientCompanyName, p.propertyName, p.streetAddress]
 			.filter(Boolean)
-			.some((field) => field!.toLowerCase().includes(q))
+			.some((field) => field!.toLowerCase().includes(q)),
 	);
 }

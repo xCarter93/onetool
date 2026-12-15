@@ -1,20 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { Doc } from "@onetool/backend/convex/_generated/dataModel";
+import {
+	AlertCircle,
+	AlertTriangle,
+	Ban,
+	CheckCircle,
+	Clock,
+	Mail,
+	Settings,
+} from "lucide-react";
+import Link from "next/link";
 import { EmptyState } from "@/components/domain/empty-state";
 import { StatusBadge } from "@/components/domain/status-badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import {
-	Settings,
-	Clock,
-	Mail,
-	CheckCircle,
-	AlertCircle,
-	AlertTriangle,
-	Ban,
-} from "lucide-react";
 import { formatCalendarDate } from "@/lib/dates";
 import { formatCurrency } from "@/lib/money";
 

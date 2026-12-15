@@ -1,18 +1,18 @@
-import { describe, it, expect, beforeEach } from "vitest";
-import { setupConvexTest } from "./test.setup";
-import {
-	createTestOrg,
-	createTestIdentity,
-	createTestClient,
-	createTestProject,
-	createTestTask,
-	createTestQuote,
-	createTestInvoice,
-	addMemberToOrg,
-} from "./test.helpers";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { ReportConfigV2 } from "./lib/reportConfig";
+import {
+	addMemberToOrg,
+	createTestClient,
+	createTestIdentity,
+	createTestInvoice,
+	createTestOrg,
+	createTestProject,
+	createTestQuote,
+	createTestTask,
+} from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Related-object traversal in the report engine (§8 d15, F2+F6): dotted FK
@@ -35,9 +35,11 @@ describe("report traversal: dotted-path filters", () => {
 
 	async function seedQuoteLineItems() {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		const seeded = await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, org.orgId, {
 				companyName: "Acme",
@@ -60,7 +62,7 @@ describe("report traversal: dotted-path filters", () => {
 			const lineItem = async (
 				quoteId: Id<"quotes">,
 				unit: string,
-				amount: number
+				amount: number,
 			) =>
 				await ctx.db.insert("quoteLineItems", {
 					orgId: org.orgId,
@@ -80,7 +82,9 @@ describe("report traversal: dotted-path filters", () => {
 		return { org, asOrg, ...seeded };
 	}
 
-	const lineItemConfig = (extra: Partial<ReportConfigV2> = {}): ReportConfigV2 => ({
+	const lineItemConfig = (
+		extra: Partial<ReportConfigV2> = {},
+	): ReportConfigV2 => ({
 		version: 2,
 		entityType: "quoteLineItems",
 		metric: { op: "count" },
@@ -90,7 +94,7 @@ describe("report traversal: dotted-path filters", () => {
 	const oneRule = (
 		field: string,
 		operator: "equals" | "is_empty" | "is_not_empty",
-		value?: string
+		value?: string,
 	) => ({
 		logic: "and" as const,
 		groups: [
@@ -106,13 +110,17 @@ describe("report traversal: dotted-path filters", () => {
 
 		const approved = await asOrg.query(api.reportData.executeReport, {
 			entityType: "quoteLineItems",
-			config: lineItemConfig({ filters: oneRule("quoteId.status", "equals", "approved") }),
+			config: lineItemConfig({
+				filters: oneRule("quoteId.status", "equals", "approved"),
+			}),
 		});
 		expect(approved.total).toBe(2);
 
 		const declined = await asOrg.query(api.reportData.executeReport, {
 			entityType: "quoteLineItems",
-			config: lineItemConfig({ filters: oneRule("quoteId.status", "equals", "declined") }),
+			config: lineItemConfig({
+				filters: oneRule("quoteId.status", "equals", "declined"),
+			}),
 		});
 		expect(declined.total).toBe(0);
 	});
@@ -140,7 +148,9 @@ describe("report traversal: dotted-path filters", () => {
 	it("is_empty passes on a broken path and is_not_empty fails", async () => {
 		const { org, asOrg } = await seedQuoteLineItems();
 		const { clientId, projectId } = await t.run(async (ctx) => {
-			const clientId = await createTestClient(ctx, org.orgId, { companyName: "Beta Co" });
+			const clientId = await createTestClient(ctx, org.orgId, {
+				companyName: "Beta Co",
+			});
 			const projectId = await createTestProject(ctx, org.orgId, clientId, {
 				title: "Beta Build",
 			});
@@ -148,7 +158,9 @@ describe("report traversal: dotted-path filters", () => {
 				invoiceNumber: "INV-WITH",
 				projectId,
 			});
-			await createTestInvoice(ctx, org.orgId, clientId, { invoiceNumber: "INV-WITHOUT" });
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				invoiceNumber: "INV-WITHOUT",
+			});
 			return { clientId, projectId };
 		});
 
@@ -163,7 +175,11 @@ describe("report traversal: dotted-path filters", () => {
 			detail: { columns: ["invoiceNumber"] },
 		});
 		expect(empty.detail?.rows).toStrictEqual([
-			{ id: expect.any(String), invoiceNumber: "INV-WITHOUT", refs: { clientId } },
+			{
+				id: expect.any(String),
+				invoiceNumber: "INV-WITHOUT",
+				refs: { clientId },
+			},
 		]);
 
 		const notEmpty = await asOrg.query(api.reportData.executeReport, {
@@ -177,7 +193,11 @@ describe("report traversal: dotted-path filters", () => {
 			detail: { columns: ["invoiceNumber"] },
 		});
 		expect(notEmpty.detail?.rows).toStrictEqual([
-			{ id: expect.any(String), invoiceNumber: "INV-WITH", refs: { clientId, projectId } },
+			{
+				id: expect.any(String),
+				invoiceNumber: "INV-WITH",
+				refs: { clientId, projectId },
+			},
 		]);
 	});
 
@@ -194,7 +214,11 @@ describe("report traversal: dotted-path filters", () => {
 							logic: "or",
 							rules: [
 								{ field: "unit", operator: "equals", value: "day" },
-								{ field: "quoteId.status", operator: "equals", value: "approved" },
+								{
+									field: "quoteId.status",
+									operator: "equals",
+									value: "approved",
+								},
 							],
 						},
 					],
@@ -210,11 +234,18 @@ describe("report traversal: dotted-path filters", () => {
 
 		const result = await asOrg.query(api.reportData.executeReport, {
 			entityType: "quoteLineItems",
-			config: lineItemConfig({ filters: oneRule("quoteId.status", "equals", "draft") }),
+			config: lineItemConfig({
+				filters: oneRule("quoteId.status", "equals", "draft"),
+			}),
 			detail: { columns: ["description", "amount"] },
 		});
 		expect(result.detail?.rows).toStrictEqual([
-			{ id: expect.any(String), description: "day work", amount: 400, refs: { quoteId: draft } },
+			{
+				id: expect.any(String),
+				description: "day work",
+				amount: 400,
+				refs: { quoteId: draft },
+			},
 		]);
 		expect(result.detail?.totalMatched).toBe(1);
 	});
@@ -229,19 +260,44 @@ describe("report traversal: dotted-path groupBy", () => {
 
 	it("fk-terminal path buckets by the terminal record, broken rows labeled for the first missing hop", async () => {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		await t.run(async (ctx) => {
-			const acme = await createTestClient(ctx, org.orgId, { companyName: "Acme" });
-			const globex = await createTestClient(ctx, org.orgId, { companyName: "Globex" });
-			const acmeProject = await createTestProject(ctx, org.orgId, acme, { title: "Alpha" });
-			const globexProject = await createTestProject(ctx, org.orgId, globex, { title: "Beta" });
-			await createTestInvoice(ctx, org.orgId, acme, { projectId: acmeProject, total: 100 });
-			await createTestInvoice(ctx, org.orgId, acme, { projectId: acmeProject, total: 100 });
-			await createTestInvoice(ctx, org.orgId, acme, { projectId: acmeProject, total: 100 });
-			await createTestInvoice(ctx, org.orgId, globex, { projectId: globexProject, total: 100 });
-			await createTestInvoice(ctx, org.orgId, globex, { projectId: globexProject, total: 100 });
+			const acme = await createTestClient(ctx, org.orgId, {
+				companyName: "Acme",
+			});
+			const globex = await createTestClient(ctx, org.orgId, {
+				companyName: "Globex",
+			});
+			const acmeProject = await createTestProject(ctx, org.orgId, acme, {
+				title: "Alpha",
+			});
+			const globexProject = await createTestProject(ctx, org.orgId, globex, {
+				title: "Beta",
+			});
+			await createTestInvoice(ctx, org.orgId, acme, {
+				projectId: acmeProject,
+				total: 100,
+			});
+			await createTestInvoice(ctx, org.orgId, acme, {
+				projectId: acmeProject,
+				total: 100,
+			});
+			await createTestInvoice(ctx, org.orgId, acme, {
+				projectId: acmeProject,
+				total: 100,
+			});
+			await createTestInvoice(ctx, org.orgId, globex, {
+				projectId: globexProject,
+				total: 100,
+			});
+			await createTestInvoice(ctx, org.orgId, globex, {
+				projectId: globexProject,
+				total: 100,
+			});
 			await createTestInvoice(ctx, org.orgId, acme, { total: 100 });
 		});
 
@@ -264,12 +320,18 @@ describe("report traversal: dotted-path groupBy", () => {
 
 	it("field-terminal path uses the terminal def's option order and separates empty from broken", async () => {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		await t.run(async (ctx) => {
-			const referred = await createTestClient(ctx, org.orgId, { leadSource: "referral" });
-			const web = await createTestClient(ctx, org.orgId, { leadSource: "website" });
+			const referred = await createTestClient(ctx, org.orgId, {
+				leadSource: "referral",
+			});
+			const web = await createTestClient(ctx, org.orgId, {
+				leadSource: "website",
+			});
 			const unknown = await createTestClient(ctx, org.orgId, {});
 			await createTestTask(ctx, org.orgId, { clientId: web });
 			await createTestTask(ctx, org.orgId, { clientId: web });
@@ -299,9 +361,11 @@ describe("report traversal: dotted-path groupBy", () => {
 
 	it("granularity path buckets chronologically and drops rows with no reachable timestamp", async () => {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, org.orgId, {});
 			const january = await createTestProject(ctx, org.orgId, clientId, {
@@ -312,8 +376,12 @@ describe("report traversal: dotted-path groupBy", () => {
 				title: "Feb",
 				startDate: Date.UTC(2026, 1, 15, 12),
 			});
-			await createTestInvoice(ctx, org.orgId, clientId, { projectId: february });
-			await createTestInvoice(ctx, org.orgId, clientId, { projectId: february });
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				projectId: february,
+			});
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				projectId: february,
+			});
 			await createTestInvoice(ctx, org.orgId, clientId, { projectId: january });
 			// No project at all, and a project with no startDate — both unbucketable.
 			await createTestInvoice(ctx, org.orgId, clientId, {});
@@ -337,12 +405,16 @@ describe("report traversal: dotted-path groupBy", () => {
 
 	it("path field grouping keeps the per-bucket summary value column", async () => {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, org.orgId, {});
-			const sent = await createTestQuote(ctx, org.orgId, clientId, { status: "sent" });
+			const sent = await createTestQuote(ctx, org.orgId, clientId, {
+				status: "sent",
+			});
 			await ctx.db.insert("quoteLineItems", {
 				orgId: org.orgId,
 				quoteId: sent,
@@ -365,16 +437,23 @@ describe("report traversal: dotted-path groupBy", () => {
 			},
 		});
 		expect(result.data).toStrictEqual([
-			{ label: "Sent", value: 1, bucketKey: "sent", metadata: { totalValue: 250 } },
+			{
+				label: "Sent",
+				value: 1,
+				bucketKey: "sent",
+				metadata: { totalValue: 250 },
+			},
 		]);
 		expect(result.total).toBe(250);
 	});
 
 	it("segmentBy stays direct-only — a dotted segment is rejected", async () => {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 
 		await expect(
 			asOrg.query(api.reportData.executeReport, {
@@ -386,7 +465,7 @@ describe("report traversal: dotted-path groupBy", () => {
 					groupBy: "status",
 					segmentBy: "clientId.status",
 				},
-			})
+			}),
 		).rejects.toThrow(/segmentBy/);
 	});
 });
@@ -400,13 +479,19 @@ describe("report traversal: registry-derived FK pairs", () => {
 
 	async function seedQuotesWithLineItems() {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		const seeded = await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, org.orgId, {});
-			const big = await createTestQuote(ctx, org.orgId, clientId, { quoteNumber: "Q-BIG" });
-			const small = await createTestQuote(ctx, org.orgId, clientId, { quoteNumber: "Q-SMALL" });
+			const big = await createTestQuote(ctx, org.orgId, clientId, {
+				quoteNumber: "Q-BIG",
+			});
+			const small = await createTestQuote(ctx, org.orgId, clientId, {
+				quoteNumber: "Q-SMALL",
+			});
 			const lineItem = async (quoteId: Id<"quotes">, amount: number) =>
 				await ctx.db.insert("quoteLineItems", {
 					orgId: org.orgId,
@@ -447,16 +532,24 @@ describe("report traversal: registry-derived FK pairs", () => {
 
 	it("a newly derived direct FK groupBy keeps the None label for a null id", async () => {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		await t.run(async (ctx) => {
 			const clientId = await createTestClient(ctx, org.orgId, {});
 			const quoteId = await createTestQuote(ctx, org.orgId, clientId, {
 				quoteNumber: "Q-1",
 			});
-			await createTestInvoice(ctx, org.orgId, clientId, { quoteId, total: 100 });
-			await createTestInvoice(ctx, org.orgId, clientId, { quoteId, total: 100 });
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				quoteId,
+				total: 100,
+			});
+			await createTestInvoice(ctx, org.orgId, clientId, {
+				quoteId,
+				total: 100,
+			});
 			await createTestInvoice(ctx, org.orgId, clientId, { total: 100 });
 		});
 
@@ -487,11 +580,15 @@ describe("report traversal: permissions and validation", () => {
 
 	async function seedForPermissions() {
 		const org = await t.run((ctx) =>
-			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" })
+			createTestOrg(ctx, { clerkUserId: "user_1", clerkOrgId: "org_1" }),
 		);
-		const asOrg = t.withIdentity(createTestIdentity(org.clerkUserId, org.clerkOrgId));
+		const asOrg = t.withIdentity(
+			createTestIdentity(org.clerkUserId, org.clerkOrgId),
+		);
 		await t.run(async (ctx) => {
-			const clientId = await createTestClient(ctx, org.orgId, { companyName: "Acme" });
+			const clientId = await createTestClient(ctx, org.orgId, {
+				companyName: "Acme",
+			});
 			const quoteId = await createTestQuote(ctx, org.orgId, clientId, {
 				quoteNumber: "Q-1",
 			});
@@ -516,7 +613,7 @@ describe("report traversal: permissions and validation", () => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", org.orgId).eq("userId", member.userId)
+					q.eq("orgId", org.orgId).eq("userId", member.userId),
 				)
 				.unique();
 			if (!membership) throw new Error("membership not found");
@@ -528,7 +625,9 @@ describe("report traversal: permissions and validation", () => {
 				},
 			});
 		});
-		const asMember = t.withIdentity(createTestIdentity(member.clerkUserId, org.clerkOrgId));
+		const asMember = t.withIdentity(
+			createTestIdentity(member.clerkUserId, org.clerkOrgId),
+		);
 
 		// Sanity: quotes allRecords covers the line items and the one quote hop.
 		const allowed = await asMember.query(api.reportData.executeReport, {
@@ -540,7 +639,9 @@ describe("report traversal: permissions and validation", () => {
 				groupBy: "quoteId.status",
 			},
 		});
-		expect(labelValues(allowed.data)).toStrictEqual([{ label: "Draft", value: 1 }]);
+		expect(labelValues(allowed.data)).toStrictEqual([
+			{ label: "Draft", value: 1 },
+		]);
 
 		// …but reaching clients needs allRecords on clients too, fail closed.
 		const caught = await asMember
@@ -555,7 +656,7 @@ describe("report traversal: permissions and validation", () => {
 			})
 			.then(
 				() => null,
-				(error: unknown) => error
+				(error: unknown) => error,
 			);
 		expect(caught).not.toBeNull();
 
@@ -585,7 +686,7 @@ describe("report traversal: permissions and validation", () => {
 			})
 			.then(
 				() => null,
-				(error: unknown) => error
+				(error: unknown) => error,
 			);
 		expect(caughtFilter).not.toBeNull();
 	});
@@ -604,14 +705,12 @@ describe("report traversal: permissions and validation", () => {
 						groups: [
 							{
 								logic: "and",
-								rules: [
-									{ field: "quoteId.projectId", operator: "is_empty" },
-								],
+								rules: [{ field: "quoteId.projectId", operator: "is_empty" }],
 							},
 						],
 					},
 				},
-			})
+			}),
 		).rejects.toThrow(/resolves to a related record/);
 	});
 
@@ -640,8 +739,7 @@ describe("report traversal: permissions and validation", () => {
 						],
 					},
 				},
-			})
+			}),
 		).rejects.toThrow(/is a time bucket/);
 	});
-
 });

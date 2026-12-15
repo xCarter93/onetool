@@ -16,7 +16,8 @@ const FORMULA_TRIGGER = /^[=+\-@\t\r\n]/;
 
 function escapeCell(cell: CsvCell): string {
 	if (cell === null || cell === undefined) return "";
-	if (typeof cell === "number") return Number.isFinite(cell) ? String(cell) : "";
+	if (typeof cell === "number")
+		return Number.isFinite(cell) ? String(cell) : "";
 	if (typeof cell === "boolean") return cell ? "true" : "false";
 	let value = cell;
 	if (FORMULA_TRIGGER.test(value)) value = `'${value}`;
@@ -27,7 +28,7 @@ function escapeCell(cell: CsvCell): string {
 /** RFC 4180 CSV: CRLF line endings, quoted-when-needed fields, injection-escaped strings. */
 export function buildCsv(headers: string[], rows: CsvCell[][]): string {
 	const lines = [headers as CsvCell[], ...rows].map((row) =>
-		row.map(escapeCell).join(",")
+		row.map(escapeCell).join(","),
 	);
 	return lines.join("\r\n") + "\r\n";
 }

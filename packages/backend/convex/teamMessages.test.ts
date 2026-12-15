@@ -1,16 +1,16 @@
-import { describe, it, expect, beforeEach } from "vitest";
 import type { convexTest } from "convex-test";
+import { beforeEach, describe, expect, it } from "vitest";
 import { api } from "./_generated/api";
 import type { MutationCtx } from "./_generated/server";
-import { setupConvexTest } from "./test.setup";
+import { insertTeamMessage } from "./teamMessages";
 import {
-	createTestOrg,
+	addMemberToOrg,
 	createTestClient,
 	createTestIdentity,
+	createTestOrg,
 	createTestProject,
-	addMemberToOrg,
 } from "./test.helpers";
-import { insertTeamMessage } from "./teamMessages";
+import { setupConvexTest } from "./test.setup";
 
 /**
  * Team Communication feed (teamMessages.listByEntity) — pinned by shipped
@@ -91,7 +91,7 @@ describe("teamMessages.listByEntity", () => {
 		});
 
 		const asOrg = t.withIdentity(
-			createTestIdentity(setup.org.clerkUserId, setup.org.clerkOrgId)
+			createTestIdentity(setup.org.clerkUserId, setup.org.clerkOrgId),
 		);
 		const feed = await asOrg.query(api.teamMessages.listByEntity, {
 			entityType: "client",
@@ -143,19 +143,19 @@ describe("teamMessages.listByEntity", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(setup.member.clerkUserId, setup.org.clerkOrgId)
+			createTestIdentity(setup.member.clerkUserId, setup.org.clerkOrgId),
 		);
 		const args = { entityType: "client" as const, entityId: setup.clientId };
 
 		expect(await asMember.query(api.teamMessages.listByEntity, args)).toEqual(
-			[]
+			[],
 		);
 
 		await t.run(async (ctx: { db: MutationCtx["db"] }) => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", setup.org.orgId).eq("userId", setup.member.userId)
+					q.eq("orgId", setup.org.orgId).eq("userId", setup.member.userId),
 				)
 				.unique();
 			await ctx.db.patch(membership!._id, {
@@ -178,7 +178,11 @@ describe("teamMessages.listByEntity", () => {
 			const member = await addMemberToOrg(ctx, org.orgId, {
 				clerkUserId: "user_tm_scope_member",
 			});
-			const projectId = await createTestProject(ctx, org.orgId, assignedClientId);
+			const projectId = await createTestProject(
+				ctx,
+				org.orgId,
+				assignedClientId,
+			);
 			await ctx.db.patch(projectId, { assignedUserIds: [member.userId] });
 			for (const clientId of [assignedClientId, otherClientId]) {
 				await insertTeamMessage(ctx, {
@@ -196,7 +200,7 @@ describe("teamMessages.listByEntity", () => {
 			const membership = await ctx.db
 				.query("organizationMemberships")
 				.withIndex("by_org_user", (q) =>
-					q.eq("orgId", setup.org.orgId).eq("userId", setup.member.userId)
+					q.eq("orgId", setup.org.orgId).eq("userId", setup.member.userId),
 				)
 				.unique();
 			// View without allRecords: only assigned records are in scope.
@@ -206,7 +210,7 @@ describe("teamMessages.listByEntity", () => {
 		});
 
 		const asMember = t.withIdentity(
-			createTestIdentity(setup.member.clerkUserId, setup.org.clerkOrgId)
+			createTestIdentity(setup.member.clerkUserId, setup.org.clerkOrgId),
 		);
 		const assigned = await asMember.query(api.teamMessages.listByEntity, {
 			entityType: "client",
@@ -219,7 +223,7 @@ describe("teamMessages.listByEntity", () => {
 			await asMember.query(api.teamMessages.listByEntity, {
 				entityType: "client",
 				entityId: setup.otherClientId,
-			})
+			}),
 		).toEqual([]);
 	});
 
@@ -246,7 +250,7 @@ describe("teamMessages.listByEntity", () => {
 		});
 
 		const asA = t.withIdentity(
-			createTestIdentity(setup.orgA.clerkUserId, setup.orgA.clerkOrgId)
+			createTestIdentity(setup.orgA.clerkUserId, setup.orgA.clerkOrgId),
 		);
 		const feed = await asA.query(api.teamMessages.listByEntity, {
 			entityType: "client",

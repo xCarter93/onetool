@@ -1,6 +1,6 @@
-import React from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
 import { type LucideIcon } from "lucide-react-native";
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { fontFamily, frame, radii, useTokens } from "@/lib/theme";
 
 export interface Segment<V extends string> {
@@ -29,7 +29,10 @@ export function SegmentedToggle<V extends string>({
 	const t = useTokens();
 	return (
 		<View
-			style={[styles.container, { backgroundColor: t.card, borderColor: t.line }]}
+			style={[
+				styles.container,
+				{ backgroundColor: t.card, borderColor: t.line },
+			]}
 			accessibilityRole="tablist"
 		>
 			{segments.map(({ value: segment, label, Icon, count }, i) => {
@@ -44,7 +47,10 @@ export function SegmentedToggle<V extends string>({
 						style={[
 							styles.segment,
 							compact ? styles.compact : styles.fill,
-							i < segments.length - 1 && { borderRightWidth: 1, borderRightColor: t.line },
+							i < segments.length - 1 && {
+								borderRightWidth: 1,
+								borderRightColor: t.line,
+							},
 							active && {
 								backgroundColor: t.secondary,
 								boxShadow: `inset 0 -2px 0 ${frame.indicator}`,
@@ -65,8 +71,18 @@ export function SegmentedToggle<V extends string>({
 							{label}
 						</Text>
 						{count !== undefined ? (
-							<View style={[styles.count, { backgroundColor: active ? t.card : t.secondary, borderColor: t.line }]}>
-								<Text style={[styles.countText, { color: t.sub }]}>{count}</Text>
+							<View
+								style={[
+									styles.count,
+									{
+										backgroundColor: active ? t.card : t.secondary,
+										borderColor: t.line,
+									},
+								]}
+							>
+								<Text style={[styles.countText, { color: t.sub }]}>
+									{count}
+								</Text>
 							</View>
 						) : null}
 					</Pressable>

@@ -46,8 +46,8 @@ export default function TermsOfServicePage() {
 						<li>Email communication and threading with client records</li>
 						<li>Analytics and reporting for business insights</li>
 						<li>
-							AI-powered features, including an assistant and report
-							generation (see our Privacy Policy for how these process data)
+							AI-powered features, including an assistant and report generation
+							(see our Privacy Policy for how these process data)
 						</li>
 						<li>CSV import functionality for bulk data migration</li>
 						<li>Integration with Stripe for payment processing</li>
@@ -348,11 +348,11 @@ export default function TermsOfServicePage() {
 						Your organization is the merchant of record for all client invoice
 						payments processed through your connected Stripe account, and is
 						solely responsible for refunds, chargebacks, and disputes arising
-						from those payments, including any associated fees. Payment
-						disputes are resolved directly between your organization, your
-						client, and Stripe; OneTool has no obligation to mediate, refund,
-						or indemnify either party in connection with a payment dispute. By
-						enabling payments, you also agree to the{" "}
+						from those payments, including any associated fees. Payment disputes
+						are resolved directly between your organization, your client, and
+						Stripe; OneTool has no obligation to mediate, refund, or indemnify
+						either party in connection with a payment dispute. By enabling
+						payments, you also agree to the{" "}
 						<a
 							href="https://stripe.com/connect-account/legal"
 							target="_blank"
@@ -710,11 +710,11 @@ export default function TermsOfServicePage() {
 					<p className="text-muted-foreground leading-relaxed">
 						The Service does not currently include a self-serve bulk export
 						feature. You may request a copy of your data at any time by
-						contacting support@onetool.biz, and we will provide it in a
-						commonly used format within a reasonable time. When you delete
-						your organization or account, your data is permanently deleted
-						from our systems as described in our Privacy Policy — please
-						request any copy you need before deleting.
+						contacting support@onetool.biz, and we will provide it in a commonly
+						used format within a reasonable time. When you delete your
+						organization or account, your data is permanently deleted from our
+						systems as described in our Privacy Policy — please request any copy
+						you need before deleting.
 					</p>
 				</section>
 

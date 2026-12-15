@@ -1,3 +1,7 @@
+import { api } from "@onetool/backend/convex/_generated/api";
+import type { Id } from "@onetool/backend/convex/_generated/dataModel";
+import { useMutation, useQuery } from "convex/react";
+import { Check, ChevronsUpDown, Plus, Search, X } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import {
 	ActivityIndicator,
@@ -8,15 +12,11 @@ import {
 	TextInput,
 	View,
 } from "react-native";
-import { useMutation, useQuery } from "convex/react";
-import { api } from "@onetool/backend/convex/_generated/api";
-import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-import { Check, ChevronsUpDown, Plus, Search, X } from "lucide-react-native";
-import { fontFamily, radii, type, useTokens } from "@/lib/theme";
-import { Button } from "@/components/ui";
 import { RecordRow, TypeTile } from "@/components/canvas";
+import { Button } from "@/components/ui";
 import { hapticSelect } from "@/lib/haptics";
 import { describeMutationError } from "@/lib/mutation-error";
+import { fontFamily, radii, type, useTokens } from "@/lib/theme";
 
 // Above this many clients the list stops being scannable — a filter appears.
 const FILTER_THRESHOLD = 8;
@@ -126,8 +126,8 @@ export function ClientPicker({
 			setQuickError(
 				describeMutationError(
 					err,
-					"Couldn't add that client. Check your connection and try again."
-				).message
+					"Couldn't add that client. Check your connection and try again.",
+				).message,
 			);
 		} finally {
 			setQuickSaving(false);
@@ -148,7 +148,12 @@ export function ClientPicker({
 	// The name is resolved off the list we already have — no extra query.
 	if (locked) {
 		return (
-			<View style={[styles.trigger, { borderColor: t.input, backgroundColor: t.card }]}>
+			<View
+				style={[
+					styles.trigger,
+					{ borderColor: t.input, backgroundColor: t.card },
+				]}
+			>
 				<TypeTile kind="client" size={24} />
 				<Text style={[styles.triggerText, { color: t.ink }]} numberOfLines={1}>
 					{selected?.companyName ?? "Selected client"}
@@ -166,7 +171,10 @@ export function ClientPicker({
 				accessibilityLabel={`Client: ${selected.companyName}. Change`}
 				style={({ pressed }) => [
 					styles.trigger,
-					{ borderColor: t.input, backgroundColor: pressed ? t.secondary : t.card },
+					{
+						borderColor: t.input,
+						backgroundColor: pressed ? t.secondary : t.card,
+					},
 				]}
 			>
 				<TypeTile kind="client" size={24} />
@@ -212,7 +220,9 @@ export function ClientPicker({
 				</View>
 			) : null}
 
-			<View style={[styles.list, { borderColor: t.line, backgroundColor: t.card }]}>
+			<View
+				style={[styles.list, { borderColor: t.line, backgroundColor: t.card }]}
+			>
 				{/* Pinned above the scroll area: a trailing quick-add row would be
 				    scrolled out of reach the moment the list overflows. */}
 				{allowQuickAdd && !quickOpen ? (
@@ -249,7 +259,11 @@ export function ClientPicker({
 						{rows.map((c, i) => (
 							<View
 								key={c._id}
-								style={i > 0 || allowQuickAdd ? { borderTopWidth: 1, borderTopColor: t.lineSoft } : undefined}
+								style={
+									i > 0 || allowQuickAdd
+										? { borderTopWidth: 1, borderTopColor: t.lineSoft }
+										: undefined
+								}
 							>
 								<RecordRow
 									kind="client"

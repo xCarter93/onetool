@@ -1,13 +1,13 @@
 import React from "react";
 import { StyleSheet, Text } from "react-native";
-import { fontFamily, recordTint, type, useTokens } from "@/lib/theme";
-import { ListRow } from "@/components/ui";
 import { AgendaRow } from "@/components/today/agenda-row";
+import type { Assignee } from "@/components/today/day-plan";
 import { PlanSection } from "@/components/today/plan-section";
 import { ScheduleEmpty } from "@/components/today/schedule-empty";
-import { dayLabel, type AgendaTask, type UpcomingDay } from "@/lib/agenda";
+import { ListRow } from "@/components/ui";
+import { type AgendaTask, dayLabel, type UpcomingDay } from "@/lib/agenda";
 import { utcDayStartMs } from "@/lib/date";
-import type { Assignee } from "@/components/today/day-plan";
+import { fontFamily, recordTint, type, useTokens } from "@/lib/theme";
 
 interface UpcomingListProps {
 	/** Non-empty days only, in order (see `buildUpcomingAgenda`). */
@@ -65,7 +65,8 @@ export function UpcomingList({
 				</Text>
 			) : null}
 			{days.map((day) => {
-				const total = day.projects.length + day.anytime.length + day.timed.length;
+				const total =
+					day.projects.length + day.anytime.length + day.timed.length;
 				return (
 					<PlanSection
 						key={day.dayMs}

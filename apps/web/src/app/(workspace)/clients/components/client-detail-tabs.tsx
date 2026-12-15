@@ -5,17 +5,17 @@ import type { EmailThreadSummary } from "@onetool/backend/convex/emailMessages";
 import type { ActivityWithUser } from "@/app/(workspace)/home/components/activity-item";
 import {
 	PillTabs,
+	PillTabsContent,
 	PillTabsList,
 	PillTabsTrigger,
-	PillTabsContent,
 } from "@/components/shared/pill-tabs";
-import { OverviewTab } from "./tabs/overview-tab";
+import { ClientDetailSidebar } from "./client-detail-sidebar";
+import { ContactTable } from "./contact-table";
+import { PropertyTable } from "./property-table";
 import { ActivityTab } from "./tabs/activity-tab";
 import { EmailsTab } from "./tabs/emails-tab";
+import { OverviewTab } from "./tabs/overview-tab";
 import { TasksTab } from "./tabs/tasks-tab";
-import { PropertyTable } from "./property-table";
-import { ContactTable } from "./contact-table";
-import { ClientDetailSidebar } from "./client-detail-sidebar";
 
 interface ClientDetailTabsProps {
 	activeTab: string;

@@ -32,7 +32,7 @@ export function EdgeLabelPill({
 					// loop container border, and must mask them in both themes.
 					loop
 						? "border-warning/40 bg-warning-soft text-warning-foreground   "
-						: "border-border/60 bg-muted text-muted-foreground"
+						: "border-border/60 bg-muted text-muted-foreground",
 				)}
 			>
 				{children}

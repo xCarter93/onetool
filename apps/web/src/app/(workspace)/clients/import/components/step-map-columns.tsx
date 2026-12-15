@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
+import { Badge } from "@/components/reui/badge";
+import type { CsvAnalysisResult, FieldMapping } from "@/types/csv-import";
 import { ColumnMappingRow } from "./column-mapping-row";
 import { DataPreviewPanel } from "./data-preview-panel";
-import { Badge } from "@/components/reui/badge";
-import type { FieldMapping, CsvAnalysisResult } from "@/types/csv-import";
 
 interface StepMapColumnsProps {
 	mappings: FieldMapping[];

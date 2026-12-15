@@ -1,19 +1,22 @@
 /* eslint-disable react/no-children-prop */
 "use client";
 
-import React, { useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
-import { useForm, useStore } from "@tanstack/react-form";
-import * as z from "zod/v3";
-import { useMutation } from "convex/react";
 import { api } from "@onetool/backend/convex/_generated/api";
 import type { Id } from "@onetool/backend/convex/_generated/dataModel";
-
-import { CreateRecordDialog } from "@/components/domain/create-record-dialog";
-import { TagsInput } from "@/components/shared/tags-input";
-import { Card } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { useForm, useStore } from "@tanstack/react-form";
+import { useMutation } from "convex/react";
 import { MailIcon, MessagesSquareIcon, SmartphoneIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useRef } from "react";
+import * as z from "zod/v3";
+import { CreateRecordDialog } from "@/components/domain/create-record-dialog";
+import { PhoneInput } from "@/components/reui/phone-input";
+import { TagsInput } from "@/components/shared/tags-input";
+import {
+	AddressAutocomplete,
+	type AddressData,
+} from "@/components/ui/address-autocomplete";
+import { Card } from "@/components/ui/card";
 import {
 	Field,
 	FieldDescription,
@@ -25,8 +28,6 @@ import {
 	FieldTitle,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { PhoneInput } from "@/components/reui/phone-input";
-import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
 	Select,
@@ -35,10 +36,8 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
-import {
-	AddressAutocomplete,
-	type AddressData,
-} from "@/components/ui/address-autocomplete";
+import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 
 type ClientId = Id<"clients">;
@@ -295,7 +294,7 @@ export function NewClientDialog({
 					`The ${dropped.join(" and ")} could not be saved — add ${
 						dropped.length > 1 ? "them" : "it"
 					} on the client page.`,
-					{ action }
+					{ action },
 				);
 				return;
 			}
@@ -362,7 +361,9 @@ export function NewClientDialog({
 											autoComplete="organization"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -465,7 +466,9 @@ export function NewClientDialog({
 											autoComplete="given-name"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -490,7 +493,9 @@ export function NewClientDialog({
 											autoComplete="family-name"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -503,7 +508,9 @@ export function NewClientDialog({
 								const isInvalid = field.state.meta.errors.length > 0;
 								return (
 									<Field data-invalid={isInvalid}>
-										<FieldLabel htmlFor={field.name}>Email address *</FieldLabel>
+										<FieldLabel htmlFor={field.name}>
+											Email address *
+										</FieldLabel>
 										<Input
 											id={field.name}
 											name={field.name}
@@ -516,7 +523,9 @@ export function NewClientDialog({
 											autoComplete="email"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -604,7 +613,9 @@ export function NewClientDialog({
 											autoComplete="address-level2"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -627,7 +638,9 @@ export function NewClientDialog({
 											autoComplete="address-level1"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -650,7 +663,9 @@ export function NewClientDialog({
 											autoComplete="postal-code"
 											disabled={isSubmitting}
 										/>
-										{isInvalid && <FieldError errors={field.state.meta.errors} />}
+										{isInvalid && (
+											<FieldError errors={field.state.meta.errors} />
+										)}
 									</Field>
 								);
 							}}
@@ -759,7 +774,7 @@ export function NewClientDialog({
 											field.handleChange(
 												typeof action === "function"
 													? action(field.state.value)
-													: action
+													: action,
 											)
 										}
 										placeholder="Add a tag..."

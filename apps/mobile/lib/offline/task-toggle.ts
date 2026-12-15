@@ -15,7 +15,11 @@ export function queueTaskToggle(
 	const id = task.id as Id<"tasks">;
 	const title = task.title ? `: ${task.title}` : "";
 	if (done) {
-		return saveOffline("tasks.complete", { id }, { display: { title: `Complete${title}` } });
+		return saveOffline(
+			"tasks.complete",
+			{ id },
+			{ display: { title: `Complete${title}` } },
+		);
 	}
 	const chainOps = ops.filter((op) => op.chainKey === `task:${task.id}`);
 	return saveOffline(
@@ -23,7 +27,9 @@ export function queueTaskToggle(
 		{
 			id,
 			status: "pending",
-			expectedValues: { status: overlayTaskOps({ status: task.status }, chainOps).status },
+			expectedValues: {
+				status: overlayTaskOps({ status: task.status }, chainOps).status,
+			},
 		},
 		{ display: { title: `Mark not done${title}` } },
 	);

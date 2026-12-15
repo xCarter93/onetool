@@ -1,13 +1,5 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Calendar } from "@/components/ui/calendar";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
-import { Button } from "@/components/ui/button";
 import {
 	endOfMonth,
 	endOfWeek,
@@ -23,7 +15,15 @@ import {
 	subYears,
 } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
+import { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
 type Preset = {
@@ -119,7 +119,7 @@ const normalizeRange = (range?: DateRange | null): DateRange | undefined => {
 // Find the preset whose range matches a controlled value, if any
 const findMatchingPreset = (
 	value: DateRange | undefined,
-	presets: Preset[]
+	presets: Preset[],
 ): string | undefined => {
 	if (value === undefined) return undefined;
 	const normalizedValue = normalizeRange(value);
@@ -144,28 +144,29 @@ export default function DatePickerRange({
 }: DatePickerRangeProps) {
 	const defaultPresetRange = useMemo<DateRange | undefined>(
 		() => presets.find((preset) => preset.label === "This month")?.getRange(),
-		[presets]
+		[presets],
 	);
 
 	// Capture the initial default range once (stable across renders)
 	const [defaultRange] = useState<DateRange | undefined>(
-		() => value ?? defaultPresetRange
+		() => value ?? defaultPresetRange,
 	);
 
 	const [isPopoverOpen, setIsPopoverOpen] = useState(false);
 	const [draftRange, setDraftRange] = useState<DateRange | undefined>(
-		normalizeRange(defaultRange)
+		normalizeRange(defaultRange),
 	);
 	const [activePreset, setActivePreset] = useState<string | undefined>(
-		undefined
+		undefined,
 	);
 	const [committedPreset, setCommittedPreset] = useState<string | undefined>(
-		() => (value !== undefined ? findMatchingPreset(value, presets) : undefined)
+		() =>
+			value !== undefined ? findMatchingPreset(value, presets) : undefined,
 	);
 
 	const committedRange = useMemo(
 		() => normalizeRange(value ?? defaultRange),
-		[value, defaultRange]
+		[value, defaultRange],
 	);
 
 	// Sync draft when the committed range changes
@@ -278,7 +279,7 @@ export default function DatePickerRange({
 											"flex w-full items-center justify-between rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
 											activePreset === preset.label
 												? "bg-primary/10 text-primary"
-												: "text-foreground"
+												: "text-foreground",
 										)}
 									>
 										<span>{preset.label}</span>

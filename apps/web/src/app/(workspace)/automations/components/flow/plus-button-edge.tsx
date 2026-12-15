@@ -3,13 +3,13 @@
 import {
 	BaseEdge,
 	EdgeLabelRenderer,
-	getStraightPath,
 	type EdgeProps,
+	getStraightPath,
 } from "@xyflow/react";
-import { NextItemMarker } from "./next-item-marker";
-import { edgeStroke } from "./edge-style";
-import { EdgeInsertButton, useAddAfterLabel } from "./edge-insert-button";
 import { useEdgeHovered } from "./edge-hover-context";
+import { EdgeInsertButton, useAddAfterLabel } from "./edge-insert-button";
+import { edgeStroke } from "./edge-style";
+import { NextItemMarker } from "./next-item-marker";
 
 /**
  * Spine connector between sequential steps (and trigger → first step, merge
@@ -57,7 +57,10 @@ export function PlusButtonEdge(props: EdgeProps) {
 				<BaseEdge
 					path={edgePath}
 					interactionWidth={interactionWidth}
-					style={{ ...style, ...edgeStroke({ loop, dashed: true, hovered, selected }) }}
+					style={{
+						...style,
+						...edgeStroke({ loop, dashed: true, hovered, selected }),
+					}}
 				/>
 				<EdgeLabelRenderer>
 					<EdgeInsertButton
@@ -69,7 +72,9 @@ export function PlusButtonEdge(props: EdgeProps) {
 						edgeHovered={hovered}
 						label={insertLabel}
 					/>
-					{impliedNextItem && <NextItemMarker x={sourceX} y={fixedTargetY + 18} />}
+					{impliedNextItem && (
+						<NextItemMarker x={sourceX} y={fixedTargetY + 18} />
+					)}
 				</EdgeLabelRenderer>
 			</>
 		);

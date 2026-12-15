@@ -1,26 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import {
-	CheckCircle2,
-	XCircle,
-	CircleSlash,
-	Loader2,
-	ChevronRight,
-	Crosshair,
-	AlertTriangle,
-} from "lucide-react";
-import type { Node } from "@xyflow/react";
 import type { Doc } from "@onetool/backend/convex/_generated/dataModel";
 import { FETCH_SCAN_CEILING } from "@onetool/backend/convex/lib/workflowTypes";
+import type { Node } from "@xyflow/react";
+import {
+	AlertTriangle,
+	CheckCircle2,
+	ChevronRight,
+	CircleSlash,
+	Crosshair,
+	Loader2,
+	XCircle,
+} from "lucide-react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Badge } from "@/components/reui/badge";
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { formatDuration } from "../../lib/run-format";
-import { TRIGGER_NODE_ID } from "../../lib/flow-adapter";
 import { ACTION_META } from "../../lib/action-meta";
+import { TRIGGER_NODE_ID } from "../../lib/flow-adapter";
 import type { ActionNodeConfig } from "../../lib/node-types";
+import { formatDuration } from "../../lib/run-format";
 
 type ExecutedNode = Doc<"workflowExecutions">["nodesExecuted"][number];
 
@@ -59,14 +63,10 @@ function resolveLabel(nodeId: string, rfNodes: Node[]): string {
 }
 
 const RESULT_ICON: Record<ExecutedNode["result"], ReactNode> = {
-	success: (
-		<CheckCircle2 className="size-3.5 text-success-foreground" />
-	),
+	success: <CheckCircle2 className="size-3.5 text-success-foreground" />,
 	failed: <XCircle className="size-3.5 text-danger-foreground" />,
 	skipped: <CircleSlash className="size-3.5 text-muted-foreground" />,
-	running: (
-		<Loader2 className="size-3.5 animate-spin text-primary" />
-	),
+	running: <Loader2 className="size-3.5 animate-spin text-primary" />,
 };
 
 // Worst-outcome ranking for a loop iteration's group icon — mirrors the
@@ -78,9 +78,11 @@ const RESULT_RANK: Record<ExecutedNode["result"], number> = {
 	skipped: 0,
 };
 
-function worstResult(results: ExecutedNode["result"][]): ExecutedNode["result"] {
+function worstResult(
+	results: ExecutedNode["result"][],
+): ExecutedNode["result"] {
 	return results.reduce((worst, r) =>
-		RESULT_RANK[r] > RESULT_RANK[worst] ? r : worst
+		RESULT_RANK[r] > RESULT_RANK[worst] ? r : worst,
 	);
 }
 
@@ -181,7 +183,9 @@ export type DebugFocus = { nodeId: string };
 
 /** The step's first failure, else its first entry. */
 function focusIndex(entries: ExecutedNode[], nodeId: string): number {
-	const failed = entries.findIndex((e) => e.nodeId === nodeId && e.result === "failed");
+	const failed = entries.findIndex(
+		(e) => e.nodeId === nodeId && e.result === "failed",
+	);
 	return failed >= 0 ? failed : entries.findIndex((e) => e.nodeId === nodeId);
 }
 
@@ -204,7 +208,7 @@ export function DebugTimeline({
 	// absent here falls back to the failed-wins default, so a group that
 	// picks up a failure as a streaming test run continues auto-opens.
 	const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>(
-		{}
+		{},
 	);
 
 	const rows = useMemo(() => groupEntries(entries), [entries]);
@@ -212,7 +216,9 @@ export function DebugTimeline({
 
 	const [appliedFocus, setAppliedFocus] = useState<DebugFocus | null>(null);
 	// A fresh object per request so the effect below re-runs for a repeat click.
-	const [focusTarget, setFocusTarget] = useState<{ index: number } | null>(null);
+	const [focusTarget, setFocusTarget] = useState<{ index: number } | null>(
+		null,
+	);
 	if (focus && focus !== appliedFocus) {
 		setAppliedFocus(focus);
 		const index = focusIndex(entries, focus.nodeId);
@@ -230,7 +236,7 @@ export function DebugTimeline({
 	useEffect(() => {
 		if (!focusTarget) return;
 		const toggle = listRef.current?.querySelector<HTMLElement>(
-			`[data-entry-index="${focusTarget.index}"] button`
+			`[data-entry-index="${focusTarget.index}"] button`,
 		);
 		toggle?.focus({ preventScroll: true });
 		toggle?.scrollIntoView({ block: "nearest" });
@@ -265,7 +271,7 @@ export function DebugTimeline({
 							<ChevronRight
 								className={cn(
 									"size-3 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150",
-									isOpen && "rotate-90"
+									isOpen && "rotate-90",
 								)}
 							/>
 							<span className="shrink-0">
@@ -292,8 +298,8 @@ export function DebugTimeline({
 									</TooltipTrigger>
 									<TooltipContent side="top" className="max-w-xs">
 										This step stopped scanning at the{" "}
-										{FETCH_SCAN_CEILING.toLocaleString()} most recent
-										records; older records were not considered.
+										{FETCH_SCAN_CEILING.toLocaleString()} most recent records;
+										older records were not considered.
 									</TooltipContent>
 								</Tooltip>
 							)}
@@ -367,7 +373,7 @@ export function DebugTimeline({
 							<ChevronRight
 								className={cn(
 									"size-3 shrink-0 text-muted-foreground motion-safe:transition-transform motion-safe:duration-150",
-									isGroupOpen && "rotate-90"
+									isGroupOpen && "rotate-90",
 								)}
 							/>
 							<span className="shrink-0">

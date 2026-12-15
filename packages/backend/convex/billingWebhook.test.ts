@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
-import { setupConvexTest } from "./test.setup";
-import { createTestOrg } from "./test.helpers";
-import { PREMIUM_PLAN_SLUG } from "./lib/permissions";
 import { PLAN_GRACE_MS } from "./lib/entitlements";
+import { PREMIUM_PLAN_SLUG } from "./lib/permissions";
+import { createTestOrg } from "./test.helpers";
+import { setupConvexTest } from "./test.setup";
 
 /** Clerk backend stub: records seat-cap writes and serves the reconcile's
  * billing lookup, so the scheduled action is observable without the network. */
@@ -28,7 +28,7 @@ vi.mock("@clerk/backend", () => ({
 		organizations: {
 			updateOrganization: async (
 				organizationId: string,
-				params: { maxAllowedMemberships: number }
+				params: { maxAllowedMemberships: number },
 			) => {
 				seatWrites.push({ organizationId, ...params });
 				return {};
@@ -226,7 +226,7 @@ describe("Clerk billing webhook handlers", () => {
 				organizationId: clerkOrgId,
 				planSlug: PREMIUM_PLAN_SLUG,
 				status: "some_future_status",
-			}
+			},
 		);
 		expect(result).toMatchObject({
 			success: false,
@@ -516,7 +516,7 @@ describe("billing reconcile", () => {
 					staleMs: 48 * HOUR,
 					limit: 10,
 					cursor: null,
-				}
+				},
 			);
 			expect(result.lapsed).toEqual([]);
 		});
@@ -526,9 +526,13 @@ describe("billing reconcile", () => {
 
 			const result = await t.action(
 				internal.billingReconcile.reconcileStaleBillingMirrors,
-				{}
+				{},
 			);
-			expect(result).toMatchObject({ checked: 0, lapsedTrials: 1, resynced: 1 });
+			expect(result).toMatchObject({
+				checked: 0,
+				lapsedTrials: 1,
+				resynced: 1,
+			});
 
 			// Clerk reported no paid item, so the org must NOT acquire a
 			// subscription id (that would move it into the stale-billing pool).
@@ -544,7 +548,7 @@ describe("billing reconcile", () => {
 			});
 			expect(scheduled.some((n) => n.includes("syncSeatCap"))).toBe(true);
 			expect(
-				scheduled.some((n) => n.includes("reclassifyAutomationsForOrg"))
+				scheduled.some((n) => n.includes("reclassifyAutomationsForOrg")),
 			).toBe(true);
 
 			// Draining them writes the free seat cap for an org Clerk's own plan
@@ -561,7 +565,7 @@ describe("billing reconcile", () => {
 
 			const result = await t.action(
 				internal.billingReconcile.reconcileStaleBillingMirrors,
-				{}
+				{},
 			);
 			expect(result).toMatchObject({ lapsedTrials: 1, resynced: 0 });
 

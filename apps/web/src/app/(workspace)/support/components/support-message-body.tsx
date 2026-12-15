@@ -1,5 +1,5 @@
-import * as React from "react";
 import type { Message, TipTapMark, TipTapNode } from "posthog-js";
+import * as React from "react";
 
 /**
  * Minimal renderer for the TipTap JSON agent replies arrive in (bold/italic/
@@ -12,7 +12,11 @@ function safeHref(href: unknown): string | null {
 	return /^(https?:|mailto:)/i.test(href.trim()) ? href : null;
 }
 
-function renderMarks(text: string, marks: TipTapMark[] | undefined, key: number) {
+function renderMarks(
+	text: string,
+	marks: TipTapMark[] | undefined,
+	key: number,
+) {
 	let node: React.ReactNode = text;
 	for (const mark of marks ?? []) {
 		switch (mark.type) {
@@ -59,10 +63,10 @@ function renderMarks(text: string, marks: TipTapMark[] | undefined, key: number)
 function renderNode(
 	node: TipTapNode,
 	key: number,
-	doc: { unsupported: boolean }
+	doc: { unsupported: boolean },
 ): React.ReactNode {
 	const children = node.content?.map((child, index) =>
-		renderNode(child, index, doc)
+		renderNode(child, index, doc),
 	);
 	switch (node.type) {
 		case "text":
@@ -93,7 +97,10 @@ function renderNode(
 			return <li key={key}>{children}</li>;
 		case "blockquote":
 			return (
-				<blockquote key={key} className="border-l-2 border-border pl-3 text-muted-foreground">
+				<blockquote
+					key={key}
+					className="border-l-2 border-border pl-3 text-muted-foreground"
+				>
 					{children}
 				</blockquote>
 			);
@@ -126,15 +133,13 @@ export function SupportMessageBody({
 	if (rich?.type === "doc" && rich.content?.length) {
 		const doc = { unsupported: false };
 		const blocks = rich.content.map((node, index) =>
-			renderNode(node, index, doc)
+			renderNode(node, index, doc),
 		);
 		if (!doc.unsupported) rendered = blocks;
 	}
 	return (
 		<div className={className}>
-			{rendered ?? (
-				<p className="whitespace-pre-wrap">{message.content}</p>
-			)}
+			{rendered ?? <p className="whitespace-pre-wrap">{message.content}</p>}
 		</div>
 	);
 }

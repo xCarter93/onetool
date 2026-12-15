@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "./_generated/api";
-import { setupConvexTest } from "./test.setup";
+import { triggers } from "./lib/triggers";
 import {
 	createTestClient,
 	createTestIdentity,
 	createTestOrg,
 } from "./test.helpers";
-import { triggers } from "./lib/triggers";
+import { setupConvexTest } from "./test.setup";
 
 describe("recurring agreements", () => {
 	let t: ReturnType<typeof setupConvexTest>;

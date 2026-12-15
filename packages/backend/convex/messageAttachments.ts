@@ -1,17 +1,17 @@
-import { query, QueryCtx, MutationCtx } from "./_generated/server";
-import { mutation } from "./lib/triggers";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
-import { getCurrentUserOrgId, getCurrentUser } from "./lib/auth";
-import { getOptionalOrgId } from "./lib/queries";
-import { StorageHelpers } from "./lib/storage";
-import { getMembership } from "./lib/memberships";
+import { MutationCtx, QueryCtx, query } from "./_generated/server";
+import { getCurrentUser, getCurrentUserOrgId } from "./lib/auth";
 import {
 	entityScopeRef,
 	isRecordInActorScope,
 	optionalUserQuery,
 	userMutation,
 } from "./lib/factories";
+import { getMembership } from "./lib/memberships";
+import { getOptionalOrgId } from "./lib/queries";
+import { StorageHelpers } from "./lib/storage";
+import { mutation } from "./lib/triggers";
 
 /**
  * Message Attachments operations
@@ -27,7 +27,7 @@ type MessageAttachmentId = Id<"messageAttachments">;
  */
 async function getAttachmentWithOrgValidation(
 	ctx: QueryCtx | MutationCtx,
-	id: MessageAttachmentId
+	id: MessageAttachmentId,
 ): Promise<MessageAttachment | null> {
 	const userOrgId = await getCurrentUserOrgId(ctx);
 	const attachment = await ctx.db.get(id);
@@ -48,7 +48,7 @@ async function getAttachmentWithOrgValidation(
  */
 async function getAttachmentOrThrow(
 	ctx: QueryCtx | MutationCtx,
-	id: MessageAttachmentId
+	id: MessageAttachmentId,
 ): Promise<MessageAttachment> {
 	const attachment = await getAttachmentWithOrgValidation(ctx, id);
 	if (!attachment) {
@@ -82,7 +82,7 @@ export const create = userMutation({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(),
 		fileName: v.string(),
@@ -165,7 +165,7 @@ export const listByNotification = optionalUserQuery({
 		const attachments = await ctx.db
 			.query("messageAttachments")
 			.withIndex("by_notification", (q) =>
-				q.eq("notificationId", args.notificationId)
+				q.eq("notificationId", args.notificationId),
 			)
 			.collect();
 
@@ -184,7 +184,7 @@ export const listByNotificationWithUrls = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<(MessageAttachment & { downloadUrl: string | null })[]> => {
 		const userOrgId = await getOptionalOrgId(ctx);
 		if (!userOrgId) {
@@ -200,7 +200,7 @@ export const listByNotificationWithUrls = optionalUserQuery({
 		const attachments = await ctx.db
 			.query("messageAttachments")
 			.withIndex("by_notification", (q) =>
-				q.eq("notificationId", args.notificationId)
+				q.eq("notificationId", args.notificationId),
 			)
 			.collect();
 
@@ -212,13 +212,13 @@ export const listByNotificationWithUrls = optionalUserQuery({
 			filtered.map(async (attachment) => {
 				const downloadUrl = await StorageHelpers.getStorageUrl(
 					ctx,
-					attachment.storageId
+					attachment.storageId,
 				);
 				return {
 					...attachment,
 					downloadUrl,
 				};
-			})
+			}),
 		);
 
 		return withUrls;
@@ -235,7 +235,7 @@ export const listByTeamMessageWithUrls = optionalUserQuery({
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<(MessageAttachment & { downloadUrl: string | null })[]> => {
 		const userOrgId = await getOptionalOrgId(ctx);
 		if (!userOrgId) {
@@ -251,7 +251,7 @@ export const listByTeamMessageWithUrls = optionalUserQuery({
 		const attachments = await ctx.db
 			.query("messageAttachments")
 			.withIndex("by_teamMessage", (q) =>
-				q.eq("teamMessageId", args.teamMessageId)
+				q.eq("teamMessageId", args.teamMessageId),
 			)
 			.collect();
 
@@ -263,13 +263,13 @@ export const listByTeamMessageWithUrls = optionalUserQuery({
 			filtered.map(async (attachment) => {
 				const downloadUrl = await StorageHelpers.getStorageUrl(
 					ctx,
-					attachment.storageId
+					attachment.storageId,
 				);
 				return {
 					...attachment,
 					downloadUrl,
 				};
-			})
+			}),
 		);
 
 		return withUrls;
@@ -285,13 +285,13 @@ export const listByEntity = optionalUserQuery({
 		entityType: v.union(
 			v.literal("client"),
 			v.literal("project"),
-			v.literal("quote")
+			v.literal("quote"),
 		),
 		entityId: v.string(),
 	},
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<(MessageAttachment & { downloadUrl: string | null })[]> => {
 		const userOrgId = ctx.orgId;
 		if (!userOrgId) {
@@ -319,7 +319,7 @@ export const listByEntity = optionalUserQuery({
 		const attachments = await ctx.db
 			.query("messageAttachments")
 			.withIndex("by_entity", (q) =>
-				q.eq("entityType", args.entityType).eq("entityId", args.entityId)
+				q.eq("entityType", args.entityType).eq("entityId", args.entityId),
 			)
 			.collect();
 
@@ -333,13 +333,13 @@ export const listByEntity = optionalUserQuery({
 			filtered.map(async (attachment) => {
 				const downloadUrl = await StorageHelpers.getStorageUrl(
 					ctx,
-					attachment.storageId
+					attachment.storageId,
 				);
 				return {
 					...attachment,
 					downloadUrl,
 				};
-			})
+			}),
 		);
 
 		return withUrls;
@@ -353,7 +353,7 @@ export const get = optionalUserQuery({
 	args: { id: v.id("messageAttachments") },
 	handler: async (
 		ctx,
-		args
+		args,
 	): Promise<
 		| (MessageAttachment & {
 				url: string | null;
@@ -427,7 +427,7 @@ export const remove = userMutation({
 		// Delete from storage
 		const deleteResult = await StorageHelpers.deleteFromStorage(
 			ctx,
-			attachment.storageId
+			attachment.storageId,
 		);
 
 		if (!deleteResult.success) {
@@ -446,7 +446,7 @@ export const remove = userMutation({
 			const remaining = await ctx.db
 				.query("messageAttachments")
 				.withIndex("by_notification", (q) =>
-					q.eq("notificationId", parentNotificationId)
+					q.eq("notificationId", parentNotificationId),
 				)
 				.collect();
 			if (remaining.length === 0) {
@@ -457,7 +457,7 @@ export const remove = userMutation({
 			const remaining = await ctx.db
 				.query("messageAttachments")
 				.withIndex("by_teamMessage", (q) =>
-					q.eq("teamMessageId", parentTeamMessageId)
+					q.eq("teamMessageId", parentTeamMessageId),
 				)
 				.collect();
 			if (remaining.length === 0) {

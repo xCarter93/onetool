@@ -1,11 +1,4 @@
-import { describe, it, expect } from "vitest";
-import {
-	getAllVariableOptions,
-	getAvailableVariables,
-	getScopeObjectType,
-	getUpstreamFetchNodes,
-	partitionVariableGroups,
-} from "./variables";
+import { describe, expect, it } from "vitest";
 import type {
 	FetchNodeConfig,
 	FormulaResource,
@@ -13,10 +6,17 @@ import type {
 	TriggerConfig,
 	WorkflowNode,
 } from "./node-types";
+import {
+	getAllVariableOptions,
+	getAvailableVariables,
+	getScopeObjectType,
+	getUpstreamFetchNodes,
+	partitionVariableGroups,
+} from "./variables";
 
 const actionNode = (
 	id: string,
-	overrides?: Partial<WorkflowNode>
+	overrides?: Partial<WorkflowNode>,
 ): WorkflowNode => ({
 	id,
 	type: "action",
@@ -35,7 +35,7 @@ const actionNode = (
 const fetchNode = (
 	id: string,
 	objectType: FetchNodeConfig["objectType"],
-	overrides?: Partial<WorkflowNode>
+	overrides?: Partial<WorkflowNode>,
 ): WorkflowNode => ({
 	id,
 	type: "fetch_records",
@@ -46,7 +46,7 @@ const fetchNode = (
 const loopNode = (
 	id: string,
 	sourceNodeId: string,
-	overrides?: Partial<WorkflowNode>
+	overrides?: Partial<WorkflowNode>,
 ): WorkflowNode => ({
 	id,
 	type: "loop",
@@ -65,7 +65,7 @@ describe("getAvailableVariables", () => {
 		const target = actionNode("a1");
 		const options = getAvailableVariables([target], statusChangedTrigger, "a1");
 		const companyName = options.find(
-			(o) => o.path === "trigger.record.companyName"
+			(o) => o.path === "trigger.record.companyName",
 		);
 		expect(companyName).toBeDefined();
 		expect(companyName?.label).toBe("Trigger → Company Name");
@@ -87,7 +87,10 @@ describe("getAvailableVariables", () => {
 
 	it("suffixes id-type FK field labels with ' ID' to disambiguate from the related record", () => {
 		const target = actionNode("a1");
-		const taskTrigger: TriggerConfig = { type: "record_created", objectType: "task" };
+		const taskTrigger: TriggerConfig = {
+			type: "record_created",
+			objectType: "task",
+		};
 		const options = getAvailableVariables([target], taskTrigger, "a1");
 		const clientId = options.find((o) => o.path === "trigger.record.clientId");
 		expect(clientId?.label).toBe("Trigger → Client ID");
@@ -99,29 +102,33 @@ describe("getAvailableVariables", () => {
 		const statusChangedOptions = getAvailableVariables(
 			[target],
 			statusChangedTrigger,
-			"a1"
+			"a1",
 		);
 		expect(
-			statusChangedOptions.some((o) => o.path === "trigger.event.oldValue")
+			statusChangedOptions.some((o) => o.path === "trigger.event.oldValue"),
 		).toBe(true);
 		expect(
-			statusChangedOptions.some((o) => o.path === "trigger.event.newValue")
+			statusChangedOptions.some((o) => o.path === "trigger.event.newValue"),
 		).toBe(true);
 
 		const recordCreatedOptions = getAvailableVariables(
 			[target],
 			{ type: "record_created", objectType: "client" },
-			"a1"
+			"a1",
 		);
 		expect(
-			recordCreatedOptions.some((o) => o.path === "trigger.event.oldValue")
+			recordCreatedOptions.some((o) => o.path === "trigger.event.oldValue"),
 		).toBe(false);
 	});
 
 	it("exposes node.<fetchNodeId>.count only for fetch nodes upstream of the target", () => {
 		const fetch = fetchNode("f1", "project", { nextNodeId: "a1" });
 		const target = actionNode("a1");
-		const options = getAvailableVariables([fetch, target], statusChangedTrigger, "a1");
+		const options = getAvailableVariables(
+			[fetch, target],
+			statusChangedTrigger,
+			"a1",
+		);
 		const count = options.find((o) => o.path === "node.f1.count");
 		expect(count).toBeDefined();
 		expect(count?.label).toBe("Found records (Project) → Count");
@@ -131,7 +138,7 @@ describe("getAvailableVariables", () => {
 		const optionsAtFetch = getAvailableVariables(
 			[fetch, target],
 			statusChangedTrigger,
-			"f1"
+			"f1",
 		);
 		expect(optionsAtFetch.some((o) => o.path === "node.f1.count")).toBe(false);
 	});
@@ -139,7 +146,11 @@ describe("getAvailableVariables", () => {
 	it("excludes fetch nodes that run after the target (downstream, not upstream)", () => {
 		const target = actionNode("a1", { nextNodeId: "f1" });
 		const fetch = fetchNode("f1", "project");
-		const options = getAvailableVariables([target, fetch], statusChangedTrigger, "a1");
+		const options = getAvailableVariables(
+			[target, fetch],
+			statusChangedTrigger,
+			"a1",
+		);
 		expect(options.some((o) => o.path === "node.f1.count")).toBe(false);
 	});
 
@@ -150,7 +161,11 @@ describe("getAvailableVariables", () => {
 		const afterAction = actionNode("after1");
 		const nodes = [fetch, loop, bodyAction, afterAction];
 
-		const insideBody = getAvailableVariables(nodes, statusChangedTrigger, "body1");
+		const insideBody = getAvailableVariables(
+			nodes,
+			statusChangedTrigger,
+			"body1",
+		);
 		const item = insideBody.find((o) => o.path === "loop.loop1.item.title");
 		expect(item).toBeDefined();
 		expect(item?.label).toBe("Loop item → Title");
@@ -168,11 +183,23 @@ describe("getAvailableVariables", () => {
 			refType: "project",
 		});
 
-		const outsideBody = getAvailableVariables(nodes, statusChangedTrigger, "after1");
-		expect(outsideBody.some((o) => o.path.startsWith("loop.loop1."))).toBe(false);
+		const outsideBody = getAvailableVariables(
+			nodes,
+			statusChangedTrigger,
+			"after1",
+		);
+		expect(outsideBody.some((o) => o.path.startsWith("loop.loop1."))).toBe(
+			false,
+		);
 
-		const atLoopItself = getAvailableVariables(nodes, statusChangedTrigger, "loop1");
-		expect(atLoopItself.some((o) => o.path.startsWith("loop.loop1."))).toBe(false);
+		const atLoopItself = getAvailableVariables(
+			nodes,
+			statusChangedTrigger,
+			"loop1",
+		);
+		expect(atLoopItself.some((o) => o.path.startsWith("loop.loop1."))).toBe(
+			false,
+		);
 	});
 
 	// B8: the picker half of "create a task per project, assigned to the
@@ -188,7 +215,7 @@ describe("getAvailableVariables", () => {
 		const option = getAvailableVariables(
 			nodes,
 			statusChangedTrigger,
-			"body1"
+			"body1",
 		).find((o) => o.path === "loop.loop1.item.assignedUserIds");
 
 		expect(option).toEqual({
@@ -226,10 +253,13 @@ describe("getAvailableVariables", () => {
 	// C6: one-hop related-field traversal.
 	it("offers trigger.record.<relation>.<field> for the trigger object type's related objects", () => {
 		const target = actionNode("a1");
-		const projectTrigger: TriggerConfig = { type: "record_created", objectType: "project" };
+		const projectTrigger: TriggerConfig = {
+			type: "record_created",
+			objectType: "project",
+		};
 		const options = getAvailableVariables([target], projectTrigger, "a1");
 		const relationField = options.find(
-			(o) => o.path === "trigger.record.client.companyName"
+			(o) => o.path === "trigger.record.client.companyName",
 		);
 		expect(relationField).toEqual({
 			path: "trigger.record.client.companyName",
@@ -249,12 +279,17 @@ describe("getAvailableVariables", () => {
 		const target = actionNode("a1");
 		// invoice -> quote -> client is two hops from invoice; only the direct
 		// client/project/quote relations off invoice should appear.
-		const invoiceTrigger: TriggerConfig = { type: "record_created", objectType: "invoice" };
+		const invoiceTrigger: TriggerConfig = {
+			type: "record_created",
+			objectType: "invoice",
+		};
 		const options = getAvailableVariables([target], invoiceTrigger, "a1");
 		expect(
-			options.some((o) => o.path === "trigger.record.quote.client.companyName")
+			options.some((o) => o.path === "trigger.record.quote.client.companyName"),
 		).toBe(false);
-		expect(options.some((o) => o.path === "trigger.record.quote.status")).toBe(true);
+		expect(options.some((o) => o.path === "trigger.record.quote.status")).toBe(
+			true,
+		);
 	});
 
 	it("offers loop.<loopNodeId>.item.<relation>.<field> for the loop source's related objects", () => {
@@ -265,7 +300,7 @@ describe("getAvailableVariables", () => {
 
 		const options = getAvailableVariables(nodes, statusChangedTrigger, "body1");
 		const relationField = options.find(
-			(o) => o.path === "loop.loop1.item.client.companyName"
+			(o) => o.path === "loop.loop1.item.client.companyName",
 		);
 		expect(relationField).toEqual({
 			path: "loop.loop1.item.client.companyName",
@@ -304,16 +339,18 @@ describe("getAvailableVariables", () => {
 			nodes,
 			statusChangedTrigger,
 			"after1",
-			formulas
+			formulas,
 		);
-		expect(outsideLoop.some((o) => o.path === "formula.triggerOnly")).toBe(true);
+		expect(outsideLoop.some((o) => o.path === "formula.triggerOnly")).toBe(
+			true,
+		);
 		expect(outsideLoop.some((o) => o.path === "formula.loopItem")).toBe(false);
 
 		const insideLoop = getAvailableVariables(
 			nodes,
 			statusChangedTrigger,
 			"body1",
-			formulas
+			formulas,
 		);
 		expect(insideLoop.some((o) => o.path === "formula.triggerOnly")).toBe(true);
 		expect(insideLoop.some((o) => o.path === "formula.loopItem")).toBe(true);
@@ -323,7 +360,10 @@ describe("getAvailableVariables", () => {
 describe("getAllVariableOptions", () => {
 	it("offers fetch/loop/computed variables regardless of graph position", () => {
 		const fetch = fetchNode("f1", "project", { nextNodeId: "loop1" });
-		const loop = loopNode("loop1", "f1", { bodyStartNodeId: "body1", nextNodeId: "after1" });
+		const loop = loopNode("loop1", "f1", {
+			bodyStartNodeId: "body1",
+			nextNodeId: "after1",
+		});
 		const bodyAction = actionNode("body1");
 		const afterAction = actionNode("after1");
 		const nodes = [fetch, loop, bodyAction, afterAction];
@@ -334,7 +374,9 @@ describe("getAllVariableOptions", () => {
 		expect(options.some((o) => o.path === "node.f1.count")).toBe(true);
 		expect(options.some((o) => o.path === "loop.loop1.item.title")).toBe(true);
 		expect(options.some((o) => o.path === "loop.loop1.index")).toBe(true);
-		expect(options.some((o) => o.path === "trigger.record.companyName")).toBe(true);
+		expect(options.some((o) => o.path === "trigger.record.companyName")).toBe(
+			true,
+		);
 		expect(options.some((o) => o.path === "workflow.now")).toBe(true);
 	});
 
@@ -349,7 +391,12 @@ describe("getAllVariableOptions", () => {
 			},
 		];
 
-		const scoped = getAvailableVariables([target], statusChangedTrigger, "a1", formulas);
+		const scoped = getAvailableVariables(
+			[target],
+			statusChangedTrigger,
+			"a1",
+			formulas,
+		);
 		expect(scoped.some((o) => o.path === "formula.loopItem")).toBe(false);
 
 		const all = getAllVariableOptions([target], statusChangedTrigger, formulas);
@@ -369,7 +416,7 @@ describe("partitionVariableGroups", () => {
 
 		// Relation options never leak into the root groups.
 		expect(rootGroups.every(([, opts]) => opts.every((o) => !o.relation))).toBe(
-			true
+			true,
 		);
 		// The trigger's own fields stay at root.
 		expect(rootGroups.some(([group]) => group === "Trigger")).toBe(true);
@@ -379,8 +426,8 @@ describe("partitionVariableGroups", () => {
 		expect(clientPage?.options.length).toBeGreaterThan(0);
 		expect(
 			clientPage?.options.some(
-				(o) => o.path === "trigger.record.client.companyName"
-			)
+				(o) => o.path === "trigger.record.client.companyName",
+			),
 		).toBe(true);
 	});
 });
@@ -427,7 +474,7 @@ describe("getScopeObjectType", () => {
 		const lineItemLoop = loopNode("loop3", "f2", { bodyStartNodeId: "b1" });
 		const body = actionNode("b1");
 		expect(
-			getScopeObjectType([lineItemFetch, lineItemLoop, body], "b1", "client")
+			getScopeObjectType([lineItemFetch, lineItemLoop, body], "b1", "client"),
 		).toEqual({
 			objectType: null,
 			inLoop: true,

@@ -1,10 +1,10 @@
 "use client";
 
+import { type NodeProps, Position } from "@xyflow/react";
 import { memo } from "react";
-import { Position, type NodeProps } from "@xyflow/react";
 import { BaseHandle } from "@/components/base-handle";
-import { stepIdentity } from "../../lib/step-family";
 import type { DelayNodeConfig } from "../../lib/node-types";
+import { stepIdentity } from "../../lib/step-family";
 import { FlowNodeCard } from "./flow-node-card";
 import { SummarySlot } from "./summary-slot";
 
@@ -13,8 +13,12 @@ function singularize(unit: DelayNodeConfig["unit"], amount: number): string {
 }
 
 export const DelayNodeRF = memo(({ id, data }: NodeProps) => {
-	const config = (data as Record<string, unknown>)?.config as DelayNodeConfig | undefined;
-	const warning = (data as Record<string, unknown>)?.warning as string | undefined;
+	const config = (data as Record<string, unknown>)?.config as
+		| DelayNodeConfig
+		| undefined;
+	const warning = (data as Record<string, unknown>)?.warning as
+		| string
+		| undefined;
 	const identity = stepIdentity("delay");
 	const duration = config?.amount
 		? `${config.amount} ${singularize(config.unit, config.amount)}`
